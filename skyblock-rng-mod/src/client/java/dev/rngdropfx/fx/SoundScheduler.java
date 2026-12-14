@@ -46,6 +46,28 @@ final class SoundScheduler {
 		pending.add(new Scheduled(now + delayTicks, sound, pitch, volume));
 	}
 
+	/** Schedules one sound; 0 ticks plays it on the next tick. */
+	void schedule(int delayTicks, SoundEvent sound, float pitch, float volume) {
+		at(delayTicks, sound, pitch, volume);
+	}
+
+	/** Plays a sound right away. */
+	static void playNow(Minecraft minecraft, SoundEvent sound, float pitch, float volume) {
+		play(minecraft, sound, pitch, volume);
+	}
+
+	/** The fanfare when a ball lands in the jackpot slot of the Plinko board. */
+	void playJackpot() {
+		SoundEvent chime = SoundEvents.NOTE_BLOCK_CHIME.value();
+		at(0, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 0.9F);
+		at(0, SoundEvents.TOTEM_USE, 1.2F, 0.5F);
+		arpeggio(2, chime, 0.6F, new int[] {0, 4, 7, 12, 16, 19, 24}, 2, 1.0F);
+		for (int i = 0; i < 4; i++) {
+			at(6 + i * 5, i % 2 == 0 ? SoundEvents.FIREWORK_ROCKET_LARGE_BLAST : SoundEvents.FIREWORK_ROCKET_BLAST, 0.9F + 0.1F * i, 0.7F);
+		}
+		at(24, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.0F, 0.8F);
+	}
+
 	/** Plays the notes of {@code semitones} one after another, {@code step} ticks apart. */
 	private void arpeggio(int delayTicks, SoundEvent sound, float basePitch, int[] semitones, int step, float volume) {
 		for (int i = 0; i < semitones.length; i++) {

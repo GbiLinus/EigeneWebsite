@@ -1,12 +1,18 @@
 package dev.rngdropfx;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.StyledText;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.nucleus.NucleusLoot;
+import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.stats.DropStats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
@@ -17,8 +23,12 @@ public final class DropPipeline {
 	/** Hypixel sometimes sends the same line twice within a moment; only the first one counts. */
 	private static final long DUPLICATE_WINDOW_NANOS = 400_000_000L;
 
+	/** After a Plinko jackpot, the same item in a normal drop message shortly after is not celebrated twice. */
+	private static final long SUPPRESS_NANOS = 60_000_000_000L;
+
 	private static String lastText = "";
 	private static long lastNanos;
+	private static final Map<String, Long> SUPPRESSED = new HashMap<>();
 
 	private DropPipeline() {
 	}
@@ -33,17 +43,46 @@ public final class DropPipeline {
 			return;
 		}
 		StyledText styled = StyledText.of(message);
+		if (config.plinko && NucleusLoot.onMessage(styled)) {
+			return;
+		}
 		DropEvent event = DropDetector.detect(styled);
 		if (event == null) {
 			return;
 		}
 		long now = System.nanoTime();
+		Long suppressedAt = SUPPRESSED.get(ItemNames.key(event.itemName()));
+		if (suppressedAt != null && now - suppressedAt < SUPPRESS_NANOS) {
+			return;
+		}
 		if (styled.text().equals(lastText) && now - lastNanos < DUPLICATE_WINDOW_NANOS) {
 			return;
 		}
 		lastText = styled.text();
 		lastNanos = now;
 		play(event);
+	}
+
+	/** Called every client tick: hands a finished Crystal Nucleus loot bundle to the Plinko board. */
+	public static void tick() {
+		NucleusLoot.tick();
+		List<NucleusReward> rewards = NucleusLoot.takeFinished();
+		if (rewards.isEmpty() || !RngConfig.get().enabled || !RngConfig.get().plinko) {
+			return;
+		}
+		playPlinko(rewards);
+	}
+
+	/** Starts the Plinko board for these rewards. */
+	public static void playPlinko(List<NucleusReward> rewards) {
+		long now = System.nanoTime();
+		SUPPRESSED.values().removeIf(time -> now - time > SUPPRESS_NANOS);
+		for (NucleusReward reward : rewards) {
+			if (reward.isJackpot() && RngConfig.get().plinkoJackpotDrop) {
+				SUPPRESSED.put(ItemNames.key(reward.name()), now);
+			}
+		}
+		AnimationManager.INSTANCE.triggerPlinko(rewards);
 	}
 
 	/**
@@ -53,7 +92,11 @@ public final class DropPipeline {
 	 * @return the detected event, or {@code null}
 	 */
 	public static DropEvent simulate(Component message) {
-		DropEvent event = DropDetector.detect(StyledText.of(message));
+		StyledText styled = StyledText.of(message);
+		if (NucleusLoot.onMessage(styled)) {
+			return null;
+		}
+		DropEvent event = DropDetector.detect(styled);
 		if (event != null) {
 			play(event);
 		}

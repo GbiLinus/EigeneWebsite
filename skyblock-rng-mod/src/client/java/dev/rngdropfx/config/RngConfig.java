@@ -61,6 +61,31 @@ public final class RngConfig {
 	public boolean lightRays = true;
 	public boolean screenShake = true;
 	public boolean totemAnimation = true;
+	/** The banner with headline, item and category at the top of the screen. */
+	public boolean banner = true;
+	/** Coloured glow along the screen edges. */
+	public boolean edgeGlow = true;
+
+	/** Where item pictures come from: AUTO, RESOURCE_PACK, INTERNET or OFF. See README. */
+	public String itemImageSource = "AUTO";
+	/** Allows downloading the SkyBlock item list and item pictures. */
+	public boolean internetAccess = true;
+
+	/** Short cinematic for the biggest drops instead of the banner. */
+	public boolean cutscenes = true;
+	/** Cutscenes play from this tier on. */
+	public String cutsceneMinTier = "PRAY_RNGESUS";
+	/** Black bars at the top and bottom during a cutscene. */
+	public boolean cutsceneLetterbox = true;
+	/** Turns the camera to the front view during a cutscene. Off by default: risky in a fight. */
+	public boolean cutsceneCamera = false;
+
+	/** Plinko board for the loot of a Crystal Nucleus run. */
+	public boolean plinko = true;
+	/** A Divan's Alloy or Jade Dye in the middle slot also plays a drop animation afterwards. */
+	public boolean plinkoJackpotDrop = true;
+	/** Clicks of the balls on the pins. */
+	public boolean plinkoSounds = true;
 
 	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
 	public boolean showGoodCatch = false;
@@ -108,6 +133,10 @@ public final class RngConfig {
 
 	public DropTier totemMinTierValue() {
 		return DropTier.parse(totemMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropTier cutsceneMinTierValue() {
+		return DropTier.parse(cutsceneMinTier, DropTier.PRAY_RNGESUS);
 	}
 
 	/** 0 = BRONZE, 1 = SILVER, 2 = GOLD, 3 = DIAMOND. */
@@ -215,6 +244,12 @@ public final class RngConfig {
 		}
 		if (trophyFishMinRank == null) {
 			trophyFishMinRank = "GOLD";
+		}
+		if (itemImageSource == null) {
+			itemImageSource = "AUTO";
+		}
+		if (cutsceneMinTier == null) {
+			cutsceneMinTier = "PRAY_RNGESUS";
 		}
 		Map<String, Boolean> repaired = new LinkedHashMap<>();
 		for (DropCategory category : DropCategory.values()) {

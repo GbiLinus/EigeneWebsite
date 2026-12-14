@@ -6,11 +6,12 @@ import java.util.Random;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.items.ItemImages;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * One running drop animation: screen flash, edge glow, rotating light rays,
@@ -19,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>Everything is computed from real time, so it runs smoothly at any frame rate.
  */
-final class DropAnimation {
+final class DropAnimation implements HudAnimation {
 	private static final float INTRO_SECONDS = 0.45F;
 	private static final float OUTRO_SECONDS = 0.6F;
 
@@ -46,11 +47,20 @@ final class DropAnimation {
 		return event;
 	}
 
-	int ticks() {
-		return ticks;
+	@Override
+	public void begin(Minecraft minecraft, SoundScheduler sounds) {
+		RngConfig config = RngConfig.get();
+		if (config.sounds) {
+			sounds.playFor(event);
+		}
+		if (config.totemAnimation && event.tier().atLeast(config.totemMinTierValue()) && minecraft.player != null) {
+			minecraft.gameRenderer.displayItemActivation(ItemImages.bestStack(event.itemName(), event.category().icon().copy()));
+		}
 	}
 
-	void tick() {
+	@Override
+	public void tick(Minecraft minecraft) {
+		WorldEffects.tick(minecraft, event, ticks);
 		ticks++;
 	}
 
@@ -58,12 +68,14 @@ final class DropAnimation {
 		return (System.nanoTime() - startNanos) / 1.0E9F;
 	}
 
-	boolean isFinished() {
+	@Override
+	public boolean isFinished() {
 		return elapsed() >= durationSeconds;
 	}
 
 	/** Another drop is waiting: finish soon, but let the player read this one first. */
-	void hurry() {
+	@Override
+	public void hurry() {
 		if (hurried) {
 			return;
 		}
@@ -74,7 +86,8 @@ final class DropAnimation {
 
 	// ----- Rendering -----
 
-	void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
+	@Override
+	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
 		float time = elapsed();
 		if (time >= durationSeconds) {
 			return;
@@ -102,7 +115,7 @@ final class DropAnimation {
 		if (config.screenFlash && tierLevel >= 3) {
 			drawFlash(graphics, width, height, time, tierLevel, rainbow ? 0xFFFFFF : tier.color());
 		}
-		if (tierLevel >= 2) {
+		if (config.edgeGlow && tierLevel >= 2) {
 			drawEdgeGlow(graphics, width, height, time, visible, tierLevel, accent);
 		}
 		if (config.lightRays && tierLevel >= 3) {
@@ -119,11 +132,13 @@ final class DropAnimation {
 		}
 		float slideUp = (1.0F - outro) * 18.0F;
 
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(centerX + shakeX, centerY + shakeY - slideUp);
-		graphics.pose().scale(bannerScale, bannerScale);
-		drawBanner(graphics, font, time, visible, accent);
-		graphics.pose().popMatrix();
+		if (config.banner) {
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(centerX + shakeX, centerY + shakeY - slideUp);
+			graphics.pose().scale(bannerScale, bannerScale);
+			drawBanner(graphics, font, time, visible, accent);
+			graphics.pose().popMatrix();
+		}
 
 		if (config.confetti) {
 			int[] palette = {accent, event.itemColor(), event.category().color(), 0xFFFFFF, 0xFFD700};
@@ -142,7 +157,7 @@ final class DropAnimation {
 		}
 	}
 
-	private static void drawFlash(GuiGraphicsExtractor graphics, int width, int height, float time, int tierLevel, int color) {
+	static void drawFlash(GuiGraphicsExtractor graphics, int width, int height, float time, int tierLevel, int color) {
 		float strength = 0.18F + 0.1F * (tierLevel - 3);
 		float flash = (1.0F - FxMath.clamp01(time / 0.5F)) * strength;
 		if (tierLevel == 5) {
@@ -155,7 +170,7 @@ final class DropAnimation {
 		}
 	}
 
-	private static void drawEdgeGlow(GuiGraphicsExtractor graphics, int width, int height, float time, float visible, int tierLevel, int accent) {
+	static void drawEdgeGlow(GuiGraphicsExtractor graphics, int width, int height, float time, float visible, int tierLevel, int accent) {
 		float glow = visible * (0.10F + 0.06F * tierLevel) * (0.6F + 0.4F * FxMath.pulse(time, 5.0F));
 		if (glow <= 0.004F) {
 			return;
@@ -175,7 +190,7 @@ final class DropAnimation {
 		}
 	}
 
-	private static void drawRays(GuiGraphicsExtractor graphics, float centerX, float centerY, float time, float visible,
+	static void drawRays(GuiGraphicsExtractor graphics, float centerX, float centerY, float time, float visible,
 			int tierLevel, float bannerScale, int accent) {
 		float alpha = visible * 0.16F * (0.7F + 0.3F * FxMath.pulse(time, 3.0F));
 		if (alpha <= 0.004F) {
@@ -257,12 +272,11 @@ final class DropAnimation {
 		float rowX = -itemRowWidth / 2.0F;
 		float bob = (float) Math.sin(time * 3.0F) * 1.5F;
 		float iconScale = itemScale * (0.4F + 0.6F * visible);
-		ItemStack icon = event.category().icon();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(rowX + iconSize / 2.0F, y + itemRowHeight / 2.0F + bob);
 		graphics.pose().rotate((float) Math.sin(time * 2.0F) * 0.12F);
 		graphics.pose().scale(iconScale, iconScale);
-		graphics.item(icon, -8, -8);
+		ItemImages.draw(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, 16.0F);
 		graphics.pose().popMatrix();
 
 		float textY = y + (itemRowHeight - lineHeight * itemScale) / 2.0F;
@@ -375,14 +389,14 @@ final class DropAnimation {
 	}
 
 	/** A white highlight that sweeps over the text from left to right every 1.6 seconds. */
-	private static int shine(int color, float charCenter, float time, float totalWidth) {
+	static int shine(int color, float charCenter, float time, float totalWidth) {
 		float sweep = ((time * 0.8F) % 1.6F - 0.3F) * Math.max(totalWidth, 1.0F);
 		float strength = 1.0F - FxMath.clamp01(Math.abs(charCenter - sweep) / 10.0F);
 		return FxMath.mix(color, 0xFFFFFF, strength * 0.85F);
 	}
 
 	@FunctionalInterface
-	private interface CharColor {
+	interface CharColor {
 		int at(int index, float charCenter);
 	}
 
@@ -390,7 +404,7 @@ final class DropAnimation {
 		return bold ? Component.literal(ch).withStyle(ChatFormatting.BOLD) : Component.literal(ch);
 	}
 
-	private static float textWidth(Font font, String text, boolean bold) {
+	static float textWidth(Font font, String text, boolean bold) {
 		int width = 0;
 		for (int i = 0; i < text.length(); ) {
 			int codePoint = text.codePointAt(i);
@@ -402,7 +416,7 @@ final class DropAnimation {
 	}
 
 	/** Draws text character by character, so every character can have its own colour and wave offset. */
-	private static void drawChars(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, boolean bold,
+	static void drawChars(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, boolean bold,
 			float alpha, float waveAmplitude, float time, CharColor colors) {
 		if (alpha <= 0.02F || text.isEmpty()) {
 			return;

@@ -13,12 +13,14 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.AreaDetector;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
@@ -35,6 +37,9 @@ public final class RngCommands {
 
 	private static final SuggestionProvider<FabricClientCommandSource> CATEGORIES = (context, builder) ->
 			SharedSuggestionProvider.suggest(Arrays.stream(DropCategory.values()).map(DropCategory::id), builder);
+
+	private static final SuggestionProvider<FabricClientCommandSource> JACKPOTS = (context, builder) ->
+			SharedSuggestionProvider.suggest(List.of("none", "alloy", "dye"), builder);
 
 	private RngCommands() {
 	}
@@ -63,7 +68,30 @@ public final class RngCommands {
 						.executes(context -> resetHint(context.getSource()))
 						.then(literal("confirm").executes(context -> reset(context.getSource()))))
 				.then(literal("area").executes(context -> area(context.getSource())))
-				.then(literal("stop").executes(context -> stop(context.getSource()))));
+				.then(literal("stop").executes(context -> stop(context.getSource())))
+				.then(literal("menu").executes(context -> menu(context.getSource())))
+				.then(plinkoCommand())
+				.then(cutsceneCommand()));
+
+		// The settings menu, plus shortcuts to try the bigger animations.
+		dispatcher.register(literal("rngmation")
+				.executes(context -> menu(context.getSource()))
+				.then(plinkoCommand())
+				.then(cutsceneCommand()));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> plinkoCommand() {
+		return literal("plinko")
+				.executes(context -> plinko(context.getSource(), "alloy"))
+				.then(argument("jackpot", StringArgumentType.word()).suggests(JACKPOTS)
+						.executes(context -> plinko(context.getSource(), StringArgumentType.getString(context, "jackpot"))));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> cutsceneCommand() {
+		return literal("cutscene")
+				.executes(context -> cutscene(context.getSource(), null))
+				.then(argument("tier", StringArgumentType.word()).suggests(TIERS)
+						.executes(context -> cutscene(context.getSource(), StringArgumentType.getString(context, "tier"))));
 	}
 
 	// ----- Output helpers -----
@@ -84,7 +112,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"test", "demo", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -252,6 +280,35 @@ public final class RngCommands {
 		return 1;
 	}
 
+	private static int menu(FabricClientCommandSource source) {
+		RngDropFxClient.openMenuNextTick();
+		return 1;
+	}
+
+	private static int plinko(FabricClientCommandSource source, String jackpot) {
+		String item = switch (jackpot.toLowerCase(Locale.ROOT)) {
+			case "dye", "jade", "jade_dye" -> "Jade Dye";
+			case "none", "no", "nothing" -> null;
+			default -> "Divan's Alloy";
+		};
+		DropPipeline.playPlinko(NucleusDemo.rewards(item));
+		send(source, tr("rngdropfx.cmd.plinko"));
+		return 1;
+	}
+
+	private static int cutscene(FabricClientCommandSource source, String tierName) {
+		DropTier tier = tierName == null ? DropTier.PRAY_RNGESUS : DropTier.parse(tierName, null);
+		if (tier == null) {
+			source.sendError(prefix().append(tr("rngdropfx.cmd.test.bad_tier", tierName)));
+			return 0;
+		}
+		DropCategory category = tier == DropTier.RNGESUS_INCARNATE ? DropCategory.DUNGEONS : DropCategory.SLAYER_VOIDGLOOM;
+		DropEvent event = sample(tier, category);
+		AnimationManager.INSTANCE.triggerCutscene(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.cutscene", tr(tier.translationKey())));
+		return 1;
+	}
+
 	private static int stop(FabricClientCommandSource source) {
 		AnimationManager.INSTANCE.clear();
 		send(source, tr("rngdropfx.cmd.stop"));
@@ -261,7 +318,7 @@ public final class RngCommands {
 	// ----- Test drops -----
 
 	/** A realistic example drop for every category. */
-	private static DropEvent sample(DropTier tier, DropCategory category) {
+	public static DropEvent sample(DropTier tier, DropCategory category) {
 		String item;
 		int color;
 		switch (category) {

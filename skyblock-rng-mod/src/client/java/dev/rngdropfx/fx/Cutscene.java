@@ -1,0 +1,329 @@
+package dev.rngdropfx.fx;
+
+import java.util.Locale;
+import java.util.Random;
+
+import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.items.ItemImages;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+
+/**
+ * A short cinematic for the biggest drops: black bars slide in and the world dims, the item
+ * rises from below while spinning, hits the middle with a flash and a shock wave, and its
+ * name is typed out under it while light rays turn behind it. Only the HUD is changed; the
+ * camera view is changed only if the player turned that on.
+ */
+final class Cutscene implements HudAnimation {
+	private static final float BARS_IN = 0.45F;
+	private static final float RISE_START = 0.35F;
+	private static final float IMPACT = 1.5F;
+	private static final float OUTRO = 0.7F;
+	private static final float TYPE_SPEED = 26.0F;
+
+	private final DropEvent event;
+	private final int dropNumber;
+	private final long startNanos;
+	private final long seed;
+	private final float durationSeconds;
+	private int ticks;
+	private boolean impactDone;
+	private long lastRenderNanos;
+	private float rainBudget;
+	private CameraType previousCamera;
+
+	Cutscene(DropEvent event, int dropNumber, float durationMultiplier) {
+		this.event = event;
+		this.dropNumber = dropNumber;
+		this.startNanos = System.nanoTime();
+		this.seed = startNanos ^ event.itemName().hashCode();
+		float base = event.tier() == DropTier.RNGESUS_INCARNATE ? 7.5F : 6.2F;
+		this.durationSeconds = base * Math.max(0.6F, durationMultiplier);
+	}
+
+	private float elapsed() {
+		return (System.nanoTime() - startNanos) / 1.0E9F;
+	}
+
+	@Override
+	public void begin(Minecraft minecraft, SoundScheduler sounds) {
+		RngConfig config = RngConfig.get();
+		if (config.sounds) {
+			sounds.playFor(event);
+		}
+		if (config.cutsceneCamera && minecraft.player != null) {
+			previousCamera = minecraft.options.getCameraType();
+			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		}
+	}
+
+	@Override
+	public void tick(Minecraft minecraft) {
+		WorldEffects.tick(minecraft, event, ticks);
+		ticks++;
+	}
+
+	@Override
+	public boolean isFinished() {
+		return elapsed() >= durationSeconds;
+	}
+
+	@Override
+	public void end(Minecraft minecraft) {
+		if (previousCamera != null) {
+			// Only undo our own change: if the player switched the view meanwhile, keep theirs.
+			if (minecraft.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) {
+				minecraft.options.setCameraType(previousCamera);
+			}
+			previousCamera = null;
+		}
+	}
+
+	@Override
+	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
+		float time = elapsed();
+		if (time >= durationSeconds) {
+			return;
+		}
+		long now = System.nanoTime();
+		float dt = lastRenderNanos == 0L ? 0.0F : Math.min((now - lastRenderNanos) / 1.0E9F, 0.05F);
+		lastRenderNanos = now;
+
+		RngConfig config = RngConfig.get();
+		int width = graphics.guiWidth();
+		int height = graphics.guiHeight();
+		DropTier tier = event.tier();
+		boolean rainbow = tier == DropTier.RNGESUS_INCARNATE;
+		int accent = rainbow ? FxMath.hsv(time * 0.3F, 0.8F, 1.0F) : tier.color();
+		float outro = FxMath.clamp01((durationSeconds - time) / OUTRO);
+		float barsIn = FxMath.easeOutCubic(Math.min(FxMath.clamp01(time / BARS_IN), outro));
+		float afterImpact = time - IMPACT;
+
+		float centerX = width / 2.0F;
+		float centerY = height * 0.44F + config.hudYOffset * 0.5F;
+		float itemSize = Math.min(64.0F * config.hudScaleValue(), height * 0.28F);
+
+		// Dim the world, darker at the edges.
+		graphics.fill(0, 0, width, height, FxMath.argb(0.45F * barsIn, 0x000000));
+		int edge = height / 3;
+		graphics.fillGradient(0, 0, width, edge, FxMath.argb(0.35F * barsIn, 0x000000), FxMath.argb(0.0F, 0x000000));
+		graphics.fillGradient(0, height - edge, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.35F * barsIn, 0x000000));
+
+		// Spotlight from above.
+		float beam = FxMath.clamp01((time - RISE_START) / 0.6F) * outro * (0.75F + 0.25F * FxMath.pulse(time, 2.0F));
+		if (beam > 0.01F) {
+			int beamHalf = Math.round(itemSize * 0.7F);
+			graphics.fillGradient(Math.round(centerX) - beamHalf, 0, Math.round(centerX) + beamHalf, Math.round(centerY),
+					FxMath.argb(0.0F, accent), FxMath.argb(0.22F * beam, accent));
+			graphics.fillGradient(Math.round(centerX) - beamHalf / 3, 0, Math.round(centerX) + beamHalf / 3, Math.round(centerY),
+					FxMath.argb(0.0F, 0xFFFFFF), FxMath.argb(0.2F * beam, 0xFFFFFF));
+		}
+
+		if (config.lightRays && afterImpact > 0.0F) {
+			float raysVisible = FxMath.clamp01(afterImpact / 0.4F) * outro;
+			DropAnimation.drawRays(graphics, centerX, centerY, time, raysVisible, rainbow ? 5 : 4, itemSize / 40.0F, accent);
+		}
+
+		// Shake right after the impact.
+		float shakeX = 0.0F;
+		float shakeY = 0.0F;
+		if (config.screenShake && afterImpact > 0.0F && afterImpact < 0.6F) {
+			float amplitude = 4.0F * (1.0F - afterImpact / 0.6F);
+			shakeX = (float) Math.sin(time * 90.0F) * amplitude;
+			shakeY = (float) Math.cos(time * 71.0F) * amplitude;
+		}
+
+		drawShockwave(graphics, centerX, centerY, afterImpact, accent, width);
+		drawHalo(graphics, centerX + shakeX, centerY + shakeY, itemSize, time, afterImpact, outro, accent);
+		drawItem(graphics, centerX + shakeX, centerY + shakeY, itemSize, time, height, outro);
+		drawSparkles(graphics, width, height, time, barsIn, accent);
+
+		if (config.screenFlash && afterImpact > 0.0F && afterImpact < 0.4F) {
+			float flash = (1.0F - afterImpact / 0.4F) * 0.6F;
+			graphics.fill(0, 0, width, height, FxMath.argb(flash, rainbow ? 0xFFFFFF : FxMath.mix(tier.color(), 0xFFFFFF, 0.6F)));
+		}
+
+		// Letterbox bars.
+		int barHeight = config.cutsceneLetterbox ? Math.round(height * 0.11F * barsIn) : 0;
+		if (barHeight > 0) {
+			graphics.fill(0, 0, width, barHeight, 0xFF000000);
+			graphics.fill(0, height - barHeight, width, height, 0xFF000000);
+			graphics.fill(0, barHeight, width, barHeight + 1, FxMath.argb(0.8F * barsIn, accent));
+			graphics.fill(0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.8F * barsIn, accent));
+		}
+
+		drawTexts(graphics, font, time, afterImpact, outro, centerX + shakeX, centerY + shakeY, itemSize, barHeight, width, height, accent);
+
+		if (config.confetti) {
+			int[] palette = {accent, event.itemColor(), event.category().color(), 0xFFFFFF, 0xFFD700};
+			if (!impactDone && afterImpact >= 0.0F) {
+				impactDone = true;
+				confetti.burst(centerX, centerY, rainbow ? 260 : 180, palette, 1.5F);
+			}
+			if (afterImpact > 0.0F && time < durationSeconds - 1.6F) {
+				rainBudget += dt * (rainbow ? 55.0F : 25.0F);
+				int count = (int) rainBudget;
+				if (count > 0) {
+					rainBudget -= count;
+					confetti.rain(width, count, palette);
+				}
+			}
+		} else {
+			impactDone = afterImpact >= 0.0F;
+		}
+	}
+
+	private static void drawShockwave(GuiGraphicsExtractor graphics, float centerX, float centerY, float afterImpact, int accent, int width) {
+		if (afterImpact < 0.0F || afterImpact > 0.8F) {
+			return;
+		}
+		float progress = afterImpact / 0.8F;
+		float radius = FxMath.easeOutCubic(progress) * width * 0.55F;
+		float alpha = (1.0F - progress) * 0.9F;
+		int points = 72;
+		for (int ring = 0; ring < 2; ring++) {
+			float r = radius - ring * 6.0F;
+			if (r <= 2.0F) {
+				continue;
+			}
+			int color = FxMath.argb(alpha * (ring == 0 ? 1.0F : 0.5F), ring == 0 ? 0xFFFFFF : accent);
+			for (int i = 0; i < points; i++) {
+				double angle = Math.PI * 2.0 * i / points;
+				int x = Math.round(centerX + (float) Math.cos(angle) * r);
+				int y = Math.round(centerY + (float) Math.sin(angle) * r * 0.6F);
+				graphics.fill(x - 2, y - 1, x + 2, y + 1, color);
+			}
+		}
+	}
+
+	private static void drawHalo(GuiGraphicsExtractor graphics, float centerX, float centerY, float itemSize, float time, float afterImpact,
+			float outro, int accent) {
+		float visible = FxMath.clamp01((afterImpact + 0.2F) / 0.5F) * outro;
+		if (visible <= 0.01F) {
+			return;
+		}
+		// Soft glow: stacked squares that fade outwards.
+		for (int i = 6; i >= 1; i--) {
+			float half = itemSize * 0.35F + i * itemSize * 0.09F;
+			graphics.fill(Math.round(centerX - half), Math.round(centerY - half), Math.round(centerX + half), Math.round(centerY + half),
+					FxMath.argb(visible * 0.05F, accent));
+		}
+		// Two dotted rings turning in opposite directions.
+		for (int ring = 0; ring < 2; ring++) {
+			float radius = itemSize * (0.75F + ring * 0.22F) * (0.9F + 0.1F * FxMath.pulse(time, 3.0F));
+			int dots = 18 + ring * 8;
+			float turn = time * (ring == 0 ? 0.9F : -0.6F);
+			for (int i = 0; i < dots; i++) {
+				double angle = turn + Math.PI * 2.0 * i / dots;
+				int x = Math.round(centerX + (float) Math.cos(angle) * radius);
+				int y = Math.round(centerY + (float) Math.sin(angle) * radius);
+				int size = i % 3 == 0 ? 2 : 1;
+				graphics.fill(x - size, y - size, x + size, y + size, FxMath.argb(visible * (i % 2 == 0 ? 0.9F : 0.5F), i % 3 == 0 ? 0xFFFFFF : accent));
+			}
+		}
+	}
+
+	private void drawItem(GuiGraphicsExtractor graphics, float centerX, float centerY, float itemSize, float time, int height, float outro) {
+		float rise = FxMath.clamp01((time - RISE_START) / (IMPACT - RISE_START));
+		if (rise <= 0.0F) {
+			return;
+		}
+		float eased = FxMath.easeOutBack(rise);
+		float startY = height + itemSize;
+		float y = startY + (centerY - startY) * eased;
+		float size = itemSize * (0.35F + 0.65F * FxMath.easeOutCubic(rise));
+		// A coin-like spin while rising, then a slow sway.
+		float spin;
+		float tilt;
+		if (rise < 1.0F) {
+			spin = (float) Math.abs(Math.cos((1.0F - rise) * Math.PI * 3.0));
+			tilt = 0.0F;
+		} else {
+			spin = 1.0F;
+			tilt = (float) Math.sin((time - IMPACT) * 1.6F) * 0.08F;
+			y += (float) Math.sin((time - IMPACT) * 2.2F) * 3.0F;
+		}
+		float leave = 1.0F - outro;
+		size *= 1.0F + leave * 0.3F;
+		y -= leave * 25.0F;
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(centerX, y);
+		graphics.pose().rotate(tilt);
+		graphics.pose().scale(Math.max(0.08F, spin), 1.0F);
+		ItemImages.draw(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, size);
+		graphics.pose().popMatrix();
+	}
+
+	private void drawSparkles(GuiGraphicsExtractor graphics, int width, int height, float time, float visible, int accent) {
+		if (visible <= 0.01F) {
+			return;
+		}
+		Random random = new Random(seed);
+		for (int i = 0; i < 40; i++) {
+			int x = Math.round(random.nextFloat() * width);
+			int y = Math.round(random.nextFloat() * height);
+			float phase = random.nextFloat() * 6.28F;
+			float twinkle = FxMath.pulse(time + phase, 5.0F + random.nextFloat() * 4.0F);
+			int size = 1 + Math.round(twinkle * 2.0F);
+			int color = FxMath.argb(visible * twinkle * 0.8F, i % 4 == 0 ? accent : 0xFFFFFF);
+			graphics.fill(x - size, y, x + size + 1, y + 1, color);
+			graphics.fill(x, y - size, x + 1, y + size + 1, color);
+		}
+	}
+
+	private void drawTexts(GuiGraphicsExtractor graphics, Font font, float time, float afterImpact, float outro, float centerX, float centerY,
+			float itemSize, int barHeight, int width, int height, int accent) {
+		DropTier tier = event.tier();
+		String tierName = Component.translatable(tier.translationKey()).getString();
+		String headline = event.headline().isEmpty() ? tierName.toUpperCase(Locale.ROOT) + "!" : event.headline();
+		String header = "✦ " + headline + " ✦";
+
+		// Headline: typed out after the impact, in the top area.
+		float typed = (afterImpact - 0.15F) * TYPE_SPEED;
+		if (typed > 0.0F) {
+			String shown = header.substring(0, Math.min(header.length(), (int) typed));
+			float headerScale = Math.min(2.4F, (width - 20.0F) / Math.max(1.0F, DropAnimation.textWidth(font, header, true)));
+			float fullWidth = DropAnimation.textWidth(font, header, true) * headerScale;
+			float y = Math.max(barHeight + 6.0F, centerY - itemSize * 1.25F - font.lineHeight * headerScale);
+			DropAnimation.drawChars(graphics, font, shown, centerX - fullWidth / 2.0F, y, headerScale, true, outro, 1.2F, time,
+					(index, charCenter) -> tier == DropTier.RNGESUS_INCARNATE
+							? FxMath.hsv(time * 0.5F + index * 0.06F, 0.75F, 1.0F)
+							: FxMath.mix(accent, 0xFFFFFF, 0.4F * FxMath.pulse(time * 2.0F - index * 0.35F, 2.0F)));
+		}
+
+		// Item name: typed out a little later, under the item.
+		String item = event.itemName();
+		float itemTyped = (afterImpact - 0.5F) * TYPE_SPEED;
+		float nameY = centerY + itemSize * 0.95F;
+		if (itemTyped > 0.0F && !item.isEmpty()) {
+			String shown = item.substring(0, Math.min(item.length(), (int) itemTyped));
+			float nameScale = Math.min(2.0F, (width - 20.0F) / Math.max(1.0F, DropAnimation.textWidth(font, item, false)));
+			float fullWidth = DropAnimation.textWidth(font, item, false) * nameScale;
+			int itemColor = event.itemColor();
+			DropAnimation.drawChars(graphics, font, shown, centerX - fullWidth / 2.0F, nameY, nameScale, false, outro, 0.0F, time,
+					(index, charCenter) -> DropAnimation.shine(itemColor, charCenter, time, fullWidth / nameScale));
+			nameY += font.lineHeight * nameScale + 4.0F;
+		}
+
+		// Category and bonus fade in once the name is complete.
+		float subVisible = FxMath.clamp01((itemTyped - item.length()) / 12.0F) * outro;
+		if (subVisible > 0.02F) {
+			String categoryName = Component.translatable(event.category().translationKey()).getString();
+			String sub = event.bonus().isEmpty() ? categoryName : categoryName + "  •  " + event.bonus();
+			graphics.text(font, sub, Math.round(centerX - font.width(sub) / 2.0F), Math.round(nameY), FxMath.argb(subVisible, 0xD0D0DA), true);
+		}
+
+		// Tier and drop number inside the bottom bar.
+		if (subVisible > 0.02F) {
+			String footer = Component.translatable("rngdropfx.hud.footer", tierName, dropNumber).getString();
+			int footerY = barHeight > font.lineHeight + 4 ? height - barHeight / 2 - font.lineHeight / 2 : height - font.lineHeight - 6;
+			int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), 0xFFFFFF, 0.25F);
+			graphics.text(font, footer, Math.round(centerX - font.width(footer) / 2.0F), footerY, FxMath.argb(subVisible, footerColor), true);
+		}
+	}
+}

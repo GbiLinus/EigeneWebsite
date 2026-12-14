@@ -7,6 +7,9 @@ import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.AreaDetector;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.gui.RngMenuScreen;
+import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.stats.DropStats;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -24,6 +27,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 
 	private static boolean tickErrorLogged;
 	private static boolean chatErrorLogged;
+	private static boolean openMenu;
 
 	@Override
 	public void onInitializeClient() {
@@ -31,6 +35,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 			LOGGER.warn(problem);
 		}
 		DropStats.load();
+		// Item list for the item pictures; loads from the cache or downloads in the background.
+		SkyblockItemIndex.start();
 
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay) {
@@ -55,13 +61,27 @@ public final class RngDropFxClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			AnimationManager.INSTANCE.clear();
 			AreaDetector.reset();
+			NucleusLoot.reset();
 		});
 
 		LOGGER.info("RNG Drop FX ready");
 	}
 
+	/**
+	 * Opens the settings menu on the next tick. Opening it right away from a chat command would not
+	 * work: the chat screen closes itself after the command ran.
+	 */
+	public static void openMenuNextTick() {
+		openMenu = true;
+	}
+
 	private static void onTick(Minecraft minecraft) {
+		if (openMenu) {
+			openMenu = false;
+			minecraft.gui.setScreen(new RngMenuScreen(minecraft.gui.screen()));
+		}
 		try {
+			DropPipeline.tick();
 			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
 				AreaDetector.tick(minecraft);
 			}

@@ -1,8 +1,8 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Je seltener der Drop, desto größer die Show.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene**, ein Crystal-Nucleus-Run ein **Plinko-Brett**. Je seltener der Drop, desto größer die Show. Alles lässt sich im Menü `/rngmation` an- und abschalten.
 
-Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Server und automatisiert nichts.
+Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
 ## Bereiche
 
@@ -48,11 +48,62 @@ Den Bereich erkennt die Mod in dieser Reihenfolge:
 
 Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RARE, PRAY RNGESUS, INSANE, ...). Bekannte Top-Items heben die Stufe an. Ein Judgement Core bekommt also immer die große Animation.
 
+## Menü
+
+`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü. Jeder Effekt hat dort einen eigenen Schalter. Änderungen werden beim Schließen gespeichert.
+
+| Reiter | Inhalt |
+|---|---|
+| Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Lautstärke |
+| Effekte | Banner, Sounds, Welt-Partikel, Konfetti, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
+| Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
+| Cutscenes | Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Test-Knöpfe |
+| Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
+| Bereiche | jeden der 18 Bereiche einzeln an/aus |
+
+## Cutscenes
+
+Ab **Pray RNGesus** (einstellbar) läuft statt des Banners eine kurze Kino-Szene von 6 bis 8 Sekunden: Schwarze Balken fahren ein, die Welt wird abgedunkelt, ein Lichtkegel fällt von oben. Das Item steigt drehend von unten auf und schlägt mit Blitz, Schockwelle und Konfetti in der Mitte ein. Danach wird die Überschrift und der Item-Name Buchstabe für Buchstabe getippt, während Lichtstrahlen und Ringe um das Item kreisen.
+
+Die Cutscene ändert nur die Anzeige. Die Kamera bleibt, wie sie ist, außer du schaltest „Kamera-Fahrt“ ein: Dann dreht sie in die Frontansicht und danach zurück. Das ist im Kampf riskant und darum standardmäßig aus. `/rngfx stop` bricht eine Cutscene ab.
+
+## Nucleus-Plinko
+
+Nach einem Crystal-Nucleus-Run schickt Hypixel laut [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Crystal_Nucleus) die Meldung `CRYSTAL NUCLEUS LOOT BUNDLE` mit allen Belohnungen. Die Mod sammelt diese Zeilen und zeigt ein Plinko-Brett mit 8 Stiftreihen und 9 Fächern. Jede Belohnung fällt als Kugel mit ihrem Item-Bild durch die Stifte:
+
+| Fach | Belohnungen |
+|---|---|
+| Mitte: **JACKPOT** | Divan's Alloy, Jade Dye |
+| Episch | Flawless Gemstones, Quick Claw, Fine Jasper, Recall Potion, Treasurite ×10 |
+| Selten | Fine Gemstones, Wishing Compass, Precious Pearl, Claw Fossil, Flawed Jasper, Gemstone Mixture, Enchanted Books, Essence |
+| Gut | Jaderald, Gemstone Grahams, Crystals, Fossilien, Divan Fragment, Prehistoric Egg, Oil Barrel |
+| Normal (außen) | Flawed Gemstones, Pickonimbus, Bob-omb, Powder |
+
+Unbekannte Items landen nach ihrer Seltenheitsfarbe. Der Weg jeder Kugel steht vorher fest, sie landet also immer im richtigen Fach. Landet eine Kugel im Jackpot, gibt es Fanfare, Konfetti und „JACKPOT!“. Danach spielt das Jackpot-Item seine eigene Drop-Animation (Cutscene); das lässt sich abschalten.
+
+Die genaue Form der einzelnen Belohnungszeilen ist im Wiki nicht dokumentiert. Die Mod versteht darum Mengen als `2x Item`, `Item x2` und `Item (2)`. Testen geht ohne Run mit `/rngmation plinko`, `/rngmation plinko dye` oder den Knöpfen im Menü.
+
+## Item-Bilder
+
+Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst du im Menü unter „Bilder“ ein:
+
+| Einstellung | Reihenfolge |
+|---|---|
+| Automatisch (Standard) | Resourcepack, dann Internet-Bild, dann Minecraft-Item |
+| Resourcepack | nur Resourcepack und Minecraft-Item, keine Bild-Downloads |
+| Internet | zuerst Internet-Bild |
+| Aus | nur das Symbol des Bereichs |
+
+- **Resourcepack / FurfSky:** Hypixel gibt SkyBlock-Items ein eigenes Item-Modell (`hypixel_skyblock:item/...`). Hat ein aktiver Resourcepack dieses Modell, zeichnet die Mod das Item damit. Mit [FurfSky Reborn](https://furfsky.net/) und [Catharsis](https://modrinth.com/mod/catharsis) siehst du so die FurfSky-Texturen. Die Items tragen außerdem ihre SkyBlock-ID, wie auf Hypixel. FurfSky-Texturen sind **nicht** in dieser Mod enthalten: Die Seite nennt keine Lizenz, die das Weitergeben erlaubt. Sie kommen nur aus deinem eigenen installierten Pack.
+- **Internet:** Die Itemliste kommt von der öffentlichen Hypixel-API (`api.hypixel.net/v2/resources/skyblock/items`, ohne API-Key), die Bilder vom Icon-Dienst von [sky.coflnet.com](https://sky.coflnet.com). Beides wird unter `.minecraft/config/rngdropfx/` gespeichert, die Itemliste alle 3 Tage erneuert. Es werden keine persönlichen Daten gesendet. Mit „Downloads: AUS“ lädt die Mod nichts.
+- **Minecraft-Item:** Ohne bessere Quelle zeigt die Mod das Grundmaterial (z. B. den Kopf mit Skin) oder das Bereichssymbol.
+
 ## Installation
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.0.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.1.0.jar` in den `mods`-Ordner legen.
+4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 
@@ -62,12 +113,15 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.0.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.1.0.jar`.
 
 ## Befehle
 
 | Befehl | Wirkung |
 |---|---|
+| `/rngmation` | Einstellungsmenü öffnen (auch `/rngfx menu`) |
+| `/rngmation plinko [none\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
+| `/rngmation cutscene [stufe]` | Test-Cutscene (auch `/rngfx cutscene`) |
 | `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom` |
 | `/rngfx demo` | alle fünf Stufen nacheinander |
 | `/rngfx simulate <chatzeile>` | prüft eine Chatzeile, `&` steht für Farbcodes, z. B. `/rngfx simulate &d&lCRAZY RARE DROP! &fJudgement Core` |
@@ -81,7 +135,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 
 ## Einstellungen
 
-Datei: `.minecraft/config/rngdropfx.json`. Sie wird beim ersten Start angelegt. Nach dem Ändern `/rngfx reload` eingeben.
+Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/config/rngdropfx.json`. Sie wird beim ersten Start angelegt. Nach dem Ändern von Hand `/rngfx reload` eingeben.
 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
@@ -93,7 +147,16 @@ Datei: `.minecraft/config/rngdropfx.json`. Sie wird beim ersten Start angelegt. 
 | `hudYOffset` | `0` | Banner nach oben (negativ) oder unten (positiv) |
 | `durationMultiplier` | `1.0` | Animationsdauer (0.3 bis 3.0) |
 | `sounds`, `soundVolume` | `true`, `1.0` | Sounds und deren Lautstärke (0 bis 2) |
-| `worldParticles`, `confetti`, `screenFlash`, `lightRays`, `screenShake`, `totemAnimation` | `true` | einzelne Effekte |
+| `worldParticles`, `confetti`, `screenFlash`, `lightRays`, `screenShake`, `totemAnimation`, `banner`, `edgeGlow` | `true` | einzelne Effekte |
+| `itemImageSource` | `AUTO` | Item-Bilder: `AUTO`, `RESOURCE_PACK`, `INTERNET`, `OFF` |
+| `internetAccess` | `true` | Itemliste und Item-Bilder laden |
+| `cutscenes` | `true` | Cutscenes für die größten Drops |
+| `cutsceneMinTier` | `PRAY_RNGESUS` | ab welcher Stufe |
+| `cutsceneLetterbox` | `true` | schwarze Balken |
+| `cutsceneCamera` | `false` | Kamera in die Frontansicht drehen |
+| `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
+| `plinkoJackpotDrop` | `true` | Jackpot spielt danach seine Drop-Animation |
+| `plinkoSounds` | `true` | Klicken der Kugeln an den Stiften |
 | `showGoodCatch` | `false` | auch normale GOOD CATCH-Schätze feiern |
 | `trophyFishMinRank` | `GOLD` | ab welchem Rang Trophäenfische zählen |
 | `spawnEvents` | `true` | seltene Spawns (Inquisitor, Vanquisher, Special Zealot, Seeungeheuer, Goblins) |
@@ -128,8 +191,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 17 Unit-Tests für die Chat-Erkennung
-./gradlew runClientGameTest    # startet einen echten Client, löst Drops aus und macht Screenshots
+./gradlew test                 # 31 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Plinko per Chat, Menü; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

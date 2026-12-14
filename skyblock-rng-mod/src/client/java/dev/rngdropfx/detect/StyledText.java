@@ -1,6 +1,8 @@
 package dev.rngdropfx.detect;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.network.chat.Component;
@@ -95,6 +97,22 @@ public final class StyledText {
 			return LEGACY_COLORS[10 + code - 'a'];
 		}
 		return -1;
+	}
+
+	/** Splits a message with line breaks into its lines, each trimmed. Blank lines are kept as empty texts. */
+	public List<StyledText> lines() {
+		if (text.indexOf('\n') < 0) {
+			return List.of(this);
+		}
+		List<StyledText> lines = new ArrayList<>();
+		int start = 0;
+		for (int i = 0; i <= text.length(); i++) {
+			if (i == text.length() || text.charAt(i) == '\n') {
+				lines.add(trimmed(text.substring(start, i), Arrays.copyOfRange(colors, start, i)));
+				start = i + 1;
+			}
+		}
+		return lines;
 	}
 
 	/** The plain text without any formatting. */
