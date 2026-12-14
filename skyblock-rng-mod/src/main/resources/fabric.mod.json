@@ -7,7 +7,6 @@
 	"authors": [
 		"RNG Drop FX"
 	],
-	"license": "MIT",
 	"icon": "assets/rngdropfx/icon.png",
 	"environment": "client",
 	"entrypoints": {
