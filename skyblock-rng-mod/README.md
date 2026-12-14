@@ -171,7 +171,11 @@ Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst geset
 
 ## Kommt bald
 
-- **Phönix-Pet**: Der Bildschirm wird schwarz, ein Phönix fliegt brennend durchs Bild. Im Menü steht die Animation schon als „Kommt bald“.
+Diese Ideen stehen im Menü schon als „Kommt bald“, sind aber noch nicht gebaut:
+
+- **Phönix-Pet**: Der Bildschirm wird schwarz, ein Phönix fliegt brennend durchs Bild.
+- **Vollbild für jede Animation**: Jede Animation bekommt einen eigenen Schalter, der sie als Vollbild-Animation abspielt.
+- **Chat beim RNG-Drop ausblenden**: Solange eine Drop-Animation läuft, ist der Chat versteckt, damit die Chat-Zeile den Drop nicht verrät.
 
 ## Nucleus-Plinko
 

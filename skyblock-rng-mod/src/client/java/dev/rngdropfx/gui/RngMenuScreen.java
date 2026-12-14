@@ -422,7 +422,9 @@ public final class RngMenuScreen extends Screen {
 								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
 								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot()))))))),
 				new Section(section("coming_soon"), List.of(
-						new Rows.ComingSoon(tr("rngdropfx.menu.soon.phoenix"), tr("rngdropfx.menu.soon.phoenix.tip"), tr("rngdropfx.menu.soon.badge")))),
+						new Rows.ComingSoon(tr("rngdropfx.menu.soon.phoenix"), tr("rngdropfx.menu.soon.phoenix.tip"), tr("rngdropfx.menu.soon.badge")),
+						new Rows.ComingSoon(tr("rngdropfx.menu.soon.fullscreen"), tr("rngdropfx.menu.soon.fullscreen.tip"), tr("rngdropfx.menu.soon.badge")),
+						new Rows.ComingSoon(tr("rngdropfx.menu.soon.hide_chat"), tr("rngdropfx.menu.soon.hide_chat.tip"), tr("rngdropfx.menu.soon.badge")))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
