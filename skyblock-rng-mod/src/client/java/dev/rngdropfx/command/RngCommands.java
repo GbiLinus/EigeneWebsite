@@ -7,8 +7,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.stream.Stream;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 
@@ -16,9 +18,11 @@ import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.AreaDetector;
+import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
@@ -37,6 +41,10 @@ public final class RngCommands {
 
 	private static final SuggestionProvider<FabricClientCommandSource> CATEGORIES = (context, builder) ->
 			SharedSuggestionProvider.suggest(Arrays.stream(DropCategory.values()).map(DropCategory::id), builder);
+
+	private static final SuggestionProvider<FabricClientCommandSource> DRAGON_LOOT = (context, builder) ->
+			SharedSuggestionProvider.suggest(Stream.concat(Stream.of("random"),
+					Arrays.stream(DragonLoot.Kind.values()).map(DragonLoot.Kind::id)), builder);
 
 	private static final SuggestionProvider<FabricClientCommandSource> JACKPOTS = (context, builder) ->
 			SharedSuggestionProvider.suggest(List.of("none", "alloy", "dye"), builder);
@@ -72,14 +80,26 @@ public final class RngCommands {
 				.then(literal("menu").executes(context -> menu(context.getSource())))
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
-				.then(movieCommand()));
+				.then(movieCommand())
+				.then(crashCommand()));
 
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
 				.executes(context -> menu(context.getSource()))
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
-				.then(movieCommand()));
+				.then(movieCommand())
+				.then(crashCommand()));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> crashCommand() {
+		return literal("crash")
+				.executes(context -> crash(context.getSource(), DragonLoot.Kind.PET_LEGENDARY.id(), 0))
+				.then(argument("loot", StringArgumentType.word()).suggests(DRAGON_LOOT)
+						.executes(context -> crash(context.getSource(), StringArgumentType.getString(context, "loot"), 0))
+						.then(argument("eyes", IntegerArgumentType.integer(1, SummoningEyes.ALTAR_SIZE))
+								.executes(context -> crash(context.getSource(), StringArgumentType.getString(context, "loot"),
+										IntegerArgumentType.getInteger(context, "eyes")))));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> plinkoCommand() {
@@ -121,7 +141,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -329,6 +349,36 @@ public final class RngCommands {
 		AnimationManager.INSTANCE.triggerMovie(event, DropStats.record(event));
 		send(source, tr("rngdropfx.cmd.movie", tr(tier.translationKey())));
 		return 1;
+	}
+
+	/** Summoning Eyes the test Crash shows when none were placed. */
+	public static final int DEMO_EYES = 3;
+
+	/** @param eyes the Summoning Eyes to show; 0 = yours in this fight, or {@link #DEMO_EYES} */
+	private static int crash(FabricClientCommandSource source, String lootName, int eyes) {
+		DragonLoot.Kind kind = lootName.equalsIgnoreCase("random") ? randomDragonLoot() : DragonLoot.Kind.byId(lootName);
+		if (kind == null) {
+			source.sendError(prefix().append(tr("rngdropfx.cmd.crash.bad_loot", lootName)));
+			return 0;
+		}
+		DropEvent event = dragonSample(kind);
+		DropStats.record(event);
+		AnimationManager.INSTANCE.triggerCrash(event, eyes > 0 ? eyes : AnimationManager.eyesOr(DEMO_EYES));
+		send(source, tr("rngdropfx.cmd.crash", tr(kind.translationKey())));
+		return 1;
+	}
+
+	/** Any kind of dragon loot, every kind equally likely. */
+	public static DragonLoot.Kind randomDragonLoot() {
+		DragonLoot.Kind[] kinds = DragonLoot.Kind.values();
+		return kinds[java.util.concurrent.ThreadLocalRandom.current().nextInt(kinds.length)];
+	}
+
+	/** An example Ender Dragon drop of this kind, as the chat would announce it. */
+	public static DropEvent dragonSample(DragonLoot.Kind kind) {
+		String headline = kind.isPet() ? "PET DROP!" : kind.tier().atLeast(DropTier.CRAZY_RARE) ? "CRAZY RARE DROP!" : "RARE DROP!";
+		DropCategory category = kind.isPet() ? DropCategory.PETS : DropCategory.END;
+		return new DropEvent(kind.tier(), category, headline, kind.sampleName(), kind.color(), "", headline + " " + kind.sampleName());
 	}
 
 	private static int stop(FabricClientCommandSource source) {

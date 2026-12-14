@@ -36,6 +36,11 @@ interface HudAnimation {
 		return "";
 	}
 
+	/** How much of the animation has played, 0..1, or a negative value if it cannot tell. Used by the menu preview. */
+	default float progress() {
+		return -1.0F;
+	}
+
 	/** Called once when the animation ran to its end (not when it was stopped). */
 	default void complete(Minecraft minecraft) {
 	}

@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.fx.AnimationPreview;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -591,6 +592,128 @@ final class Rows {
 			for (int i = 0; i < text.size(); i++) {
 				UiDraw.text(graphics, ui.font(), text.get(i), x + PAD_X, y + PAD_Y + i * 10, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			}
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** An animation that is planned but not built yet: title, description and a "coming soon" badge. */
+	static final class ComingSoon extends SettingRow {
+		private final String badge;
+
+		ComingSoon(String title, String description, String badge) {
+			super(title, description);
+			this.badge = badge;
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return UiDraw.labelWidth(ui.font(), badge) + 14;
+		}
+
+		@Override
+		int controlHeight() {
+			return 14;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Theme.Palette palette = ui.palette();
+			int width = controlWidth(ui);
+			float pulse = 0.5F + 0.5F * (float) Math.sin(ui.time() * 2.0F);
+			UiDraw.panel(graphics, cx, cy, cx + width, cy + 14, 7, Theme.argb(0.12F + 0.06F * pulse, palette.accent()),
+					Theme.argb(0.45F + 0.2F * pulse, palette.accent()));
+			UiDraw.label(graphics, ui.font(), badge, cx + 7, cy + 3, Theme.argb(1.0F, palette.text()));
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/**
+	 * A small screen that plays a cutscene, a film or a Dragon Crash right in the menu. It has the
+	 * shape of the game window, so the animation looks as it will in the game.
+	 */
+	static final class PreviewStage extends Row {
+		private static final int MAX_HEIGHT = 200;
+		private final AnimationPreview preview;
+
+		PreviewStage(String title, AnimationPreview preview) {
+			super(title, "");
+			this.preview = preview;
+		}
+
+		/** Width and height of the frame for a row of this width. */
+		private static int[] frameSize(RngMenuScreen ui, int rowWidth) {
+			float screenWidth = Math.max(1, ui.width);
+			float screenHeight = Math.max(1, ui.height);
+			int width = Math.max(40, rowWidth - PAD_X * 2);
+			int height = Math.round(width * screenHeight / screenWidth);
+			if (height > MAX_HEIGHT) {
+				height = MAX_HEIGHT;
+				width = Math.round(height * screenWidth / screenHeight);
+			}
+			return new int[] {width, height};
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return frameSize(ui, width)[1] + PAD_Y * 2;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			Theme.Palette palette = ui.palette();
+			int[] size = frameSize(ui, w);
+			int left = x + (w - size[0]) / 2;
+			int top = y + PAD_Y;
+			int right = left + size[0];
+			int bottom = top + size[1];
+
+			// A night sky with a horizon, so the animation has something to stand on.
+			UiDraw.roundRect(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.BG_DEEP));
+			graphics.fillGradient(left + 1, top + 1, right - 1, bottom - 1, Theme.argb(1.0F, 0x182238), Theme.argb(1.0F, 0x06080F));
+			int horizon = top + Math.round(size[1] * 0.72F);
+			graphics.fillGradient(left + 1, horizon, right - 1, bottom - 1, Theme.argb(0.5F, 0x101A14), Theme.argb(0.8F, 0x05080A));
+			graphics.fill(left + 1, horizon, right - 1, horizon + 1, Theme.argb(0.25F, palette.accent()));
+			for (int i = 0; i < 24; i++) {
+				int sx = left + 4 + (int) ((i * 73L + 17) % Math.max(1, size[0] - 8));
+				int sy = top + 3 + (int) ((i * 41L + 11) % Math.max(1, horizon - top - 6));
+				float twinkle = 0.25F + 0.25F * (float) Math.sin(ui.time() * 1.7F + i);
+				graphics.fill(sx, sy, sx + 1, sy + 1, Theme.argb(twinkle, 0xFFFFFF));
+			}
+
+			preview.render(graphics, font, left, top, size[0], size[1]);
+
+			if (preview.isPlaying()) {
+				String chip = Component.translatable("rngdropfx.menu.preview.kind." + preview.kind().name().toLowerCase(Locale.ROOT)).getString();
+				int chipWidth = UiDraw.labelWidth(font, chip) + 12;
+				UiDraw.panel(graphics, left + 6, top + 6, left + 6 + chipWidth, top + 19, 6, Theme.argb(0.55F, Theme.BG_DEEP),
+						Theme.argb(0.6F, palette.accent()));
+				UiDraw.label(graphics, font, chip, left + 12, top + 9, Theme.argb(1.0F, palette.text()));
+				float progress = Math.max(0.0F, preview.progress());
+				graphics.fill(left + 1, bottom - 3, right - 1, bottom - 1, Theme.argb(0.5F, Theme.LINE));
+				graphics.fill(left + 1, bottom - 3, left + 1 + Math.round((size[0] - 2) * progress), bottom - 1, Theme.argb(1.0F, palette.accent()));
+			} else {
+				String idle = Component.translatable("rngdropfx.menu.preview.idle").getString();
+				int cx = (left + right) / 2;
+				int cy = (top + bottom) / 2 - 8;
+				float pulse = 0.6F + 0.4F * (float) Math.sin(ui.time() * 2.2F);
+				UiDraw.circle(graphics, cx, cy, 11.0F, Theme.argb(0.18F + 0.1F * pulse, palette.accent()));
+				for (int row = -5; row <= 5; row++) {
+					int half = 5 - Math.abs(row);
+					graphics.fill(cx - 3, cy + row, cx - 3 + half * 2 + 1, cy + row + 1, Theme.argb(0.9F, palette.text()));
+				}
+				UiDraw.text(graphics, font, idle, cx - font.width(idle) / 2, cy + 18, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			}
+			UiDraw.roundBorder(graphics, left, top, right, bottom, 6,
+					Theme.argb(1.0F, preview.isPlaying() ? Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.5F) : Theme.LINE_STRONG));
 		}
 
 		@Override

@@ -13,9 +13,12 @@ import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.AnimationPreview;
 import dev.rngdropfx.gui.Rows.Button;
 import dev.rngdropfx.gui.Rows.Row;
 import dev.rngdropfx.gui.Rows.Section;
@@ -104,6 +107,7 @@ public final class RngMenuScreen extends Screen {
 	private float testHover;
 	private float demoHover;
 	private float scroll;
+	private final AnimationPreview preview = new AnimationPreview();
 	private float scrollTarget;
 	private int contentHeight;
 
@@ -379,6 +383,18 @@ public final class RngMenuScreen extends Screen {
 						new Rows.ItemPreview(section("preview"), List.of(PREVIEW_ITEMS))))));
 
 		pages.put(Tab.CUTSCENES, List.of(
+				new Section(section("watch"), List.of(
+						new Rows.PreviewStage(section("watch"), preview),
+						new Rows.Buttons(tr("rngdropfx.menu.preview.scenes"), tr("rngdropfx.menu.preview.scenes.tip"), List.of(
+								new Button(tr("rngdropfx.menu.preview.kind.cutscene"), false, () -> preview.playCutscene(
+										RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), DropStats.sessionTotal() + 1)),
+								new Button(tr("rngdropfx.menu.preview.kind.movie"), false, () -> preview.playMovie(
+										RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), DropStats.sessionTotal() + 1)),
+								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))),
+						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
+								new Button("100x", true, () -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
+								new Button("75x", false, () -> previewCrash(DragonLoot.Kind.POWER_VII)),
+								new Button(tr("rngdropfx.menu.crash_random"), false, () -> previewCrash(RngCommands.randomDragonLoot())))))),
 				new Section(section("cutscene"), List.of(
 						toggle("cutscenes", () -> c.cutscenes, v -> c.cutscenes = v),
 						tierChoice("cutscene_tier", c::cutsceneMinTierValue, v -> c.cutsceneMinTier = v.name()),
@@ -393,6 +409,20 @@ public final class RngMenuScreen extends Screen {
 						toggle("movie_film_look", () -> c.movieFilmLook, v -> c.movieFilmLook = v),
 						toggle("movie_skip_damage", () -> c.movieSkipOnDamage, v -> c.movieSkipOnDamage = v),
 						new Rows.Note(movieSkipNote()))),
+				new Section(section("dragon_crash"), List.of(
+						toggle("dragon_crash", () -> c.dragonCrash, v -> c.dragonCrash = v),
+						toggle("dragon_needs_eye", () -> c.dragonNeedsEye, v -> c.dragonNeedsEye = v),
+						new Rows.StatusList(tr("rngdropfx.menu.eyes_status"), RngMenuScreen::eyeStatus),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.dragon_crash_min"), tr("rngdropfx.menu.option.dragon_crash_min.tip"),
+								crashSteps(), c::dragonCrashMinValue, v -> c.dragonCrashMin = v,
+								v -> tr("rngdropfx.menu.crash_min", formatMultiplier(v)), RngMenuScreen::crashStepColor),
+						new Rows.Note(tr("rngdropfx.menu.dragon_crash.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_crash"), tr("rngdropfx.menu.test_crash.tip"), List.of(
+								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
+								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
+								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot()))))))),
+				new Section(section("coming_soon"), List.of(
+						new Rows.ComingSoon(tr("rngdropfx.menu.soon.phoenix"), tr("rngdropfx.menu.soon.phoenix.tip"), tr("rngdropfx.menu.soon.badge")))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
@@ -430,7 +460,8 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.all_categories"), tr("rngdropfx.menu.all_categories.tip"), List.of(
 								new Button(tr("rngdropfx.menu.all_on"), false, () -> setAllCategories(true)),
 								new Button(tr("rngdropfx.menu.all_off"), false, () -> setAllCategories(false)))),
-						new Rows.CategoryGrid(section("categories"), cells)))));
+						new Rows.CategoryGrid(section("categories"), cells))),
+				new Section(section("area_cutscenes"), areaCutsceneRows(c))));
 
 		pages.put(Tab.DESIGN, List.of(
 				new Section(section("accent"), List.of(new Rows.Swatches(section("accent")))),
@@ -452,6 +483,104 @@ public final class RngMenuScreen extends Screen {
 									c.menuBlur = true;
 									setAccent(Theme.DEFAULT_ACCENT, true);
 								})))))));
+	}
+
+	private static List<Float> crashSteps() {
+		List<Float> steps = new ArrayList<>();
+		for (float step : RngConfig.CRASH_MIN_STEPS) {
+			steps.add(step);
+		}
+		return steps;
+	}
+
+	private static String formatMultiplier(float value) {
+		return Math.abs(value - Math.round(value)) < 0.01F ? Math.round(value) + "x" : String.format(Locale.ROOT, "%.1fx", value);
+	}
+
+	private static int crashStepColor(float value) {
+		if (value >= 75.0F) {
+			return 0xFFAA00;
+		}
+		if (value >= 50.0F) {
+			return 0xFF55FF;
+		}
+		if (value >= 25.0F) {
+			return 0xC040FF;
+		}
+		if (value >= 10.0F) {
+			return 0x5599FF;
+		}
+		return value >= 5.0F ? 0x55FF55 : Theme.TEXT;
+	}
+
+	/** Your Summoning Eyes as the mod counted them, so you can check it at the altar. */
+	private static List<Status> eyeStatus() {
+		int eyes = SummoningEyes.INSTANCE.eyes(System.currentTimeMillis());
+		if (eyes <= 0) {
+			return List.of(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.eyes_status.none")));
+		}
+		return List.of(new Status(0xB04DFF, tr("rngdropfx.menu.eyes_status.count", eyes, SummoningEyes.INSTANCE.altarEyes())));
+	}
+
+	private void previewCrash(DragonLoot.Kind kind) {
+		preview.playCrash(RngCommands.dragonSample(kind), AnimationManager.eyesOr(RngCommands.DEMO_EYES));
+	}
+
+	private static void playCrash(DragonLoot.Kind kind) {
+		AnimationManager.INSTANCE.triggerCrash(RngCommands.dragonSample(kind), AnimationManager.eyesOr(RngCommands.DEMO_EYES));
+	}
+
+	/** One choice per area: from which tier a cutscene plays there, or Anti Downtime. */
+	private List<Rows.Row> areaCutsceneRows(RngConfig c) {
+		List<String> values = new ArrayList<>();
+		values.add(RngConfig.AREA_DEFAULT);
+		for (DropTier tier : DropTier.values()) {
+			values.add(tier.name());
+		}
+		values.add(RngConfig.AREA_ANTI_DOWNTIME);
+		List<Rows.Row> rows = new ArrayList<>();
+		rows.add(new Rows.Buttons(tr("rngdropfx.menu.area_all"), tr("rngdropfx.menu.area_all.tip"), List.of(
+				new Button(tr("rngdropfx.menu.area.default"), false, () -> setAllAreas(RngConfig.AREA_DEFAULT)),
+				new Button(tr("rngdropfx.menu.area.anti_downtime"), false, () -> setAllAreas(RngConfig.AREA_ANTI_DOWNTIME)))));
+		for (DropCategory category : DropCategory.values()) {
+			rows.add(new Rows.Choice<>(tr(category.translationKey()), tr("rngdropfx.menu.area.tip"), values,
+					() -> c.cutsceneAreaValue(category), v -> c.setCutsceneArea(category, v), RngMenuScreen::areaName,
+					RngMenuScreen::areaColor).withDetails(RngMenuScreen::areaDetail));
+		}
+		return rows;
+	}
+
+	private static String areaName(String value) {
+		return switch (value) {
+			case RngConfig.AREA_DEFAULT -> tr("rngdropfx.menu.area.default");
+			case RngConfig.AREA_ANTI_DOWNTIME -> tr("rngdropfx.menu.area.anti_downtime");
+			default -> tr(DropTier.parse(value, DropTier.CRAZY_RARE).translationKey());
+		};
+	}
+
+	private static int areaColor(String value) {
+		return switch (value) {
+			case RngConfig.AREA_DEFAULT -> Theme.TEXT_SUB;
+			case RngConfig.AREA_ANTI_DOWNTIME -> Theme.SUCCESS;
+			default -> DropTier.parse(value, DropTier.CRAZY_RARE).color();
+		};
+	}
+
+	private static String areaDetail(String value) {
+		RngConfig c = RngConfig.get();
+		return switch (value) {
+			case RngConfig.AREA_DEFAULT -> tr("rngdropfx.menu.area.default.tip", tr(c.cutsceneMinTierValue().translationKey()));
+			case RngConfig.AREA_ANTI_DOWNTIME -> tr("rngdropfx.menu.area.anti_downtime.tip");
+			default -> tr("rngdropfx.menu.area.tier.tip", tr(DropTier.parse(value, DropTier.CRAZY_RARE).translationKey()));
+		};
+	}
+
+	private void setAllAreas(String value) {
+		RngConfig c = RngConfig.get();
+		for (DropCategory category : DropCategory.values()) {
+			c.setCutsceneArea(category, value);
+		}
+		changed();
 	}
 
 	private void setAllCategories(boolean value) {
@@ -548,7 +677,19 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	@Override
+	public void tick() {
+		super.tick();
+		preview.tick(minecraft);
+	}
+
+	/** The preview stage of the cutscene page. Used by the automated client test. */
+	public AnimationPreview preview() {
+		return preview;
+	}
+
+	@Override
 	public void removed() {
+		preview.stop();
 		if (dirty) {
 			dirty = false;
 			RngConfig.save();

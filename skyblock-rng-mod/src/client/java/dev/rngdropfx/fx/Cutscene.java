@@ -38,10 +38,19 @@ final class Cutscene implements HudAnimation {
 	private long lastRenderNanos;
 	private float rainBudget;
 	private CameraType previousCamera;
+	private final boolean preview;
 	/** How visible the footer (tier and drop number) is in the last frame; a film draws it itself. */
 	private float footerVisible;
 
 	Cutscene(DropEvent event, int dropNumber, float durationMultiplier) {
+		this(event, dropNumber, durationMultiplier, false);
+	}
+
+	/**
+	 * @param preview true in the menu preview: no camera change and no particles in the world
+	 */
+	Cutscene(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
+		this.preview = preview;
 		this.event = event;
 		this.dropNumber = dropNumber;
 		this.startNanos = System.nanoTime();
@@ -60,7 +69,7 @@ final class Cutscene implements HudAnimation {
 		if (config.sounds) {
 			sounds.playFor(event);
 		}
-		if (config.cutsceneCamera && minecraft.player != null) {
+		if (!preview && config.cutsceneCamera && minecraft.player != null) {
 			previousCamera = minecraft.options.getCameraType();
 			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		}
@@ -68,13 +77,20 @@ final class Cutscene implements HudAnimation {
 
 	@Override
 	public void tick(Minecraft minecraft) {
-		WorldEffects.tick(minecraft, event, ticks);
+		if (!preview) {
+			WorldEffects.tick(minecraft, event, ticks);
+		}
 		ticks++;
 	}
 
 	@Override
 	public boolean isFinished() {
 		return elapsed() >= durationSeconds;
+	}
+
+	@Override
+	public float progress() {
+		return FxMath.clamp01(elapsed() / durationSeconds);
 	}
 
 	@Override

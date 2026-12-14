@@ -1,10 +1,13 @@
 package dev.rngdropfx.gametest;
 
 import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
@@ -21,8 +24,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
- * server chat line, detection, banner, cutscene, MovieMode film, Nucleus Plinko, client
- * commands and the settings menu. Screenshots land in the run folder under "screenshots".
+ * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
+ * Anti Downtime per area, client commands, the settings menu and its preview. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
  */
@@ -250,9 +253,178 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				RngConfig.get().movieIntro = true;
 			});
 
+			// 12. Dragon Crash: a Legendary Ender Dragon pet climbs to 100x. Loot of the same fight joins the round.
+			// Without an own Summoning Eye the drop is counted, but nothing plays.
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				SummoningEyes.INSTANCE.reset();
+			});
+			int noEyeBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "a dragon drop without an own Summoning Eye played an animation");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == noEyeBefore + 1, "a dragon drop without an own Summoning Eye was not counted");
+			context.runOnClient(client -> RngConfig.get().dragonNeedsEye = false);
+			context.waitTicks(10); // the same line again within 0.4 s counts as a Hypixel duplicate
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("BETTING".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "with the eye rule off the Crash did not start at the betting");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().dragonNeedsEye = true;
+			});
+
+			// Three own eyes, the rest of the altar is filled by others.
+			String self = context.computeOnClient(client -> client.player.getName().getString());
+			String[] placers = {self, "Dragon_Tamer", self, "[MVP+] " + self, "Dragon_Tamer", "Eye_Guy", "Eye_Guy", "[VIP] Eye_Guy"};
+			for (int i = 0; i < placers.length; i++) {
+				String brace = i == 7 ? " Brace yourselves!" : "";
+				world.getServer().runCommand("tellraw @a {\"text\":\"☬ " + placers[i] + " placed a Summoning Eye!" + brace + " (" + (i + 1) + "/8)\",\"color\":\"dark_purple\"}");
+			}
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> SummoningEyes.INSTANCE.eyes(System.currentTimeMillis())) == 3, "the own Summoning Eyes were not counted as 3");
+			check(context.computeOnClient(client -> SummoningEyes.INSTANCE.altarEyes()) == 8, "the full altar was not seen");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "an eye line played an animation");
+
+			int crashBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			context.waitTicks(10);
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("CrashAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no Dragon Crash for the Ender Dragon pet");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentCrashTarget()) == 100.0F, "the Legendary Ender Dragon does not crash at 100x");
+			check("EYES".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the Crash did not open with the Summoning Eyes");
+			context.waitTicks(36);
+			context.takeScreenshot("rngdropfx-23a-crash-eyes");
+			waitForPhase(context, "BETTING");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-23-crash-betting");
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(90);
+			context.takeScreenshot("rngdropfx-24-crash-flight");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"CRAZY RARE DROP! \",\"color\":\"light_purple\",\"bold\":true},"
+					+ "{\"text\":\"(Dragon Claw)\",\"color\":\"dark_purple\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == crashBefore + 2, "the Dragon Claw was not counted");
+			check("CrashAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the Dragon Claw broke the running Crash");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentCrashTarget()) == 100.0F, "the Dragon Claw lowered the crash point");
+			context.waitTicks(120);
+			context.takeScreenshot("rngdropfx-25-crash-high");
+			waitForPhase(context, "CRASH");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-26-crash-crashed");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-27-crash-reveal");
+			for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the Crash did not end, or the Dragon Claw played on its own");
+
+			// 13. Power VII crashes at 75x; the skip key jumps to the crash, then to the end.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation crash power_vii 2"));
+			waitForPhase(context, "FLIGHT");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentCrashTarget()) == 75.0F, "Power VII does not crash at 75x");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("CRASH".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not crash the line");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-28-crash-reveal-power");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the reveal");
+			for (int i = 0; i < 40 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped Crash did not end");
+
+			// 14. Per area: Anti Downtime shows only the banner, a lower tier in one area plays a cutscene there.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.setCutsceneArea(DropCategory.END, RngConfig.AREA_ANTI_DOWNTIME);
+				config.setCutsceneArea(DropCategory.DUNGEONS, RngConfig.AREA_ANTI_DOWNTIME);
+				config.setCutsceneArea(DropCategory.FISHING, "RARE");
+				client.player.connection.sendCommand("rngmation crash pet_legendary");
+			});
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).equals("CrashAnimation"), "the test command must play a Crash in any case");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Anti Downtime in The End still played more than the banner");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test rngesus_incarnate dungeons"));
+			context.waitTicks(3);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Anti Downtime in Dungeons still played a cutscene");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test rare fishing"));
+			context.waitTicks(3);
+			check("Cutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a RARE fishing drop did not play the cutscene set for Fishing");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().cutsceneAreas.clear();
+			});
+
+			// 15. The preview in the menu: plays inside the page, leaves the game alone.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(6);
+			context.runOnClient(client -> menu(client).openTab("cutscenes"));
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-29-preview-idle");
+			context.runOnClient(client -> menu(client).preview().playCrash(RngCommands.dragonSample(DragonLoot.Kind.PET_LEGENDARY), 1));
+			context.waitTicks(150);
+			check(context.computeOnClient(client -> menu(client).preview().isPlaying()), "the preview does not play");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the preview played on the HUD");
+			context.takeScreenshot("rngdropfx-30-preview-crash");
+			context.runOnClient(client -> {
+				RngConfig.get().movieIntro = true;
+				menu(client).preview().playMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), 2);
+			});
+			for (int i = 0; i < 200 && !"TITLE".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-31-preview-movie");
+			check(!context.computeOnClient(client -> MovieHud.isHidden()), "the movie preview hid the HUD");
+			check(!context.computeOnClient(client -> MovieCamera.isActive()), "the movie preview moved the camera");
+			context.runOnClient(client -> menu(client).preview().playCutscene(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), 3));
+			context.waitTicks(50);
+			context.takeScreenshot("rngdropfx-32-preview-cutscene");
+			context.runOnClient(client -> menu(client).preview().stop());
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-60);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-32b-menu-coming-soon");
+			context.getInput().typeChars("summoning");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-32c-menu-eye-rule");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> menu(client).searchText().isEmpty()), "escape did not clear the eye search");
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.FIRST_PERSON), "the cutscene preview changed the camera view");
+			check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a preview frame failed to render");
+			context.runOnClient(client -> menu(client).openTab("categories"));
+			context.waitTicks(6);
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-30);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-33-menu-area-cutscenes");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}
+
+	private static final String DRAGON_PET_DROP = "tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
+			+ "\"extra\":[{\"text\":\"Ender Dragon\",\"color\":\"gold\",\"bold\":false},"
+			+ "{\"text\":\" (+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
 
 	/** Waits until the running animation reaches this part (e.g. "COUNTDOWN" in a film). */
 	private static void waitForPhase(ClientGameTestContext context, String phase) {

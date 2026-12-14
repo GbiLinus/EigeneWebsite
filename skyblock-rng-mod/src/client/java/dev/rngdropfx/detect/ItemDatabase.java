@@ -108,7 +108,8 @@ public final class ItemDatabase {
 		// The End: Zealots and Dragons
 		add(DropCategory.END, DropTier.VERY_RARE, "crystal fragment");
 		add(DropCategory.END, DropTier.CRAZY_RARE, "summoning eye", "dragon claw", "aspect of the dragons");
-		add(DropCategory.END, DropTier.PRAY_RNGESUS, "dragon horn", "ender dragon");
+		add(DropCategory.END, DropTier.PRAY_RNGESUS, "dragon horn", "ender dragon", "power vii");
+		add(DropCategory.END, DropTier.RNGESUS_INCARNATE, "pearlescent dye");
 
 		// Anywhere: every dye and the Recombobulator are famous RNG drops.
 		add(null, DropTier.CRAZY_RARE, "recombobulator");

@@ -9,6 +9,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.StyledText;
+import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.items.ItemNames;
 import dev.rngdropfx.nucleus.NucleusLoot;
@@ -43,6 +44,9 @@ public final class DropPipeline {
 			return;
 		}
 		StyledText styled = StyledText.of(message);
+		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
+			return;
+		}
 		if (config.plinko && NucleusLoot.onMessage(styled)) {
 			return;
 		}
@@ -93,6 +97,9 @@ public final class DropPipeline {
 	 */
 	public static DropEvent simulate(Component message) {
 		StyledText styled = StyledText.of(message);
+		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
+			return null;
+		}
 		if (NucleusLoot.onMessage(styled)) {
 			return null;
 		}
@@ -107,6 +114,12 @@ public final class DropPipeline {
 	public static void play(DropEvent event) {
 		int number = DropStats.record(event);
 		AnimationManager.INSTANCE.trigger(event, number);
+	}
+
+	/** Your own name, to tell your Summoning Eyes from the others'. */
+	private static String playerName() {
+		Minecraft minecraft = Minecraft.getInstance();
+		return minecraft.player == null ? "" : minecraft.player.getName().getString();
 	}
 
 	public static boolean isOnHypixel() {

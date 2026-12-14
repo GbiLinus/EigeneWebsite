@@ -70,6 +70,7 @@ final class MovieCutscene implements HudAnimation {
 	private boolean cameraDone;
 	/** The view before the film, if the film changed it. */
 	private CameraType previousCamera;
+	private final boolean preview;
 	private int lastHurtTime;
 	private int lastCard = -1;
 	private int lastCount;
@@ -80,18 +81,27 @@ final class MovieCutscene implements HudAnimation {
 	private int worldTicks;
 
 	MovieCutscene(DropEvent event, int dropNumber, RngConfig config) {
+		this(event, dropNumber, config, false);
+	}
+
+	/**
+	 * @param preview true in the menu preview: the film plays in a small frame, so it leaves the camera,
+	 *                the HUD and the world alone, and damage does not end it
+	 */
+	MovieCutscene(DropEvent event, int dropNumber, RngConfig config, boolean preview) {
+		this.preview = preview;
 		this.event = event;
 		this.dropNumber = dropNumber;
 		float multiplier = config.durationMultiplierValue();
 		this.timeline = new MovieTimeline(config.movieIntro, config.movieCredits, event.tier() == DropTier.RNGESUS_INCARNATE, multiplier);
-		this.scene = new Cutscene(event, dropNumber, multiplier);
+		this.scene = new Cutscene(event, dropNumber, multiplier, preview);
 		this.startNanos = System.nanoTime();
 		this.seed = startNanos ^ event.itemName().hashCode() * 31L;
-		this.useCamera = config.movieCamera;
-		this.hideHud = config.movieHideHud;
+		this.useCamera = config.movieCamera && !preview;
+		this.hideHud = config.movieHideHud && !preview;
 		this.filmLook = config.movieFilmLook;
 		this.playSounds = config.sounds;
-		this.skipOnDamage = config.movieSkipOnDamage;
+		this.skipOnDamage = config.movieSkipOnDamage && !preview;
 	}
 
 	private float elapsed() {
@@ -117,7 +127,9 @@ final class MovieCutscene implements HudAnimation {
 		if (playerName.isBlank()) {
 			playerName = tr("rngdropfx.movie.you");
 		}
-		MovieHud.setHidden(hideHud);
+		if (!preview) {
+			MovieHud.setHidden(hideHud);
+		}
 		if (playSounds && timeline.hasIntro()) {
 			// The lights go down.
 			SoundScheduler.playNow(minecraft, SoundEvents.BEACON_DEACTIVATE, 0.7F, 0.6F);
@@ -137,13 +149,15 @@ final class MovieCutscene implements HudAnimation {
 			}
 			lastHurtTime = hurt;
 		}
-		MovieHud.setHidden(hideHud && timeline.hudHidden(t));
+		if (!preview) {
+			MovieHud.setHidden(hideHud && timeline.hudHidden(t));
+		}
 		updateCamera(minecraft, player, t);
 		if (playSounds) {
 			cues(minecraft, t);
 		}
 		MovieTimeline.Phase phase = timeline.phaseAt(t);
-		if (worldTicks > 0 || phase == MovieTimeline.Phase.REVEAL && t >= timeline.impactAt()) {
+		if (!preview && (worldTicks > 0 || phase == MovieTimeline.Phase.REVEAL && t >= timeline.impactAt())) {
 			// Around the player: the film camera looks at the player from outside.
 			WorldEffects.tick(minecraft, event, worldTicks++, 0.0);
 		}
@@ -179,7 +193,16 @@ final class MovieCutscene implements HudAnimation {
 	}
 
 	@Override
+	public float progress() {
+		return FxMath.clamp01(elapsed() / timeline.end());
+	}
+
+	@Override
 	public void end(Minecraft minecraft) {
+		if (preview) {
+			// A real film may run at the same time: leave its HUD and camera alone.
+			return;
+		}
 		MovieHud.setHidden(false);
 		restoreCamera(minecraft);
 		MovieCamera.stop();
@@ -664,7 +687,7 @@ final class MovieCutscene implements HudAnimation {
 	}
 
 	private void drawSkipHint(GuiGraphicsExtractor graphics, Font font, int width, int bar, float t) {
-		String key = RngDropFxClient.skipKeyName();
+		String key = preview ? "" : RngDropFxClient.skipKeyName();
 		if (key.isEmpty() || bar < font.lineHeight + 4 || t >= timeline.finaleStart()) {
 			return;
 		}

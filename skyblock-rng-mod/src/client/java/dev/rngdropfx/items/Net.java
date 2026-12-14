@@ -20,7 +20,7 @@ final class Net {
 	});
 
 	/** No personal data is sent: only this generic name identifies the client. */
-	private static final String USER_AGENT = "RNG-Drop-FX-Minecraft-Mod/1.3";
+	private static final String USER_AGENT = "RNG-Drop-FX-Minecraft-Mod/1.4";
 	private static final long MAX_BYTES = 16L * 1024L * 1024L;
 
 	private static HttpClient client;

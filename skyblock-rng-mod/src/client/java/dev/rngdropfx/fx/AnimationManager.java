@@ -7,7 +7,10 @@ import java.util.function.Supplier;
 
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.DragonLoot;
+import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.nucleus.NucleusReward;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -27,16 +30,42 @@ public final class AnimationManager {
 	private final Confetti confetti = new Confetti();
 	private final SoundScheduler sounds = new SoundScheduler();
 	private HudAnimation current;
+	/** The newest Dragon Crash round, queued or running: more dragon loot joins it while it still flies. */
+	private CrashAnimation lastCrash;
 	private boolean renderErrorLogged;
 
 	private AnimationManager() {
 	}
 
-	/** Queues the animation for a drop: a cutscene (or a film) for the biggest drops, otherwise the banner. */
+	/**
+	 * Queues the animation for a drop: the Dragon Crash for Ender Dragon loot, a cutscene (or a film)
+	 * for the biggest drops, otherwise the banner.
+	 */
 	public void trigger(DropEvent event, int dropNumber) {
+		RngConfig settings = RngConfig.get();
+		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
+		if (kind != null) {
+			// Dragon loot only counts with a Summoning Eye of your own in this fight.
+			int eyes = SummoningEyes.INSTANCE.eyes(System.currentTimeMillis());
+			if (settings.dragonNeedsEye && eyes < 1) {
+				return;
+			}
+			// Dragon loot belongs to The End, even the pet that drops with "PET DROP!".
+			if (settings.isAntiDowntime(DropCategory.END)) {
+				enqueue(() -> new DropAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue()));
+				return;
+			}
+			if (settings.dragonCrash) {
+				float multiplier = DragonLoot.multiplier(kind, System.nanoTime() ^ event.itemName().hashCode());
+				if (multiplier >= settings.dragonCrashMinValue()) {
+					crash(event, kind, multiplier, eyes);
+					return;
+				}
+			}
+		}
 		enqueue(() -> {
 			RngConfig config = RngConfig.get();
-			if (config.cutscenes && event.tier().atLeast(config.cutsceneMinTierValue())) {
+			if (config.wantsCutscene(event.tier(), event.category())) {
 				return cutscene(event, dropNumber, config);
 			}
 			return new DropAnimation(event, dropNumber, config.durationMultiplierValue());
@@ -51,6 +80,36 @@ public final class AnimationManager {
 	/** Queues a MovieMode film, even if MovieMode is off. Used by the test buttons and commands. */
 	public void triggerMovie(DropEvent event, int dropNumber) {
 		enqueue(() -> new MovieCutscene(event, dropNumber, RngConfig.get()));
+	}
+
+	/**
+	 * Queues a Dragon Crash, whatever the settings say. Used by the test buttons and commands.
+	 * Loot that is no dragon loot crashes at a value for its tier.
+	 *
+	 * @param eyes the Summoning Eyes to show first, 1 to 8
+	 */
+	public void triggerCrash(DropEvent event, int eyes) {
+		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
+		if (kind == null) {
+			crash(event, DragonLoot.Kind.PET_LEGENDARY, DragonLoot.multiplierForTier(event.tier()), eyes);
+			return;
+		}
+		crash(event, kind, DragonLoot.multiplier(kind, System.nanoTime()), eyes);
+	}
+
+	/** Your eyes in this fight, or {@code fallback} if none were seen. For the test buttons and commands. */
+	public static int eyesOr(int fallback) {
+		int eyes = SummoningEyes.INSTANCE.eyes(System.currentTimeMillis());
+		return eyes > 0 ? eyes : fallback;
+	}
+
+	private void crash(DropEvent event, DragonLoot.Kind kind, float multiplier, int eyes) {
+		if (lastCrash != null && !lastCrash.isFinished() && lastCrash.absorb(event, kind, multiplier)) {
+			return;
+		}
+		CrashAnimation crash = new CrashAnimation(event, kind, multiplier, eyes, RngConfig.get().durationMultiplierValue(), false);
+		lastCrash = crash;
+		enqueue(() -> crash);
 	}
 
 	private static HudAnimation cutscene(DropEvent event, int dropNumber, RngConfig config) {
@@ -128,6 +187,9 @@ public final class AnimationManager {
 	private void stopCurrent() {
 		HudAnimation stopped = current;
 		current = null;
+		if (stopped == lastCrash) {
+			lastCrash = null;
+		}
 		if (stopped != null) {
 			try {
 				stopped.end(Minecraft.getInstance());
@@ -162,6 +224,7 @@ public final class AnimationManager {
 	/** Stops everything at once, e.g. when leaving a server. */
 	public void clear() {
 		queue.clear();
+		lastCrash = null;
 		stopCurrent();
 		confetti.clear();
 		sounds.clear();
@@ -179,6 +242,11 @@ public final class AnimationManager {
 	/** Current part of the running animation (e.g. "COUNTDOWN" in a film), or an empty string. Used by the automated client test. */
 	public String currentPhase() {
 		return current == null ? "" : current.phase();
+	}
+
+	/** Crash point of the running Dragon Crash, or a negative value. Used by the automated client test. */
+	public float currentCrashTarget() {
+		return current instanceof CrashAnimation crash ? crash.target() : -1.0F;
 	}
 
 	/** True once a frame of an animation failed to draw. Used by the automated client test. */

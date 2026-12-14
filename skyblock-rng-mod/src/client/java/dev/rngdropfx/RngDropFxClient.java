@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.AreaDetector;
+import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.gui.RngMenuScreen;
@@ -72,6 +73,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			AnimationManager.INSTANCE.clear();
 			AreaDetector.reset();
 			NucleusLoot.reset();
+			SummoningEyes.INSTANCE.reset();
 		});
 
 		LOGGER.info("RNG Drop FX ready");

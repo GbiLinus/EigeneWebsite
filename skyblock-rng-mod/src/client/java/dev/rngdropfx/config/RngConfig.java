@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -76,6 +77,12 @@ public final class RngConfig {
 	public boolean cutscenes = true;
 	/** Cutscenes play from this tier on. */
 	public String cutsceneMinTier = "PRAY_RNGESUS";
+	/**
+	 * Per area: from which tier a cutscene plays there. {@link #AREA_DEFAULT} follows
+	 * {@link #cutsceneMinTier}; {@link #AREA_ANTI_DOWNTIME} never plays one there (banner only).
+	 * Missing areas are added as {@link #AREA_DEFAULT}.
+	 */
+	public Map<String, String> cutsceneAreas = new LinkedHashMap<>();
 	/** Black bars at the top and bottom during a cutscene. */
 	public boolean cutsceneLetterbox = true;
 	/** Turns the camera to the front view during a cutscene. Off by default: risky in a fight. */
@@ -95,6 +102,13 @@ public final class RngConfig {
 	public boolean movieFilmLook = true;
 	/** Taking damage ends the film at once. */
 	public boolean movieSkipOnDamage = true;
+
+	/** Ender Dragon loot plays the Crash gamble: the multiplier climbs higher the rarer the item. */
+	public boolean dragonCrash = true;
+	/** The Crash only plays from this multiplier on (1 = every piece of dragon loot). */
+	public float dragonCrashMin = 1.0F;
+	/** Dragon loot only gets an animation if you placed at least one Summoning Eye in that fight. */
+	public boolean dragonNeedsEye = true;
 
 	/** Plinko board for the loot of a Crystal Nucleus run. */
 	public boolean plinko = true;
@@ -142,6 +156,13 @@ public final class RngConfig {
 	public record CompiledTrigger(Pattern pattern, DropTier tier, DropCategory category, String headline, String label) {
 	}
 
+	/** Value of {@link #cutsceneAreas}: follow the general cutscene tier. */
+	public static final String AREA_DEFAULT = "DEFAULT";
+	/** Value of {@link #cutsceneAreas}: never a cutscene in this area, so it costs no time. */
+	public static final String AREA_ANTI_DOWNTIME = "ANTI_DOWNTIME";
+	/** Choices for {@link #dragonCrashMin}. */
+	public static final float[] CRASH_MIN_STEPS = {1.0F, 5.0F, 10.0F, 25.0F, 50.0F, 75.0F, 100.0F};
+
 	// ----- Access -----
 
 	public static RngConfig get() {
@@ -162,6 +183,70 @@ public final class RngConfig {
 
 	public DropTier cutsceneMinTierValue() {
 		return DropTier.parse(cutsceneMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	/** The raw per-area setting: {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or a tier name. */
+	public String cutsceneAreaValue(DropCategory category) {
+		String value = cutsceneAreas == null ? null : cutsceneAreas.get(category.id());
+		return normalizeArea(value);
+	}
+
+	public void setCutsceneArea(DropCategory category, String value) {
+		if (cutsceneAreas == null) {
+			cutsceneAreas = new LinkedHashMap<>();
+		}
+		cutsceneAreas.put(category.id(), normalizeArea(value));
+	}
+
+	/**
+	 * From which tier a cutscene plays in this area.
+	 *
+	 * @return empty for Anti Downtime: never a cutscene there
+	 */
+	public Optional<DropTier> cutsceneTierFor(DropCategory category) {
+		String value = cutsceneAreaValue(category);
+		if (value.equals(AREA_ANTI_DOWNTIME)) {
+			return Optional.empty();
+		}
+		if (value.equals(AREA_DEFAULT)) {
+			return Optional.of(cutsceneMinTierValue());
+		}
+		return Optional.of(DropTier.parse(value, cutsceneMinTierValue()));
+	}
+
+	/** True if a drop of this tier in this area plays a cutscene instead of the banner. */
+	public boolean wantsCutscene(DropTier tier, DropCategory category) {
+		return cutscenes && cutsceneTierFor(category).map(tier::atLeast).orElse(false);
+	}
+
+	/** True if this area is set to Anti Downtime. */
+	public boolean isAntiDowntime(DropCategory category) {
+		return cutsceneAreaValue(category).equals(AREA_ANTI_DOWNTIME);
+	}
+
+	/** {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or the name of a tier; anything else becomes {@link #AREA_DEFAULT}. */
+	static String normalizeArea(String value) {
+		if (value == null || value.isBlank()) {
+			return AREA_DEFAULT;
+		}
+		String upper = value.trim().toUpperCase(Locale.ROOT).replace(' ', '_').replace('-', '_');
+		if (upper.equals(AREA_ANTI_DOWNTIME) || upper.equals("ANTIDOWNTIME") || upper.equals("OFF")) {
+			return AREA_ANTI_DOWNTIME;
+		}
+		DropTier tier = DropTier.parse(upper, null);
+		return tier == null ? AREA_DEFAULT : tier.name();
+	}
+
+	/** The smallest Crash multiplier that still plays, one of {@link #CRASH_MIN_STEPS}. */
+	public float dragonCrashMinValue() {
+		float value = clamp(dragonCrashMin, 1.0F, 100.0F, 1.0F);
+		float best = CRASH_MIN_STEPS[0];
+		for (float step : CRASH_MIN_STEPS) {
+			if (step <= value + 1.0E-3F) {
+				best = step;
+			}
+		}
+		return best;
 	}
 
 	/** 0 = BRONZE, 1 = SILVER, 2 = GOLD, 3 = DIAMOND. */
@@ -285,6 +370,12 @@ public final class RngConfig {
 			repaired.put(category.id(), value == null || value);
 		}
 		categories = repaired;
+		Map<String, String> areas = new LinkedHashMap<>();
+		for (DropCategory category : DropCategory.values()) {
+			String value = cutsceneAreas == null ? null : cutsceneAreas.get(category.id());
+			areas.put(category.id(), normalizeArea(value));
+		}
+		cutsceneAreas = areas;
 		ignoredItems = ignoredItems == null ? new ArrayList<>() : new ArrayList<>(ignoredItems);
 		ignoredItems.removeIf(item -> item == null || item.isBlank());
 		customTriggers = customTriggers == null ? new ArrayList<>() : new ArrayList<>(customTriggers);
