@@ -439,6 +439,12 @@ final class DropAnimation implements HudAnimation {
 	/** Draws text character by character, so every character can have its own colour and wave offset. */
 	static void drawChars(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, boolean bold,
 			float alpha, float waveAmplitude, float time, CharColor colors) {
+		drawChars(graphics, font, text, x, y, scale, bold, alpha, waveAmplitude, time, colors, true);
+	}
+
+	/** Like {@link #drawChars(GuiGraphicsExtractor, Font, String, float, float, float, boolean, float, float, float, CharColor)}, with or without text shadow. */
+	static void drawChars(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, boolean bold,
+			float alpha, float waveAmplitude, float time, CharColor colors, boolean shadow) {
 		if (alpha <= 0.02F || text.isEmpty()) {
 			return;
 		}
@@ -457,7 +463,7 @@ final class DropAnimation implements HudAnimation {
 			int rgb = colors.at(index, cursor + charWidth / 2.0F);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(cursor, wave);
-			graphics.text(font, component, 0, 0, FxMath.argb(alpha, rgb), true);
+			graphics.text(font, component, 0, 0, FxMath.argb(alpha, rgb), shadow);
 			graphics.pose().popMatrix();
 			cursor += charWidth;
 			index++;

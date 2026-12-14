@@ -28,6 +28,14 @@ final class WorldEffects {
 	}
 
 	static void tick(Minecraft minecraft, DropEvent event, int tick) {
+		tick(minecraft, event, tick, FRONT_DISTANCE);
+	}
+
+	/**
+	 * @param frontDistance how far in front of the player the effects happen; 0 puts them around
+	 *                      the player, for a film whose camera looks at the player from outside
+	 */
+	static void tick(Minecraft minecraft, DropEvent event, int tick, double frontDistance) {
 		if (!RngConfig.get().worldParticles) {
 			return;
 		}
@@ -47,8 +55,8 @@ final class WorldEffects {
 		double z = player.getZ();
 		// Point in front of the player, at ground level. Yaw 0 looks towards +Z.
 		double yaw = Math.toRadians(player.getYRot());
-		double cx = x - Math.sin(yaw) * FRONT_DISTANCE;
-		double cz = z + Math.cos(yaw) * FRONT_DISTANCE;
+		double cx = x - Math.sin(yaw) * frontDistance;
+		double cz = z + Math.cos(yaw) * frontDistance;
 		ParticleOptions accent = event.category().particle();
 
 		// Opening burst.

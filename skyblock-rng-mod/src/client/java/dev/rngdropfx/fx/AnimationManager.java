@@ -32,21 +32,32 @@ public final class AnimationManager {
 	private AnimationManager() {
 	}
 
-	/** Queues the animation for a drop: a cutscene for the biggest drops, otherwise the banner. */
+	/** Queues the animation for a drop: a cutscene (or a film) for the biggest drops, otherwise the banner. */
 	public void trigger(DropEvent event, int dropNumber) {
 		enqueue(() -> {
 			RngConfig config = RngConfig.get();
-			float duration = config.durationMultiplierValue();
 			if (config.cutscenes && event.tier().atLeast(config.cutsceneMinTierValue())) {
-				return new Cutscene(event, dropNumber, duration);
+				return cutscene(event, dropNumber, config);
 			}
-			return new DropAnimation(event, dropNumber, duration);
+			return new DropAnimation(event, dropNumber, config.durationMultiplierValue());
 		});
 	}
 
-	/** Queues a cutscene, whatever the settings say. Used by the test buttons and commands. */
+	/** Queues a cutscene, whatever the tier settings say; a film if MovieMode is on. Used by the test buttons and commands. */
 	public void triggerCutscene(DropEvent event, int dropNumber) {
-		enqueue(() -> new Cutscene(event, dropNumber, RngConfig.get().durationMultiplierValue()));
+		enqueue(() -> cutscene(event, dropNumber, RngConfig.get()));
+	}
+
+	/** Queues a MovieMode film, even if MovieMode is off. Used by the test buttons and commands. */
+	public void triggerMovie(DropEvent event, int dropNumber) {
+		enqueue(() -> new MovieCutscene(event, dropNumber, RngConfig.get()));
+	}
+
+	private static HudAnimation cutscene(DropEvent event, int dropNumber, RngConfig config) {
+		if (config.movieMode) {
+			return new MovieCutscene(event, dropNumber, config);
+		}
+		return new Cutscene(event, dropNumber, config.durationMultiplierValue());
 	}
 
 	/** Queues the Plinko board for the loot of a Crystal Nucleus run. */
@@ -126,6 +137,28 @@ public final class AnimationManager {
 		}
 	}
 
+	/**
+	 * The skip key: a film fades out quickly, anything else stops at once.
+	 *
+	 * @return true if an animation was running
+	 */
+	public boolean skipCurrent() {
+		if (current == null) {
+			return false;
+		}
+		boolean endsItself;
+		try {
+			endsItself = current.skip();
+		} catch (RuntimeException e) {
+			RngDropFxClient.LOGGER.warn("Could not skip an animation", e);
+			endsItself = false;
+		}
+		if (!endsItself) {
+			stopCurrent();
+		}
+		return true;
+	}
+
 	/** Stops everything at once, e.g. when leaving a server. */
 	public void clear() {
 		queue.clear();
@@ -141,6 +174,11 @@ public final class AnimationManager {
 	/** Simple class name of the running animation, or an empty string. Used by the automated client test. */
 	public String currentKind() {
 		return current == null ? "" : current.getClass().getSimpleName();
+	}
+
+	/** Current part of the running animation (e.g. "COUNTDOWN" in a film), or an empty string. Used by the automated client test. */
+	public String currentPhase() {
+		return current == null ? "" : current.phase();
 	}
 
 	/** True once a frame of an animation failed to draw. Used by the automated client test. */

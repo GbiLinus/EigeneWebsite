@@ -38,6 +38,8 @@ final class Cutscene implements HudAnimation {
 	private long lastRenderNanos;
 	private float rainBudget;
 	private CameraType previousCamera;
+	/** How visible the footer (tier and drop number) is in the last frame; a film draws it itself. */
+	private float footerVisible;
 
 	Cutscene(DropEvent event, int dropNumber, float durationMultiplier) {
 		this.event = event;
@@ -88,10 +90,20 @@ final class Cutscene implements HudAnimation {
 
 	@Override
 	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
-		float time = elapsed();
-		if (time >= durationSeconds) {
+		drawScene(graphics, font, confetti, elapsed(), durationSeconds, -1);
+	}
+
+	/**
+	 * Draws the scene at {@code time} seconds of a scene that lasts {@code duration} seconds.
+	 *
+	 * @param filmBars -1 for a normal cutscene; otherwise a MovieMode film draws its own black
+	 *                 bars with this height, and the scene leaves them out and adds film effects
+	 */
+	void drawScene(GuiGraphicsExtractor graphics, Font font, Confetti confetti, float time, float duration, int filmBars) {
+		if (time < 0.0F || time >= duration) {
 			return;
 		}
+		boolean film = filmBars >= 0;
 		long now = System.nanoTime();
 		float dt = lastRenderNanos == 0L ? 0.0F : Math.min((now - lastRenderNanos) / 1.0E9F, 0.05F);
 		lastRenderNanos = now;
@@ -102,7 +114,7 @@ final class Cutscene implements HudAnimation {
 		DropTier tier = event.tier();
 		boolean rainbow = tier == DropTier.RNGESUS_INCARNATE;
 		int accent = rainbow ? FxMath.hsv(time * 0.3F, 0.8F, 1.0F) : tier.color();
-		float outro = FxMath.clamp01((durationSeconds - time) / OUTRO);
+		float outro = FxMath.clamp01((duration - time) / OUTRO);
 		float barsIn = FxMath.easeOutCubic(Math.min(FxMath.clamp01(time / BARS_IN), outro));
 		float afterImpact = time - IMPACT;
 
@@ -150,9 +162,9 @@ final class Cutscene implements HudAnimation {
 			graphics.fill(0, 0, width, height, FxMath.argb(flash, rainbow ? 0xFFFFFF : FxMath.mix(tier.color(), 0xFFFFFF, 0.6F)));
 		}
 
-		// Letterbox bars.
-		int barHeight = config.cutsceneLetterbox ? Math.round(height * 0.11F * barsIn) : 0;
-		if (barHeight > 0) {
+		// Letterbox bars (a film draws its own).
+		int barHeight = film ? filmBars : config.cutsceneLetterbox ? Math.round(height * 0.11F * barsIn) : 0;
+		if (barHeight > 0 && !film) {
 			boolean themed = Theme.hudThemed();
 			int bar = themed ? FxMath.argb(1.0F, Theme.BG_DEEP) : 0xFF000000;
 			graphics.fill(0, 0, width, barHeight, bar);
@@ -169,7 +181,7 @@ final class Cutscene implements HudAnimation {
 			}
 		}
 
-		drawTexts(graphics, font, time, afterImpact, outro, centerX + shakeX, centerY + shakeY, itemSize, barHeight, width, height, accent);
+		drawTexts(graphics, font, time, afterImpact, outro, centerX + shakeX, centerY + shakeY, itemSize, barHeight, width, height, accent, film);
 
 		if (config.confetti) {
 			int[] palette = {accent, event.itemColor(), event.category().color(), 0xFFFFFF, 0xFFD700};
@@ -177,7 +189,7 @@ final class Cutscene implements HudAnimation {
 				impactDone = true;
 				confetti.burst(centerX, centerY, rainbow ? 260 : 180, palette, 1.5F);
 			}
-			if (afterImpact > 0.0F && time < durationSeconds - 1.6F) {
+			if (afterImpact > 0.0F && time < duration - 1.6F) {
 				rainBudget += dt * (rainbow ? 55.0F : 25.0F);
 				int count = (int) rainBudget;
 				if (count > 0) {
@@ -188,6 +200,17 @@ final class Cutscene implements HudAnimation {
 		} else {
 			impactDone = afterImpact >= 0.0F;
 		}
+	}
+
+	/** 0..1: how visible the footer was in the last frame drawn. */
+	float footerVisible() {
+		return footerVisible;
+	}
+
+	/** The footer text: tier and drop number. */
+	String footerText() {
+		String tierName = Component.translatable(event.tier().translationKey()).getString();
+		return Component.translatable("rngdropfx.hud.footer", tierName, dropNumber).getString();
 	}
 
 	private static void drawShockwave(GuiGraphicsExtractor graphics, float centerX, float centerY, float afterImpact, int accent, int width) {
@@ -289,7 +312,7 @@ final class Cutscene implements HudAnimation {
 	}
 
 	private void drawTexts(GuiGraphicsExtractor graphics, Font font, float time, float afterImpact, float outro, float centerX, float centerY,
-			float itemSize, int barHeight, int width, int height, int accent) {
+			float itemSize, int barHeight, int width, int height, int accent, boolean film) {
 		DropTier tier = event.tier();
 		String tierName = Component.translatable(tier.translationKey()).getString();
 		String headline = event.headline().isEmpty() ? tierName.toUpperCase(Locale.ROOT) + "!" : event.headline();
@@ -302,6 +325,15 @@ final class Cutscene implements HudAnimation {
 			float headerScale = Math.min(2.4F, (width - 20.0F) / Math.max(1.0F, DropAnimation.textWidth(font, header, true)));
 			float fullWidth = DropAnimation.textWidth(font, header, true) * headerScale;
 			float y = Math.max(barHeight + 6.0F, centerY - itemSize * 1.25F - font.lineHeight * headerScale);
+			if (film) {
+				// Chromatic aberration: red and cyan copies that split apart at the impact and settle.
+				float split = (0.6F + 2.4F * (float) Math.exp(-Math.max(0.0F, afterImpact - 0.15F) * 1.6F)) * headerScale * 0.5F;
+				float splitAlpha = 0.45F * outro;
+				DropAnimation.drawChars(graphics, font, shown, centerX - fullWidth / 2.0F - split, y, headerScale, true, splitAlpha, 1.2F, time,
+						(index, charCenter) -> 0xFF3048, false);
+				DropAnimation.drawChars(graphics, font, shown, centerX - fullWidth / 2.0F + split, y, headerScale, true, splitAlpha, 1.2F, time,
+						(index, charCenter) -> 0x30E8FF, false);
+			}
 			DropAnimation.drawChars(graphics, font, shown, centerX - fullWidth / 2.0F, y, headerScale, true, outro, 1.2F, time,
 					(index, charCenter) -> tier == DropTier.RNGESUS_INCARNATE
 							? FxMath.hsv(time * 0.5F + index * 0.06F, 0.75F, 1.0F)
@@ -331,7 +363,8 @@ final class Cutscene implements HudAnimation {
 		}
 
 		// Tier and drop number inside the bottom bar.
-		if (subVisible > 0.02F) {
+		footerVisible = subVisible;
+		if (subVisible > 0.02F && !film) {
 			String footer = Component.translatable("rngdropfx.hud.footer", tierName, dropNumber).getString();
 			int footerY = barHeight > font.lineHeight + 4 ? height - barHeight / 2 - font.lineHeight / 2 : height - font.lineHeight - 6;
 			int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), 0xFFFFFF, 0.25F);

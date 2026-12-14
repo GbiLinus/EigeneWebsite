@@ -81,6 +81,21 @@ public final class RngConfig {
 	/** Turns the camera to the front view during a cutscene. Off by default: risky in a fight. */
 	public boolean cutsceneCamera = false;
 
+	/** MovieMode: cutscenes play as a short film with titles, countdown, camera move and end credits. */
+	public boolean movieMode = false;
+	/** Opening titles and the 3-2-1 film leader before the drop is shown. */
+	public boolean movieIntro = true;
+	/** End credits after the drop. */
+	public boolean movieCredits = true;
+	/** The camera circles around you (third-person view) during the film. */
+	public boolean movieCamera = true;
+	/** Hides hotbar, hearts, scoreboard, chat and the rest of the game's HUD during the film. */
+	public boolean movieHideHud = true;
+	/** Film grain, vignette and a warm colour grade. */
+	public boolean movieFilmLook = true;
+	/** Taking damage ends the film at once. */
+	public boolean movieSkipOnDamage = true;
+
 	/** Plinko board for the loot of a Crystal Nucleus run. */
 	public boolean plinko = true;
 	/** A Divan's Alloy or Jade Dye in the middle slot also plays a drop animation afterwards. */

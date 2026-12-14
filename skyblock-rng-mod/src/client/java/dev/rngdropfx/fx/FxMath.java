@@ -83,6 +83,65 @@ final class FxMath {
 		return 1.0F - k * k * k;
 	}
 
+	/**
+	 * One row of a filled circle sector that starts at the top and turns clockwise by
+	 * {@code limit} radians (screen coordinates: y points down). Used for the sweep of the
+	 * film leader; works per row instead of per pixel, so it stays cheap on big screens.
+	 *
+	 * @param dy    the row's vertical distance from the centre (negative above it)
+	 * @param half  half the width of the circle in this row
+	 * @param limit 0..2π
+	 * @return up to two spans {from, to, from, to} as x distances from the centre; a span with
+	 *         {@code to <= from} is empty
+	 */
+	static double[] sectorRow(double dy, double half, double limit) {
+		double[] spans = {0.0, 0.0, 0.0, 0.0};
+		if (half <= 0.0 || limit <= 0.0) {
+			return spans;
+		}
+		if (limit >= Math.PI * 2.0) {
+			spans[0] = -half;
+			spans[1] = half;
+			return spans;
+		}
+		double quarter = Math.PI / 2.0;
+		double cross = -dy * Math.tan(limit);
+		// Right half (angles 0..π): above the centre the angle grows to the right, below it shrinks.
+		if (dy < 0.0) {
+			if (limit >= quarter) {
+				spans[1] = half;
+			} else {
+				spans[1] = Math.min(half, cross);
+			}
+		} else if (dy > 0.0) {
+			if (limit >= Math.PI) {
+				spans[1] = half;
+			} else if (limit > quarter) {
+				spans[0] = Math.max(0.0, cross);
+				spans[1] = half;
+			}
+		} else if (limit >= quarter) {
+			spans[1] = half;
+		}
+		// Left half (angles π..2π).
+		if (limit > Math.PI) {
+			double threeQuarters = Math.PI * 1.5;
+			if (dy < 0.0) {
+				if (limit > threeQuarters) {
+					spans[2] = -half;
+					spans[3] = Math.min(0.0, cross);
+				}
+			} else if (dy > 0.0) {
+				spans[2] = limit >= threeQuarters ? -half : Math.max(-half, cross);
+				spans[3] = 0.0;
+			} else if (limit >= threeQuarters) {
+				spans[2] = -half;
+				spans[3] = 0.0;
+			}
+		}
+		return spans;
+	}
+
 	/** 0..1 to 0..1 bell, used for pulses. */
 	static float pulse(float seconds, float speed) {
 		return 0.5F + 0.5F * (float) Math.sin(seconds * speed);

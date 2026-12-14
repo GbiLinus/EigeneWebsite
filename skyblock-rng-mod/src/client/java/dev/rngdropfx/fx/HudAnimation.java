@@ -22,6 +22,20 @@ interface HudAnimation {
 	default void hurry() {
 	}
 
+	/**
+	 * The player pressed the skip key.
+	 *
+	 * @return true if the animation ends by itself (e.g. with a short fade); false to stop it at once
+	 */
+	default boolean skip() {
+		return false;
+	}
+
+	/** Name of the current part of the animation, or an empty string. Used by the automated client test. */
+	default String phase() {
+		return "";
+	}
+
 	/** Called once when the animation ran to its end (not when it was stopped). */
 	default void complete(Minecraft minecraft) {
 	}

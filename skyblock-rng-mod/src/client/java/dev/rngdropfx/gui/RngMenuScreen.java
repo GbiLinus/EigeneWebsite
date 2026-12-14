@@ -285,6 +285,11 @@ public final class RngMenuScreen extends Screen {
 		return Component.translatable(key, args).getString();
 	}
 
+	private static String movieSkipNote() {
+		String key = RngDropFxClient.skipKeyName();
+		return key.isEmpty() ? tr("rngdropfx.menu.info.movie_skip_unbound") : tr("rngdropfx.menu.info.movie_skip", key);
+	}
+
 	private static String section(String id) {
 		return tr("rngdropfx.menu.section." + id);
 	}
@@ -379,6 +384,15 @@ public final class RngMenuScreen extends Screen {
 						tierChoice("cutscene_tier", c::cutsceneMinTierValue, v -> c.cutsceneMinTier = v.name()),
 						toggle("letterbox", () -> c.cutsceneLetterbox, v -> c.cutsceneLetterbox = v),
 						toggle("camera", () -> c.cutsceneCamera, v -> c.cutsceneCamera = v))),
+				new Section(section("movie"), List.of(
+						toggle("movie_mode", () -> c.movieMode, v -> c.movieMode = v),
+						toggle("movie_intro", () -> c.movieIntro, v -> c.movieIntro = v),
+						toggle("movie_credits", () -> c.movieCredits, v -> c.movieCredits = v),
+						toggle("movie_camera", () -> c.movieCamera, v -> c.movieCamera = v),
+						toggle("movie_hide_hud", () -> c.movieHideHud, v -> c.movieHideHud = v),
+						toggle("movie_film_look", () -> c.movieFilmLook, v -> c.movieFilmLook = v),
+						toggle("movie_skip_damage", () -> c.movieSkipOnDamage, v -> c.movieSkipOnDamage = v),
+						new Rows.Note(movieSkipNote()))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
@@ -386,6 +400,13 @@ public final class RngMenuScreen extends Screen {
 												DropStats.sessionTotal() + 1))),
 								new Button(tr("rngdropfx.menu.max_short"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerCutscene(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
+												DropStats.sessionTotal() + 1))))),
+						new Rows.Buttons(tr("rngdropfx.menu.test_movie"), tr("rngdropfx.menu.test_movie.tip"), List.of(
+								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerMovie(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM),
+												DropStats.sessionTotal() + 1))),
+								new Button(tr("rngdropfx.menu.movie_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
 												DropStats.sessionTotal() + 1)))))))));
 
 		pages.put(Tab.PLINKO, List.of(

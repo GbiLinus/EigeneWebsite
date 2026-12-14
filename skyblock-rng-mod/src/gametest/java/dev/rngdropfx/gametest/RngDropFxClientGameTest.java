@@ -6,20 +6,23 @@ import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.MovieCamera;
+import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.gui.RngMenuScreen;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.stats.DropStats;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
- * server chat line, detection, banner, cutscene, Nucleus Plinko, client commands and the
- * settings menu. Screenshots land in the run folder under "screenshots".
+ * server chat line, detection, banner, cutscene, MovieMode film, Nucleus Plinko, client
+ * commands and the settings menu. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
  */
@@ -134,7 +137,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				context.runOnClient(client -> menu(client).openTab(tab));
 				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
-				if (tab.equals("general") || tab.equals("design") || tab.equals("images")) {
+				if (tab.equals("general") || tab.equals("design") || tab.equals("images") || tab.equals("cutscenes")) {
 					context.getInput().setCursorPos(760, 420);
 					context.getInput().scroll(-12);
 					context.waitTicks(12);
@@ -180,8 +183,86 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				RngConfig.get().themeAccent = "#6482D2";
 			});
 
+			// 10. MovieMode: a real drop plays as a short film with titles, countdown, camera move and credits.
+			context.runOnClient(client -> RngConfig.get().movieMode = true);
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("MovieCutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no film although Movie Mode is on");
+			check(context.computeOnClient(client -> MovieHud.isHidden()), "the HUD is not hidden during the film");
+			waitForPhase(context, "TITLE");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-16-movie-title");
+			context.waitTicks(28);
+			context.takeScreenshot("rngdropfx-17-movie-title-2");
+			waitForPhase(context, "COUNTDOWN");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-18-movie-countdown");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.THIRD_PERSON_BACK), "the film did not switch to the third-person view");
+			check(context.computeOnClient(client -> MovieCamera.isActive()), "the film camera does not move");
+			context.waitTicks(46);
+			context.takeScreenshot("rngdropfx-19-movie-reveal");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-20-movie-orbit");
+			waitForPhase(context, "CREDITS");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-21-movie-credits");
+			waitForPhase(context, "FINALE");
+			context.takeScreenshot("rngdropfx-22-movie-the-end");
+			for (int i = 0; i < 100 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the film did not end");
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.FIRST_PERSON), "the camera view was not restored");
+			check(!context.computeOnClient(client -> MovieCamera.isActive()), "the film camera is still active");
+			check(!context.computeOnClient(client -> MovieHud.isHidden()), "the HUD stayed hidden");
+
+			// 11. The skip key ends a film with its short fade; damage ends it as well.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx movie rngesus_incarnate"));
+			waitForPhase(context, "TITLE");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("FINALE".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not skip the film");
+			for (int i = 0; i < 60 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped film did not end");
+			context.runOnClient(client -> {
+				RngConfig.get().movieIntro = false;
+				client.player.connection.sendCommand("rngfx movie");
+			});
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(10);
+			world.getServer().runCommand("damage @p 1 minecraft:out_of_world");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("FINALE".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "damage did not end the film");
+			for (int i = 0; i < 60 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.FIRST_PERSON), "the camera view was not restored after damage");
+			context.runOnClient(client -> {
+				RngConfig.get().movieMode = false;
+				RngConfig.get().movieIntro = true;
+			});
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
+	}
+
+	/** Waits until the running animation reaches this part (e.g. "COUNTDOWN" in a film). */
+	private static void waitForPhase(ClientGameTestContext context, String phase) {
+		for (int i = 0; i < 400; i++) {
+			if (phase.equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()))) {
+				return;
+			}
+			context.waitTick();
+		}
+		throw new AssertionError("the film never reached " + phase);
 	}
 
 	private static RngMenuScreen menu(Minecraft client) {

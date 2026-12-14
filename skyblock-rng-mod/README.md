@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene**, ein Crystal-Nucleus-Run ein **Plinko-Brett**. Je seltener der Drop, desto größer die Show. Alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**. Je seltener der Drop, desto größer die Show. Alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -62,7 +62,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Sounds, Lautstärke |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
-| Cutscenes | Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Test-Knöpfe |
+| Cutscenes | Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | Bereiche | jeden der 18 Bereiche einzeln an/aus, alle an/aus |
 | Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
@@ -82,7 +82,30 @@ Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) 
 
 Ab **Pray RNGesus** (einstellbar) läuft statt des Banners eine kurze Kino-Szene von 6 bis 8 Sekunden: Schwarze Balken fahren ein, die Welt wird abgedunkelt, ein Lichtkegel fällt von oben. Das Item steigt drehend von unten auf und schlägt mit Blitz, Schockwelle und Konfetti in der Mitte ein. Danach wird die Überschrift und der Item-Name Buchstabe für Buchstabe getippt, während Lichtstrahlen und Ringe um das Item kreisen.
 
-Die Cutscene ändert nur die Anzeige. Die Kamera bleibt, wie sie ist, außer du schaltest „Kamera-Fahrt“ ein: Dann dreht sie in die Frontansicht und danach zurück. Das ist im Kampf riskant und darum standardmäßig aus. `/rngfx stop` bricht eine Cutscene ab.
+Die Cutscene ändert nur die Anzeige. Die Kamera bleibt, wie sie ist, außer du schaltest „Kamera-Fahrt“ ein: Dann dreht sie in die Frontansicht und danach zurück. Das ist im Kampf riskant und darum standardmäßig aus. `/rngfx stop` oder die Überspringen-Taste (Rücktaste) bricht eine Cutscene ab.
+
+### Movie Mode
+
+Mit **Movie Mode** (Menü → Cutscenes) wird aus der Cutscene ein Kurzfilm von etwa 20 Sekunden:
+
+1. **Abblende**: Kinobalken im Breitbildformat 2,39:1 fahren ein, das Bild wird schwarz.
+2. **Vorspann**: „RNGesus präsentiert“ und „Ein Film von“ mit deinem Namen in gesperrter Schrift auf Schwarz, mit Filmkorn, Staub und leichtem Flackern.
+3. **Countdown**: der klassische Filmvorlauf 3-2-1 mit Fadenkreuz, Ringen und umlaufendem Zeiger, dazu Projektor-Ticken und Piepton.
+4. **Enthüllung**: harter Schnitt in die Welt. Die Kamera kreist in der Dritte-Person-Ansicht um dich, fährt zuerst nah heran und hebt sich dann wie ein Kran. Das Item steigt auf und schlägt mit einem anamorphen Lens-Flare ein, die Überschrift bekommt eine chromatische Aberration (Rot/Cyan-Versatz). Die Partikel entstehen um dich herum, damit die Kamera sie von außen sieht.
+5. **Abspann**: Item mit Bild, Seltenheit in Sternen, „In der Hauptrolle“ (du), Drehort (der Bereich), Regie (RNGesus), Glücksbonus, Drop-Nummer. Dazu läuft eine kleine Harfen-Melodie. Am Ende steht „ENDE“ in der Mitte.
+6. **Aufblende**: Schwarz, die Kamera springt in deine alte Ansicht zurück, die Balken fahren aus.
+
+Während des Films sind Hotbar, Herzen, Fadenkreuz, Scoreboard und Chat ausgeblendet. Die Spielerliste (Tab), Untertitel und der Chat bei offenem Chatfenster bleiben sichtbar. Bewegen und Umsehen funktionieren die ganze Zeit; die Kamera ändert nur, von wo aus du zusiehst. Drückst du F5 in die Ego-Ansicht, bleibt die Kamera dort.
+
+Sicherheit im Kampf:
+
+- **Überspringen**: Die Rücktaste beendet den Film mit einer kurzen Abblende. Die Taste änderst du unter Optionen → Steuerung → RNG Drop FX.
+- **Bei Schaden abbrechen** (Standard an): Ein Treffer beendet den Film sofort.
+- Kommt während des Films ein weiterer Drop, entfallen Vorspann und Abspann, und der Film endet nach der Enthüllung.
+
+Jeder Teil lässt sich einzeln abschalten: Vorspann und Countdown, Abspann, Kamerafahrt, HUD ausblenden, Film-Look (Korn, Vignette, warme Farben) und der Abbruch bei Schaden. Testen geht mit `/rngmation movie`, `/rngmation movie rngesus_incarnate` oder den Knöpfen unter „Film ansehen“, auch wenn Movie Mode aus ist.
+
+Die Kamerafahrt braucht einen kleinen Client-Mixin auf die Kamera (`CameraMixin`). Er greift nur, solange ein Film läuft und die Dritte-Person-Ansicht aktiv ist; sonst bleibt die Kamera unverändert.
 
 ## Nucleus-Plinko
 
@@ -119,7 +142,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.2.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.3.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -130,7 +153,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.2.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.3.0.jar`.
 
 ## Befehle
 
@@ -138,7 +161,8 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 |---|---|
 | `/rngmation` | Einstellungsmenü öffnen (auch `/rngfx menu`) |
 | `/rngmation plinko [none\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
-| `/rngmation cutscene [stufe]` | Test-Cutscene (auch `/rngfx cutscene`) |
+| `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
+| `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
 | `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom` |
 | `/rngfx demo` | alle fünf Stufen nacheinander |
 | `/rngfx simulate <chatzeile>` | prüft eine Chatzeile, `&` steht für Farbcodes, z. B. `/rngfx simulate &d&lCRAZY RARE DROP! &fJudgement Core` |
@@ -171,6 +195,13 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `cutsceneMinTier` | `PRAY_RNGESUS` | ab welcher Stufe |
 | `cutsceneLetterbox` | `true` | schwarze Balken |
 | `cutsceneCamera` | `false` | Kamera in die Frontansicht drehen |
+| `movieMode` | `false` | Cutscenes als Kurzfilm (Movie Mode) |
+| `movieIntro` | `true` | Vorspann und 3-2-1-Countdown |
+| `movieCredits` | `true` | Abspann |
+| `movieCamera` | `true` | Kamera kreist um den Spieler |
+| `movieHideHud` | `true` | Spiel-HUD während des Films ausblenden |
+| `movieFilmLook` | `true` | Filmkorn, Vignette, warme Farben |
+| `movieSkipOnDamage` | `true` | Film bei Schaden sofort beenden |
 | `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
 | `plinkoJackpotDrop` | `true` | Jackpot spielt danach seine Drop-Animation |
 | `plinkoSounds` | `true` | Klicken der Kugeln an den Stiften |
@@ -212,8 +243,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 37 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege, Farben
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Plinko per Chat, Menü mit Suche und echten Mausklicks, Akzentfarbe; mit Screenshots
+./gradlew test                 # 56 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Plinko per Chat, Menü mit Suche und echten Mausklicks, Akzentfarbe; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

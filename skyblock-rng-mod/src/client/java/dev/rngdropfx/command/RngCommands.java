@@ -71,13 +71,15 @@ public final class RngCommands {
 				.then(literal("stop").executes(context -> stop(context.getSource())))
 				.then(literal("menu").executes(context -> menu(context.getSource())))
 				.then(plinkoCommand())
-				.then(cutsceneCommand()));
+				.then(cutsceneCommand())
+				.then(movieCommand()));
 
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
 				.executes(context -> menu(context.getSource()))
 				.then(plinkoCommand())
-				.then(cutsceneCommand()));
+				.then(cutsceneCommand())
+				.then(movieCommand()));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> plinkoCommand() {
@@ -92,6 +94,13 @@ public final class RngCommands {
 				.executes(context -> cutscene(context.getSource(), null))
 				.then(argument("tier", StringArgumentType.word()).suggests(TIERS)
 						.executes(context -> cutscene(context.getSource(), StringArgumentType.getString(context, "tier"))));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> movieCommand() {
+		return literal("movie")
+				.executes(context -> movie(context.getSource(), null))
+				.then(argument("tier", StringArgumentType.word()).suggests(TIERS)
+						.executes(context -> movie(context.getSource(), StringArgumentType.getString(context, "tier"))));
 	}
 
 	// ----- Output helpers -----
@@ -112,7 +121,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -306,6 +315,19 @@ public final class RngCommands {
 		DropEvent event = sample(tier, category);
 		AnimationManager.INSTANCE.triggerCutscene(event, DropStats.record(event));
 		send(source, tr("rngdropfx.cmd.cutscene", tr(tier.translationKey())));
+		return 1;
+	}
+
+	private static int movie(FabricClientCommandSource source, String tierName) {
+		DropTier tier = tierName == null ? DropTier.PRAY_RNGESUS : DropTier.parse(tierName, null);
+		if (tier == null) {
+			source.sendError(prefix().append(tr("rngdropfx.cmd.test.bad_tier", tierName)));
+			return 0;
+		}
+		DropCategory category = tier == DropTier.RNGESUS_INCARNATE ? DropCategory.DUNGEONS : DropCategory.SLAYER_VOIDGLOOM;
+		DropEvent event = sample(tier, category);
+		AnimationManager.INSTANCE.triggerMovie(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.movie", tr(tier.translationKey())));
 		return 1;
 	}
 
