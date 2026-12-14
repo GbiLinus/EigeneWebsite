@@ -1,0 +1,344 @@
+package dev.rngdropfx.command;
+
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+
+import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.AreaDetector;
+import dev.rngdropfx.detect.DropCategory;
+import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.stats.DropStats;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+/** The client command {@code /rngfx}. */
+public final class RngCommands {
+	private static final Random RANDOM = new Random();
+
+	private static final SuggestionProvider<FabricClientCommandSource> TIERS = (context, builder) ->
+			SharedSuggestionProvider.suggest(Arrays.stream(DropTier.values()).map(tier -> tier.name().toLowerCase(Locale.ROOT)), builder);
+
+	private static final SuggestionProvider<FabricClientCommandSource> CATEGORIES = (context, builder) ->
+			SharedSuggestionProvider.suggest(Arrays.stream(DropCategory.values()).map(DropCategory::id), builder);
+
+	private RngCommands() {
+	}
+
+	public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+		dispatcher.register(literal("rngfx")
+				.executes(context -> help(context.getSource()))
+				.then(literal("help").executes(context -> help(context.getSource())))
+				.then(literal("test")
+						.executes(context -> test(context.getSource(), null, null))
+						.then(argument("tier", StringArgumentType.word()).suggests(TIERS)
+								.executes(context -> test(context.getSource(), StringArgumentType.getString(context, "tier"), null))
+								.then(argument("category", StringArgumentType.word()).suggests(CATEGORIES)
+										.executes(context -> test(context.getSource(),
+												StringArgumentType.getString(context, "tier"),
+												StringArgumentType.getString(context, "category"))))))
+				.then(literal("demo").executes(context -> demo(context.getSource())))
+				.then(literal("simulate")
+						.then(argument("message", StringArgumentType.greedyString())
+								.executes(context -> simulate(context.getSource(), StringArgumentType.getString(context, "message")))))
+				.then(literal("toggle").executes(context -> toggle(context.getSource())))
+				.then(literal("reload").executes(context -> reload(context.getSource())))
+				.then(literal("stats").executes(context -> stats(context.getSource())))
+				.then(literal("history").executes(context -> history(context.getSource())))
+				.then(literal("reset")
+						.executes(context -> resetHint(context.getSource()))
+						.then(literal("confirm").executes(context -> reset(context.getSource()))))
+				.then(literal("area").executes(context -> area(context.getSource())))
+				.then(literal("stop").executes(context -> stop(context.getSource()))));
+	}
+
+	// ----- Output helpers -----
+
+	private static MutableComponent prefix() {
+		return Component.literal("[RNG FX] ").withStyle(ChatFormatting.GOLD);
+	}
+
+	private static void send(FabricClientCommandSource source, Component message) {
+		source.sendFeedback(prefix().append(message));
+	}
+
+	private static MutableComponent tr(String key, Object... args) {
+		return Component.translatable(key, args);
+	}
+
+	// ----- Sub-commands -----
+
+	private static int help(FabricClientCommandSource source) {
+		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
+		String[] lines = {"test", "demo", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		for (String line : lines) {
+			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
+					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
+					.append(tr("rngdropfx.cmd.help." + line).withStyle(ChatFormatting.GRAY)));
+		}
+		return 1;
+	}
+
+	private static int test(FabricClientCommandSource source, String tierName, String categoryName) {
+		DropTier tier = tierName == null ? DropTier.CRAZY_RARE : DropTier.parse(tierName, null);
+		if (tier == null) {
+			source.sendError(prefix().append(tr("rngdropfx.cmd.test.bad_tier", tierName)));
+			return 0;
+		}
+		DropCategory category;
+		if (categoryName == null) {
+			DropCategory[] all = DropCategory.values();
+			category = all[RANDOM.nextInt(all.length)];
+		} else {
+			category = DropCategory.parse(categoryName, null);
+			if (category == null) {
+				source.sendError(prefix().append(tr("rngdropfx.cmd.test.bad_category", categoryName)));
+				return 0;
+			}
+		}
+		DropPipeline.play(sample(tier, category));
+		send(source, tr("rngdropfx.cmd.test.played", tr(tier.translationKey()), tr(category.translationKey())));
+		return 1;
+	}
+
+	private static int demo(FabricClientCommandSource source) {
+		DropCategory[] categories = {DropCategory.GARDEN, DropCategory.FISHING, DropCategory.DUNGEONS,
+				DropCategory.SLAYER_VOIDGLOOM, DropCategory.SLAYER_REVENANT};
+		DropTier[] tiers = DropTier.values();
+		for (int i = 0; i < tiers.length; i++) {
+			DropPipeline.play(sample(tiers[i], categories[i]));
+		}
+		send(source, tr("rngdropfx.cmd.demo"));
+		return 1;
+	}
+
+	private static int simulate(FabricClientCommandSource source, String message) {
+		String legacy = message.replace('&', '§');
+		DropEvent event = DropPipeline.simulate(Component.literal(legacy));
+		if (event == null) {
+			send(source, tr("rngdropfx.cmd.simulate.none").withStyle(ChatFormatting.RED));
+		} else {
+			send(source, tr("rngdropfx.cmd.simulate.found",
+					Component.literal(event.itemName()).withColor(event.itemColor()),
+					tr(event.tier().translationKey()),
+					tr(event.category().translationKey())));
+		}
+		return 1;
+	}
+
+	private static int toggle(FabricClientCommandSource source) {
+		RngConfig config = RngConfig.get();
+		config.enabled = !config.enabled;
+		RngConfig.save();
+		send(source, tr(config.enabled ? "rngdropfx.cmd.toggle.on" : "rngdropfx.cmd.toggle.off"));
+		return 1;
+	}
+
+	private static int reload(FabricClientCommandSource source) {
+		List<String> problems = RngConfig.load();
+		if (problems.isEmpty()) {
+			send(source, tr("rngdropfx.cmd.reload.ok").withStyle(ChatFormatting.GREEN));
+		} else {
+			send(source, tr("rngdropfx.cmd.reload.problems", problems.size()).withStyle(ChatFormatting.RED));
+			for (String problem : problems) {
+				source.sendFeedback(Component.literal(" - " + problem).withStyle(ChatFormatting.RED));
+			}
+		}
+		return 1;
+	}
+
+	private static int stats(FabricClientCommandSource source) {
+		send(source, tr("rngdropfx.cmd.stats.title", DropStats.sessionTotal(), DropStats.total()).withStyle(ChatFormatting.YELLOW));
+		boolean any = false;
+		for (DropCategory category : DropCategory.values()) {
+			int total = DropStats.totalCount(category);
+			if (total == 0) {
+				continue;
+			}
+			any = true;
+			source.sendFeedback(Component.literal(" ").append(tr(category.translationKey()).withColor(category.color()))
+					.append(Component.literal(": " + DropStats.sessionCount(category) + " / " + total).withStyle(ChatFormatting.GRAY)));
+		}
+		if (!any) {
+			source.sendFeedback(tr("rngdropfx.cmd.stats.empty").withStyle(ChatFormatting.GRAY));
+			return 1;
+		}
+		MutableComponent tiers = Component.literal(" ");
+		for (DropTier tier : DropTier.values()) {
+			tiers.append(tr(tier.translationKey()).withColor(tier.color()))
+					.append(Component.literal(" " + DropStats.totalCount(tier) + "  ").withStyle(ChatFormatting.GRAY));
+		}
+		source.sendFeedback(tiers);
+		return 1;
+	}
+
+	private static int history(FabricClientCommandSource source) {
+		List<DropStats.Entry> entries = DropStats.history();
+		if (entries.isEmpty()) {
+			send(source, tr("rngdropfx.cmd.stats.empty").withStyle(ChatFormatting.GRAY));
+			return 1;
+		}
+		send(source, tr("rngdropfx.cmd.history.title").withStyle(ChatFormatting.YELLOW));
+		long now = System.currentTimeMillis();
+		for (int i = 0; i < Math.min(10, entries.size()); i++) {
+			DropStats.Entry entry = entries.get(i);
+			DropTier tier = DropTier.parse(entry.tier, DropTier.RARE);
+			DropCategory category = DropCategory.parse(entry.category, DropCategory.GENERAL);
+			source.sendFeedback(Component.literal(" " + ago(now - entry.time) + " ").withStyle(ChatFormatting.DARK_GRAY)
+					.append(Component.literal(entry.item == null ? "???" : entry.item).withColor(entry.color & 0xFFFFFF))
+					.append(Component.literal(" (").withStyle(ChatFormatting.GRAY))
+					.append(tr(tier.translationKey()).withColor(tier.color()))
+					.append(Component.literal(", ").withStyle(ChatFormatting.GRAY))
+					.append(tr(category.translationKey()).withColor(category.color()))
+					.append(Component.literal(")").withStyle(ChatFormatting.GRAY)));
+		}
+		return 1;
+	}
+
+	private static String ago(long millis) {
+		long seconds = Math.max(0L, millis / 1000L);
+		if (seconds < 60) {
+			return seconds + "s";
+		}
+		long minutes = seconds / 60;
+		if (minutes < 60) {
+			return minutes + "m";
+		}
+		long hours = minutes / 60;
+		if (hours < 24) {
+			return hours + "h";
+		}
+		return hours / 24 + "d";
+	}
+
+	private static int resetHint(FabricClientCommandSource source) {
+		send(source, tr("rngdropfx.cmd.reset.hint").withStyle(ChatFormatting.YELLOW));
+		return 1;
+	}
+
+	private static int reset(FabricClientCommandSource source) {
+		DropStats.reset();
+		send(source, tr("rngdropfx.cmd.reset.done").withStyle(ChatFormatting.GREEN));
+		return 1;
+	}
+
+	private static int area(FabricClientCommandSource source) {
+		AreaDetector.update(source.getClient());
+		Component yes = tr("rngdropfx.cmd.yes").withStyle(ChatFormatting.GREEN);
+		Component no = tr("rngdropfx.cmd.no").withStyle(ChatFormatting.RED);
+		Component none = Component.literal("-").withStyle(ChatFormatting.GRAY);
+		DropCategory area = AreaDetector.area();
+		DropCategory slayer = AreaDetector.slayer();
+		send(source, tr("rngdropfx.cmd.area.hypixel", DropPipeline.isOnHypixel() ? yes : no));
+		send(source, tr("rngdropfx.cmd.area.area", area == null ? none : tr(area.translationKey()).withColor(area.color())));
+		send(source, tr("rngdropfx.cmd.area.slayer", slayer == null ? none : tr(slayer.translationKey()).withColor(slayer.color())));
+		if (!AreaDetector.areaText().isEmpty()) {
+			source.sendFeedback(Component.literal(" " + AreaDetector.areaText().replace('\n', ' ')).withStyle(ChatFormatting.DARK_GRAY));
+		}
+		return 1;
+	}
+
+	private static int stop(FabricClientCommandSource source) {
+		AnimationManager.INSTANCE.clear();
+		send(source, tr("rngdropfx.cmd.stop"));
+		return 1;
+	}
+
+	// ----- Test drops -----
+
+	/** A realistic example drop for every category. */
+	private static DropEvent sample(DropTier tier, DropCategory category) {
+		String item;
+		int color;
+		switch (category) {
+			case SLAYER_REVENANT -> {
+				item = "Warden Heart";
+				color = 0xFFAA00;
+			}
+			case SLAYER_TARANTULA -> {
+				item = "Digested Mosquito";
+				color = 0xFFAA00;
+			}
+			case SLAYER_SVEN -> {
+				item = "Overflux Capacitor";
+				color = 0xAA00AA;
+			}
+			case SLAYER_VOIDGLOOM -> {
+				item = "Judgement Core";
+				color = 0xFFAA00;
+			}
+			case SLAYER_INFERNO -> {
+				item = "High Class Archfiend Dice";
+				color = 0xFFAA00;
+			}
+			case SLAYER_RIFTSTALKER -> {
+				item = "McGrubber's Burger";
+				color = 0xAA00AA;
+			}
+			case DUNGEONS -> {
+				item = "Necron's Handle";
+				color = 0xFFAA00;
+			}
+			case KUUDRA -> {
+				item = "Wheel of Fate";
+				color = 0xFFAA00;
+			}
+			case DIANA -> {
+				item = "Minos Relic";
+				color = 0xAA00AA;
+			}
+			case FISHING -> {
+				item = "Radioactive Vial";
+				color = 0xFF55FF;
+			}
+			case TROPHY_FISHING -> {
+				item = "Golden Fish DIAMOND";
+				color = 0xFFAA00;
+			}
+			case MINING -> {
+				item = "Divan's Alloy";
+				color = 0xFFAA00;
+			}
+			case GARDEN -> {
+				item = "Cropie";
+				color = 0x55FF55;
+			}
+			case PETS -> {
+				item = "Ender Dragon";
+				color = 0xFFAA00;
+			}
+			case END -> {
+				item = "Summoning Eye";
+				color = 0xAA00AA;
+			}
+			case CRIMSON_ISLE -> {
+				item = "Vanquisher";
+				color = 0xAA00AA;
+			}
+			case RIFT -> {
+				item = "Rift Prism";
+				color = 0xFF55FF;
+			}
+			default -> {
+				item = "Recombobulator 3000";
+				color = 0xFFAA00;
+			}
+		}
+		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
+		return new DropEvent(tier, category, "", item, color, bonus, "Test");
+	}
+}
