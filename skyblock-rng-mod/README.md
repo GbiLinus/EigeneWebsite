@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x, eingeleitet von deinen gesetzten Summoning Eyes, ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**. Je seltener der Drop, desto größer die Show. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x, eingeleitet von deinen gesetzten Summoning Eyes, ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, und beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -59,10 +59,10 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 
 | Reiter | Inhalt |
 |---|---|
-| Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Sounds, Lautstärke |
+| Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
-| Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Test-Knöpfe, „Kommt bald“ |
+| Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | Bereiche | jeden der 18 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
 | Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
@@ -119,19 +119,19 @@ Im Menü unter **Bereiche → Cutscenes pro Bereich** stellst du für jeden Bere
 
 ### Vorschau im Menü
 
-Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film und Dragon Crash (100x, 75x oder Zufall) direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
+Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix und Dragon Crash (100x, 75x oder Zufall) direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
 
 ## Dragon Crash
 
 Ender-Drachen-Loot spielt das Glücksspiel **Crash**: Ein Drachenkopf fliegt eine steigende Kurve entlang, der Multiplikator klettert ab 1,00x, bis die Kurve crasht. Der Crash-Punkt ist der Wert des Loots: Je seltener der Drop, desto höher steigt es. Danach wird der Loot enthüllt. Eine Runde bis 100x dauert etwa 22 Sekunden, mit Augen-Intro bis zu 26; das passt, weil der Drache ohnehin einen Cooldown hat.
 
-1. **Summoning Eyes**: Der Altar mit acht Rahmen erscheint, deine eigenen Augen leuchten nacheinander auf, jedes mit einem Klang. Darunter stehen die Zahl („3/8“) und die Loot-Qualität, die sie bringen (+100 pro Auge). Freie Punkte stehen für die Augen der anderen. Dauert je nach Zahl 1 bis 4 Sekunden.
+1. **Summoning Eyes**: Der Altar mit acht End-Portal-Rahmen erscheint, deine eigenen Augen leuchten nacheinander auf, jedes mit einem Klang. Von jedem Auge fließt ein Lichtstrahl in das Portal in der Mitte, das sich mit jedem Auge weiter öffnet. Darunter stehen die Zahl („3/8“) und die Loot-Qualität, die sie bringen (+100 pro Auge). Freie Punkte stehen für die Augen der anderen. Dauert je nach Zahl 1 bis 4 Sekunden.
 2. **Einsatz**: Countdown mit Piepen (2,4 s).
-3. **Flug**: Der Multiplikator wächst wie im echten Crash exponentiell und für jeden Loot gleich schnell (er verdoppelt sich etwa alle 1,9 s), damit man das Ergebnis nicht vorher sieht. Die Achsen zoomen mit, eine Flammenspur folgt dem Kopf, das Ticken wird schneller. Bei 2x, 5x, 10x, 25x, 50x, 75x und 100x gibt es einen Ton und eine Markierung.
-4. **Crash**: Explosion, das Fenster wackelt, „CRASH bei 100.00x“, Drachenbrüllen.
-5. **Enthüllung**: Item-Bild, Name in Seltenheitsfarbe, Konfetti; ab 50x die Jackpot-Fanfare, ab 75x Regenbogen und Konfettiregen.
+3. **Flug**: Der Multiplikator wächst wie im echten Crash exponentiell und für jeden Loot gleich schnell (er verdoppelt sich etwa alle 1,9 s), damit man das Ergebnis nicht vorher sieht. Die Kurve leuchtet und wechselt fließend die Farbe, von Weiß über Türkis, Grün, Blau, Lila und Pink bis Gold und am Ende Regenbogen. Hinter ihr liegt ein End-Himmel, dessen Sterne umso schneller vorbeiziehen, je höher es geht. Der Drachenkopf neigt sich in die Steigung und zieht Flammen, Funken und Geschwindigkeitsstreifen hinter sich her. Die Achsen zoomen mit, das Ticken wird schneller. Bei 2x, 5x, 10x, 25x, 50x, 75x und 100x gibt es einen Ton, eine Markierung und einen kleinen Sprung der großen Zahl.
+4. **Crash**: Blitz, zwei Schockwellen, Risse, Rauch und Trümmer; der Drachenkopf überschlägt sich und stürzt ab, die Zahl zerfällt kurz in ihre Farbkanäle, ein „GECRASHT!“-Stempel knallt aufs Bild, Drachenbrüllen.
+5. **Enthüllung**: drehende Lichtstrahlen, ein Rahmen in der Farbe des Loots, der Crash-Punkt als Plakette, Item-Bild (beim Ender Dragon das Pet-Bild), Name in Seltenheitsfarbe, Konfetti; ab 50x die Jackpot-Fanfare, ab 75x Regenbogen und Konfettiregen.
 
-Rechts zeigt die **Loot-Leiter** alle Werte; was die Kurve schon erreicht hat, leuchtet. Oben stehen die letzten Crash-Punkte der Sitzung.
+Rechts zeigt die **Loot-Leiter** alle Werte. Eine Leiste daneben füllt sich mit dem Multiplikator, was die Kurve schon erreicht hat, leuchtet, und die nächste Stufe pulsiert. Oben stehen die letzten Crash-Punkte der Sitzung, und zwei Lichtfunken laufen um den Rand des Fensters.
 
 | Loot | Crash bei |
 |---|---|
@@ -169,13 +169,23 @@ Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst geset
 - Die Rücktaste springt zum Crash, ein zweites Mal ans Ende.
 - Testen: `/rngmation crash`, `/rngmation crash power_vii`, `/rngmation crash random 8` oder die Knöpfe im Menü. Die Zahl am Ende sind die Augen fürs Intro (1 bis 8); ohne Zahl nimmt der Test deine gezählten Augen oder 3.
 
-## Kommt bald
+## Phönix-Pet
 
-Diese Ideen stehen im Menü schon als „Kommt bald“, sind aber noch nicht gebaut:
+Findest du ein **Phoenix Pet**, wird der Bildschirm schwarz und ein brennender Phönix fliegt in einem Bogen durchs Bild, mit schlagenden Flügeln, langem Flammenschweif und Glut, die hinter ihm herabregnet. Danach sammelt sich das Feuer in der Mitte zu einem Feuerball, der aufflammt: Das Pet-Bild erscheint vor Feuerflügeln, einem Flammenkranz und Lichtstrahlen, darunter „Aus der Asche wiedergeboren“. Die ganze Szene dauert etwa 11 Sekunden; die Rücktaste beendet sie früher.
 
-- **Phönix-Pet**: Der Bildschirm wird schwarz, ein Phönix fliegt brennend durchs Bild.
-- **Vollbild für jede Animation**: Jede Animation bekommt einen eigenen Schalter, der sie als Vollbild-Animation abspielt.
-- **Chat beim RNG-Drop ausblenden**: Solange eine Drop-Animation läuft, ist der Chat versteckt, damit die Chat-Zeile den Drop nicht verrät.
+- Die Mod startet die Animation bei deiner eigenen Zeile `Wow! <Name> found a Phoenix pet!` (auch mit Rang vor dem Namen oder mit „You“) oder bei `PET DROP! Phoenix`. Findet jemand anderes einen Phönix, passiert nichts.
+- Laut [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Phoenix_Pet) droppt das Phoenix Pet von jedem Mob auf öffentlichen Inseln und in Dungeons und gibt es seit dem Update vom 6. Oktober 2026 nur noch als SPECIAL oder VERY SPECIAL. Der genaue Wortlaut und die Farben der Chat-Zeile stammen aus dem Wiki und sind noch nicht im Spiel geprüft. Welche der beiden Seltenheiten du hast, steht nicht in der Zeile; die Animation ist für beide gleich.
+- Skins wie die Ice, Flamingo oder Seagull Phoenix Skin lösen die Animation nicht aus.
+- Steht der Bereich Pets auf Anti Downtime, zeigt der Phönix nur das Banner. Schaltest du die Phönix-Animation im Menü (Cutscenes → Phoenix Pet) ab, läuft stattdessen die normale Cutscene.
+- Testen: `/rngmation phoenix`, der Knopf im Menü oder die Vorschau-Bühne.
+
+## Vollbild und Chat ausblenden
+
+Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Banner, Cutscene, Movie Mode, Dragon Crash, Nucleus Plinko und Phoenix Pet.
+
+- **Vollbild**: Die Animation läuft groß auf einer eigenen dunklen Bühne mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash und Plinko werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Standard: nur beim Phönix an.
+- **Chat aus**: Der Chat ist versteckt, solange die Animation läuft oder in der Warteschlange steht, damit die Chat-Zeile den Drop nicht verrät. Bei Plinko gilt das schon, während die Mod die Beute-Zeilen des Nucleus-Runs sammelt. Öffnest du den Chat mit `T`, siehst du ihn trotzdem. Standard: bei allem außer dem Banner an.
+- Zwei Knopfzeilen schalten Vollbild oder Chat aus für alle Animationen auf einmal an oder aus.
 
 ## Nucleus-Plinko
 
@@ -212,7 +222,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.4.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.5.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -223,7 +233,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.4.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.5.0.jar`.
 
 ## Befehle
 
@@ -233,6 +243,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation plinko [none\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
+| `/rngmation phoenix` | Phönix-Animation (auch `/rngfx phoenix`) |
 | `/rngmation crash [loot] [augen]` | Dragon Crash, z. B. `pet_legendary` (100x), `power_vii` (75x), `dragon_claw` oder `random`; `augen` = 1 bis 8 Summoning Eyes fürs Intro (auch `/rngfx crash`) |
 | `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom` |
 | `/rngfx demo` | alle fünf Stufen nacheinander |
@@ -277,6 +288,9 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `dragonCrash` | `true` | Dragon Crash für Ender-Drachen-Loot |
 | `dragonCrashMin` | `1.0` | Crash erst ab diesem Wert: `1`, `5`, `10`, `25`, `50`, `75` oder `100` |
 | `dragonNeedsEye` | `true` | Drachen-Animationen nur, wenn du selbst mindestens ein Summoning Eye gesetzt hast |
+| `phoenix` | `true` | Phönix-Animation beim Phoenix Pet |
+| `fullscreen` | nur `PHOENIX` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`): als Vollbild abspielen |
+| `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
 | `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
 | `plinkoJackpotDrop` | `true` | Jackpot spielt danach seine Drop-Animation |
 | `plinkoSounds` | `true` | Klicken der Kugeln an den Stiften |
@@ -318,8 +332,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 89 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot, Summoning Eyes, Crash-Ablauf, Cutscenes pro Bereich
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Menü mit Suche, echten Mausklicks und Vorschau, Akzentfarbe; mit Screenshots
+./gradlew test                 # 105 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Vollbild- und Chat-Schalter
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Vollbild für Crash, Banner und Cutscene, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

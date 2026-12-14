@@ -111,6 +111,9 @@ public final class ItemDatabase {
 		add(DropCategory.END, DropTier.PRAY_RNGESUS, "dragon horn", "ender dragon", "power vii");
 		add(DropCategory.END, DropTier.RNGESUS_INCARNATE, "pearlescent dye");
 
+		// Pets: the Phoenix drops from any mob, about once in millions of kills.
+		add(DropCategory.PETS, DropTier.RNGESUS_INCARNATE, "phoenix");
+
 		// Anywhere: every dye and the Recombobulator are famous RNG drops.
 		add(null, DropTier.CRAZY_RARE, "recombobulator");
 		add(null, DropTier.PRAY_RNGESUS, " dye");

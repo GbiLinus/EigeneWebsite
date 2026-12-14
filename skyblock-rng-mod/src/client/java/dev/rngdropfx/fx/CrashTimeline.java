@@ -259,6 +259,28 @@ final class CrashTimeline {
 	}
 
 	/** Top of the graph for this multiplier: always some room above the line, at least 2x. */
+	/**
+	 * Where a multiplier stands on the loot ladder, as a row index: 0 is the top row, {@code rows.length - 1}
+	 * the bottom row and {@code rows.length} is 1x, below the ladder. Between two rows it moves in log steps.
+	 *
+	 * @param rows the multipliers of the rows, from the highest at the top to the lowest
+	 */
+	static float ladderPosition(float multiplier, float[] rows) {
+		int last = rows.length - 1;
+		if (multiplier >= rows[0]) {
+			return 0.0F;
+		}
+		for (int i = 0; i < last; i++) {
+			if (multiplier >= rows[i + 1]) {
+				return i + (float) (Math.log(rows[i] / multiplier) / Math.log(rows[i] / rows[i + 1]));
+			}
+		}
+		if (multiplier <= 1.0F) {
+			return rows.length;
+		}
+		return last + (float) (Math.log(rows[last] / multiplier) / Math.log(rows[last]));
+	}
+
 	static float axisTop(float multiplier) {
 		return Math.max(2.0F, 1.0F + (multiplier - 1.0F) * 1.25F);
 	}

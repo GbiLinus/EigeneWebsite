@@ -3,6 +3,7 @@ package dev.rngdropfx.fx;
 import java.util.Locale;
 import java.util.Random;
 
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
@@ -30,6 +31,8 @@ final class DropAnimation implements HudAnimation {
 	private final int dropNumber;
 	private final long startNanos;
 	private final long seed;
+	/** Plays big in the middle of a dark stage instead of over the world. */
+	private final boolean fullscreen;
 	private float durationSeconds;
 	private boolean hurried;
 	private boolean burstSpawned;
@@ -42,11 +45,17 @@ final class DropAnimation implements HudAnimation {
 		this.dropNumber = dropNumber;
 		this.startNanos = System.nanoTime();
 		this.seed = startNanos ^ event.itemName().hashCode();
+		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.BANNER);
 		this.durationSeconds = event.tier().baseDurationMs() / 1000.0F * durationMultiplier;
 	}
 
 	DropEvent event() {
 		return event;
+	}
+
+	@Override
+	public AnimationKind kind() {
+		return AnimationKind.BANNER;
 	}
 
 	@Override
@@ -111,8 +120,12 @@ final class DropAnimation implements HudAnimation {
 		float visible = Math.min(FxMath.clamp01(time / 0.15F), outro);
 
 		float centerX = width / 2.0F;
-		float centerY = height * 0.27F + config.hudYOffset;
-		float bannerScale = config.hudScaleValue() * Math.max(0.01F, intro < 1.0F ? FxMath.easeOutBack(intro) : 1.0F);
+		float centerY = fullscreen ? height * 0.5F : height * 0.27F + config.hudYOffset;
+		float baseScale = fullscreen ? FullscreenStage.fit(width, height, 330.0F, 130.0F, 12.0F) : config.hudScaleValue();
+		float bannerScale = baseScale * Math.max(0.01F, intro < 1.0F ? FxMath.easeOutBack(intro) : 1.0F);
+		if (fullscreen) {
+			FullscreenStage.draw(graphics, visible, accent, time);
+		}
 
 		if (config.screenFlash && tierLevel >= 3) {
 			drawFlash(graphics, width, height, time, tierLevel, rainbow ? 0xFFFFFF : tier.color());

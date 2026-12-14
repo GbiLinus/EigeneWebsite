@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Random;
 
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
@@ -71,6 +72,8 @@ final class MovieCutscene implements HudAnimation {
 	/** The view before the film, if the film changed it. */
 	private CameraType previousCamera;
 	private final boolean preview;
+	/** The film plays on a dark stage that covers the world. */
+	private final boolean fullscreen;
 	private int lastHurtTime;
 	private int lastCard = -1;
 	private int lastCount;
@@ -94,10 +97,12 @@ final class MovieCutscene implements HudAnimation {
 		this.dropNumber = dropNumber;
 		float multiplier = config.durationMultiplierValue();
 		this.timeline = new MovieTimeline(config.movieIntro, config.movieCredits, event.tier() == DropTier.RNGESUS_INCARNATE, multiplier);
-		this.scene = new Cutscene(event, dropNumber, multiplier, preview);
+		this.fullscreen = config.isFullscreen(AnimationKind.MOVIE);
+		this.scene = new Cutscene(event, dropNumber, multiplier, preview, fullscreen);
 		this.startNanos = System.nanoTime();
 		this.seed = startNanos ^ event.itemName().hashCode() * 31L;
-		this.useCamera = config.movieCamera && !preview;
+		// On the dark stage the world is hidden, so the camera stays where it is.
+		this.useCamera = config.movieCamera && !preview && !fullscreen;
 		this.hideHud = config.movieHideHud && !preview;
 		this.filmLook = config.movieFilmLook;
 		this.playSounds = config.sounds;
@@ -113,6 +118,11 @@ final class MovieCutscene implements HudAnimation {
 	}
 
 	// ----- Life cycle -----
+
+	@Override
+	public AnimationKind kind() {
+		return AnimationKind.MOVIE;
+	}
 
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
@@ -317,6 +327,9 @@ final class MovieCutscene implements HudAnimation {
 		int accent = tier == DropTier.RNGESUS_INCARNATE ? FxMath.hsv(t * 0.3F, 0.8F, 1.0F) : tier.color();
 		float centerY = height * 0.44F + config.hudYOffset * 0.5F;
 
+		if (fullscreen) {
+			FullscreenStage.draw(graphics, FxMath.easeOutCubic(timeline.bars(t)), accent, t);
+		}
 		if (phase == MovieTimeline.Phase.REVEAL) {
 			float local = t - timeline.revealStart();
 			scene.drawScene(graphics, font, confetti, local, timeline.revealLength(), fullBar);

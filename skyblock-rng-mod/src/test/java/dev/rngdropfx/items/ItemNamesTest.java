@@ -28,6 +28,8 @@ class ItemNamesTest {
 		assertEquals("DYE_JADE", ItemNames.guessId("Jade Dye"));
 		assertEquals("DYE_PURE_BLACK", ItemNames.guessId("Pure Black Dye"));
 		assertEquals("JUDGEMENT_CORE", ItemNames.guessId("Judgement Core"));
+		assertEquals("PET_PHOENIX", ItemNames.guessId("Phoenix Pet"));
+		assertEquals("PET_ENDER_DRAGON", ItemNames.guessId("[Lvl 1] Ender Dragon Pet"));
 		assertEquals("OVERFLUX_CAPACITOR", ItemNames.guessId("2x Overflux Capacitor"));
 	}
 

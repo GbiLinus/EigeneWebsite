@@ -6,11 +6,14 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.PhoenixPet;
 import dev.rngdropfx.detect.SummoningEyes;
+import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -26,7 +29,11 @@ public final class AnimationManager {
 
 	private static final int MAX_QUEUE = 8;
 
-	private final Deque<Supplier<HudAnimation>> queue = new ArrayDeque<>();
+	/** A queued animation; its kind is known early, so the chat can hide before it starts. */
+	private record Pending(AnimationKind kind, Supplier<HudAnimation> factory) {
+	}
+
+	private final Deque<Pending> queue = new ArrayDeque<>();
 	private final Confetti confetti = new Confetti();
 	private final SoundScheduler sounds = new SoundScheduler();
 	private HudAnimation current;
@@ -38,11 +45,15 @@ public final class AnimationManager {
 	}
 
 	/**
-	 * Queues the animation for a drop: the Dragon Crash for Ender Dragon loot, a cutscene (or a film)
-	 * for the biggest drops, otherwise the banner.
+	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the Dragon Crash for
+	 * Ender Dragon loot, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 */
 	public void trigger(DropEvent event, int dropNumber) {
 		RngConfig settings = RngConfig.get();
+		if (settings.phoenix && PhoenixPet.isPhoenix(event.itemName()) && !settings.isAntiDowntime(event.category())) {
+			triggerPhoenix(event, dropNumber);
+			return;
+		}
 		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
 		if (kind != null) {
 			// Dragon loot only counts with a Summoning Eye of your own in this fight.
@@ -52,7 +63,7 @@ public final class AnimationManager {
 			}
 			// Dragon loot belongs to The End, even the pet that drops with "PET DROP!".
 			if (settings.isAntiDowntime(DropCategory.END)) {
-				enqueue(() -> new DropAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue()));
+				banner(event, dropNumber);
 				return;
 			}
 			if (settings.dragonCrash) {
@@ -63,23 +74,34 @@ public final class AnimationManager {
 				}
 			}
 		}
-		enqueue(() -> {
-			RngConfig config = RngConfig.get();
-			if (config.wantsCutscene(event.tier(), event.category())) {
-				return cutscene(event, dropNumber, config);
-			}
-			return new DropAnimation(event, dropNumber, config.durationMultiplierValue());
-		});
+		if (settings.wantsCutscene(event.tier(), event.category())) {
+			triggerCutscene(event, dropNumber);
+			return;
+		}
+		banner(event, dropNumber);
+	}
+
+	private void banner(DropEvent event, int dropNumber) {
+		enqueue(AnimationKind.BANNER, () -> new DropAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue()));
 	}
 
 	/** Queues a cutscene, whatever the tier settings say; a film if MovieMode is on. Used by the test buttons and commands. */
 	public void triggerCutscene(DropEvent event, int dropNumber) {
-		enqueue(() -> cutscene(event, dropNumber, RngConfig.get()));
+		if (RngConfig.get().movieMode) {
+			triggerMovie(event, dropNumber);
+			return;
+		}
+		enqueue(AnimationKind.CUTSCENE, () -> new Cutscene(event, dropNumber, RngConfig.get().durationMultiplierValue()));
 	}
 
 	/** Queues a MovieMode film, even if MovieMode is off. Used by the test buttons and commands. */
 	public void triggerMovie(DropEvent event, int dropNumber) {
-		enqueue(() -> new MovieCutscene(event, dropNumber, RngConfig.get()));
+		enqueue(AnimationKind.MOVIE, () -> new MovieCutscene(event, dropNumber, RngConfig.get()));
+	}
+
+	/** Queues the Phoenix flight, whatever the settings say. Used for the Phoenix pet, the test buttons and commands. */
+	public void triggerPhoenix(DropEvent event, int dropNumber) {
+		enqueue(AnimationKind.PHOENIX, () -> new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/**
@@ -109,14 +131,7 @@ public final class AnimationManager {
 		}
 		CrashAnimation crash = new CrashAnimation(event, kind, multiplier, eyes, RngConfig.get().durationMultiplierValue(), false);
 		lastCrash = crash;
-		enqueue(() -> crash);
-	}
-
-	private static HudAnimation cutscene(DropEvent event, int dropNumber, RngConfig config) {
-		if (config.movieMode) {
-			return new MovieCutscene(event, dropNumber, config);
-		}
-		return new Cutscene(event, dropNumber, config.durationMultiplierValue());
+		enqueue(AnimationKind.CRASH, () -> crash);
 	}
 
 	/** Queues the Plinko board for the loot of a Crystal Nucleus run. */
@@ -125,14 +140,14 @@ public final class AnimationManager {
 			return;
 		}
 		List<NucleusReward> copy = List.copyOf(rewards);
-		enqueue(() -> new PlinkoAnimation(copy, RngConfig.get().durationMultiplierValue()));
+		enqueue(AnimationKind.PLINKO, () -> new PlinkoAnimation(copy, RngConfig.get().durationMultiplierValue()));
 	}
 
-	private void enqueue(Supplier<HudAnimation> factory) {
+	private void enqueue(AnimationKind kind, Supplier<HudAnimation> factory) {
 		if (queue.size() >= MAX_QUEUE) {
 			queue.pollFirst();
 		}
-		queue.addLast(factory);
+		queue.addLast(new Pending(kind, factory));
 		if (current != null) {
 			current.hurry();
 		}
@@ -146,9 +161,9 @@ public final class AnimationManager {
 			finished.end(minecraft);
 		}
 		if (current == null) {
-			Supplier<HudAnimation> next = queue.pollFirst();
+			Pending next = queue.pollFirst();
 			if (next != null) {
-				current = next.get();
+				current = next.factory().get();
 				current.begin(minecraft, sounds);
 			}
 		}
@@ -232,6 +247,28 @@ public final class AnimationManager {
 
 	public boolean isPlaying() {
 		return current != null || !queue.isEmpty();
+	}
+
+	/**
+	 * True while the chat should stay hidden: an animation that hides it runs or waits, or the lines of a
+	 * Crystal Nucleus loot bundle are coming in for the Plinko board. So the chat line never spoils the drop.
+	 */
+	public boolean hidesChat() {
+		RngConfig config = RngConfig.get();
+		if (current != null && config.hidesChat(current.kind())) {
+			return true;
+		}
+		for (Pending pending : queue) {
+			if (config.hidesChat(pending.kind())) {
+				return true;
+			}
+		}
+		return config.enabled && config.plinko && config.hidesChat(AnimationKind.PLINKO) && NucleusLoot.isCollecting();
+	}
+
+	/** Kind of the running animation, or null. */
+	public AnimationKind currentAnimationKind() {
+		return current == null ? null : current.kind();
 	}
 
 	/** Simple class name of the running animation, or an empty string. Used by the automated client test. */

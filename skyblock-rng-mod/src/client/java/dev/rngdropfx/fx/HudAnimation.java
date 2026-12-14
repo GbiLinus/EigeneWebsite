@@ -1,5 +1,6 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.config.AnimationKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,6 +10,9 @@ interface HudAnimation {
 	/** Called once when the animation starts, on the client thread. */
 	default void begin(Minecraft minecraft, SoundScheduler sounds) {
 	}
+
+	/** Which animation this is; decides its fullscreen and hide-chat switches. */
+	AnimationKind kind();
 
 	/** Called every client tick while the animation runs. */
 	void tick(Minecraft minecraft);

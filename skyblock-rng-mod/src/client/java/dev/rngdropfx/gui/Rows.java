@@ -600,33 +600,92 @@ final class Rows {
 		}
 	}
 
-	/** An animation that is planned but not built yet: title, description and a "coming soon" badge. */
-	static final class ComingSoon extends SettingRow {
-		private final String badge;
+	/** Two labelled on/off switches in one row, e.g. fullscreen and hide chat for one animation. */
+	static final class SwitchPair extends SettingRow {
+		/** One switch of the pair. */
+		record Switch(String label, BooleanSupplier getter, Consumer<Boolean> setter) {
+		}
 
-		ComingSoon(String title, String description, String badge) {
+		private static final int GAP = 12;
+		private final Switch[] switches;
+		private final float[] anims = {-1.0F, -1.0F};
+		private final float[] hovers = new float[2];
+		/** Right edge of the control, from the last frame; for the hand cursor. */
+		private int right = Integer.MIN_VALUE;
+
+		SwitchPair(String title, String description, Switch first, Switch second) {
 			super(title, description);
-			this.badge = badge;
+			this.switches = new Switch[] {first, second};
+		}
+
+		@Override
+		String searchText() {
+			return super.searchText() + " " + switches[0].label().toLowerCase(Locale.ROOT) + " " + switches[1].label().toLowerCase(Locale.ROOT);
+		}
+
+		private static int partWidth(Font font, Switch part) {
+			return font.width(part.label()) + 5 + 24;
 		}
 
 		@Override
 		int controlWidth(RngMenuScreen ui) {
-			return UiDraw.labelWidth(ui.font(), badge) + 14;
+			return partWidth(ui.font(), switches[0]) + GAP + partWidth(ui.font(), switches[1]);
 		}
 
-		@Override
-		int controlHeight() {
-			return 14;
+		private int partAt(RngMenuScreen ui, double mouseX, double mouseY) {
+			if (mouseY < cy - 3 || mouseY >= cy + 15 || mouseX < cx - 2) {
+				return -1;
+			}
+			int first = partWidth(ui.font(), switches[0]);
+			if (mouseX < cx + first + GAP / 2) {
+				return 0;
+			}
+			return mouseX < cx + controlWidth(ui) + 2 ? 1 : -1;
 		}
 
 		@Override
 		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
-			Theme.Palette palette = ui.palette();
-			int width = controlWidth(ui);
-			float pulse = 0.5F + 0.5F * (float) Math.sin(ui.time() * 2.0F);
-			UiDraw.panel(graphics, cx, cy, cx + width, cy + 14, 7, Theme.argb(0.12F + 0.06F * pulse, palette.accent()),
-					Theme.argb(0.45F + 0.2F * pulse, palette.accent()));
-			UiDraw.label(graphics, ui.font(), badge, cx + 7, cy + 3, Theme.argb(1.0F, palette.text()));
+			Font font = ui.font();
+			int under = hovered ? partAt(ui, mouseX, mouseY) : -1;
+			int x = cx;
+			for (int i = 0; i < 2; i++) {
+				Switch part = switches[i];
+				boolean on = part.getter().getAsBoolean();
+				float target = on ? 1.0F : 0.0F;
+				anims[i] = anims[i] < 0.0F ? target : UiDraw.approach(anims[i], target, ui.dt(), 18.0F);
+				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
+				int labelColor = Theme.mix(Theme.TEXT_MUTED, Theme.TEXT, Math.max(anims[i] * 0.6F, hovers[i]));
+				UiDraw.text(graphics, font, part.label(), x, cy + 2, Theme.argb(1.0F, labelColor));
+				int switchX = x + font.width(part.label()) + 5;
+				drawSwitch(graphics, ui.palette(), switchX, cy, 24, 12, anims[i], hovers[i]);
+				x += partWidth(font, part) + GAP;
+			}
+			right = x - GAP;
+		}
+
+		/** Centre of one switch, from the last frame. */
+		int[] switchCenter(RngMenuScreen ui, int index) {
+			int x = cx + (index == 0 ? 0 : partWidth(ui.font(), switches[0]) + GAP);
+			return new int[] {x + ui.font().width(switches[index].label()) + 5 + 12, cy + 6};
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			int index = partAt(ui, mouseX, mouseY);
+			if (index < 0 || button != 0) {
+				return false;
+			}
+			Switch part = switches[index];
+			boolean next = !part.getter().getAsBoolean();
+			part.setter().accept(next);
+			ui.changed();
+			ui.clickSound(next ? 1.15F : 0.9F);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return mouseY >= cy - 3 && mouseY < cy + 15 && mouseX >= cx - 2 && mouseX < right + 2;
 		}
 
 		@Override

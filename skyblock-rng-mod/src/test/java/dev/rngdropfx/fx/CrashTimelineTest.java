@@ -158,4 +158,34 @@ class CrashTimelineTest {
 			assertTrue(lines <= 5.0F + EPS && lines >= 1.0F - EPS, "top " + top + " lines " + lines);
 		}
 	}
+
+	@Test
+	void ladderMarkerClimbsRowByRow() {
+		float[] rows = {100.0F, 100.0F, 75.0F, 50.0F, 25.0F, 15.0F, 12.0F, 6.0F, 5.0F, 4.0F, 3.5F, 3.0F, 2.5F};
+		assertEquals(0.0F, CrashTimeline.ladderPosition(100.0F, rows), EPS);
+		assertEquals(0.0F, CrashTimeline.ladderPosition(150.0F, rows), EPS);
+		assertEquals(2.0F, CrashTimeline.ladderPosition(75.0F, rows), EPS);
+		assertEquals(12.0F, CrashTimeline.ladderPosition(2.5F, rows), EPS);
+		assertEquals(13.0F, CrashTimeline.ladderPosition(1.0F, rows), EPS);
+		float between = CrashTimeline.ladderPosition(87.0F, rows);
+		assertTrue(between > 1.0F && between < 2.0F, "between 100x and 75x: " + between);
+		float previous = Float.POSITIVE_INFINITY;
+		for (float multiplier = 1.0F; multiplier <= 100.0F; multiplier *= 1.05F) {
+			float position = CrashTimeline.ladderPosition(multiplier, rows);
+			assertTrue(position <= previous + EPS, "never moves down while the multiplier rises");
+			assertTrue(position >= 0.0F && position <= rows.length);
+			previous = position;
+		}
+	}
+
+	@Test
+	void lineColourBlendsBetweenTheBands() {
+		assertEquals(0xE8ECF5, CrashAnimation.smoothColor(1.0F, 0.0F));
+		assertEquals(0x55FFFF, CrashAnimation.smoothColor(2.0F, 0.0F));
+		assertEquals(0xFF55FF, CrashAnimation.smoothColor(50.0F, 0.0F));
+		assertEquals(0xFFAA00, CrashAnimation.smoothColor(75.0F, 0.0F));
+		assertEquals(CrashAnimation.multiplierColor(100.0F, 1.0F), CrashAnimation.smoothColor(100.0F, 1.0F));
+		int between = CrashAnimation.smoothColor(3.0F, 0.0F);
+		assertTrue(between != 0x55FFFF && between != 0x55FF55, "blended between 2x and 5x");
+	}
 }

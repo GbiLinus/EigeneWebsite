@@ -110,6 +110,14 @@ public final class RngConfig {
 	/** Dragon loot only gets an animation if you placed at least one Summoning Eye in that fight. */
 	public boolean dragonNeedsEye = true;
 
+	/** The Phoenix pet drop: the screen goes black and a phoenix flies across it. */
+	public boolean phoenix = true;
+
+	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
+	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
+	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */
+	public Map<String, Boolean> hideChat = new LinkedHashMap<>();
+
 	/** Plinko board for the loot of a Crystal Nucleus run. */
 	public boolean plinko = true;
 	/** A Divan's Alloy or Jade Dye in the middle slot also plays a drop animation afterwards. */
@@ -235,6 +243,32 @@ public final class RngConfig {
 		}
 		DropTier tier = DropTier.parse(upper, null);
 		return tier == null ? AREA_DEFAULT : tier.name();
+	}
+
+	/** True if this animation plays in fullscreen. */
+	public boolean isFullscreen(AnimationKind kind) {
+		Boolean value = fullscreen == null ? null : fullscreen.get(kind.id());
+		return value == null ? kind.defaultFullscreen() : value;
+	}
+
+	public void setFullscreen(AnimationKind kind, boolean value) {
+		if (fullscreen == null) {
+			fullscreen = new LinkedHashMap<>();
+		}
+		fullscreen.put(kind.id(), value);
+	}
+
+	/** True if the chat is hidden while this animation plays. */
+	public boolean hidesChat(AnimationKind kind) {
+		Boolean value = hideChat == null ? null : hideChat.get(kind.id());
+		return value == null ? kind.defaultHideChat() : value;
+	}
+
+	public void setHideChat(AnimationKind kind, boolean value) {
+		if (hideChat == null) {
+			hideChat = new LinkedHashMap<>();
+		}
+		hideChat.put(kind.id(), value);
 	}
 
 	/** The smallest Crash multiplier that still plays, one of {@link #CRASH_MIN_STEPS}. */
@@ -376,10 +410,23 @@ public final class RngConfig {
 			areas.put(category.id(), normalizeArea(value));
 		}
 		cutsceneAreas = areas;
+		fullscreen = repairSwitches(fullscreen, true);
+		hideChat = repairSwitches(hideChat, false);
 		ignoredItems = ignoredItems == null ? new ArrayList<>() : new ArrayList<>(ignoredItems);
 		ignoredItems.removeIf(item -> item == null || item.isBlank());
 		customTriggers = customTriggers == null ? new ArrayList<>() : new ArrayList<>(customTriggers);
 		customTriggers.removeIf(trigger -> trigger == null);
+	}
+
+	/** One entry per animation, in a fixed order; missing or broken entries get the default. */
+	static Map<String, Boolean> repairSwitches(Map<String, Boolean> values, boolean fullscreenSwitch) {
+		Map<String, Boolean> repaired = new LinkedHashMap<>();
+		for (AnimationKind kind : AnimationKind.values()) {
+			Boolean value = values == null ? null : values.get(kind.id());
+			boolean fallback = fullscreenSwitch ? kind.defaultFullscreen() : kind.defaultHideChat();
+			repaired.put(kind.id(), value == null ? fallback : value);
+		}
+		return repaired;
 	}
 
 	private static List<CompiledTrigger> compile(RngConfig config, List<String> problems) {

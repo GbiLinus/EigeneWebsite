@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
@@ -184,6 +185,22 @@ public final class RngMenuScreen extends Screen {
 		return null;
 	}
 
+	/**
+	 * Centre of one switch of a row with two switches, e.g. 1 for "hide chat", in GUI pixels; null if the row
+	 * is not visible. Used by the automated client test.
+	 */
+	public int[] locateSwitch(String rowTitle, int index) {
+		for (Section section : sections()) {
+			for (Row row : section.rows()) {
+				if (row instanceof Rows.SwitchPair pair && row.title.equals(rowTitle) && row.h > 0 && row.y >= contentTop
+						&& row.y + row.h <= contentBottom) {
+					return pair.switchCenter(this, index);
+				}
+			}
+		}
+		return null;
+	}
+
 	/** The current search text. Used by the automated client test. */
 	public String searchText() {
 		return search.value();
@@ -313,6 +330,37 @@ public final class RngMenuScreen extends Screen {
 				format);
 	}
 
+	/** One row per animation with its fullscreen and hide-chat switches, then buttons that set all of them at once. */
+	private List<Row> animationSwitches(RngConfig c) {
+		List<Row> rows = new ArrayList<>();
+		String fullscreen = tr("rngdropfx.menu.switch.fullscreen");
+		String hideChat = tr("rngdropfx.menu.switch.hide_chat");
+		for (AnimationKind kind : AnimationKind.values()) {
+			rows.add(new Rows.SwitchPair(tr(kind.translationKey()), tr(kind.tipKey()),
+					new Rows.SwitchPair.Switch(fullscreen, () -> c.isFullscreen(kind), v -> c.setFullscreen(kind, v)),
+					new Rows.SwitchPair.Switch(hideChat, () -> c.hidesChat(kind), v -> c.setHideChat(kind, v))));
+		}
+		rows.add(new Rows.Buttons(tr("rngdropfx.menu.all_fullscreen"), tr("rngdropfx.menu.all_fullscreen.tip"), List.of(
+				new Button(tr("rngdropfx.menu.all_on"), false, () -> setAll(c, true, true)),
+				new Button(tr("rngdropfx.menu.all_off"), false, () -> setAll(c, true, false)))));
+		rows.add(new Rows.Buttons(tr("rngdropfx.menu.all_hide_chat"), tr("rngdropfx.menu.all_hide_chat.tip"), List.of(
+				new Button(tr("rngdropfx.menu.all_on"), false, () -> setAll(c, false, true)),
+				new Button(tr("rngdropfx.menu.all_off"), false, () -> setAll(c, false, false)))));
+		rows.add(new Rows.Note(tr("rngdropfx.menu.animations.note")));
+		return rows;
+	}
+
+	private void setAll(RngConfig c, boolean fullscreenSwitch, boolean on) {
+		for (AnimationKind kind : AnimationKind.values()) {
+			if (fullscreenSwitch) {
+				c.setFullscreen(kind, on);
+			} else {
+				c.setHideChat(kind, on);
+			}
+		}
+		changed();
+	}
+
 	private void buildPages() {
 		RngConfig c = RngConfig.get();
 
@@ -330,6 +378,7 @@ public final class RngMenuScreen extends Screen {
 								v -> String.valueOf((int) Math.round(v))),
 						slider("duration", 0.3, 3.0, 0.05, c::durationMultiplierValue, v -> c.durationMultiplier = (float) v,
 								v -> String.format(Locale.ROOT, "%.2f×", v)))),
+				new Section(section("animations"), animationSwitches(c)),
 				new Section(section("sound"), List.of(
 						toggle("sounds", () -> c.sounds, v -> c.sounds = v),
 						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%")))));
@@ -390,6 +439,8 @@ public final class RngMenuScreen extends Screen {
 										RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), DropStats.sessionTotal() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.movie"), false, () -> preview.playMovie(
 										RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), DropStats.sessionTotal() + 1)),
+								new Button(tr("rngdropfx.menu.preview.kind.phoenix"), false, () -> preview.playPhoenix(
+										RngCommands.phoenixSample(), DropStats.sessionTotal() + 1)),
 								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
 								new Button("100x", true, () -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
@@ -421,10 +472,12 @@ public final class RngMenuScreen extends Screen {
 								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
 								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
 								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot()))))))),
-				new Section(section("coming_soon"), List.of(
-						new Rows.ComingSoon(tr("rngdropfx.menu.soon.phoenix"), tr("rngdropfx.menu.soon.phoenix.tip"), tr("rngdropfx.menu.soon.badge")),
-						new Rows.ComingSoon(tr("rngdropfx.menu.soon.fullscreen"), tr("rngdropfx.menu.soon.fullscreen.tip"), tr("rngdropfx.menu.soon.badge")),
-						new Rows.ComingSoon(tr("rngdropfx.menu.soon.hide_chat"), tr("rngdropfx.menu.soon.hide_chat.tip"), tr("rngdropfx.menu.soon.badge")))),
+				new Section(section("phoenix"), List.of(
+						toggle("phoenix", () -> c.phoenix, v -> c.phoenix = v),
+						new Rows.Note(tr("rngdropfx.menu.phoenix.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_phoenix"), tr("rngdropfx.menu.test_phoenix.tip"), List.of(
+								new Button(tr("rngdropfx.menu.phoenix_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.sessionTotal() + 1))))))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->

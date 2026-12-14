@@ -2,6 +2,7 @@ package dev.rngdropfx.gametest;
 
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.command.RngCommands;
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
@@ -25,7 +26,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
  * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
- * Anti Downtime per area, client commands, the settings menu and its preview. Screenshots land in the run folder under "screenshots".
+ * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, client commands,
+ * the settings menu and its preview. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
  */
@@ -305,6 +307,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			waitForPhase(context, "FLIGHT");
 			context.waitTicks(90);
 			context.takeScreenshot("rngdropfx-24-crash-flight");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden during the Crash");
 			world.getServer().runCommand("tellraw @a [{\"text\":\"CRAZY RARE DROP! \",\"color\":\"light_purple\",\"bold\":true},"
 					+ "{\"text\":\"(Dragon Claw)\",\"color\":\"dark_purple\",\"bold\":false}]");
 			world.getConnection().waitForClientboundPackets();
@@ -324,6 +327,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				context.waitTicks(2);
 			}
 			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the Crash did not end, or the Dragon Claw played on its own");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Crash");
 
 			// 13. Power VII crashes at 75x; the skip key jumps to the crash, then to the end.
 			context.runOnClient(client -> client.player.connection.sendCommand("rngmation crash power_vii 2"));
@@ -400,7 +404,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.getInput().setCursorPos(760, 420);
 			context.getInput().scroll(-60);
 			context.waitTicks(14);
-			context.takeScreenshot("rngdropfx-32b-menu-coming-soon");
+			context.takeScreenshot("rngdropfx-32b-menu-phoenix");
 			context.getInput().typeChars("summoning");
 			context.waitTicks(14);
 			context.takeScreenshot("rngdropfx-32c-menu-eye-rule");
@@ -415,8 +419,123 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.getInput().scroll(-30);
 			context.waitTicks(14);
 			context.takeScreenshot("rngdropfx-33-menu-area-cutscenes");
+
+			// 16. Fullscreen and hide chat per animation: real clicks on the two switches of the Dragon Crash row.
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(4);
+			context.getInput().typeChars("fullscreen");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-34-menu-animation-switches");
+			String crashRow = context.computeOnClient(client -> Component.translatable(AnimationKind.CRASH.translationKey()).getString());
+			clickSwitch(context, crashRow, 0);
+			check(context.computeOnClient(client -> RngConfig.get().isFullscreen(AnimationKind.CRASH)), "the fullscreen switch did not turn on");
+			check(context.computeOnClient(client -> RngConfig.get().hidesChat(AnimationKind.CRASH)), "the fullscreen switch changed hide chat");
+			clickSwitch(context, crashRow, 1);
+			check(!context.computeOnClient(client -> RngConfig.get().hidesChat(AnimationKind.CRASH)), "the hide chat switch did not turn off");
+			context.takeScreenshot("rngdropfx-35-menu-animation-switches-clicked");
+			clickSwitch(context, crashRow, 1);
+			clickSwitch(context, crashRow, 0);
+			check(!context.computeOnClient(client -> RngConfig.get().isFullscreen(AnimationKind.CRASH)), "the fullscreen switch did not turn off again");
+			check(context.computeOnClient(client -> RngConfig.get().hidesChat(AnimationKind.CRASH)), "the hide chat switch did not turn on again");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
+
+			// 17. The Phoenix pet: another player's find plays nothing, your own blacks out the screen for the flight.
+			int phoenixBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand(phoenixLine("Eye_Guy"));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "another player's Phoenix played the animation");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == phoenixBefore, "another player's Phoenix was counted");
+			context.waitTicks(10);
+			world.getServer().runCommand(phoenixLine(self));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("PhoenixAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "your Phoenix did not play the Phoenix animation");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == phoenixBefore + 1, "your Phoenix was not counted");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Phoenix");
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(28);
+			context.takeScreenshot("rngdropfx-36-phoenix-flight");
+			context.waitTicks(22);
+			context.takeScreenshot("rngdropfx-37-phoenix-flight-2");
+			waitForPhase(context, "IGNITE");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-38-phoenix-ignite");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-39-phoenix-reveal");
+			for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the Phoenix animation did not end");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Phoenix");
+			// The pet drop line itself also plays the Phoenix.
+			world.getServer().runCommand("tellraw @a [{\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Phoenix\",\"color\":\"red\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("PhoenixAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "PET DROP! Phoenix did not play the Phoenix animation");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			// Without fullscreen the world stays faintly visible behind the phoenix.
+			context.runOnClient(client -> {
+				RngConfig.get().setFullscreen(AnimationKind.PHOENIX, false);
+				client.player.connection.sendCommand("rngmation phoenix");
+			});
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(34);
+			context.takeScreenshot("rngdropfx-40-phoenix-windowed");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the Phoenix");
+			for (int i = 0; i < 40 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped Phoenix did not end");
+
+			// 18. Fullscreen: the Crash, the banner and the cutscene on their own dark stage.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.PHOENIX, true);
+				config.setFullscreen(AnimationKind.CRASH, true);
+				client.player.connection.sendCommand("rngmation crash power_vii 2");
+			});
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(70);
+			context.takeScreenshot("rngdropfx-41-crash-fullscreen");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-42-crash-fullscreen-crashed");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-43-crash-fullscreen-reveal");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.CRASH, false);
+				config.setFullscreen(AnimationKind.BANNER, true);
+				client.player.connection.sendCommand("rngfx test crazy_rare garden");
+			});
+			context.waitTicks(24);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no banner for the fullscreen test");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the banner hid the chat although its switch is off");
+			context.takeScreenshot("rngdropfx-44-banner-fullscreen");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.BANNER, false);
+				config.setFullscreen(AnimationKind.CUTSCENE, true);
+				client.player.connection.sendCommand("rngfx test pray_rngesus dungeons");
+			});
+			context.waitTicks(40);
+			check("Cutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no cutscene for the fullscreen test");
+			context.takeScreenshot("rngdropfx-45-cutscene-fullscreen");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().setFullscreen(AnimationKind.CUTSCENE, false);
+			});
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
@@ -425,6 +544,32 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	private static final String DRAGON_PET_DROP = "tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
 			+ "\"extra\":[{\"text\":\"Ender Dragon\",\"color\":\"gold\",\"bold\":false},"
 			+ "{\"text\":\" (+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
+
+	/** The server's line for a Phoenix pet find, coloured roughly like Hypixel's. */
+	private static String phoenixLine(String name) {
+		return "tellraw @a [{\"text\":\"Wow! \",\"color\":\"light_purple\",\"bold\":true},"
+				+ "{\"text\":\"" + name + "\",\"color\":\"aqua\",\"bold\":false},"
+				+ "{\"text\":\" found a \",\"color\":\"light_purple\",\"bold\":false},"
+				+ "{\"text\":\"Phoenix\",\"color\":\"red\",\"bold\":false},"
+				+ "{\"text\":\" pet!\",\"color\":\"light_purple\",\"bold\":false}]";
+	}
+
+	/** Moves the real mouse to one switch of a row with two switches and clicks it. */
+	private static void clickSwitch(ClientGameTestContext context, String title, int index) {
+		double[] point = context.computeOnClient(client -> {
+			int[] gui = menu(client).locateSwitch(title, index);
+			if (gui == null) {
+				return null;
+			}
+			double scale = client.getWindow().getGuiScale();
+			return new double[] {(gui[0] + 0.5) * scale, (gui[1] + 0.5) * scale};
+		});
+		check(point != null, "switch not visible: " + title);
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+	}
 
 	/** Waits until the running animation reaches this part (e.g. "COUNTDOWN" in a film). */
 	private static void waitForPhase(ClientGameTestContext context, String phase) {

@@ -22,6 +22,7 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.PhoenixPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.nucleus.NucleusDemo;
@@ -81,7 +82,8 @@ public final class RngCommands {
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
 				.then(movieCommand())
-				.then(crashCommand()));
+				.then(crashCommand())
+				.then(literal("phoenix").executes(context -> phoenix(context.getSource()))));
 
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
@@ -89,7 +91,8 @@ public final class RngCommands {
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
 				.then(movieCommand())
-				.then(crashCommand()));
+				.then(crashCommand())
+				.then(literal("phoenix").executes(context -> phoenix(context.getSource()))));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> crashCommand() {
@@ -141,7 +144,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -366,6 +369,19 @@ public final class RngCommands {
 		AnimationManager.INSTANCE.triggerCrash(event, eyes > 0 ? eyes : AnimationManager.eyesOr(DEMO_EYES));
 		send(source, tr("rngdropfx.cmd.crash", tr(kind.translationKey())));
 		return 1;
+	}
+
+	private static int phoenix(FabricClientCommandSource source) {
+		DropEvent event = phoenixSample();
+		AnimationManager.INSTANCE.triggerPhoenix(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.phoenix"));
+		return 1;
+	}
+
+	/** An example Phoenix pet find, as the server would announce it. */
+	public static DropEvent phoenixSample() {
+		return new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.PETS, "PET DROP!", PhoenixPet.NAME, PhoenixPet.SPECIAL_RED, "",
+				"Wow! You found a Phoenix pet!");
 	}
 
 	/** Any kind of dragon loot, every kind equally likely. */

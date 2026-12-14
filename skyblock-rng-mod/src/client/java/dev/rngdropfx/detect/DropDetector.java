@@ -95,6 +95,11 @@ public final class DropDetector {
 		return passesFilters(event, config) ? event : null;
 	}
 
+	/** True if the settings let this event through: minimum tier, area switches and ignored items. */
+	public static boolean accepts(DropEvent event) {
+		return passesFilters(event, RngConfig.get());
+	}
+
 	private static boolean passesFilters(DropEvent event, RngConfig config) {
 		if (!event.tier().atLeast(config.minTierValue())) {
 			return false;

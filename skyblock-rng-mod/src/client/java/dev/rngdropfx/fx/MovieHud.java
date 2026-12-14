@@ -11,6 +11,9 @@ import net.minecraft.resources.Identifier;
  * Hides the game's own HUD (hotbar, hearts, crosshair, scoreboard, action bar, chat ...) while
  * a MovieMode film runs, so the picture looks like a film. The player list (Tab) and the
  * subtitles stay, and the chat shows as usual when the chat window is open.
+ *
+ * <p>The chat alone also hides while an animation with "hide chat" plays, so its drop line does
+ * not give the drop away.
  */
 public final class MovieHud {
 	private static final List<Identifier> HIDDEN = List.of(
@@ -46,7 +49,8 @@ public final class MovieHud {
 			});
 		}
 		HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (graphics, deltaTracker) -> {
-			if (!hidden || Minecraft.getInstance().gui.screen() != null) {
+			boolean hide = hidden || AnimationManager.INSTANCE.hidesChat();
+			if (!hide || Minecraft.getInstance().gui.screen() != null) {
 				original.extractRenderState(graphics, deltaTracker);
 			}
 		});

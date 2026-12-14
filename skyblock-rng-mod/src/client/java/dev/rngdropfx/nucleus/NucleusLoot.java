@@ -56,6 +56,11 @@ public final class NucleusLoot {
 	private NucleusLoot() {
 	}
 
+	/** True while the lines of a loot bundle are coming in; the Plinko board starts once they are complete. */
+	public static boolean isCollecting() {
+		return collecting;
+	}
+
 	/**
 	 * Looks at a chat message.
 	 *

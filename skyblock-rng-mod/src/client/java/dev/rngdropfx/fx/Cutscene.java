@@ -3,6 +3,7 @@ package dev.rngdropfx.fx;
 import java.util.Locale;
 import java.util.Random;
 
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
@@ -39,6 +40,8 @@ final class Cutscene implements HudAnimation {
 	private float rainBudget;
 	private CameraType previousCamera;
 	private final boolean preview;
+	/** Plays on a dark stage that covers the world, with a bigger item. */
+	private final boolean fullscreen;
 	/** How visible the footer (tier and drop number) is in the last frame; a film draws it itself. */
 	private float footerVisible;
 
@@ -50,7 +53,16 @@ final class Cutscene implements HudAnimation {
 	 * @param preview true in the menu preview: no camera change and no particles in the world
 	 */
 	Cutscene(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
+		this(event, dropNumber, durationMultiplier, preview, RngConfig.get().isFullscreen(AnimationKind.CUTSCENE));
+	}
+
+	/**
+	 * @param preview    true in the menu preview: no camera change and no particles in the world
+	 * @param fullscreen true to cover the world with a dark stage; a film passes its own switch
+	 */
+	Cutscene(DropEvent event, int dropNumber, float durationMultiplier, boolean preview, boolean fullscreen) {
 		this.preview = preview;
+		this.fullscreen = fullscreen;
 		this.event = event;
 		this.dropNumber = dropNumber;
 		this.startNanos = System.nanoTime();
@@ -64,12 +76,17 @@ final class Cutscene implements HudAnimation {
 	}
 
 	@Override
+	public AnimationKind kind() {
+		return AnimationKind.CUTSCENE;
+	}
+
+	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		RngConfig config = RngConfig.get();
 		if (config.sounds) {
 			sounds.playFor(event);
 		}
-		if (!preview && config.cutsceneCamera && minecraft.player != null) {
+		if (!preview && !fullscreen && config.cutsceneCamera && minecraft.player != null) {
 			previousCamera = minecraft.options.getCameraType();
 			minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		}
@@ -136,13 +153,20 @@ final class Cutscene implements HudAnimation {
 
 		float centerX = width / 2.0F;
 		float centerY = height * 0.44F + config.hudYOffset * 0.5F;
-		float itemSize = Math.min(64.0F * config.hudScaleValue(), height * 0.28F);
+		float itemSize = fullscreen ? Math.min(96.0F * config.hudScaleValue(), height * 0.36F) : Math.min(64.0F * config.hudScaleValue(), height * 0.28F);
 
-		// Dim the world, darker at the edges.
-		graphics.fill(0, 0, width, height, FxMath.argb(0.45F * barsIn, 0x000000));
-		int edge = height / 3;
-		graphics.fillGradient(0, 0, width, edge, FxMath.argb(0.35F * barsIn, 0x000000), FxMath.argb(0.0F, 0x000000));
-		graphics.fillGradient(0, height - edge, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.35F * barsIn, 0x000000));
+		if (fullscreen) {
+			// A film draws the stage itself, under its own bars.
+			if (!film) {
+				FullscreenStage.draw(graphics, barsIn, accent, time);
+			}
+		} else {
+			// Dim the world, darker at the edges.
+			graphics.fill(0, 0, width, height, FxMath.argb(0.45F * barsIn, 0x000000));
+			int edge = height / 3;
+			graphics.fillGradient(0, 0, width, edge, FxMath.argb(0.35F * barsIn, 0x000000), FxMath.argb(0.0F, 0x000000));
+			graphics.fillGradient(0, height - edge, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.35F * barsIn, 0x000000));
+		}
 
 		// Spotlight from above.
 		float beam = FxMath.clamp01((time - RISE_START) / 0.6F) * outro * (0.75F + 0.25F * FxMath.pulse(time, 2.0F));

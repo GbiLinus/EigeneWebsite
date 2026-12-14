@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Random;
 
 import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
@@ -99,6 +100,8 @@ final class PlinkoAnimation implements HudAnimation {
 	private final float[] slotHitTime = new float[SLOTS];
 	private final List<Integer> pendingBursts = new ArrayList<>();
 	private final float speed;
+	/** The board fills the screen on a dark stage. */
+	private final boolean fullscreen;
 	private final long startNanos;
 	private final long seed;
 	private float endTime;
@@ -108,6 +111,7 @@ final class PlinkoAnimation implements HudAnimation {
 
 	PlinkoAnimation(List<NucleusReward> rewards, float durationMultiplier) {
 		this.speed = 1.0F / Math.max(0.3F, durationMultiplier);
+		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.PLINKO);
 		this.startNanos = System.nanoTime();
 		this.seed = startNanos;
 		Random random = new Random(seed);
@@ -145,6 +149,11 @@ final class PlinkoAnimation implements HudAnimation {
 
 	private float time() {
 		return (System.nanoTime() - startNanos) / 1.0E9F * speed;
+	}
+
+	@Override
+	public AnimationKind kind() {
+		return AnimationKind.PLINKO;
 	}
 
 	@Override
@@ -247,10 +256,17 @@ final class PlinkoAnimation implements HudAnimation {
 			return;
 		}
 
-		float scale = Math.min(config.hudScaleValue(), Math.min((width - 8) / PANEL_WIDTH, (height - 8) / PANEL_HEIGHT));
+		float scale = fullscreen
+				? FullscreenStage.fit(width, height, PANEL_WIDTH, PANEL_HEIGHT, 10.0F)
+				: Math.min(config.hudScaleValue(), Math.min((width - 8) / PANEL_WIDTH, (height - 8) / PANEL_HEIGHT));
 		float pop = time < 0.35F ? FxMath.easeOutBack(FxMath.clamp01(time / 0.35F)) : 1.0F;
 		float centerX = width / 2.0F;
-		float top = Math.max(4.0F, Math.min(height * 0.12F + config.hudYOffset, height - PANEL_HEIGHT * scale - 4.0F));
+		float top = fullscreen
+				? (height - PANEL_HEIGHT * scale) / 2.0F
+				: Math.max(4.0F, Math.min(height * 0.12F + config.hudYOffset, height - PANEL_HEIGHT * scale - 4.0F));
+		if (fullscreen) {
+			FullscreenStage.draw(graphics, visible, Theme.hudThemed() ? Theme.accent() : 0xFFD700, time);
+		}
 
 		boolean jackpotActive = jackpotTime >= 0.0F && time - jackpotTime < 3.0F;
 		if (jackpotActive) {

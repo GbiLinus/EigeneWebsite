@@ -9,14 +9,14 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Plays a cutscene, a film or a Dragon Crash inside a small frame of the settings menu, so it can
+ * Plays a cutscene, a film, a Dragon Crash or the Phoenix flight inside a small frame of the settings menu, so it can
  * be watched before it happens for real. The animation draws as if the frame were the whole
  * screen. It has its own confetti and sounds and never touches the camera, the HUD or the world.
  */
 public final class AnimationPreview {
 	/** What the preview plays. */
 	public enum Kind {
-		CUTSCENE, MOVIE, CRASH
+		CUTSCENE, MOVIE, CRASH, PHOENIX
 	}
 
 	private final Confetti confetti = new Confetti();
@@ -45,6 +45,11 @@ public final class AnimationPreview {
 		float multiplier = loot == null ? DragonLoot.multiplierForTier(event.tier()) : DragonLoot.multiplier(loot, System.nanoTime());
 		start(Kind.CRASH, new CrashAnimation(event, loot == null ? DragonLoot.Kind.PET_LEGENDARY : loot, multiplier, eyes,
 				RngConfig.get().durationMultiplierValue(), true));
+	}
+
+	/** Plays the Phoenix flight for this drop. */
+	public void playPhoenix(DropEvent event, int dropNumber) {
+		start(Kind.PHOENIX, new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
 	}
 
 	private void start(Kind newKind, HudAnimation animation) {

@@ -8,6 +8,7 @@ import java.util.Map;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.PhoenixPet;
 import dev.rngdropfx.detect.StyledText;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
@@ -45,6 +46,13 @@ public final class DropPipeline {
 		}
 		StyledText styled = StyledText.of(message);
 		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
+			return;
+		}
+		DropEvent phoenix = PhoenixPet.found(styled, playerName());
+		if (phoenix != null) {
+			if (DropDetector.accepts(phoenix)) {
+				play(phoenix);
+			}
 			return;
 		}
 		if (config.plinko && NucleusLoot.onMessage(styled)) {
@@ -99,6 +107,11 @@ public final class DropPipeline {
 		StyledText styled = StyledText.of(message);
 		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
 			return null;
+		}
+		DropEvent phoenix = PhoenixPet.found(styled, playerName());
+		if (phoenix != null) {
+			play(phoenix);
+			return phoenix;
 		}
 		if (NucleusLoot.onMessage(styled)) {
 			return null;

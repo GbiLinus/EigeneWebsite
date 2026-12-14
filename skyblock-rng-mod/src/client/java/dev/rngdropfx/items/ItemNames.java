@@ -11,6 +11,11 @@ public final class ItemNames {
 	private static final Pattern TRAILING_COUNT = Pattern.compile("\\s+x ?[\\d,]+$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern TRAILING_PAREN_COUNT = Pattern.compile("\\s*\\(x?[\\d,]+\\)$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern DYE = Pattern.compile("^(.+?) Dye$", Pattern.CASE_INSENSITIVE);
+	/**
+	 * "Phoenix Pet", "[Lvl 1] Ender Dragon Pet": pets have IDs like PET_PHOENIX. {@link #clean} has already
+	 * cut the opening bracket of the level, so it is optional here.
+	 */
+	private static final Pattern PET = Pattern.compile("^(?:\\[?Lvl \\d+\\]\\s*)?(.+?) Pet$", Pattern.CASE_INSENSITIVE);
 
 	private ItemNames() {
 	}
@@ -62,6 +67,10 @@ public final class ItemNames {
 		Matcher dye = DYE.matcher(cleaned);
 		if (dye.matches()) {
 			return "DYE_" + idPart(dye.group(1));
+		}
+		Matcher pet = PET.matcher(cleaned);
+		if (pet.matches()) {
+			return "PET_" + idPart(pet.group(1));
 		}
 		return idPart(cleaned);
 	}
