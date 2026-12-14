@@ -12,6 +12,9 @@ import dev.rngdropfx.stats.DropStats;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
@@ -115,22 +118,94 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(100);
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 
-			// 7. The menu, opened with /rngmation.
+			// 7. The menu, opened with /rngmation. First in the small default window (compact sidebar)...
 			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
-			context.waitTicks(5);
+			context.waitTicks(8);
 			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "/rngmation did not open the menu");
-			context.takeScreenshot("rngdropfx-10-menu-general");
-			for (String tab : new String[] {"effects", "images", "cutscenes", "plinko", "categories"}) {
-				context.runOnClient(client -> ((RngMenuScreen) client.gui.screen()).openTab(tab));
-				context.waitTicks(tab.equals("images") ? 40 : 3);
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-10-menu-compact");
+
+			// ... then like a 1280x720 window with GUI scale 2: the full layout, every tab, top and scrolled down.
+			context.runOnClient(client -> client.options.guiScale().set(2));
+			context.getInput().resizeWindow(1280, 720);
+			context.waitTicks(6);
+			for (String tab : new String[] {"general", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
+				context.runOnClient(client -> menu(client).openTab(tab));
+				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
+				if (tab.equals("general") || tab.equals("design") || tab.equals("images")) {
+					context.getInput().setCursorPos(760, 420);
+					context.getInput().scroll(-12);
+					context.waitTicks(12);
+					context.takeScreenshot("rngdropfx-11-menu-" + tab + "-scrolled");
+				}
 			}
+
+			// 8. Typing starts a search; clicking a result switches it, like a player would.
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(4);
+			context.getInput().typeChars("confetti");
+			context.waitTicks(6);
+			check("confetti".equals(context.computeOnClient(client -> menu(client).searchText())), "typing did not start a search");
+			context.takeScreenshot("rngdropfx-12-menu-search");
+			boolean confettiBefore = context.computeOnClient(client -> RngConfig.get().confetti);
+			clickRow(context, Component.translatable("rngdropfx.menu.option.confetti").getString());
+			check(context.computeOnClient(client -> RngConfig.get().confetti) != confettiBefore, "clicking the switch did not change the setting");
+			clickRow(context, Component.translatable("rngdropfx.menu.option.confetti").getString());
+			check(context.computeOnClient(client -> RngConfig.get().confetti) == confettiBefore, "clicking the switch again did not change it back");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> menu(client).searchText().isEmpty()), "escape did not clear the search");
+
+			// 9. Another accent colour: the menu and the HUD follow it.
+			context.runOnClient(client -> {
+				RngConfig.get().themeAccent = "#E07A9B";
+				menu(client).openTab("design");
+			});
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-13-menu-design-rose");
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
 			check(context.computeOnClient(client -> client.gui.screen() == null), "the menu did not close");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test crazy_rare dungeons"));
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-14-banner-rose");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx plinko alloy"));
+			context.waitTicks(70);
+			context.takeScreenshot("rngdropfx-15-plinko-rose");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().themeAccent = "#6482D2";
+			});
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
+	}
+
+	private static RngMenuScreen menu(Minecraft client) {
+		if (client.gui.screen() instanceof RngMenuScreen menu) {
+			return menu;
+		}
+		throw new AssertionError("the menu is not open");
+	}
+
+	/** Moves the real mouse to the row with this title and clicks it. */
+	private static void clickRow(ClientGameTestContext context, String title) {
+		double[] point = context.computeOnClient(client -> {
+			int[] gui = menu(client).locateRow(title);
+			if (gui == null) {
+				return null;
+			}
+			double scale = client.getWindow().getGuiScale();
+			return new double[] {(gui[0] + 0.5) * scale, (gui[1] + 0.5) * scale};
+		});
+		check(point != null, "row not visible: " + title);
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
 	}
 
 	private static void check(boolean condition, String message) {

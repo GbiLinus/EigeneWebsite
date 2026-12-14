@@ -3,7 +3,7 @@
 	"id": "rngdropfx",
 	"version": "${version}",
 	"name": "RNG Drop FX",
-	"description": "Animationen, Sounds und Partikel für seltene RNG-Drops auf Hypixel SkyBlock: Slayer, Dungeons, Kuudra, Diana, Fishing, Trophy Fish, Mining, Garden, Pets, End, Crimson Isle, Rift und mehr. Mit echten Item-Bildern, Cutscenes für die größten Drops, Nucleus-Plinko und Menü unter /rngmation.",
+	"description": "Animationen, Sounds und Partikel für seltene RNG-Drops auf Hypixel SkyBlock: Slayer, Dungeons, Kuudra, Diana, Fishing, Trophy Fish, Mining, Garden, Pets, End, Crimson Isle, Rift und mehr. Mit echten Item-Bildern, Cutscenes für die größten Drops, Nucleus-Plinko und einem eigenen Menü mit wählbarer Akzentfarbe unter /rngmation.",
 	"authors": [
 		"RNG Drop FX"
 	],

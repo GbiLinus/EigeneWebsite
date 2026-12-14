@@ -50,16 +50,33 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 
 ## Menü
 
-`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü. Jeder Effekt hat dort einen eigenen Schalter. Änderungen werden beim Schließen gespeichert.
+`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
+
+- **Suche:** einfach lostippen (oder `Strg+F`). Gesucht wird über alle Reiter. `Esc` leert die Suche, ein zweites `Esc` schließt das Menü.
+- **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
+- **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
+- In kleinen Fenstern zeigt die Seitenleiste nur Symbole.
 
 | Reiter | Inhalt |
 |---|---|
-| Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Lautstärke |
-| Effekte | Banner, Sounds, Welt-Partikel, Konfetti, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
+| Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Sounds, Lautstärke |
+| Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
-| Bereiche | jeden der 18 Bereiche einzeln an/aus |
+| Bereiche | jeden der 18 Bereiche einzeln an/aus, alle an/aus |
+| Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
+
+### Design und Akzentfarbe
+
+Die Akzentfarbe färbt Menü und HUD: Schalter, Regler, Knöpfe, die Leuchtlinie oben an Banner und Plinko-Brett, den Zeitbalken und die Cutscene-Balken. Die Seltenheit eines Drops behält ihre eigene Farbe (Überschrift, Lichtstrahlen, Konfetti), damit man sie weiter sofort erkennt.
+
+- **10 Vorlagen:** Saphir (Standard), Violett, Orchidee, Rosé, Koralle, Bernstein, Smaragd, Petrol, Himmel, Silber.
+- **Eigene Farbe:** Regler für Farbton, Sättigung und Helligkeit, oder einen Hex-Code eintippen bzw. mit `Strg+V` einfügen.
+- **Regenbogen-Akzent:** die Farbe wandert langsam durch alle Farbtöne.
+- **HUD im Menü-Design:** aus = der alte, bunte Banner-Stil.
+
+Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
 
 ## Cutscenes
 
@@ -102,7 +119,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.1.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.2.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -113,7 +130,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.1.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.2.0.jar`.
 
 ## Befehle
 
@@ -160,6 +177,10 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `showGoodCatch` | `false` | auch normale GOOD CATCH-Schätze feiern |
 | `trophyFishMinRank` | `GOLD` | ab welchem Rang Trophäenfische zählen |
 | `spawnEvents` | `true` | seltene Spawns (Inquisitor, Vanquisher, Special Zealot, Seeungeheuer, Goblins) |
+| `themeAccent` | `#6482D2` | Akzentfarbe von Menü und HUD als Hex-Code |
+| `themeRainbow` | `false` | Akzentfarbe wandert durch alle Farbtöne |
+| `hudThemed` | `true` | Banner, Plinko und Cutscene-Balken im Menü-Design |
+| `menuBlur` | `true` | Spiel hinter dem Menü weichzeichnen |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
 | `customTriggers` | leer | eigene Chat-Muster, siehe unten |
@@ -191,8 +212,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 31 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Plinko per Chat, Menü; mit Screenshots
+./gradlew test                 # 37 Unit-Tests: Chat-Erkennung, Nucleus-Beute, Item-Namen, Plinko-Wege, Farben
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Plinko per Chat, Menü mit Suche und echten Mausklicks, Akzentfarbe; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

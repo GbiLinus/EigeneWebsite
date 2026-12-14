@@ -7,6 +7,8 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Theme;
+import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -151,10 +153,20 @@ final class Cutscene implements HudAnimation {
 		// Letterbox bars.
 		int barHeight = config.cutsceneLetterbox ? Math.round(height * 0.11F * barsIn) : 0;
 		if (barHeight > 0) {
-			graphics.fill(0, 0, width, barHeight, 0xFF000000);
-			graphics.fill(0, height - barHeight, width, height, 0xFF000000);
-			graphics.fill(0, barHeight, width, barHeight + 1, FxMath.argb(0.8F * barsIn, accent));
-			graphics.fill(0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.8F * barsIn, accent));
+			boolean themed = Theme.hudThemed();
+			int bar = themed ? FxMath.argb(1.0F, Theme.BG_DEEP) : 0xFF000000;
+			graphics.fill(0, 0, width, barHeight, bar);
+			graphics.fill(0, height - barHeight, width, height, bar);
+			if (themed) {
+				int chrome = Theme.accent();
+				graphics.fill(0, barHeight, width, barHeight + 1, FxMath.argb(0.5F * barsIn, Theme.LINE_STRONG));
+				graphics.fill(0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.5F * barsIn, Theme.LINE_STRONG));
+				UiDraw.glowLine(graphics, 0, width, barHeight, barsIn, accent);
+				UiDraw.glowLine(graphics, 0, width, height - barHeight - 1, barsIn, chrome);
+			} else {
+				graphics.fill(0, barHeight, width, barHeight + 1, FxMath.argb(0.8F * barsIn, accent));
+				graphics.fill(0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.8F * barsIn, accent));
+			}
 		}
 
 		drawTexts(graphics, font, time, afterImpact, outro, centerX + shakeX, centerY + shakeY, itemSize, barHeight, width, height, accent);

@@ -1,115 +1,158 @@
 package dev.rngdropfx.gui;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
-import java.util.function.DoubleFunction;
 
 import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.gui.Rows.Button;
+import dev.rngdropfx.gui.Rows.Row;
+import dev.rngdropfx.gui.Rows.Section;
+import dev.rngdropfx.gui.Rows.Status;
 import dev.rngdropfx.items.IconTextures;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
+import dev.rngdropfx.ui.Theme;
+import dev.rngdropfx.ui.UiDraw;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * The settings menu, opened with {@code /rngmation}. Every effect can be switched on and off here;
- * changes are saved when the menu closes.
+ * The settings menu, opened with {@code /rngmation}: a dark window with a sidebar, search,
+ * setting cards with switches, sliders and choices, and a page to pick the accent colour.
+ * Everything is drawn by the mod itself; changes are saved when the menu closes.
  */
 public final class RngMenuScreen extends Screen {
 	private enum Tab {
-		GENERAL, EFFECTS, IMAGES, CUTSCENES, PLINKO, CATEGORIES;
+		GENERAL(Items.COMPARATOR),
+		EFFECTS(Items.FIREWORK_ROCKET),
+		IMAGES(Items.ITEM_FRAME),
+		CUTSCENES(Items.ENDER_EYE),
+		PLINKO(Items.AMETHYST_CLUSTER),
+		CATEGORIES(Items.CHEST),
+		DESIGN(Items.PAINTING);
 
-		Component label() {
-			return Component.translatable("rngdropfx.menu.tab." + name().toLowerCase(Locale.ROOT));
+		private final ItemStack icon;
+
+		Tab(Item icon) {
+			this.icon = new ItemStack(icon);
+		}
+
+		String key() {
+			return "rngdropfx.menu.tab." + name().toLowerCase(Locale.ROOT);
 		}
 	}
 
-	private static final int ROW_HEIGHT = 24;
-	private static final int CONTENT_TOP = 54;
 	private static final String[] PREVIEW_ITEMS = {"Divan's Alloy", "Jade Dye", "Judgement Core", "Necron's Handle", "Flawless Jasper Gemstone",
 			"Overflux Capacitor"};
 	private static final Random RANDOM = new Random();
+	private static final int HEADER = 34;
+	private static final int TAB_HEIGHT_MAX = 22;
+	private static final int RADIUS = 8;
 	private static Tab lastTab = Tab.GENERAL;
 
 	private final Screen parent;
+	private final Map<Tab, List<Section>> pages = new EnumMap<>(Tab.class);
+	private final TextInput search;
+	private final float[] hsv;
+	private final String version;
 	private Tab tab;
 	private boolean dirty;
-	private int columns;
-	private int columnWidth;
+
+	// Focus and dragging.
+	private TextInput focused;
+	private Row dragging;
+	private boolean draggingScrollbar;
+	private double scrollbarGrab;
+
+	// Animation state.
+	private long openNanos;
+	private long pageNanos;
+	private long lastFrameNanos;
+	private float dt;
+	private float time;
+	private float indicatorY = Float.NaN;
+	private final float[] tabHover = new float[Tab.values().length];
+	private float closeHover;
+	private float testHover;
+	private float demoHover;
+	private float scroll;
+	private float scrollTarget;
+	private int contentHeight;
+
+	// Layout of the last frame, used for clicks.
+	private int wx;
+	private int wy;
+	private int ww;
+	private int wh;
+	private int sideWidth;
+	private boolean compact;
 	private int contentLeft;
-	private int slot;
+	private int contentTop;
+	private int contentRight;
 	private int contentBottom;
+	private int tabsTop;
+	private int tabHeight = TAB_HEIGHT_MAX;
+	private int closeX;
+	private int closeY;
+	private int testY = -1000;
+	private int demoY = -1000;
+	private int searchTextLeft;
+	private boolean scrollbarVisible;
+	private List<Section> shown = List.of();
+	private String shownQuery = "";
+
+	// Per frame.
+	private Theme.Palette palette = Theme.derive(Theme.DEFAULT_ACCENT);
+	private GuiGraphicsExtractor frameGraphics;
 
 	public RngMenuScreen(Screen parent) {
 		super(Component.translatable("rngdropfx.menu.title"));
 		this.parent = parent;
 		this.tab = lastTab;
+		this.hsv = Theme.toHsv(Theme.configuredAccent(RngConfig.get()));
+		this.search = new TextInput(40, codePoint -> codePoint >= 32 && codePoint != 127, text -> searchChanged());
+		this.version = FabricLoader.getInstance().getModContainer(RngDropFxClient.MOD_ID)
+				.map(container -> container.getMetadata().getVersion().getFriendlyString())
+				.orElse("");
 	}
 
 	@Override
 	protected void init() {
-		Tab[] tabs = Tab.values();
-		int tabWidth = Math.min(82, (width - 16) / tabs.length);
-		int tabsLeft = (width - tabWidth * tabs.length) / 2;
-		for (int i = 0; i < tabs.length; i++) {
-			Tab target = tabs[i];
-			Button button = Button.builder(target.label(), b -> switchTab(target))
-					.bounds(tabsLeft + i * tabWidth + 1, 24, tabWidth - 2, 20)
-					.build();
-			button.active = target != tab;
-			addRenderableWidget(button);
+		if (openNanos == 0L) {
+			openNanos = System.nanoTime();
+			pageNanos = openNanos;
 		}
-
-		columns = tab == Tab.CATEGORIES || width >= 520 ? 3 : 2;
-		columnWidth = Math.min(160, (width - 24 - (columns - 1) * 6) / columns);
-		contentLeft = (width - (columns * columnWidth + (columns - 1) * 6)) / 2;
-		slot = 0;
-		contentBottom = CONTENT_TOP;
-
-		switch (tab) {
-			case GENERAL -> initGeneral();
-			case EFFECTS -> initEffects();
-			case IMAGES -> initImages();
-			case CUTSCENES -> initCutscenes();
-			case PLINKO -> initPlinko();
-			case CATEGORIES -> initCategories();
+		if (pages.isEmpty()) {
+			buildPages();
 		}
-
-		int footerY = height - 26;
-		int footerWidth = Math.min(120, (width - 24) / 3);
-		int footerLeft = (width - footerWidth * 3 - 8) / 2;
-		addRenderableWidget(Button.builder(Component.translatable("rngdropfx.menu.test_drop"), b -> testDrop())
-				.bounds(footerLeft, footerY, footerWidth, 20)
-				.tooltip(Tooltip.create(Component.translatable("rngdropfx.menu.test_drop.tip")))
-				.build());
-		addRenderableWidget(Button.builder(Component.translatable("rngdropfx.menu.demo"), b -> demo())
-				.bounds(footerLeft + footerWidth + 4, footerY, footerWidth, 20)
-				.tooltip(Tooltip.create(Component.translatable("rngdropfx.menu.demo.tip")))
-				.build());
-		addRenderableWidget(Button.builder(Component.translatable("rngdropfx.menu.done"), b -> onClose())
-				.bounds(footerLeft + (footerWidth + 4) * 2, footerY, footerWidth, 20)
-				.build());
 	}
 
 	/** Switches to a tab by name, e.g. "images". Used by the automated client test. */
@@ -122,217 +165,340 @@ public final class RngMenuScreen extends Screen {
 		}
 	}
 
+	/**
+	 * The centre of the visible row with this title, in GUI coordinates, or {@code null}.
+	 * Used by the automated client test to click a setting.
+	 */
+	public int[] locateRow(String rowTitle) {
+		for (Section section : sections()) {
+			for (Row row : section.rows()) {
+				if (row.title.equals(rowTitle) && row.h > 0 && row.y >= contentTop && row.y + row.h <= contentBottom) {
+					return new int[] {row.x + row.w / 2, row.y + row.h / 2};
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The current search text. Used by the automated client test. */
+	public String searchText() {
+		return search.value();
+	}
+
 	private void switchTab(Tab target) {
+		if (!search.value().isEmpty()) {
+			search.setValue("");
+			searchChanged();
+		}
+		if (target == tab) {
+			return;
+		}
 		tab = target;
 		lastTab = target;
-		rebuildWidgets();
+		scroll = 0.0F;
+		scrollTarget = 0.0F;
+		pageNanos = System.nanoTime();
+	}
+
+	private void searchChanged() {
+		scroll = 0.0F;
+		scrollTarget = 0.0F;
+		pageNanos = System.nanoTime() - 60_000_000L;
+	}
+
+	// ----- Services for the rows -----
+
+	Font font() {
+		return font;
+	}
+
+	Theme.Palette palette() {
+		return palette;
+	}
+
+	float dt() {
+		return dt;
+	}
+
+	float time() {
+		return time;
+	}
+
+	void changed() {
+		dirty = true;
+	}
+
+	void clickSound(float pitch) {
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
+	}
+
+	void startDrag(Row row) {
+		dragging = row;
+	}
+
+	void focus(TextInput input) {
+		if (focused != null && focused != input) {
+			focused.setFocused(false);
+		}
+		focused = input;
+		if (input != null) {
+			input.setFocused(true);
+		}
+	}
+
+	void tooltip(Component text, int mouseX, int mouseY) {
+		if (frameGraphics != null) {
+			frameGraphics.setTooltipForNextFrame(font, text, mouseX, mouseY);
+		}
+	}
+
+	int configuredAccent() {
+		return Theme.configuredAccent(RngConfig.get());
+	}
+
+	float[] workingHsv() {
+		return hsv;
+	}
+
+	/** Sets the accent colour; with {@code syncSliders} the hue, saturation and brightness sliders follow. */
+	void setAccent(int rgb, boolean syncSliders) {
+		RngConfig.get().themeAccent = Theme.toHex(rgb);
+		if (syncSliders) {
+			float[] values = Theme.toHsv(rgb);
+			if (values[1] < 0.01F) {
+				values[0] = hsv[0];
+			}
+			System.arraycopy(values, 0, hsv, 0, 3);
+		}
+		changed();
+	}
+
+	void setHsvChannel(int channel, float value) {
+		hsv[channel] = Theme.clamp01(value);
+		RngConfig.get().themeAccent = Theme.toHex(Theme.hsv(hsv[0], hsv[1], hsv[2]));
+		changed();
 	}
 
 	// ----- Pages -----
 
-	private void initGeneral() {
-		RngConfig c = RngConfig.get();
-		toggle("enabled", c.enabled, v -> c.enabled = v);
-		toggle("only_hypixel", c.onlyOnHypixel, v -> c.onlyOnHypixel = v);
-		tierCycle("min_tier", c.minTierValue(), v -> c.minTier = v.name());
-		tierCycle("totem_tier", c.totemMinTierValue(), v -> c.totemMinTier = v.name());
-		slider("hud_scale", 0.5, 2.0, 0.05, c.hudScaleValue(), v -> c.hudScale = (float) v, v -> String.format(Locale.ROOT, "%.2f×", v));
-		slider("hud_offset", -100, 100, 1, c.hudYOffset, v -> c.hudYOffset = (int) Math.round(v), v -> String.valueOf((int) Math.round(v)));
-		slider("duration", 0.3, 3.0, 0.05, c.durationMultiplierValue(), v -> c.durationMultiplier = (float) v,
-				v -> String.format(Locale.ROOT, "%.2f×", v));
-		slider("volume", 0.0, 2.0, 0.05, c.soundVolumeValue(), v -> c.soundVolume = (float) v,
-				v -> Math.round(v * 100) + "%");
+	private static String tr(String key, Object... args) {
+		return Component.translatable(key, args).getString();
 	}
 
-	private void initEffects() {
-		RngConfig c = RngConfig.get();
-		toggle("banner", c.banner, v -> c.banner = v);
-		toggle("sounds", c.sounds, v -> c.sounds = v);
-		toggle("world_particles", c.worldParticles, v -> c.worldParticles = v);
-		toggle("confetti", c.confetti, v -> c.confetti = v);
-		toggle("screen_flash", c.screenFlash, v -> c.screenFlash = v);
-		toggle("light_rays", c.lightRays, v -> c.lightRays = v);
-		toggle("edge_glow", c.edgeGlow, v -> c.edgeGlow = v);
-		toggle("screen_shake", c.screenShake, v -> c.screenShake = v);
-		toggle("totem", c.totemAnimation, v -> c.totemAnimation = v);
-		toggle("spawn_events", c.spawnEvents, v -> c.spawnEvents = v);
-		toggle("good_catch", c.showGoodCatch, v -> c.showGoodCatch = v);
-		String[] ranks = {"BRONZE", "SILVER", "GOLD", "DIAMOND"};
-		String currentRank = ranks[Math.max(0, Math.min(3, c.trophyFishMinRankValue()))];
-		add(CycleButton.builder((String rank) -> Component.translatable("rngdropfx.menu.rank." + rank.toLowerCase(Locale.ROOT)), currentRank)
-				.withValues(ranks)
-				.withTooltip(v -> Tooltip.create(tip("trophy_rank")))
-				.create(0, 0, columnWidth, 20, label("trophy_rank"), (button, value) -> {
-					c.trophyFishMinRank = value;
-					changed();
-				}));
+	private static String section(String id) {
+		return tr("rngdropfx.menu.section." + id);
 	}
 
-	private void initImages() {
-		RngConfig c = RngConfig.get();
-		ItemImages.Source current = ItemImages.Source.parse(c.itemImageSource);
-		add(CycleButton.builder((ItemImages.Source source) -> Component.translatable(source.translationKey()), current)
-				.withValues(ItemImages.Source.values())
-				.withTooltip(v -> Tooltip.create(Component.translatable(v.translationKey() + ".tip")))
-				.create(0, 0, columnWidth, 20, label("image_source"), (button, value) -> {
-					c.itemImageSource = value.name();
-					ItemImages.invalidate();
-					changed();
-				}));
-		toggle("internet", c.internetAccess, v -> {
-			c.internetAccess = v;
-			ItemImages.invalidate();
-			if (v && SkyblockItemIndex.state() != SkyblockItemIndex.State.READY) {
-				SkyblockItemIndex.start();
-			}
-		});
-		add(Button.builder(Component.translatable("rngdropfx.menu.reload_images"), b -> {
-			IconTextures.clear();
-			ItemImages.invalidate();
-			if (RngConfig.get().internetAccess) {
-				SkyblockItemIndex.refresh();
-			}
-		}).bounds(0, 0, columnWidth, 20).tooltip(Tooltip.create(tip("reload_images"))).build());
+	private static Rows.Toggle toggle(String key, java.util.function.BooleanSupplier getter, Consumer<Boolean> setter) {
+		return new Rows.Toggle(tr("rngdropfx.menu.option." + key), tr("rngdropfx.menu.option." + key + ".tip"), getter, setter);
 	}
 
-	private void initCutscenes() {
-		RngConfig c = RngConfig.get();
-		toggle("cutscenes", c.cutscenes, v -> c.cutscenes = v);
-		tierCycle("cutscene_tier", c.cutsceneMinTierValue(), v -> c.cutsceneMinTier = v.name());
-		toggle("letterbox", c.cutsceneLetterbox, v -> c.cutsceneLetterbox = v);
-		toggle("camera", c.cutsceneCamera, v -> c.cutsceneCamera = v);
-		add(Button.builder(Component.translatable("rngdropfx.menu.test_cutscene"), b -> {
-			closeAndRun(() -> AnimationManager.INSTANCE.triggerCutscene(
-					RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), DropStats.sessionTotal() + 1));
-		}).bounds(0, 0, columnWidth, 20).build());
-		add(Button.builder(Component.translatable("rngdropfx.menu.test_cutscene_max"), b -> {
-			closeAndRun(() -> AnimationManager.INSTANCE.triggerCutscene(
-					RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), DropStats.sessionTotal() + 1));
-		}).bounds(0, 0, columnWidth, 20).build());
+	private static Rows.Choice<DropTier> tierChoice(String key, java.util.function.Supplier<DropTier> getter, Consumer<DropTier> setter) {
+		return new Rows.Choice<>(tr("rngdropfx.menu.option." + key), tr("rngdropfx.menu.option." + key + ".tip"),
+				Arrays.asList(DropTier.values()), getter, setter, tier -> tr(tier.translationKey()), DropTier::color);
 	}
 
-	private void initPlinko() {
-		RngConfig c = RngConfig.get();
-		toggle("plinko", c.plinko, v -> c.plinko = v);
-		toggle("plinko_jackpot", c.plinkoJackpotDrop, v -> c.plinkoJackpotDrop = v);
-		toggle("plinko_sounds", c.plinkoSounds, v -> c.plinkoSounds = v);
-		add(Button.builder(Component.translatable("rngdropfx.menu.test_plinko"), b ->
-				closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards(null))))
-				.bounds(0, 0, columnWidth, 20).build());
-		add(Button.builder(Component.translatable("rngdropfx.menu.test_plinko_alloy"), b ->
-				closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Divan's Alloy"))))
-				.bounds(0, 0, columnWidth, 20).build());
-		add(Button.builder(Component.translatable("rngdropfx.menu.test_plinko_dye"), b ->
-				closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Jade Dye"))))
-				.bounds(0, 0, columnWidth, 20).build());
+	private static Rows.Slider slider(String key, double min, double max, double step, java.util.function.DoubleSupplier getter,
+			java.util.function.DoubleConsumer setter, java.util.function.DoubleFunction<String> format) {
+		return new Rows.Slider(tr("rngdropfx.menu.option." + key), tr("rngdropfx.menu.option." + key + ".tip"), min, max, step, getter, setter,
+				format);
 	}
 
-	private void initCategories() {
+	private void buildPages() {
+		RngConfig c = RngConfig.get();
+
+		pages.put(Tab.GENERAL, List.of(
+				new Section(section("master"), List.of(
+						toggle("enabled", () -> c.enabled, v -> c.enabled = v),
+						toggle("only_hypixel", () -> c.onlyOnHypixel, v -> c.onlyOnHypixel = v))),
+				new Section(section("tiers"), List.of(
+						tierChoice("min_tier", c::minTierValue, v -> c.minTier = v.name()),
+						tierChoice("totem_tier", c::totemMinTierValue, v -> c.totemMinTier = v.name()))),
+				new Section(section("hud"), List.of(
+						slider("hud_scale", 0.5, 2.0, 0.05, c::hudScaleValue, v -> c.hudScale = (float) v,
+								v -> String.format(Locale.ROOT, "%.2f×", v)),
+						slider("hud_offset", -100, 100, 1, () -> c.hudYOffset, v -> c.hudYOffset = (int) Math.round(v),
+								v -> String.valueOf((int) Math.round(v))),
+						slider("duration", 0.3, 3.0, 0.05, c::durationMultiplierValue, v -> c.durationMultiplier = (float) v,
+								v -> String.format(Locale.ROOT, "%.2f×", v)))),
+				new Section(section("sound"), List.of(
+						toggle("sounds", () -> c.sounds, v -> c.sounds = v),
+						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%")))));
+
+		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
+		int[] rankColors = {0xC98A55, 0xC9D1DC, 0xF2C94C, 0x6FE3F2};
+		pages.put(Tab.EFFECTS, List.of(
+				new Section(section("screen"), List.of(
+						toggle("banner", () -> c.banner, v -> c.banner = v),
+						toggle("screen_flash", () -> c.screenFlash, v -> c.screenFlash = v),
+						toggle("light_rays", () -> c.lightRays, v -> c.lightRays = v),
+						toggle("edge_glow", () -> c.edgeGlow, v -> c.edgeGlow = v),
+						toggle("screen_shake", () -> c.screenShake, v -> c.screenShake = v),
+						toggle("confetti", () -> c.confetti, v -> c.confetti = v))),
+				new Section(section("world"), List.of(
+						toggle("world_particles", () -> c.worldParticles, v -> c.worldParticles = v),
+						toggle("totem", () -> c.totemAnimation, v -> c.totemAnimation = v))),
+				new Section(section("special"), List.of(
+						toggle("spawn_events", () -> c.spawnEvents, v -> c.spawnEvents = v),
+						toggle("good_catch", () -> c.showGoodCatch, v -> c.showGoodCatch = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.trophy_rank"), tr("rngdropfx.menu.option.trophy_rank.tip"), ranks,
+								() -> ranks.get(Math.max(0, Math.min(3, c.trophyFishMinRankValue()))), v -> c.trophyFishMinRank = v,
+								v -> tr("rngdropfx.menu.rank." + v.toLowerCase(Locale.ROOT)), v -> rankColors[ranks.indexOf(v)])))));
+
+		pages.put(Tab.IMAGES, List.of(
+				new Section(section("source"), List.of(
+						new Rows.Choice<>(tr("rngdropfx.menu.option.image_source"), tr("rngdropfx.menu.option.image_source.tip"),
+								Arrays.asList(ItemImages.Source.values()), () -> ItemImages.Source.parse(c.itemImageSource), v -> {
+									c.itemImageSource = v.name();
+									ItemImages.invalidate();
+								}, v -> tr(v.translationKey()), v -> Theme.TEXT).withDetails(v -> tr(v.translationKey() + ".tip")),
+						toggle("internet", () -> c.internetAccess, v -> {
+							c.internetAccess = v;
+							ItemImages.invalidate();
+							if (v && SkyblockItemIndex.state() != SkyblockItemIndex.State.READY) {
+								SkyblockItemIndex.start();
+							}
+						}),
+						new Rows.Buttons(tr("rngdropfx.menu.option.reload_images"), tr("rngdropfx.menu.option.reload_images.tip"),
+								List.of(new Button(tr("rngdropfx.menu.reload_short"), false, () -> {
+									IconTextures.clear();
+									ItemImages.invalidate();
+									if (RngConfig.get().internetAccess) {
+										SkyblockItemIndex.refresh();
+									}
+								}))))),
+				new Section(section("status"), List.of(
+						new Rows.StatusList(section("status"), RngMenuScreen::imageStatus),
+						new Rows.Note(tr("rngdropfx.menu.info.furfsky")))),
+				new Section(section("preview"), List.of(
+						new Rows.ItemPreview(section("preview"), List.of(PREVIEW_ITEMS))))));
+
+		pages.put(Tab.CUTSCENES, List.of(
+				new Section(section("cutscene"), List.of(
+						toggle("cutscenes", () -> c.cutscenes, v -> c.cutscenes = v),
+						tierChoice("cutscene_tier", c::cutsceneMinTierValue, v -> c.cutsceneMinTier = v.name()),
+						toggle("letterbox", () -> c.cutsceneLetterbox, v -> c.cutsceneLetterbox = v),
+						toggle("camera", () -> c.cutsceneCamera, v -> c.cutsceneCamera = v))),
+				new Section(section("test"), List.of(
+						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
+								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerCutscene(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM),
+												DropStats.sessionTotal() + 1))),
+								new Button(tr("rngdropfx.menu.max_short"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerCutscene(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
+												DropStats.sessionTotal() + 1)))))))));
+
+		pages.put(Tab.PLINKO, List.of(
+				new Section(section("plinko"), List.of(
+						toggle("plinko", () -> c.plinko, v -> c.plinko = v),
+						toggle("plinko_jackpot", () -> c.plinkoJackpotDrop, v -> c.plinkoJackpotDrop = v),
+						toggle("plinko_sounds", () -> c.plinkoSounds, v -> c.plinkoSounds = v))),
+				new Section(section("test"), List.of(
+						new Rows.Buttons(tr("rngdropfx.menu.test_plinko"), tr("rngdropfx.menu.test_plinko.tip"), List.of(
+								new Button(tr("rngdropfx.menu.plinko_normal"), false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards(null)))),
+								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Divan's Alloy")))),
+								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Jade Dye"))))))))));
+
+		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
+		for (DropCategory category : DropCategory.values()) {
+			cells.add(new Rows.CategoryGrid.Cell(tr(category.translationKey()), category.icon(), category.color(),
+					() -> c.isCategoryEnabled(category), v -> c.categories.put(category.id(), v)));
+		}
+		pages.put(Tab.CATEGORIES, List.of(
+				new Section(section("categories"), List.of(
+						new Rows.Buttons(tr("rngdropfx.menu.all_categories"), tr("rngdropfx.menu.all_categories.tip"), List.of(
+								new Button(tr("rngdropfx.menu.all_on"), false, () -> setAllCategories(true)),
+								new Button(tr("rngdropfx.menu.all_off"), false, () -> setAllCategories(false)))),
+						new Rows.CategoryGrid(section("categories"), cells)))));
+
+		pages.put(Tab.DESIGN, List.of(
+				new Section(section("accent"), List.of(new Rows.Swatches(section("accent")))),
+				new Section(section("custom"), List.of(
+						new Rows.HsvSlider(tr("rngdropfx.theme.hue"), tr("rngdropfx.theme.hue.tip"), 0),
+						new Rows.HsvSlider(tr("rngdropfx.theme.saturation"), tr("rngdropfx.theme.saturation.tip"), 1),
+						new Rows.HsvSlider(tr("rngdropfx.theme.brightness"), tr("rngdropfx.theme.brightness.tip"), 2),
+						new Rows.HexInput(tr("rngdropfx.theme.hex"), tr("rngdropfx.theme.hex.tip"), this))),
+				new Section(section("look"), List.of(
+						toggle("theme_rainbow", () -> c.themeRainbow, v -> c.themeRainbow = v),
+						toggle("hud_themed", () -> c.hudThemed, v -> c.hudThemed = v),
+						toggle("menu_blur", () -> c.menuBlur, v -> c.menuBlur = v))),
+				new Section(section("preview"), List.of(new Rows.ThemePreview(section("preview")))),
+				new Section(section("reset"), List.of(
+						new Rows.Buttons(tr("rngdropfx.theme.reset"), tr("rngdropfx.theme.reset.tip"), List.of(
+								new Button(tr("rngdropfx.theme.reset_short"), false, () -> {
+									c.themeRainbow = false;
+									c.hudThemed = true;
+									c.menuBlur = true;
+									setAccent(Theme.DEFAULT_ACCENT, true);
+								})))))));
+	}
+
+	private void setAllCategories(boolean value) {
 		RngConfig c = RngConfig.get();
 		for (DropCategory category : DropCategory.values()) {
-			Component name = Component.translatable(category.translationKey()).withColor(category.color());
-			add(CycleButton.onOffBuilder(c.isCategoryEnabled(category))
-					.withTooltip(v -> Tooltip.create(name))
-					.create(0, 0, columnWidth, 20, name, (button, value) -> {
-						c.categories.put(category.id(), value);
-						changed();
-					}));
+			c.categories.put(category.id(), value);
 		}
+		changed();
 	}
 
-	// ----- Widget helpers -----
-
-	private static Component label(String key) {
-		return Component.translatable("rngdropfx.menu.option." + key);
-	}
-
-	private static Component tip(String key) {
-		return Component.translatable("rngdropfx.menu.option." + key + ".tip");
-	}
-
-	/** Places a widget in the next free cell of the grid. */
-	private <T extends AbstractWidget> T add(T widget) {
-		int column = slot % columns;
-		int row = slot / columns;
-		widget.setX(contentLeft + column * (columnWidth + 6));
-		widget.setY(CONTENT_TOP + row * ROW_HEIGHT);
-		widget.setWidth(columnWidth);
-		slot++;
-		contentBottom = Math.max(contentBottom, CONTENT_TOP + row * ROW_HEIGHT + 20);
-		return addRenderableWidget(widget);
-	}
-
-	private void toggle(String key, boolean value, Consumer<Boolean> setter) {
-		add(CycleButton.onOffBuilder(value)
-				.withTooltip(v -> Tooltip.create(tip(key)))
-				.create(0, 0, columnWidth, 20, label(key), (button, newValue) -> {
-					setter.accept(newValue);
-					changed();
-				}));
-	}
-
-	private void tierCycle(String key, DropTier value, Consumer<DropTier> setter) {
-		add(CycleButton.builder((DropTier tier) -> Component.translatable(tier.translationKey()).withColor(tier.color()), value)
-				.withValues(DropTier.values())
-				.withTooltip(v -> Tooltip.create(tip(key)))
-				.create(0, 0, columnWidth, 20, label(key), (button, newValue) -> {
-					setter.accept(newValue);
-					changed();
-				}));
-	}
-
-	private void slider(String key, double min, double max, double step, double value, DoubleConsumer setter, DoubleFunction<String> format) {
-		Slider slider = new Slider(columnWidth, label(key), min, max, step, value, v -> {
-			setter.accept(v);
-			changed();
-		}, format);
-		slider.setTooltip(Tooltip.create(tip(key)));
-		add(slider);
-	}
-
-	private void changed() {
-		dirty = true;
-	}
-
-	/** A slider for a number between {@code min} and {@code max}, rounded to {@code step}. */
-	private static final class Slider extends AbstractSliderButton {
-		private final Component label;
-		private final double min;
-		private final double max;
-		private final double step;
-		private final DoubleConsumer setter;
-		private final DoubleFunction<String> format;
-
-		Slider(int width, Component label, double min, double max, double step, double current, DoubleConsumer setter,
-				DoubleFunction<String> format) {
-			super(0, 0, width, 20, Component.empty(), (Math.max(min, Math.min(max, current)) - min) / (max - min));
-			this.label = label;
-			this.min = min;
-			this.max = max;
-			this.step = step;
-			this.setter = setter;
-			this.format = format;
-			updateMessage();
+	private static List<Status> imageStatus() {
+		List<Status> lines = new ArrayList<>();
+		switch (SkyblockItemIndex.state()) {
+			case READY -> lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.menu.info.items_ready", SkyblockItemIndex.size())));
+			case LOADING -> lines.add(new Status(Theme.WARNING, tr("rngdropfx.menu.info.items_loading")));
+			case FAILED -> lines.add(new Status(Theme.DANGER, tr("rngdropfx.menu.info.items_failed")));
+			case NOT_LOADED -> lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.info.items_off")));
 		}
-
-		private double real() {
-			double raw = min + value * (max - min);
-			double rounded = Math.round(raw / step) * step;
-			return Math.max(min, Math.min(max, rounded));
+		boolean pack = false;
+		for (String item : PREVIEW_ITEMS) {
+			pack |= ItemImages.hasPackModel(item);
 		}
+		lines.add(new Status(pack ? Theme.SUCCESS : Theme.TEXT_FAINT, tr(pack ? "rngdropfx.menu.info.pack_found" : "rngdropfx.menu.info.pack_missing")));
+		boolean catharsis = ItemImages.isCatharsisLoaded();
+		lines.add(new Status(catharsis ? Theme.SUCCESS : Theme.TEXT_FAINT,
+				tr(catharsis ? "rngdropfx.menu.info.catharsis_found" : "rngdropfx.menu.info.catharsis_missing")));
+		lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.info.icons", IconTextures.loadedCount(), IconTextures.cachedCount())));
+		return lines;
+	}
 
-		@Override
-		protected void updateMessage() {
-			if (label == null) {
-				return;
+	/** The sections to show: the current page, or the search results across all pages. */
+	private List<Section> sections() {
+		String query = search.value().trim().toLowerCase(Locale.ROOT);
+		if (query.isEmpty()) {
+			shownQuery = "";
+			return pages.getOrDefault(tab, List.of());
+		}
+		if (query.equals(shownQuery)) {
+			return shown;
+		}
+		String[] terms = query.split("\\s+");
+		List<Section> results = new ArrayList<>();
+		for (Tab candidate : Tab.values()) {
+			String tabName = tr(candidate.key());
+			for (Section section : pages.getOrDefault(candidate, List.of())) {
+				String context = (tabName + " " + section.label()).toLowerCase(Locale.ROOT);
+				List<Row> rows = new ArrayList<>();
+				for (Row row : section.rows()) {
+					String text = context + " " + row.searchText();
+					boolean all = true;
+					for (String term : terms) {
+						if (!text.contains(term)) {
+							all = false;
+							break;
+						}
+					}
+					if (all) {
+						rows.add(row);
+					}
+				}
+				if (!rows.isEmpty()) {
+					results.add(new Section(tabName + "  ·  " + section.label(), rows));
+				}
 			}
-			setMessage(Component.empty().append(label).append(": ").append(format.apply(real())));
 		}
-
-		@Override
-		protected void applyValue() {
-			setter.accept(real());
-		}
+		shown = results;
+		shownQuery = query;
+		return results;
 	}
 
 	// ----- Actions -----
@@ -374,66 +540,551 @@ public final class RngMenuScreen extends Screen {
 		minecraft.gui.setScreen(parent);
 	}
 
+	// ----- Input -----
+
+	private boolean inContent(double mouseX, double mouseY) {
+		return mouseX >= contentLeft && mouseX < contentRight && mouseY >= contentTop && mouseY < contentBottom;
+	}
+
+	private boolean inClose(double mouseX, double mouseY) {
+		return mouseX >= closeX && mouseX < closeX + 18 && mouseY >= closeY && mouseY < closeY + 18;
+	}
+
+	private int tabAt(double mouseX, double mouseY) {
+		if (mouseX < wx + 4 || mouseX >= wx + sideWidth - 4 || mouseY < tabsTop) {
+			return -1;
+		}
+		int index = (int) ((mouseY - tabsTop) / tabHeight);
+		return index < Tab.values().length ? index : -1;
+	}
+
+	private boolean inSideButton(int buttonY, double mouseX, double mouseY) {
+		int left = compact ? wx + 6 : wx + 10;
+		int right = compact ? wx + sideWidth - 6 : wx + sideWidth - 10;
+		return mouseX >= left && mouseX < right && mouseY >= buttonY && mouseY < buttonY + 18;
+	}
+
+	private boolean inScrollbar(double mouseX, double mouseY) {
+		return scrollbarVisible && mouseX >= contentRight - 9 && mouseX < contentRight && mouseY >= contentTop && mouseY < contentBottom;
+	}
+
+	private Row rowAt(double mouseX, double mouseY) {
+		if (!inContent(mouseX, mouseY)) {
+			return null;
+		}
+		for (Section section : sections()) {
+			for (Row row : section.rows()) {
+				if (row.contains(mouseX, mouseY)) {
+					return row;
+				}
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button();
+		if (search.contains(mouseX, mouseY)) {
+			search.click(font, mouseX, searchTextLeft);
+			focus(search);
+			return true;
+		}
+		focus(null);
+		if (inClose(mouseX, mouseY)) {
+			clickSound(1.0F);
+			onClose();
+			return true;
+		}
+		int index = tabAt(mouseX, mouseY);
+		if (index >= 0) {
+			clickSound(1.0F);
+			switchTab(Tab.values()[index]);
+			return true;
+		}
+		if (inSideButton(testY, mouseX, mouseY)) {
+			clickSound(1.0F);
+			testDrop();
+			return true;
+		}
+		if (inSideButton(demoY, mouseX, mouseY)) {
+			clickSound(1.0F);
+			demo();
+			return true;
+		}
+		if (inScrollbar(mouseX, mouseY)) {
+			draggingScrollbar = true;
+			float[] thumb = scrollThumb();
+			if (mouseY >= thumb[0] && mouseY < thumb[0] + thumb[1]) {
+				scrollbarGrab = mouseY - thumb[0];
+			} else {
+				scrollbarGrab = thumb[1] / 2.0;
+				dragScrollbar(mouseY);
+			}
+			return true;
+		}
+		Row row = rowAt(mouseX, mouseY);
+		if (row != null && row.click(this, mouseX, mouseY, button)) {
+			return true;
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+		if (dragging != null) {
+			dragging.drag(this, event.x(), event.y());
+			return true;
+		}
+		if (draggingScrollbar) {
+			dragScrollbar(event.y());
+			return true;
+		}
+		return super.mouseDragged(event, dragX, dragY);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		boolean handled = dragging != null || draggingScrollbar;
+		if (dragging != null) {
+			dragging.release(this);
+			dragging = null;
+		}
+		draggingScrollbar = false;
+		return handled || super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (inContent(mouseX, mouseY)) {
+			scrollTarget = clampScroll(scrollTarget - (float) scrollY * 30.0F);
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		int key = event.key();
+		if (focused != null) {
+			if (key == GLFW.GLFW_KEY_ESCAPE) {
+				if (focused == search && !search.value().isEmpty()) {
+					search.setValue("");
+					searchChanged();
+				} else {
+					focus(null);
+				}
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_TAB) {
+				focus(null);
+				return true;
+			}
+			focused.keyPressed(event, minecraft);
+			// While typing, no other key does anything (so "E" does not close the menu, for example).
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_ESCAPE && !search.value().isEmpty()) {
+			// The first Escape clears an active search, the next one closes the menu.
+			search.setValue("");
+			searchChanged();
+			return true;
+		}
+		if (event.hasControlDown() && key == GLFW.GLFW_KEY_F) {
+			focus(search);
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_DOWN || key == GLFW.GLFW_KEY_UP || (key == GLFW.GLFW_KEY_TAB && event.hasControlDown())) {
+			boolean back = key == GLFW.GLFW_KEY_UP || (key == GLFW.GLFW_KEY_TAB && event.hasShiftDown());
+			int next = Math.floorMod(tab.ordinal() + (back ? -1 : 1), Tab.values().length);
+			switchTab(Tab.values()[next]);
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_PAGE_DOWN || key == GLFW.GLFW_KEY_PAGE_UP) {
+			float page = (contentBottom - contentTop) * 0.8F;
+			scrollTarget = clampScroll(scrollTarget + (key == GLFW.GLFW_KEY_PAGE_DOWN ? page : -page));
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean charTyped(CharacterEvent event) {
+		if (focused != null) {
+			return focused.charTyped(event);
+		}
+		if (event.isAllowedChatCharacter() && !Character.isWhitespace(event.codepoint())) {
+			// Typing anywhere starts a search.
+			focus(search);
+			return search.charTyped(event);
+		}
+		return super.charTyped(event);
+	}
+
+	private float clampScroll(float value) {
+		float max = Math.max(0, contentHeight - (contentBottom - contentTop));
+		return Math.max(0.0F, Math.min(max, value));
+	}
+
+	/** Top and height of the scrollbar thumb. */
+	private float[] scrollThumb() {
+		float view = contentBottom - contentTop - 8;
+		float height = Math.max(18.0F, view * view / Math.max(1, contentHeight));
+		float max = Math.max(1, contentHeight - (contentBottom - contentTop));
+		float top = contentTop + 4 + (view - height) * (scroll / max);
+		return new float[] {top, height};
+	}
+
+	private void dragScrollbar(double mouseY) {
+		float view = contentBottom - contentTop - 8;
+		float[] thumb = scrollThumb();
+		float max = Math.max(0, contentHeight - (contentBottom - contentTop));
+		float fraction = (float) ((mouseY - scrollbarGrab - contentTop - 4) / Math.max(1.0F, view - thumb[1]));
+		scrollTarget = clampScroll(fraction * max);
+		scroll = scrollTarget;
+	}
+
 	// ----- Drawing -----
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		float open = FxEase.out(Theme.clamp01((System.nanoTime() - openNanos) / 220_000_000.0F));
+		if (minecraft.level == null) {
+			extractPanorama(graphics, partialTick);
+		}
+		if (RngConfig.get().menuBlur) {
+			extractBlurredBackground(graphics);
+		}
+		graphics.fill(0, 0, width, height, Theme.argb(0.62F * open, Theme.BG_DEEP));
+		int accent = Theme.accent();
+		graphics.fillGradient(0, 0, width, height / 2, Theme.argb(0.10F * open, accent), Theme.argb(0.0F, accent));
+		minecraft.gui.hud.extractDeferredSubtitles();
+	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-		graphics.centeredText(font, title, width / 2, 9, 0xFFFFAA00);
-		if (tab == Tab.IMAGES) {
-			drawImageInfo(graphics);
-		} else if (tab == Tab.PLINKO) {
-			drawInfo(graphics, List.of(Component.translatable("rngdropfx.menu.info.plinko").withStyle(ChatFormatting.GRAY)));
-		} else if (tab == Tab.CUTSCENES) {
-			drawInfo(graphics, List.of(Component.translatable("rngdropfx.menu.info.cutscenes").withStyle(ChatFormatting.GRAY)));
+		long now = System.nanoTime();
+		dt = lastFrameNanos == 0L ? 0.0F : Math.min((now - lastFrameNanos) / 1.0E9F, 0.1F);
+		lastFrameNanos = now;
+		time = (now - openNanos) / 1.0E9F;
+		palette = Theme.palette();
+		frameGraphics = graphics;
+
+		layout();
+		float open = FxEase.out(Theme.clamp01((now - openNanos) / 220_000_000.0F));
+		graphics.pose().pushMatrix();
+		if (open < 1.0F) {
+			float scale = 0.965F + 0.035F * open;
+			graphics.pose().translate(width / 2.0F, height / 2.0F + (1.0F - open) * 10.0F);
+			graphics.pose().scale(scale, scale);
+			graphics.pose().translate(-width / 2.0F, -height / 2.0F);
 		}
+
+		drawWindow(graphics);
+		boolean clickable = drawHeader(graphics, mouseX, mouseY);
+		clickable |= drawSidebar(graphics, mouseX, mouseY);
+		clickable |= drawContent(graphics, mouseX, mouseY, now);
+
+		graphics.pose().popMatrix();
+
+		if (search.contains(mouseX, mouseY)) {
+			graphics.requestCursor(CursorTypes.IBEAM);
+		} else if (dragging != null || draggingScrollbar) {
+			graphics.requestCursor(CursorTypes.RESIZE_EW);
+		} else if (clickable) {
+			graphics.requestCursor(CursorTypes.POINTING_HAND);
+		}
+		frameGraphics = null;
 	}
 
-	private void drawInfo(GuiGraphicsExtractor graphics, List<Component> lines) {
-		int y = contentBottom + 8;
-		int maxWidth = Math.min(width - 24, columns * columnWidth + (columns - 1) * 6);
-		int left = (width - maxWidth) / 2;
-		for (Component line : lines) {
-			graphics.textWithWordWrap(font, line, left, y, maxWidth, 0xFFAAAAAA);
-			y += font.split(line, maxWidth).size() * font.lineHeight + 2;
-		}
+	private void layout() {
+		compact = width < 440;
+		ww = Math.max(Math.min(300, width - 8), Math.min(620, width - 40));
+		wh = Math.max(Math.min(200, height - 8), Math.min(380, height - 36));
+		wx = (width - ww) / 2;
+		wy = (height - wh) / 2;
+		sideWidth = compact ? 36 : 128;
+		contentLeft = wx + sideWidth + 1;
+		contentTop = wy + HEADER + 1;
+		contentRight = wx + ww - 1;
+		contentBottom = wy + wh - 1;
+		tabsTop = wy + HEADER + (compact ? 8 : 26);
+		// Very small windows: squeeze the tabs so they stay inside the window.
+		tabHeight = Math.max(18, Math.min(TAB_HEIGHT_MAX, (wy + wh - 6 - tabsTop) / Tab.values().length));
 	}
 
-	private void drawImageInfo(GuiGraphicsExtractor graphics) {
-		List<Component> lines = new ArrayList<>();
-		MutableComponent list = switch (SkyblockItemIndex.state()) {
-			case READY -> Component.translatable("rngdropfx.menu.info.items_ready", SkyblockItemIndex.size()).withStyle(ChatFormatting.GREEN);
-			case LOADING -> Component.translatable("rngdropfx.menu.info.items_loading").withStyle(ChatFormatting.YELLOW);
-			case FAILED -> Component.translatable("rngdropfx.menu.info.items_failed").withStyle(ChatFormatting.RED);
-			case NOT_LOADED -> Component.translatable("rngdropfx.menu.info.items_off").withStyle(ChatFormatting.GRAY);
-		};
-		lines.add(list);
-		boolean pack = false;
-		for (String item : PREVIEW_ITEMS) {
-			pack |= ItemImages.hasPackModel(item);
-		}
-		lines.add(Component.translatable(pack ? "rngdropfx.menu.info.pack_found" : "rngdropfx.menu.info.pack_missing")
-				.withStyle(pack ? ChatFormatting.GREEN : ChatFormatting.GRAY));
-		lines.add(Component.translatable(ItemImages.isCatharsisLoaded() ? "rngdropfx.menu.info.catharsis_found" : "rngdropfx.menu.info.catharsis_missing")
-				.withStyle(ItemImages.isCatharsisLoaded() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
-		lines.add(Component.translatable("rngdropfx.menu.info.icons", IconTextures.loadedCount(), IconTextures.cachedCount())
-				.withStyle(ChatFormatting.GRAY));
-		lines.add(Component.translatable("rngdropfx.menu.info.furfsky").withStyle(ChatFormatting.DARK_GRAY));
-		drawInfo(graphics, lines);
+	private void drawWindow(GuiGraphicsExtractor graphics) {
+		int right = wx + ww;
+		int bottom = wy + wh;
+		UiDraw.shadow(graphics, wx, wy, right, bottom, RADIUS, 1.0F);
+		UiDraw.roundRect(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(0.97F, Theme.PANEL));
+		// Content well: darker, only its bottom right corner follows the window's rounding.
+		fillContentShape(graphics, Theme.argb(0.92F, Theme.BG));
+		graphics.fillGradient(wx + 2, wy + 4, right - 2, wy + HEADER, Theme.argb(0.12F, palette.accent()), Theme.argb(0.0F, palette.accent()));
+		graphics.fill(wx + 1, wy + HEADER, right - 1, wy + HEADER + 1, Theme.argb(1.0F, Theme.LINE));
+		graphics.fill(wx + sideWidth, wy + HEADER + 1, wx + sideWidth + 1, bottom - 1, Theme.argb(1.0F, Theme.LINE));
+		UiDraw.roundBorder(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(1.0F, Theme.LINE_STRONG));
+		UiDraw.glowLine(graphics, wx + 16, right - 16, wy, 0.9F, palette.accent());
+	}
 
-		// Preview of a few items with the current setting.
-		int size = 24;
-		int gap = 10;
-		int total = PREVIEW_ITEMS.length * size + (PREVIEW_ITEMS.length - 1) * gap;
-		int left = (width - total) / 2;
-		int y = height - 26 - size - 10;
-		if (y < contentBottom + 60) {
-			return;
+	/** Fills the content well; only its bottom right corner follows the window's rounding. */
+	private void fillContentShape(GuiGraphicsExtractor graphics, int argb) {
+		UiDraw.roundRect(graphics, contentLeft, contentTop, contentRight, contentBottom, RADIUS - 1, argb, false, false, false, true);
+	}
+
+	private boolean drawHeader(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		int right = wx + ww;
+		// Logo mark.
+		int lx = wx + 12;
+		int ly = wy + (HEADER - 18) / 2;
+		UiDraw.roundRect(graphics, lx, ly, lx + 18, ly + 18, 5, Theme.argb(1.0F, palette.strong()));
+		graphics.fillGradient(lx + 2, ly + 1, lx + 16, ly + 10, Theme.argb(0.45F, palette.text()), Theme.argb(0.0F, palette.text()));
+		UiDraw.roundBorder(graphics, lx, ly, lx + 18, ly + 18, 5, Theme.argb(0.5F, palette.text()));
+		graphics.text(font, "✦", lx + 9 - font.width("✦") / 2, ly + 5, 0xFFFFFFFF, false);
+
+		int textX = lx + 26;
+		Component name = Component.literal("RNG Drop FX").withStyle(ChatFormatting.BOLD);
+		if (compact) {
+			graphics.text(font, name, textX, wy + (HEADER - 8) / 2, Theme.argb(1.0F, Theme.TEXT), false);
+		} else {
+			graphics.text(font, name, textX, wy + 8, Theme.argb(1.0F, Theme.TEXT), false);
+			String sub = "/rngmation" + (version.isEmpty() ? "" : "  ·  v" + version);
+			UiDraw.text(graphics, font, sub, textX, wy + 19, Theme.argb(1.0F, Theme.TEXT_FAINT));
 		}
-		for (int i = 0; i < PREVIEW_ITEMS.length; i++) {
-			int x = left + i * (size + gap);
-			graphics.fill(x - 2, y - 2, x + size + 2, y + size + 2, 0x66000000);
-			ItemImages.draw(graphics, PREVIEW_ITEMS[i], new ItemStack(Items.BARRIER), x + size / 2.0F, y + size / 2.0F, size);
+
+		// Close button.
+		closeX = right - 12 - 18;
+		closeY = wy + (HEADER - 18) / 2;
+		boolean overClose = inClose(mouseX, mouseY);
+		closeHover = UiDraw.approach(closeHover, overClose ? 1.0F : 0.0F, dt, 16.0F);
+		if (closeHover > 0.01F) {
+			UiDraw.roundRect(graphics, closeX, closeY, closeX + 18, closeY + 18, 5, Theme.argb(closeHover, Theme.mix(Theme.HOVER, Theme.DANGER, 0.18F)));
+		}
+		int crossColor = Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, Theme.DANGER, closeHover));
+		for (int i = 0; i < 7; i++) {
+			graphics.fill(closeX + 6 + i, closeY + 6 + i, closeX + 7 + i, closeY + 7 + i, crossColor);
+			graphics.fill(closeX + 12 - i, closeY + 6 + i, closeX + 13 - i, closeY + 7 + i, crossColor);
+		}
+
+		// Search field.
+		int searchWidth = compact ? Math.max(70, ww - sideWidth - 120) : Math.min(170, Math.max(100, ww / 3));
+		search.width = searchWidth;
+		search.height = 18;
+		search.x = closeX - 8 - searchWidth;
+		search.y = wy + (HEADER - 18) / 2;
+		String placeholder = tr("rngdropfx.menu.search") + (compact ? "" : "   Ctrl+F");
+		searchTextLeft = search.render(graphics, font, palette, dt, search.contains(mouseX, mouseY), placeholder, "", false, true);
+		return overClose;
+	}
+
+	private boolean drawSidebar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		boolean clickable = false;
+		Tab[] tabs = Tab.values();
+		boolean searching = !search.value().isBlank();
+		if (!compact) {
+			UiDraw.label(graphics, font, tr("rngdropfx.menu.section.menu"), wx + 14, wy + HEADER + 11, Theme.argb(1.0F, Theme.TEXT_FAINT));
+		}
+		float target = tabsTop + tab.ordinal() * tabHeight;
+		indicatorY = Float.isNaN(indicatorY) ? target : UiDraw.approach(indicatorY, target, dt, 20.0F);
+		int left = wx + 6;
+		int right = wx + sideWidth - 6;
+		int iy = Math.round(indicatorY);
+		float selectedAlpha = searching ? 0.35F : 1.0F;
+		UiDraw.roundRect(graphics, left, iy, right, iy + tabHeight - 2, 5, Theme.argb(selectedAlpha, Theme.HOVER));
+		UiDraw.roundRect(graphics, left, iy + 5, left + 2, iy + tabHeight - 7, 1, Theme.argb(selectedAlpha, palette.accent()));
+
+		int hoveredTab = tabAt(mouseX, mouseY);
+		for (int i = 0; i < tabs.length; i++) {
+			Tab candidate = tabs[i];
+			int ty = tabsTop + i * tabHeight;
+			boolean selected = candidate == tab && !searching;
+			tabHover[i] = UiDraw.approach(tabHover[i], hoveredTab == i ? 1.0F : 0.0F, dt, 16.0F);
+			if (!selected && tabHover[i] > 0.01F) {
+				UiDraw.roundRect(graphics, left, ty, right, ty + tabHeight - 2, 5, Theme.argb(0.55F * tabHover[i], Theme.HOVER));
+			}
+			int iconX = compact ? wx + (sideWidth - 16) / 2 : left + 8;
+			graphics.item(candidate.icon, iconX, ty + (tabHeight - 2 - 16) / 2);
+			String label = tr(candidate.key());
+			if (!compact) {
+				int color = selected ? palette.text() : Theme.mix(Theme.TEXT_MUTED, Theme.TEXT_SUB, tabHover[i]);
+				UiDraw.text(graphics, font, UiDraw.ellipsize(font, label, right - left - 34), left + 30, ty + (tabHeight - 2 - 8) / 2,
+						Theme.argb(1.0F, color));
+			} else if (hoveredTab == i) {
+				graphics.setTooltipForNextFrame(font, Component.literal(label), mouseX, mouseY);
+			}
+		}
+		clickable |= hoveredTab >= 0;
+
+		// Quick test buttons at the bottom, if there is room.
+		int tabsEnd = tabsTop + tabs.length * tabHeight;
+		int bottom = wy + wh;
+		int buttonsTop = bottom - (compact ? 50 : 72);
+		if (buttonsTop < tabsEnd + 6) {
+			testY = -1000;
+			demoY = -1000;
+			return clickable;
+		}
+		int buttonLeft = compact ? wx + 6 : wx + 10;
+		int buttonWidth = compact ? sideWidth - 12 : sideWidth - 20;
+		if (!compact) {
+			UiDraw.label(graphics, font, tr("rngdropfx.menu.section.quick"), wx + 14, buttonsTop, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			testY = buttonsTop + 13;
+		} else {
+			testY = buttonsTop;
+		}
+		demoY = testY + 22;
+		boolean overTest = inSideButton(testY, mouseX, mouseY);
+		boolean overDemo = inSideButton(demoY, mouseX, mouseY);
+		testHover = UiDraw.approach(testHover, overTest ? 1.0F : 0.0F, dt, 16.0F);
+		demoHover = UiDraw.approach(demoHover, overDemo ? 1.0F : 0.0F, dt, 16.0F);
+		String testLabel = compact ? "▶" : "▶  " + tr("rngdropfx.menu.test_drop");
+		String demoLabel = compact ? "✦" : "✦  " + tr("rngdropfx.menu.demo");
+		Rows.drawButton(graphics, font, palette, buttonLeft, testY, buttonWidth, 18, testLabel, true, testHover);
+		Rows.drawButton(graphics, font, palette, buttonLeft, demoY, buttonWidth, 18, demoLabel, false, demoHover);
+		if (overTest) {
+			graphics.setTooltipForNextFrame(font, Component.translatable("rngdropfx.menu.test_drop.tip"), mouseX, mouseY);
+		} else if (overDemo) {
+			graphics.setTooltipForNextFrame(font, Component.translatable("rngdropfx.menu.demo.tip"), mouseX, mouseY);
+		}
+		if (!compact) {
+			String stats = tr("rngdropfx.menu.session", DropStats.sessionTotal());
+			UiDraw.text(graphics, font, UiDraw.ellipsize(font, stats, buttonWidth), wx + 14, demoY + 24, Theme.argb(1.0F, Theme.TEXT_FAINT));
+		}
+		return clickable || overTest || overDemo;
+	}
+
+	private boolean drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, long now) {
+		List<Section> sections = sections();
+		boolean searching = !search.value().isBlank();
+		float pageIn = FxEase.out(Theme.clamp01((now - pageNanos) / 200_000_000.0F));
+		scroll = draggingScrollbar ? scroll : UiDraw.approach(scroll, scrollTarget, dt, 22.0F);
+
+		int viewHeight = contentBottom - contentTop;
+		scrollbarVisible = contentHeight > viewHeight;
+		int padLeft = 14;
+		int padRight = scrollbarVisible ? 18 : 14;
+		int left = contentLeft + padLeft;
+		int innerWidth = contentRight - padRight - left;
+		boolean mouseInContent = inContent(mouseX, mouseY) && !draggingScrollbar;
+
+		graphics.enableScissor(contentLeft, contentTop, contentRight, contentBottom);
+		int y = contentTop + 14 - Math.round(scroll) + Math.round((1.0F - pageIn) * 8.0F);
+		int startY = y;
+
+		// Page title and description.
+		String title;
+		String description;
+		if (searching) {
+			int count = 0;
+			for (Section section : sections) {
+				count += section.rows().size();
+			}
+			title = tr("rngdropfx.menu.search_title");
+			description = tr("rngdropfx.menu.search_count", count, search.value().trim());
+		} else {
+			title = tr(tab.key());
+			description = tr(tab.key() + ".desc");
+		}
+		graphics.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), left, y, Theme.argb(1.0F, Theme.TEXT), false);
+		y += 13;
+		for (String line : Rows.wrap(font, description, innerWidth, 4)) {
+			UiDraw.text(graphics, font, line, left, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			y += 10;
+		}
+		y += 12;
+
+		boolean clickable = false;
+		for (Section section : sections) {
+			UiDraw.label(graphics, font, section.label(), left + 2, y, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			y += 13;
+			int cardTop = y;
+			int cardHeight = 0;
+			for (Row row : section.rows()) {
+				cardHeight += row.height(this, innerWidth);
+			}
+			cardHeight += Math.max(0, section.rows().size() - 1);
+			boolean visible = cardTop < contentBottom && cardTop + cardHeight > contentTop;
+			if (visible) {
+				UiDraw.panel(graphics, left, cardTop, left + innerWidth, cardTop + cardHeight, 6, Theme.argb(1.0F, Theme.TILE),
+						Theme.argb(1.0F, Theme.LINE));
+			}
+			int rowY = cardTop;
+			for (int i = 0; i < section.rows().size(); i++) {
+				Row row = section.rows().get(i);
+				int height = row.height(this, innerWidth);
+				row.x = left;
+				row.y = rowY;
+				row.w = innerWidth;
+				row.h = height;
+				boolean rowVisible = rowY < contentBottom && rowY + height > contentTop;
+				boolean hovered = mouseInContent && row.contains(mouseX, mouseY) && (dragging == null || dragging == row);
+				row.hover = UiDraw.approach(row.hover, hovered && row.highlights() ? 1.0F : 0.0F, dt, 16.0F);
+				if (rowVisible) {
+					if (row.hover > 0.01F) {
+						UiDraw.roundRect(graphics, left + 2, rowY + 2, left + innerWidth - 2, rowY + height - 2, 4,
+								Theme.argb(0.75F * row.hover, Theme.HOVER));
+					}
+					row.render(graphics, this, mouseX, mouseY, hovered);
+					if (hovered && row.clickableAt(mouseX, mouseY)) {
+						clickable = true;
+					}
+				}
+				rowY += height;
+				if (i < section.rows().size() - 1) {
+					if (rowVisible) {
+						graphics.fill(left + 10, rowY, left + innerWidth - 10, rowY + 1, Theme.argb(1.0F, Theme.LINE));
+					}
+					rowY += 1;
+				}
+			}
+			y = cardTop + cardHeight + 16;
+		}
+
+		if (searching && sections.isEmpty()) {
+			int cy = Math.max(y + 10, contentTop + viewHeight / 2 - 10);
+			int cx = left + innerWidth / 2;
+			UiDraw.searchIcon(graphics, cx - 4, cy - 14, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			String empty = tr("rngdropfx.menu.search_empty");
+			UiDraw.text(graphics, font, empty, cx - font.width(empty) / 2, cy, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			y = cy + 20;
+		}
+
+		contentHeight = y - startY + 14;
+		scrollTarget = clampScroll(scrollTarget);
+
+		// Page change: the content fades in from the background colour.
+		if (pageIn < 1.0F) {
+			fillContentShape(graphics, Theme.argb(1.0F - pageIn, Theme.BG));
+		}
+		// Soft fade at the top and bottom edge of the scrolled content.
+		if (scroll > 1.0F) {
+			graphics.fillGradient(contentLeft, contentTop, contentRight, contentTop + 10, Theme.argb(0.9F, Theme.BG), Theme.argb(0.0F, Theme.BG));
+		}
+		graphics.disableScissor();
+
+		if (scrollbarVisible) {
+			float[] thumb = scrollThumb();
+			boolean over = inScrollbar(mouseX, mouseY) || draggingScrollbar;
+			int barX = contentRight - 6;
+			graphics.fill(barX, contentTop + 4, barX + 2, contentBottom - 4 - RADIUS / 2, Theme.argb(0.6F, Theme.LINE));
+			UiDraw.roundRect(graphics, barX - (over ? 1 : 0), Math.round(thumb[0]), barX + 2 + (over ? 1 : 0), Math.round(thumb[0] + thumb[1]), 1,
+					Theme.argb(over ? 0.9F : 0.55F, palette.accent()));
+			clickable |= over;
+		}
+		return clickable;
+	}
+
+	/** Easing used by the menu animations. */
+	private static final class FxEase {
+		private FxEase() {
+		}
+
+		static float out(float x) {
+			float k = 1.0F - Theme.clamp01(x);
+			return 1.0F - k * k * k;
 		}
 	}
 }

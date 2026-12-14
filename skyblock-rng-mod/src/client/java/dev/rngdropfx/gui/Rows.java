@@ -1,0 +1,1115 @@
+package dev.rngdropfx.gui;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+
+import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Theme;
+import dev.rngdropfx.ui.UiDraw;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** The building blocks of the menu pages: setting rows with switches, sliders, choices and buttons. */
+final class Rows {
+	private Rows() {
+	}
+
+	static final int PAD_X = 10;
+	static final int PAD_Y = 7;
+
+	/** A titled group of rows, drawn as one card. */
+	record Section(String label, List<Row> rows) {
+	}
+
+	/** A button inside a row. */
+	record Button(String label, boolean primary, Runnable action) {
+	}
+
+	/** A coloured status line with a dot in front. */
+	record Status(int color, String text) {
+	}
+
+	// ----- Shared drawing -----
+
+	/** Word wrap for plain text; the last allowed line ends with "…" if text is left over. */
+	static List<String> wrap(Font font, String text, int width, int maxLines) {
+		List<String> lines = new ArrayList<>();
+		if (text == null || text.isBlank() || width <= 10) {
+			return lines;
+		}
+		String[] words = text.trim().split("\\s+");
+		StringBuilder line = new StringBuilder();
+		int i = 0;
+		while (i < words.length) {
+			String candidate = line.isEmpty() ? words[i] : line + " " + words[i];
+			if (font.width(candidate) <= width) {
+				line.setLength(0);
+				line.append(candidate);
+				i++;
+				continue;
+			}
+			if (line.isEmpty()) {
+				// A single word longer than the line: cut it.
+				line.append(UiDraw.ellipsize(font, words[i], width));
+				i++;
+			}
+			lines.add(line.toString());
+			line.setLength(0);
+			if (lines.size() == maxLines) {
+				break;
+			}
+		}
+		if (!line.isEmpty() && lines.size() < maxLines) {
+			lines.add(line.toString());
+		}
+		if (i < words.length && !lines.isEmpty()) {
+			// Text is left over: the next word did not fit, so this cuts the line and adds "…".
+			int last = lines.size() - 1;
+			lines.set(last, UiDraw.ellipsize(font, lines.get(last) + " " + words[i], width));
+		}
+		return lines;
+	}
+
+	/** A pill switch. {@code t} is 0 for off and 1 for on; values in between animate the knob. */
+	static void drawSwitch(GuiGraphicsExtractor graphics, Theme.Palette palette, int x, int y, int w, int h, float t, float hover) {
+		int track = Theme.mix(Theme.LINE_STRONG, palette.strong(), t);
+		if (hover > 0.01F) {
+			UiDraw.roundRect(graphics, x - 2, y - 2, x + w + 2, y + h + 2, h / 2 + 2, Theme.argb(0.18F * hover, palette.accent()));
+		}
+		UiDraw.roundRect(graphics, x, y, x + w, y + h, h / 2, Theme.argb(1.0F, track));
+		if (t > 0.01F) {
+			// A light top edge on the active track.
+			graphics.fill(x + h / 2, y, x + w - h / 2, y + 1, Theme.argb(0.25F * t, 0xFFFFFF));
+		}
+		float radius = h / 2.0F - 1.5F;
+		float knobX = x + h / 2.0F + t * (w - h);
+		UiDraw.circle(graphics, knobX, y + h / 2.0F + 0.5F, radius, Theme.argb(0.35F, 0x000000));
+		UiDraw.circle(graphics, knobX, y + h / 2.0F, radius, Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, 0xFFFFFF, t)));
+	}
+
+	static void drawButton(GuiGraphicsExtractor graphics, Font font, Theme.Palette palette, int x, int y, int w, int h, String label,
+			boolean primary, float hover) {
+		int fill;
+		int border;
+		int text;
+		if (primary) {
+			fill = Theme.mix(palette.strong(), palette.accent(), hover * 0.55F);
+			border = Theme.mix(palette.strong(), palette.text(), 0.25F + hover * 0.25F);
+			text = 0xFFFFFF;
+		} else {
+			fill = Theme.mix(Theme.HOVER, Theme.mix(Theme.HOVER, palette.accent(), 0.18F), hover);
+			border = Theme.mix(Theme.LINE_STRONG, palette.accent(), hover * 0.65F);
+			text = Theme.mix(Theme.TEXT_SUB, palette.text(), hover);
+		}
+		UiDraw.panel(graphics, x, y, x + w, y + h, 4, Theme.argb(1.0F, fill), Theme.argb(1.0F, border));
+		if (primary) {
+			graphics.fill(x + 3, y + 1, x + w - 3, y + 2, Theme.argb(0.22F, 0xFFFFFF));
+		}
+		String shown = UiDraw.ellipsize(font, label, w - 8);
+		UiDraw.text(graphics, font, shown, x + (w - font.width(shown)) / 2, y + (h - 8) / 2, Theme.argb(1.0F, text));
+	}
+
+	static int buttonWidth(Font font, String label) {
+		return font.width(label) + 18;
+	}
+
+	// ----- Rows -----
+
+	abstract static class Row {
+		final String title;
+		final String description;
+		int x;
+		int y;
+		int w;
+		int h;
+		float hover;
+
+		Row(String title, String description) {
+			this.title = title == null ? "" : title;
+			this.description = description == null ? "" : description;
+		}
+
+		String searchText() {
+			return (title + " " + description).toLowerCase(Locale.ROOT);
+		}
+
+		abstract int height(RngMenuScreen ui, int width);
+
+		abstract void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered);
+
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			return false;
+		}
+
+		void drag(RngMenuScreen ui, double mouseX, double mouseY) {
+		}
+
+		void release(RngMenuScreen ui) {
+		}
+
+		/** Whether a click at this point does something; used for the hand cursor. */
+		boolean clickableAt(double mouseX, double mouseY) {
+			return false;
+		}
+
+		TextInput input() {
+			return null;
+		}
+
+		boolean contains(double mouseX, double mouseY) {
+			return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+		}
+
+		/** Whether this row draws the hover highlight of the card. */
+		boolean highlights() {
+			return true;
+		}
+	}
+
+	/** Title and description on the left, a control on the right. */
+	abstract static class SettingRow extends Row {
+		private List<String> lines = List.of();
+		private int linesWidth = -1;
+		private String linesText = "";
+		int cx;
+		int cy;
+
+		SettingRow(String title, String description) {
+			super(title, description);
+		}
+
+		/** The description shown under the title; rows may change it with their value. */
+		String descriptionText() {
+			return description;
+		}
+
+		abstract int controlWidth(RngMenuScreen ui);
+
+		int controlHeight() {
+			return 12;
+		}
+
+		abstract void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered);
+
+		boolean controlContains(RngMenuScreen ui, double mouseX, double mouseY) {
+			return mouseX >= cx - 2 && mouseX < cx + controlWidth(ui) + 2 && mouseY >= cy - 3 && mouseY < cy + controlHeight() + 3;
+		}
+
+		private List<String> lines(RngMenuScreen ui, int width) {
+			int textWidth = width - PAD_X * 2 - controlWidth(ui) - 14;
+			String text = descriptionText();
+			if (textWidth != linesWidth || !text.equals(linesText)) {
+				linesWidth = textWidth;
+				linesText = text;
+				lines = wrap(ui.font(), text, textWidth, 3);
+			}
+			return lines;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			List<String> description = lines(ui, width);
+			int text = 9 + (description.isEmpty() ? 0 : 3 + description.size() * 10 - 1);
+			return Math.max(text, controlHeight()) + PAD_Y * 2 + (description.isEmpty() ? 2 : 0);
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			List<String> description = lines(ui, w);
+			int titleWidth = w - PAD_X * 2 - controlWidth(ui) - 14;
+			int textTop = description.isEmpty() ? y + (h - 8) / 2 : y + PAD_Y;
+			int titleColor = Theme.mix(Theme.TEXT_SUB, Theme.TEXT, 0.6F + 0.4F * hover);
+			UiDraw.text(graphics, font, UiDraw.ellipsize(font, title, titleWidth), x + PAD_X, textTop, Theme.argb(1.0F, titleColor));
+			for (int i = 0; i < description.size(); i++) {
+				UiDraw.text(graphics, font, description.get(i), x + PAD_X, textTop + 12 + i * 10, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			}
+			cx = x + w - PAD_X - controlWidth(ui);
+			cy = y + (h - controlHeight()) / 2;
+			renderControl(graphics, ui, mouseX, mouseY, hovered);
+		}
+	}
+
+	/** An on/off switch; the whole row is clickable. */
+	static final class Toggle extends SettingRow {
+		private final BooleanSupplier getter;
+		private final Consumer<Boolean> setter;
+		private float anim = -1.0F;
+
+		Toggle(String title, String description, BooleanSupplier getter, Consumer<Boolean> setter) {
+			super(title, description);
+			this.getter = getter;
+			this.setter = setter;
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return 24;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			float target = getter.getAsBoolean() ? 1.0F : 0.0F;
+			anim = anim < 0.0F ? target : UiDraw.approach(anim, target, ui.dt(), 18.0F);
+			drawSwitch(graphics, ui.palette(), cx, cy, 24, 12, anim, hover);
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			boolean next = !getter.getAsBoolean();
+			setter.accept(next);
+			ui.changed();
+			ui.clickSound(next ? 1.15F : 0.9F);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return true;
+		}
+	}
+
+	/** Cycles through a list of values with arrows; left half goes back, right half forward. */
+	static final class Choice<T> extends SettingRow {
+		private final List<T> values;
+		private final Supplier<T> getter;
+		private final Consumer<T> setter;
+		private final Function<T, String> names;
+		private final ToIntFunction<T> colors;
+		private Function<T, String> details;
+		private float changeAnim = 1.0F;
+		private int changeDirection;
+		private float leftHover;
+		private float rightHover;
+
+		Choice(String title, String description, List<T> values, Supplier<T> getter, Consumer<T> setter, Function<T, String> names,
+				ToIntFunction<T> colors) {
+			super(title, description);
+			this.values = values;
+			this.getter = getter;
+			this.setter = setter;
+			this.names = names;
+			this.colors = colors;
+		}
+
+		/** Shows an explanation of the selected value as the description. */
+		Choice<T> withDetails(Function<T, String> details) {
+			this.details = details;
+			return this;
+		}
+
+		@Override
+		String descriptionText() {
+			return details == null ? description : details.apply(getter.get());
+		}
+
+		@Override
+		String searchText() {
+			StringBuilder text = new StringBuilder(super.searchText());
+			for (T value : values) {
+				text.append(' ').append(names.apply(value).toLowerCase(Locale.ROOT));
+			}
+			return text.toString();
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return 124;
+		}
+
+		@Override
+		int controlHeight() {
+			return 16;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			int width = controlWidth(ui);
+			boolean inside = controlContains(ui, mouseX, mouseY) && hovered;
+			leftHover = UiDraw.approach(leftHover, inside && mouseX < cx + width / 2 ? 1.0F : 0.0F, ui.dt(), 16.0F);
+			rightHover = UiDraw.approach(rightHover, inside && mouseX >= cx + width / 2 ? 1.0F : 0.0F, ui.dt(), 16.0F);
+			changeAnim = UiDraw.approach(changeAnim, 1.0F, ui.dt(), 14.0F);
+
+			int border = Theme.mix(Theme.LINE, Theme.LINE_HOVER, Math.max(hover * 0.6F, Math.max(leftHover, rightHover)));
+			UiDraw.panel(graphics, cx, cy, cx + width, cy + 16, 4, Theme.argb(1.0F, Theme.BG), Theme.argb(1.0F, border));
+			int arrowY = cy + 4;
+			UiDraw.text(graphics, font, "‹", cx + 6, arrowY, Theme.argb(1.0F, Theme.mix(Theme.TEXT_FAINT, ui.palette().text(), leftHover)));
+			UiDraw.text(graphics, font, "›", cx + width - 6 - font.width("›"), arrowY,
+					Theme.argb(1.0F, Theme.mix(Theme.TEXT_FAINT, ui.palette().text(), rightHover)));
+
+			T value = getter.get();
+			String name = UiDraw.ellipsize(font, names.apply(value), width - 28);
+			float slide = (1.0F - changeAnim) * 6.0F * changeDirection;
+			int color = colors.applyAsInt(value);
+			int textX = Math.round(cx + (width - font.width(name)) / 2.0F + slide);
+			UiDraw.text(graphics, font, name, textX, arrowY, Theme.argb(0.35F + 0.65F * changeAnim, color));
+		}
+
+		private void step(RngMenuScreen ui, int direction) {
+			int index = values.indexOf(getter.get());
+			int next = Math.floorMod(index + direction, values.size());
+			setter.accept(values.get(next));
+			changeAnim = 0.0F;
+			changeDirection = direction;
+			ui.changed();
+			ui.clickSound(direction > 0 ? 1.1F : 0.95F);
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			boolean back = button == 1 || (controlContains(ui, mouseX, mouseY) && mouseX < cx + controlWidth(ui) / 2.0);
+			step(ui, back ? -1 : 1);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return true;
+		}
+	}
+
+	/** A number slider with a value label. */
+	static final class Slider extends SettingRow {
+		private static final int TRACK = 100;
+		private final double min;
+		private final double max;
+		private final double step;
+		private final DoubleSupplier getter;
+		private final DoubleConsumer setter;
+		private final DoubleFunction<String> format;
+		private boolean dragging;
+		private float knobAnim;
+
+		Slider(String title, String description, double min, double max, double step, DoubleSupplier getter, DoubleConsumer setter,
+				DoubleFunction<String> format) {
+			super(title, description);
+			this.min = min;
+			this.max = max;
+			this.step = step;
+			this.getter = getter;
+			this.setter = setter;
+			this.format = format;
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return TRACK + 42;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Theme.Palette palette = ui.palette();
+			boolean overTrack = hovered && onTrack(mouseX, mouseY);
+			knobAnim = UiDraw.approach(knobAnim, dragging || overTrack ? 1.0F : 0.0F, ui.dt(), 16.0F);
+			double value = getter.getAsDouble();
+			float fraction = (float) Math.max(0.0, Math.min(1.0, (value - min) / (max - min)));
+			int trackY = cy + 4;
+			UiDraw.roundRect(graphics, cx, trackY, cx + TRACK, trackY + 4, 2, Theme.argb(1.0F, Theme.LINE_STRONG));
+			int fill = Math.round(TRACK * fraction);
+			if (fill > 0) {
+				UiDraw.roundRect(graphics, cx, trackY, cx + fill, trackY + 4, 2, Theme.argb(1.0F, Theme.mix(palette.strong(), palette.accent(), 0.5F)));
+			}
+			float knobX = cx + TRACK * fraction;
+			if (knobAnim > 0.01F) {
+				UiDraw.circle(graphics, knobX, cy + 6.0F, 7.0F, Theme.argb(0.25F * knobAnim, palette.accent()));
+			}
+			UiDraw.circle(graphics, knobX, cy + 6.5F, 4.5F, Theme.argb(0.4F, 0x000000));
+			UiDraw.circle(graphics, knobX, cy + 6.0F, 4.5F, Theme.argb(1.0F, Theme.TEXT));
+			String text = format.apply(value);
+			Font font = ui.font();
+			UiDraw.text(graphics, font, text, cx + controlWidth(ui) - font.width(text), cy + 2, Theme.argb(1.0F, palette.text()));
+		}
+
+		private boolean onTrack(double mouseX, double mouseY) {
+			return mouseX >= cx - 5 && mouseX <= cx + TRACK + 5 && mouseY >= cy - 4 && mouseY <= cy + 16;
+		}
+
+		private void apply(double mouseX) {
+			double fraction = Math.max(0.0, Math.min(1.0, (mouseX - cx) / TRACK));
+			double raw = min + fraction * (max - min);
+			double rounded = Math.round(raw / step) * step;
+			setter.accept(Math.max(min, Math.min(max, rounded)));
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			if (button != 0 || !onTrack(mouseX, mouseY)) {
+				return false;
+			}
+			dragging = true;
+			apply(mouseX);
+			ui.changed();
+			ui.startDrag(this);
+			return true;
+		}
+
+		@Override
+		void drag(RngMenuScreen ui, double mouseX, double mouseY) {
+			if (dragging) {
+				apply(mouseX);
+				ui.changed();
+			}
+		}
+
+		@Override
+		void release(RngMenuScreen ui) {
+			if (dragging) {
+				dragging = false;
+				ui.clickSound(1.0F);
+			}
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return onTrack(mouseX, mouseY);
+		}
+	}
+
+	/** One or more buttons on the right. */
+	static final class Buttons extends SettingRow {
+		private final List<Button> buttons;
+		private final float[] hovers;
+
+		Buttons(String title, String description, List<Button> buttons) {
+			super(title, description);
+			this.buttons = buttons;
+			this.hovers = new float[buttons.size()];
+		}
+
+		@Override
+		String searchText() {
+			StringBuilder text = new StringBuilder(super.searchText());
+			for (Button button : buttons) {
+				text.append(' ').append(button.label().toLowerCase(Locale.ROOT));
+			}
+			return text.toString();
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			int width = 0;
+			for (Button button : buttons) {
+				width += buttonWidth(ui.font(), button.label()) + 4;
+			}
+			return Math.max(0, width - 4);
+		}
+
+		@Override
+		int controlHeight() {
+			return 16;
+		}
+
+		private int buttonAt(RngMenuScreen ui, double mouseX, double mouseY) {
+			if (mouseY < cy || mouseY >= cy + 16) {
+				return -1;
+			}
+			int bx = cx;
+			for (int i = 0; i < buttons.size(); i++) {
+				int width = buttonWidth(ui.font(), buttons.get(i).label());
+				if (mouseX >= bx && mouseX < bx + width) {
+					return i;
+				}
+				bx += width + 4;
+			}
+			return -1;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			int under = hovered ? buttonAt(ui, mouseX, mouseY) : -1;
+			int bx = cx;
+			for (int i = 0; i < buttons.size(); i++) {
+				Button button = buttons.get(i);
+				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
+				int width = buttonWidth(ui.font(), button.label());
+				drawButton(graphics, ui.font(), ui.palette(), bx, cy, width, 16, button.label(), button.primary(), hovers[i]);
+				bx += width + 4;
+			}
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			int index = buttonAt(ui, mouseX, mouseY);
+			if (index < 0 || button != 0) {
+				return false;
+			}
+			ui.clickSound(1.0F);
+			buttons.get(index).action().run();
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return mouseY >= cy && mouseY < cy + 16 && mouseX >= cx;
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** A wrapped paragraph of muted text. */
+	static final class Note extends Row {
+		private List<String> lines = List.of();
+		private int linesWidth = -1;
+
+		Note(String text) {
+			super("", text);
+		}
+
+		private List<String> lines(RngMenuScreen ui, int width) {
+			if (width != linesWidth) {
+				linesWidth = width;
+				lines = wrap(ui.font(), description, width - PAD_X * 2, 12);
+			}
+			return lines;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return lines(ui, width).size() * 10 - 1 + PAD_Y * 2;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			List<String> text = lines(ui, w);
+			for (int i = 0; i < text.size(); i++) {
+				UiDraw.text(graphics, ui.font(), text.get(i), x + PAD_X, y + PAD_Y + i * 10, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			}
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** Live status lines, each with a coloured dot. */
+	static final class StatusList extends Row {
+		private final Supplier<List<Status>> statuses;
+
+		StatusList(String title, Supplier<List<Status>> statuses) {
+			super(title, "");
+			this.statuses = statuses;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return statuses.get().size() * 13 - 4 + PAD_Y * 2;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			List<Status> list = statuses.get();
+			for (int i = 0; i < list.size(); i++) {
+				Status status = list.get(i);
+				int lineY = y + PAD_Y + i * 13;
+				UiDraw.circle(graphics, x + PAD_X + 3.0F, lineY + 4.0F, 3.5F, Theme.argb(0.25F, status.color()));
+				UiDraw.circle(graphics, x + PAD_X + 3.0F, lineY + 4.0F, 2.0F, Theme.argb(1.0F, status.color()));
+				UiDraw.text(graphics, ui.font(), UiDraw.ellipsize(ui.font(), status.text(), w - PAD_X * 2 - 12), x + PAD_X + 12, lineY,
+						Theme.argb(1.0F, Theme.TEXT_SUB));
+			}
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** A row of item tiles, showing the pictures with the current settings. */
+	static final class ItemPreview extends Row {
+		private static final int TILE = 30;
+		private static final int GAP = 8;
+		private final List<String> items;
+		private final float[] hovers;
+
+		ItemPreview(String title, List<String> items) {
+			super(title, String.join(" ", items));
+			this.items = items;
+			this.hovers = new float[items.size()];
+		}
+
+		private int columns() {
+			return Math.max(1, (w - PAD_X * 2 + GAP) / (TILE + GAP));
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			int columns = Math.max(1, (width - PAD_X * 2 + GAP) / (TILE + GAP));
+			int rows = (items.size() + columns - 1) / columns;
+			return rows * (TILE + GAP) - GAP + PAD_Y * 2 + 2;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			int columns = columns();
+			for (int i = 0; i < items.size(); i++) {
+				int tx = x + PAD_X + (i % columns) * (TILE + GAP);
+				int ty = y + PAD_Y + 1 + (i / columns) * (TILE + GAP);
+				boolean over = hovered && mouseX >= tx && mouseX < tx + TILE && mouseY >= ty && mouseY < ty + TILE;
+				hovers[i] = UiDraw.approach(hovers[i], over ? 1.0F : 0.0F, ui.dt(), 14.0F);
+				int lift = Math.round(hovers[i] * 2.0F);
+				UiDraw.panel(graphics, tx, ty - lift, tx + TILE, ty + TILE - lift, 5, Theme.argb(1.0F, Theme.mix(Theme.BG, Theme.HOVER, hovers[i])),
+						Theme.argb(1.0F, Theme.mix(Theme.LINE, ui.palette().accent(), hovers[i] * 0.7F)));
+				ItemImages.draw(graphics, items.get(i), new ItemStack(Items.BARRIER), tx + TILE / 2.0F, ty - lift + TILE / 2.0F, 20.0F);
+				if (over) {
+					ui.tooltip(Component.literal(items.get(i)), mouseX, mouseY);
+				}
+			}
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** The accent presets as colour swatches. */
+	static final class Swatches extends Row {
+		private static final int SIZE = 20;
+		private static final int GAP = 8;
+		private final float[] hovers = new float[Theme.PRESETS.size()];
+		private final float[] selected = new float[Theme.PRESETS.size()];
+
+		Swatches(String title) {
+			super(title, presetNames());
+		}
+
+		private static String presetNames() {
+			StringBuilder names = new StringBuilder();
+			for (Theme.Preset preset : Theme.PRESETS) {
+				names.append(Component.translatable(preset.translationKey()).getString()).append(' ');
+			}
+			return names.toString();
+		}
+
+		private static int columns(int width) {
+			return Math.max(1, (width - PAD_X * 2 + GAP) / (SIZE + GAP));
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			int rows = (Theme.PRESETS.size() + columns(width) - 1) / columns(width);
+			return PAD_Y + 3 + rows * (SIZE + GAP) - GAP + 8 + 9 + PAD_Y;
+		}
+
+		private int swatchAt(double mouseX, double mouseY) {
+			int columns = columns(w);
+			for (int i = 0; i < Theme.PRESETS.size(); i++) {
+				int sx = x + PAD_X + (i % columns) * (SIZE + GAP);
+				int sy = y + PAD_Y + 3 + (i / columns) * (SIZE + GAP);
+				if (mouseX >= sx - 2 && mouseX < sx + SIZE + 2 && mouseY >= sy - 2 && mouseY < sy + SIZE + 2) {
+					return i;
+				}
+			}
+			return -1;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			int columns = columns(w);
+			int current = ui.configuredAccent();
+			int under = hovered ? swatchAt(mouseX, mouseY) : -1;
+			for (int i = 0; i < Theme.PRESETS.size(); i++) {
+				Theme.Preset preset = Theme.PRESETS.get(i);
+				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
+				selected[i] = UiDraw.approach(selected[i], preset.rgb() == current ? 1.0F : 0.0F, ui.dt(), 14.0F);
+				int sx = x + PAD_X + (i % columns) * (SIZE + GAP);
+				int sy = y + PAD_Y + 3 + (i / columns) * (SIZE + GAP) - Math.round(hovers[i] * 2.0F);
+				if (selected[i] > 0.01F) {
+					UiDraw.roundBorder(graphics, sx - 3, sy - 3, sx + SIZE + 3, sy + SIZE + 3, 8, Theme.argb(selected[i], Theme.TEXT));
+				} else if (hovers[i] > 0.01F) {
+					UiDraw.roundBorder(graphics, sx - 3, sy - 3, sx + SIZE + 3, sy + SIZE + 3, 8, Theme.argb(0.5F * hovers[i], preset.rgb()));
+				}
+				UiDraw.roundRect(graphics, sx, sy, sx + SIZE, sy + SIZE, 6, Theme.argb(1.0F, preset.rgb()));
+				graphics.fillGradient(sx + 2, sy + 1, sx + SIZE - 2, sy + SIZE / 2, Theme.argb(0.28F, 0xFFFFFF), Theme.argb(0.0F, 0xFFFFFF));
+				if (selected[i] > 0.01F) {
+					UiDraw.circle(graphics, sx + SIZE / 2.0F, sy + SIZE / 2.0F, 2.5F * selected[i], Theme.argb(selected[i], 0xFFFFFF));
+				}
+			}
+			int rows = (Theme.PRESETS.size() + columns - 1) / columns;
+			int captionY = y + PAD_Y + 3 + rows * (SIZE + GAP) - GAP + 8;
+			int shown = under >= 0 ? under : Theme.presetIndex(current);
+			String name;
+			int rgb;
+			if (shown >= 0) {
+				name = Component.translatable(Theme.PRESETS.get(shown).translationKey()).getString();
+				rgb = Theme.PRESETS.get(shown).rgb();
+			} else {
+				name = Component.translatable("rngdropfx.theme.custom").getString();
+				rgb = current;
+			}
+			Font font = ui.font();
+			UiDraw.text(graphics, font, name, x + PAD_X, captionY, Theme.argb(1.0F, Theme.TEXT));
+			UiDraw.text(graphics, font, Theme.toHex(rgb), x + PAD_X + font.width(name) + 6, captionY, Theme.argb(1.0F, Theme.TEXT_FAINT));
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			int index = swatchAt(mouseX, mouseY);
+			if (index < 0) {
+				return false;
+			}
+			ui.setAccent(Theme.PRESETS.get(index).rgb(), true);
+			ui.clickSound(1.2F);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return swatchAt(mouseX, mouseY) >= 0;
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** Hue, saturation or brightness of the accent, with a gradient track. */
+	static final class HsvSlider extends SettingRow {
+		private static final int TRACK = 100;
+		private final int channel;
+		private boolean dragging;
+		private float knobAnim;
+
+		HsvSlider(String title, String description, int channel) {
+			super(title, description);
+			this.channel = channel;
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return TRACK + 36;
+		}
+
+		private int colorAt(float[] hsv, float t) {
+			return switch (channel) {
+				case 0 -> Theme.hsv(t, Math.max(0.55F, hsv[1]), Math.max(0.8F, hsv[2]));
+				case 1 -> Theme.hsv(hsv[0], t, Math.max(0.35F, hsv[2]));
+				default -> Theme.hsv(hsv[0], hsv[1], t);
+			};
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			float[] hsv = ui.workingHsv();
+			boolean over = hovered && onTrack(mouseX, mouseY);
+			knobAnim = UiDraw.approach(knobAnim, dragging || over ? 1.0F : 0.0F, ui.dt(), 16.0F);
+			int trackY = cy + 3;
+			for (int i = 0; i < TRACK; i += 2) {
+				int inset = i == 0 || i >= TRACK - 2 ? 1 : 0;
+				int color = colorAt(hsv, (i + 1.0F) / TRACK);
+				graphics.fill(cx + i, trackY + inset, cx + i + 2, trackY + 6 - inset, Theme.argb(1.0F, color));
+			}
+			float knobX = cx + TRACK * hsv[channel];
+			if (knobAnim > 0.01F) {
+				UiDraw.circle(graphics, knobX, cy + 6.0F, 7.5F, Theme.argb(0.25F * knobAnim, Theme.TEXT));
+			}
+			UiDraw.circle(graphics, knobX, cy + 6.5F, 5.0F, Theme.argb(0.45F, 0x000000));
+			UiDraw.circle(graphics, knobX, cy + 6.0F, 5.0F, Theme.argb(1.0F, Theme.TEXT));
+			UiDraw.circle(graphics, knobX, cy + 6.0F, 3.0F, Theme.argb(1.0F, Theme.hsv(hsv[0], hsv[1], hsv[2])));
+			String text = channel == 0 ? Math.round(hsv[0] * 360.0F) % 360 + "°" : Math.round(hsv[channel] * 100.0F) + "%";
+			Font font = ui.font();
+			UiDraw.text(graphics, font, text, cx + controlWidth(ui) - font.width(text), cy + 2, Theme.argb(1.0F, ui.palette().text()));
+		}
+
+		private boolean onTrack(double mouseX, double mouseY) {
+			return mouseX >= cx - 5 && mouseX <= cx + TRACK + 5 && mouseY >= cy - 4 && mouseY <= cy + 16;
+		}
+
+		private void apply(RngMenuScreen ui, double mouseX) {
+			float t = (float) Math.max(0.0, Math.min(1.0, (mouseX - cx) / TRACK));
+			if (channel == 0) {
+				t = Math.min(t, 0.999F);
+			}
+			ui.setHsvChannel(channel, t);
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			if (button != 0 || !onTrack(mouseX, mouseY)) {
+				return false;
+			}
+			dragging = true;
+			apply(ui, mouseX);
+			ui.startDrag(this);
+			return true;
+		}
+
+		@Override
+		void drag(RngMenuScreen ui, double mouseX, double mouseY) {
+			if (dragging) {
+				apply(ui, mouseX);
+			}
+		}
+
+		@Override
+		void release(RngMenuScreen ui) {
+			dragging = false;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return onTrack(mouseX, mouseY);
+		}
+	}
+
+	/** The accent as a hex code that can be typed or pasted. */
+	static final class HexInput extends SettingRow {
+		private final TextInput input;
+		private int textLeft;
+
+		HexInput(String title, String description, RngMenuScreen owner) {
+			super(title, description);
+			this.input = new TextInput(7, codePoint -> Character.digit(codePoint, 16) >= 0, text -> {
+				if (text.length() == 6 || text.length() == 3) {
+					Theme.parseHex(text).ifPresent(rgb -> owner.setAccent(rgb, true));
+				}
+			});
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return 16 + 6 + 70;
+		}
+
+		@Override
+		int controlHeight() {
+			return 16;
+		}
+
+		@Override
+		TextInput input() {
+			return input;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			int accent = ui.configuredAccent();
+			UiDraw.panel(graphics, cx, cy, cx + 16, cy + 16, 4, Theme.argb(1.0F, accent), Theme.argb(0.35F, 0xFFFFFF));
+			if (!input.isFocused()) {
+				input.setValue(Theme.toHex(accent).substring(1));
+			}
+			input.x = cx + 22;
+			input.y = cy;
+			input.width = 70;
+			input.height = 16;
+			String value = input.value();
+			boolean invalid = input.isFocused() && !(value.length() == 6 || value.length() == 3);
+			textLeft = input.render(graphics, ui.font(), ui.palette(), ui.dt(), hovered && input.contains(mouseX, mouseY), "", "#", invalid,
+					false);
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			if (!input.contains(mouseX, mouseY)) {
+				return false;
+			}
+			input.click(ui.font(), mouseX, textLeft);
+			ui.focus(input);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return input.contains(mouseX, mouseY);
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** A small live mock-up of the banner and the controls in the current colours. */
+	static final class ThemePreview extends Row {
+		ThemePreview(String title) {
+			super(title, "");
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return 74 + PAD_Y * 2;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			Theme.Palette palette = ui.palette();
+			int bannerWidth = Math.min(196, w - PAD_X * 2);
+			int left = x + PAD_X;
+			int top = y + PAD_Y;
+			int right = left + bannerWidth;
+			int bottom = top + 74;
+
+			// Banner mock-up.
+			int tierColor = DropTier.CRAZY_RARE.color();
+			UiDraw.roundRect(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.BG));
+			graphics.fillGradient(left + 1, top + 2, right - 1, top + 30, Theme.argb(0.16F, tierColor), Theme.argb(0.0F, tierColor));
+			UiDraw.roundBorder(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.LINE_STRONG));
+			UiDraw.glowLine(graphics, left + 4, right - 4, top, 1.0F, palette.accent());
+			String headline = Component.translatable("rngdropfx.theme.preview_headline").getString();
+			UiDraw.text(graphics, font, headline, left + (bannerWidth - font.width(headline)) / 2, top + 8, Theme.argb(1.0F, tierColor));
+			String item = "Judgement Core";
+			int rowWidth = 18 + font.width(item);
+			int rowX = left + (bannerWidth - rowWidth) / 2;
+			ItemImages.draw(graphics, item, new ItemStack(Items.NETHER_STAR), rowX + 7.0F, top + 28.0F, 14.0F);
+			UiDraw.text(graphics, font, item, rowX + 18, top + 24, Theme.argb(1.0F, 0xFFAA00));
+			String sub = Component.translatable("rngdropfx.category.slayer_revenant").getString();
+			UiDraw.text(graphics, font, sub, left + (bannerWidth - font.width(sub)) / 2, top + 40, Theme.argb(1.0F, Theme.TEXT_SUB));
+			float progress = 0.5F + 0.5F * (float) Math.sin(ui.time() * 0.8F);
+			graphics.fill(left + 10, bottom - 10, right - 10, bottom - 8, Theme.argb(1.0F, Theme.LINE));
+			graphics.fill(left + 10, bottom - 10, left + 10 + Math.round((bannerWidth - 20) * progress), bottom - 8,
+					Theme.argb(1.0F, palette.accent()));
+
+			// Controls in the current colours.
+			int controlsLeft = right + 14;
+			if (controlsLeft + 110 > x + w - PAD_X) {
+				return;
+			}
+			drawSwitch(graphics, palette, controlsLeft, top + 6, 24, 12, 1.0F, 0.0F);
+			drawSwitch(graphics, palette, controlsLeft + 30, top + 6, 24, 12, 0.0F, 0.0F);
+			String chip = Component.translatable("rngdropfx.theme.preview_chip").getString();
+			int chipWidth = font.width(chip) + 12;
+			UiDraw.panel(graphics, controlsLeft, top + 26, controlsLeft + chipWidth, top + 39, 6, Theme.argb(0.15F, palette.accent()),
+					Theme.argb(0.4F, palette.accent()));
+			UiDraw.text(graphics, font, chip, controlsLeft + 6, top + 29, Theme.argb(1.0F, palette.text()));
+			String button = Component.translatable("rngdropfx.theme.preview_button").getString();
+			drawButton(graphics, font, palette, controlsLeft, top + 46, buttonWidth(font, button), 16, button, true, 0.0F);
+			int trackX = controlsLeft + buttonWidth(font, button) + 8;
+			int trackEnd = Math.min(x + w - PAD_X, trackX + 60);
+			if (trackEnd - trackX > 20) {
+				UiDraw.roundRect(graphics, trackX, top + 52, trackEnd, top + 56, 2, Theme.argb(1.0F, Theme.LINE_STRONG));
+				int knob = trackX + Math.round((trackEnd - trackX) * 0.6F);
+				UiDraw.roundRect(graphics, trackX, top + 52, knob, top + 56, 2, Theme.argb(1.0F, palette.accent()));
+				UiDraw.circle(graphics, knob, top + 54.0F, 4.5F, Theme.argb(1.0F, Theme.TEXT));
+			}
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** All drop categories as a grid of small switches. */
+	static final class CategoryGrid extends Row {
+		private static final int CELL_HEIGHT = 26;
+		private final List<Cell> cells;
+		private final float[] hovers;
+		private final float[] anims;
+
+		record Cell(String name, ItemStack icon, int color, BooleanSupplier getter, Consumer<Boolean> setter) {
+		}
+
+		CategoryGrid(String title, List<Cell> cells) {
+			super(title, names(cells));
+			this.cells = cells;
+			this.hovers = new float[cells.size()];
+			this.anims = new float[cells.size()];
+			for (int i = 0; i < cells.size(); i++) {
+				anims[i] = cells.get(i).getter().getAsBoolean() ? 1.0F : 0.0F;
+			}
+		}
+
+		private static String names(List<Cell> cells) {
+			StringBuilder text = new StringBuilder();
+			for (Cell cell : cells) {
+				text.append(cell.name()).append(' ');
+			}
+			return text.toString();
+		}
+
+		private static int columns(int width) {
+			return width >= 430 ? 3 : 2;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			int rows = (cells.size() + columns(width) - 1) / columns(width);
+			return rows * CELL_HEIGHT + 8;
+		}
+
+		private int cellAt(double mouseX, double mouseY) {
+			int columns = columns(w);
+			int cellWidth = (w - 8) / columns;
+			int column = (int) Math.floor((mouseX - x - 4) / cellWidth);
+			int row = (int) Math.floor((mouseY - y - 4) / CELL_HEIGHT);
+			if (column < 0 || column >= columns || row < 0) {
+				return -1;
+			}
+			int index = row * columns + column;
+			return index < cells.size() ? index : -1;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			int columns = columns(w);
+			int cellWidth = (w - 8) / columns;
+			int under = hovered ? cellAt(mouseX, mouseY) : -1;
+			for (int i = 0; i < cells.size(); i++) {
+				Cell cell = cells.get(i);
+				int cellX = x + 4 + (i % columns) * cellWidth;
+				int cellY = y + 4 + (i / columns) * CELL_HEIGHT;
+				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
+				anims[i] = UiDraw.approach(anims[i], cell.getter().getAsBoolean() ? 1.0F : 0.0F, ui.dt(), 18.0F);
+				if (hovers[i] > 0.01F) {
+					UiDraw.roundRect(graphics, cellX + 1, cellY + 1, cellX + cellWidth - 1, cellY + CELL_HEIGHT - 1, 4,
+							Theme.argb(0.7F * hovers[i], Theme.HOVER));
+				}
+				graphics.fill(cellX + 4, cellY + 8, cellX + 6, cellY + CELL_HEIGHT - 8, Theme.argb(0.4F + 0.6F * anims[i], cell.color()));
+				graphics.item(cell.icon(), cellX + 9, cellY + 5);
+				int nameColor = Theme.mix(Theme.TEXT_FAINT, Theme.mix(Theme.TEXT_SUB, Theme.TEXT, hovers[i]), 0.35F + 0.65F * anims[i]);
+				int nameWidth = cellWidth - 9 - 20 - 26 - 4;
+				String shownName = UiDraw.ellipsize(font, cell.name(), nameWidth);
+				UiDraw.text(graphics, font, shownName, cellX + 30, cellY + 9, Theme.argb(1.0F, nameColor));
+				if (under == i && !shownName.equals(cell.name())) {
+					ui.tooltip(Component.literal(cell.name()), mouseX, mouseY);
+				}
+				drawSwitch(graphics, ui.palette(), cellX + cellWidth - 26, cellY + 8, 20, 10, anims[i], hovers[i] * 0.6F);
+			}
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			int index = cellAt(mouseX, mouseY);
+			if (index < 0) {
+				return false;
+			}
+			Cell cell = cells.get(index);
+			boolean next = !cell.getter().getAsBoolean();
+			cell.setter().accept(next);
+			ui.changed();
+			ui.clickSound(next ? 1.15F : 0.9F);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return cellAt(mouseX, mouseY) >= 0;
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+}

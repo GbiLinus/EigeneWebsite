@@ -7,6 +7,8 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Theme;
+import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -248,15 +250,27 @@ final class DropAnimation implements HudAnimation {
 		int right = left + Math.round(panelWidth);
 		int bottom = top + Math.round(panelHeight);
 
-		// Panel and border.
-		graphics.fill(left, top, right, bottom, FxMath.argb(0.78F * visible, 0x0A0A12));
-		graphics.fillGradient(left, top, right, top + (bottom - top) / 2, FxMath.argb(0.28F * visible, accent), FxMath.argb(0.0F, accent));
-		int border = FxMath.argb(visible, accent);
-		graphics.fill(left, top, right, top + 1, border);
-		graphics.fill(left, bottom - 1, right, bottom, border);
-		graphics.fill(left, top, left + 1, bottom, border);
-		graphics.fill(right - 1, top, right, bottom, border);
-		drawRunningLights(graphics, left, top, right, bottom, time, visible);
+		// Panel and border. In the menu style the tier colour fills the top, the theme accent draws the chrome.
+		boolean themed = Theme.hudThemed();
+		int chrome = themed ? Theme.accent() : 0xFFFFFF;
+		if (themed) {
+			UiDraw.shadow(graphics, left, top, right, bottom, 7, visible);
+			UiDraw.roundRect(graphics, left, top, right, bottom, 7, FxMath.argb(0.94F * visible, Theme.PANEL));
+			graphics.fillGradient(left + 1, top + 3, right - 1, top + (bottom - top) / 2, FxMath.argb(0.22F * visible, accent),
+					FxMath.argb(0.0F, accent));
+			UiDraw.roundBorder(graphics, left, top, right, bottom, 7, FxMath.argb(visible, Theme.LINE_STRONG));
+			UiDraw.glowLine(graphics, left + 8, right - 8, top, visible, chrome);
+			UiDraw.glowLine(graphics, left + 24, right - 24, bottom - 1, 0.6F * visible, accent);
+		} else {
+			graphics.fill(left, top, right, bottom, FxMath.argb(0.78F * visible, 0x0A0A12));
+			graphics.fillGradient(left, top, right, top + (bottom - top) / 2, FxMath.argb(0.28F * visible, accent), FxMath.argb(0.0F, accent));
+			int border = FxMath.argb(visible, accent);
+			graphics.fill(left, top, right, top + 1, border);
+			graphics.fill(left, bottom - 1, right, bottom, border);
+			graphics.fill(left, top, left + 1, bottom, border);
+			graphics.fill(right - 1, top, right, bottom, border);
+		}
+		drawRunningLights(graphics, left, top, right, bottom, time, visible, themed ? FxMath.mix(chrome, 0xFFFFFF, 0.35F) : 0xFFFFFF);
 		drawSparkles(graphics, left, top, right, bottom, time, visible, accent, 4 + 2 * tierLevel);
 
 		float y = top + 8;
@@ -287,12 +301,13 @@ final class DropAnimation implements HudAnimation {
 		y += itemRowHeight + 5;
 
 		// Category and bonus.
-		graphics.text(font, sub, Math.round(-subWidth / 2.0F), Math.round(y), FxMath.argb(visible, 0xC8C8D2), true);
+		graphics.text(font, sub, Math.round(-subWidth / 2.0F), Math.round(y), FxMath.argb(visible, themed ? Theme.TEXT_SUB : 0xC8C8D2), !themed);
 		y += lineHeight + 3;
 
 		// Tier and drop counter.
-		int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), 0xFFFFFF, 0.25F);
-		graphics.text(font, footer, Math.round(-footerWidth / 2.0F), Math.round(y), FxMath.argb(visible * 0.9F, footerColor), true);
+		int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), themed ? Theme.TEXT_MUTED : 0xFFFFFF,
+				themed ? 0.55F : 0.25F);
+		graphics.text(font, footer, Math.round(-footerWidth / 2.0F), Math.round(y), FxMath.argb(visible * 0.9F, footerColor), !themed);
 		y += lineHeight + 6;
 
 		// Timer bar.
@@ -300,12 +315,18 @@ final class DropAnimation implements HudAnimation {
 		int barRight = right - 8;
 		int barTop = Math.round(y);
 		float remaining = FxMath.clamp01(1.0F - elapsed() / durationSeconds);
-		graphics.fill(barLeft, barTop, barRight, barTop + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
-		graphics.fill(barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(0.9F * visible, accent));
+		if (themed) {
+			graphics.fill(barLeft, barTop, barRight, barTop + 2, FxMath.argb(visible, Theme.LINE));
+			graphics.fill(barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(visible, chrome));
+		} else {
+			graphics.fill(barLeft, barTop, barRight, barTop + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
+			graphics.fill(barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(0.9F * visible, accent));
+		}
 	}
 
 	/** Two bright dots that run around the border of the panel. */
-	private static void drawRunningLights(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, float time, float visible) {
+	private static void drawRunningLights(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, float time, float visible,
+			int color) {
 		int w = right - left;
 		int h = bottom - top;
 		float perimeter = 2.0F * (w + h);
@@ -317,8 +338,8 @@ final class DropAnimation implements HudAnimation {
 					p += perimeter;
 				}
 				int[] point = perimeterPoint(left, top, w, h, p);
-				int color = FxMath.argb(visible * (1.0F - trail / 6.0F), 0xFFFFFF);
-				graphics.fill(point[0] - 1, point[1] - 1, point[0] + 1, point[1] + 1, color);
+				int argb = FxMath.argb(visible * (1.0F - trail / 6.0F), color);
+				graphics.fill(point[0] - 1, point[1] - 1, point[0] + 1, point[1] + 1, argb);
 			}
 		}
 	}

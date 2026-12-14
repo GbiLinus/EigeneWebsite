@@ -21,6 +21,7 @@ import com.google.gson.JsonParseException;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.ui.Theme;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -86,6 +87,15 @@ public final class RngConfig {
 	public boolean plinkoJackpotDrop = true;
 	/** Clicks of the balls on the pins. */
 	public boolean plinkoSounds = true;
+
+	/** Accent colour of the menu and the HUD panels, as "#RRGGBB". */
+	public String themeAccent = "#6482D2";
+	/** Lets the accent colour slowly cycle through all hues. */
+	public boolean themeRainbow = false;
+	/** Banner, Plinko board and cutscene bars use the dark menu style and the accent colour. */
+	public boolean hudThemed = true;
+	/** Blurs the game behind the menu (uses the game's own blur setting). */
+	public boolean menuBlur = true;
 
 	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
 	public boolean showGoodCatch = false;
@@ -250,6 +260,9 @@ public final class RngConfig {
 		}
 		if (cutsceneMinTier == null) {
 			cutsceneMinTier = "PRAY_RNGESUS";
+		}
+		if (themeAccent == null || Theme.parseHex(themeAccent).isEmpty()) {
+			themeAccent = Theme.toHex(Theme.DEFAULT_ACCENT);
 		}
 		Map<String, Boolean> repaired = new LinkedHashMap<>();
 		for (DropCategory category : DropCategory.values()) {

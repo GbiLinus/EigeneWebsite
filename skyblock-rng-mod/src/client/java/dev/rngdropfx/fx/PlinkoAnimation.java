@@ -15,6 +15,8 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
+import dev.rngdropfx.ui.Theme;
+import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -305,6 +307,17 @@ final class PlinkoAnimation implements HudAnimation {
 		int left = round(-PANEL_WIDTH / 2.0F);
 		int right = round(PANEL_WIDTH / 2.0F);
 		int bottom = round(PANEL_HEIGHT);
+		if (Theme.hudThemed()) {
+			int chrome = jackpotTime >= 0.0F ? FxMath.hsv(time * 0.3F, 0.7F, 1.0F) : Theme.accent();
+			UiDraw.shadow(graphics, left, 0, right, bottom, 8, visible);
+			UiDraw.roundRect(graphics, left, 0, right, bottom, 8, FxMath.argb(0.94F * visible, Theme.PANEL));
+			graphics.fillGradient(left + 1, 3, right - 1, round(TITLE_HEIGHT + 8), FxMath.argb(0.2F * visible, chrome), FxMath.argb(0.0F, chrome));
+			UiDraw.roundBorder(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, Theme.LINE_STRONG));
+			UiDraw.glowLine(graphics, left + 10, right - 10, 0, visible, chrome);
+			int split = round(LIST_LEFT - 7.0F);
+			graphics.fill(split, round(TITLE_HEIGHT), split + 1, bottom - 8, FxMath.argb(visible, Theme.LINE));
+			return;
+		}
 		int accent = jackpotTime >= 0.0F ? FxMath.hsv(time * 0.3F, 0.7F, 1.0F) : 0xB57EDC;
 		graphics.fill(left, 0, right, bottom, FxMath.argb(0.82F * visible, 0x0B0814));
 		graphics.fillGradient(left, 0, right, round(TITLE_HEIGHT + 6), FxMath.argb(0.35F * visible, 0x6A2CA0), FxMath.argb(0.0F, 0x6A2CA0));
@@ -322,18 +335,20 @@ final class PlinkoAnimation implements HudAnimation {
 		String title = "✦ " + Component.translatable("rngdropfx.plinko.title").getString() + " ✦";
 		float titleScale = 1.5F;
 		float titleWidth = DropAnimation.textWidth(font, title, true) * titleScale;
+		boolean themed = Theme.hudThemed();
+		int titleColor = themed ? Theme.palette().text() : 0xFFAA00;
 		DropAnimation.drawChars(graphics, font, title, -titleWidth / 2.0F, 6.0F, titleScale, true, visible, 0.0F, time,
-				(index, charCenter) -> DropAnimation.shine(0xFFAA00, charCenter, time, titleWidth / titleScale));
+				(index, charCenter) -> DropAnimation.shine(titleColor, charCenter, time, titleWidth / titleScale));
 		String sub = Component.translatable("rngdropfx.plinko.subtitle", balls.size()).getString();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(0.0F, 20.0F);
 		graphics.pose().scale(0.75F, 0.75F);
-		graphics.text(font, sub, -font.width(sub) / 2, 0, FxMath.argb(visible, 0xC8B8E0), true);
+		graphics.text(font, sub, -font.width(sub) / 2, 0, FxMath.argb(visible, themed ? Theme.TEXT_MUTED : 0xC8B8E0), !themed);
 		graphics.pose().popMatrix();
 	}
 
 	private void drawPins(GuiGraphicsExtractor graphics, float visible, float time) {
-		int pinColor = FxMath.argb(0.85F * visible, 0xD8D0E8);
+		int pinColor = FxMath.argb(0.85F * visible, Theme.hudThemed() ? Theme.TEXT_SUB : 0xD8D0E8);
 		float limit = (MIDDLE + 0.3F) * DX;
 		for (int row = 0; row < ROWS; row++) {
 			float y = BOARD_TOP + row * DY;
@@ -372,6 +387,7 @@ final class PlinkoAnimation implements HudAnimation {
 	private void drawSlots(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
 		int slotTop = round(SLOT_TOP);
 		int slotBottom = round(SLOT_TOP + SLOT_HEIGHT);
+		int wall = Theme.hudThemed() ? FxMath.argb(visible, Theme.LINE_HOVER) : FxMath.argb(0.6F * visible, 0xFFFFFF);
 		for (int slot = 0; slot < SLOTS; slot++) {
 			int ring = Math.abs(slot - MIDDLE);
 			int color = ring == 0 ? FxMath.hsv(time * 0.35F, 0.45F, 1.0F) : RING_COLORS[ring];
@@ -383,9 +399,9 @@ final class PlinkoAnimation implements HudAnimation {
 			graphics.fillGradient(left, slotTop, right, slotBottom, FxMath.argb(fill * visible * 0.6F, color), FxMath.argb(fill * visible, color));
 			graphics.fill(left, slotBottom - 1, right, slotBottom, FxMath.argb(visible, color));
 			// Walls between the slots.
-			graphics.fill(left - 1, slotTop - 6, left, slotBottom, FxMath.argb(0.6F * visible, 0xFFFFFF));
+			graphics.fill(left - 1, slotTop - 6, left, slotBottom, wall);
 			if (slot == SLOTS - 1) {
-				graphics.fill(right, slotTop - 6, right + 1, slotBottom, FxMath.argb(0.6F * visible, 0xFFFFFF));
+				graphics.fill(right, slotTop - 6, right + 1, slotBottom, wall);
 			}
 			NucleusReward last = slotLast[slot];
 			if (last != null) {
@@ -481,7 +497,13 @@ final class PlinkoAnimation implements HudAnimation {
 	private void drawList(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
 		float x = LIST_LEFT;
 		float y = TITLE_HEIGHT + 2.0F;
-		graphics.text(font, Component.translatable("rngdropfx.plinko.loot").getString(), round(x), round(y), FxMath.argb(visible, 0xFFFFFF), true);
+		boolean themed = Theme.hudThemed();
+		String header = Component.translatable("rngdropfx.plinko.loot").getString();
+		if (themed) {
+			UiDraw.label(graphics, font, header, round(x), round(y), FxMath.argb(visible, Theme.TEXT_MUTED));
+		} else {
+			graphics.text(font, header, round(x), round(y), FxMath.argb(visible, 0xFFFFFF), true);
+		}
 		y += 12.0F;
 		int shown = 0;
 		for (int i = landedOrder.size() - 1; i >= 0 && shown < LIST_ROWS; i--, shown++) {
@@ -505,7 +527,7 @@ final class PlinkoAnimation implements HudAnimation {
 			graphics.pose().scale(0.75F, 0.75F);
 			int color = ring == 0 ? FxMath.hsv(time * 0.5F, 0.6F, 1.0F) : ball.reward.color();
 			graphics.text(font, name, 0, 0, FxMath.argb(alpha, color), true);
-			graphics.text(font, count, font.width(name), 0, FxMath.argb(alpha, 0xAAAAAA), true);
+			graphics.text(font, count, font.width(name), 0, FxMath.argb(alpha, themed ? Theme.TEXT_FAINT : 0xAAAAAA), true);
 			graphics.pose().popMatrix();
 			y += 11.0F;
 		}
@@ -530,7 +552,14 @@ final class PlinkoAnimation implements HudAnimation {
 		float y = BOARD_TOP + DY * 2.0F;
 		int left = round(BOARD_CENTER - BOARD_WIDTH / 2.0F + 4.0F);
 		int right = round(BOARD_CENTER + BOARD_WIDTH / 2.0F - 4.0F);
-		graphics.fill(left, round(y - 6.0F), right, round(y + font.lineHeight * 2.6F + 20.0F), FxMath.argb(0.7F * alpha, 0x120A00));
+		if (Theme.hudThemed()) {
+			int boxBottom = round(y + font.lineHeight * 2.6F + 20.0F);
+			UiDraw.roundRect(graphics, left, round(y - 6.0F), right, boxBottom, 6, FxMath.argb(0.9F * alpha, Theme.BG));
+			UiDraw.roundBorder(graphics, left, round(y - 6.0F), right, boxBottom, 6,
+					FxMath.argb(alpha, FxMath.hsv(time * 0.6F, 0.6F, 1.0F)));
+		} else {
+			graphics.fill(left, round(y - 6.0F), right, round(y + font.lineHeight * 2.6F + 20.0F), FxMath.argb(0.7F * alpha, 0x120A00));
+		}
 		DropAnimation.drawChars(graphics, font, text, BOARD_CENTER - textWidth / 2.0F, y, textScale, true, alpha, 1.5F, time,
 				(index, charCenter) -> FxMath.hsv(time * 0.6F + index * 0.08F, 0.7F, 1.0F));
 		String name = jackpot.name();
