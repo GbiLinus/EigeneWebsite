@@ -84,21 +84,35 @@ final class Rows {
 		return lines;
 	}
 
-	/** A pill switch. {@code t} is 0 for off and 1 for on; values in between animate the knob. */
+	/**
+	 * A pill switch. {@code t} is 0 for off and 1 for on; values in between animate the knob, which
+	 * stretches while it travels, like a drop sliding over.
+	 */
 	static void drawSwitch(GuiGraphicsExtractor graphics, Theme.Palette palette, int x, int y, int w, int h, float t, float hover) {
 		int track = Theme.mix(Theme.LINE_STRONG, palette.strong(), t);
-		if (hover > 0.01F) {
-			UiDraw.roundRect(graphics, x - 2, y - 2, x + w + 2, y + h + 2, h / 2 + 2, Theme.argb(0.18F * hover, palette.accent()));
+		if (hover > 0.01F || t > 0.01F) {
+			// A soft halo: the accent on hover, a faint glow of the active colour when on.
+			float halo = Math.max(0.18F * hover, 0.1F * t);
+			UiDraw.roundRect(graphics, x - 2, y - 2, x + w + 2, y + h + 2, h / 2 + 2, Theme.argb(halo, palette.accent()));
 		}
 		UiDraw.roundRect(graphics, x, y, x + w, y + h, h / 2, Theme.argb(1.0F, track));
 		if (t > 0.01F) {
-			// A light top edge on the active track.
+			// The active colour fills in behind the knob, with a light top edge.
+			int fill = Math.round(x + h / 2.0F + t * (w - h));
+			UiDraw.roundRect(graphics, x, y, Math.max(x + h, fill + h / 2), y + h, h / 2,
+					Theme.argb(0.55F * t, Theme.mix(palette.strong(), palette.accent(), 0.5F)));
 			graphics.fill(x + h / 2, y, x + w - h / 2, y + 1, Theme.argb(0.25F * t, 0xFFFFFF));
 		}
 		float radius = h / 2.0F - 1.5F;
 		float knobX = x + h / 2.0F + t * (w - h);
-		UiDraw.circle(graphics, knobX, y + h / 2.0F + 0.5F, radius, Theme.argb(0.35F, 0x000000));
-		UiDraw.circle(graphics, knobX, y + h / 2.0F, radius, Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, 0xFFFFFF, t)));
+		float stretch = 5.0F * 4.0F * t * (1.0F - t);
+		int knobLeft = Math.round(knobX - radius - stretch / 2.0F);
+		int knobRight = Math.round(knobX + radius + stretch / 2.0F);
+		int knobTop = Math.round(y + h / 2.0F - radius);
+		int knobBottom = Math.round(y + h / 2.0F + radius);
+		int round = Math.round(radius);
+		UiDraw.roundRect(graphics, knobLeft, knobTop + 1, knobRight, knobBottom + 1, round, Theme.argb(0.35F, 0x000000));
+		UiDraw.roundRect(graphics, knobLeft, knobTop, knobRight, knobBottom, round, Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, 0xFFFFFF, t)));
 	}
 
 	static void drawButton(GuiGraphicsExtractor graphics, Font font, Theme.Palette palette, int x, int y, int w, int h, String label,
@@ -293,6 +307,8 @@ final class Rows {
 		private Function<T, String> details;
 		private float changeAnim = 1.0F;
 		private int changeDirection;
+		private String previousName = "";
+		private int previousColor;
 		private float leftHover;
 		private float rightHover;
 
@@ -343,7 +359,7 @@ final class Rows {
 			boolean inside = controlContains(ui, mouseX, mouseY) && hovered;
 			leftHover = UiDraw.approach(leftHover, inside && mouseX < cx + width / 2 ? 1.0F : 0.0F, ui.dt(), 16.0F);
 			rightHover = UiDraw.approach(rightHover, inside && mouseX >= cx + width / 2 ? 1.0F : 0.0F, ui.dt(), 16.0F);
-			changeAnim = UiDraw.approach(changeAnim, 1.0F, ui.dt(), 14.0F);
+			changeAnim = Math.min(1.0F, changeAnim + ui.dt() / 0.28F);
 
 			int border = Theme.mix(Theme.LINE, Theme.LINE_HOVER, Math.max(hover * 0.6F, Math.max(leftHover, rightHover)));
 			UiDraw.panel(graphics, cx, cy, cx + width, cy + 16, 4, Theme.argb(1.0F, Theme.BG), Theme.argb(1.0F, border));
@@ -354,14 +370,25 @@ final class Rows {
 
 			T value = getter.get();
 			String name = UiDraw.ellipsize(font, names.apply(value), width - 28);
-			float slide = (1.0F - changeAnim) * 6.0F * changeDirection;
 			int color = colors.applyAsInt(value);
-			int textX = Math.round(cx + (width - font.width(name)) / 2.0F + slide);
-			UiDraw.text(graphics, font, name, textX, arrowY, Theme.argb(0.35F + 0.65F * changeAnim, color));
+			// A swipe: the old value slides out to one side while the new one comes in from the other.
+			float swipe = UiDraw.easeOut(changeAnim);
+			float travel = width * 0.45F;
+			graphics.enableScissor(cx + 12, cy, cx + width - 12, cy + 16);
+			if (changeAnim < 1.0F && !previousName.isEmpty()) {
+				int oldX = Math.round(cx + (width - font.width(previousName)) / 2.0F - changeDirection * travel * swipe);
+				UiDraw.text(graphics, font, previousName, oldX, arrowY, Theme.argb(1.0F - swipe, previousColor));
+			}
+			int textX = Math.round(cx + (width - font.width(name)) / 2.0F + changeDirection * travel * (1.0F - swipe));
+			UiDraw.text(graphics, font, name, textX, arrowY, Theme.argb(0.25F + 0.75F * swipe, color));
+			graphics.disableScissor();
 		}
 
 		private void step(RngMenuScreen ui, int direction) {
-			int index = values.indexOf(getter.get());
+			T current = getter.get();
+			previousName = UiDraw.ellipsize(ui.font(), names.apply(current), controlWidth(ui) - 28);
+			previousColor = colors.applyAsInt(current);
+			int index = values.indexOf(current);
 			int next = Math.floorMod(index + direction, values.size());
 			setter.accept(values.get(next));
 			changeAnim = 0.0F;
@@ -394,6 +421,7 @@ final class Rows {
 		private final DoubleFunction<String> format;
 		private boolean dragging;
 		private float knobAnim;
+		private float shown = Float.NaN;
 
 		Slider(String title, String description, double min, double max, double step, DoubleSupplier getter, DoubleConsumer setter,
 				DoubleFunction<String> format) {
@@ -418,21 +446,44 @@ final class Rows {
 			knobAnim = UiDraw.approach(knobAnim, dragging || overTrack ? 1.0F : 0.0F, ui.dt(), 16.0F);
 			double value = getter.getAsDouble();
 			float fraction = (float) Math.max(0.0, Math.min(1.0, (value - min) / (max - min)));
+			// The knob glides to a new value instead of jumping; while dragged it follows the mouse at once.
+			shown = Float.isNaN(shown) || dragging ? fraction : UiDraw.approach(shown, fraction, ui.dt(), 16.0F);
 			int trackY = cy + 4;
 			UiDraw.roundRect(graphics, cx, trackY, cx + TRACK, trackY + 4, 2, Theme.argb(1.0F, Theme.LINE_STRONG));
-			int fill = Math.round(TRACK * fraction);
+			for (int i = 1; i < 4; i++) {
+				// Faint marks at the quarters.
+				graphics.fill(cx + TRACK * i / 4, trackY + 1, cx + TRACK * i / 4 + 1, trackY + 3, Theme.argb(0.35F, Theme.TEXT_FAINT));
+			}
+			int fill = Math.round(TRACK * shown);
 			if (fill > 0) {
-				UiDraw.roundRect(graphics, cx, trackY, cx + fill, trackY + 4, 2, Theme.argb(1.0F, Theme.mix(palette.strong(), palette.accent(), 0.5F)));
+				UiDraw.roundRect(graphics, cx, trackY, cx + fill, trackY + 4, 2, Theme.argb(1.0F, palette.strong()));
+				graphics.fillGradient(cx + 1, trackY, cx + fill, trackY + 2, Theme.argb(0.55F, palette.accent()), Theme.argb(0.0F, palette.accent()));
+				if (knobAnim > 0.01F) {
+					UiDraw.roundRect(graphics, cx - 1, trackY - 1, cx + fill + 1, trackY + 5, 3, Theme.argb(0.15F * knobAnim, palette.accent()));
+				}
 			}
-			float knobX = cx + TRACK * fraction;
+			float knobX = cx + TRACK * shown;
+			float radius = 4.5F + 1.2F * knobAnim + (dragging ? 0.4F : 0.0F);
 			if (knobAnim > 0.01F) {
-				UiDraw.circle(graphics, knobX, cy + 6.0F, 7.0F, Theme.argb(0.25F * knobAnim, palette.accent()));
+				UiDraw.circle(graphics, knobX, cy + 6.0F, radius + 3.0F, Theme.argb(0.22F * knobAnim, palette.accent()));
 			}
-			UiDraw.circle(graphics, knobX, cy + 6.5F, 4.5F, Theme.argb(0.4F, 0x000000));
-			UiDraw.circle(graphics, knobX, cy + 6.0F, 4.5F, Theme.argb(1.0F, Theme.TEXT));
+			UiDraw.circle(graphics, knobX, cy + 6.6F, radius, Theme.argb(0.4F, 0x000000));
+			UiDraw.circle(graphics, knobX, cy + 6.0F, radius, Theme.argb(1.0F, Theme.mix(Theme.TEXT, 0xFFFFFF, knobAnim)));
+			UiDraw.circle(graphics, knobX, cy + 6.0F, Math.max(1.0F, radius - 2.8F), Theme.argb(0.9F * knobAnim, palette.accent()));
 			String text = format.apply(value);
 			Font font = ui.font();
 			UiDraw.text(graphics, font, text, cx + controlWidth(ui) - font.width(text), cy + 2, Theme.argb(1.0F, palette.text()));
+			if (knobAnim > 0.05F) {
+				// The value in a bubble above the knob, growing in under the mouse.
+				int bubbleWidth = font.width(text) + 8;
+				float pop = UiDraw.easeOut(knobAnim);
+				int bx = Math.round(knobX - bubbleWidth / 2.0F);
+				int by = Math.round(cy - 13 + (1.0F - pop) * 4.0F);
+				int bubble = Theme.argb(0.95F * pop, palette.strong());
+				UiDraw.roundRect(graphics, bx, by, bx + bubbleWidth, by + 11, 3, bubble);
+				graphics.fill(Math.round(knobX) - 1, by + 11, Math.round(knobX) + 1, by + 12, bubble);
+				UiDraw.text(graphics, font, text, bx + 4, by + 2, Theme.argb(pop, 0xFFFFFF));
+			}
 		}
 
 		private boolean onTrack(double mouseX, double mouseY) {
@@ -484,11 +535,19 @@ final class Rows {
 	static final class Buttons extends SettingRow {
 		private final List<Button> buttons;
 		private final float[] hovers;
+		/** Per button: menu time of the last click (negative: none) and where it landed. */
+		private final float[] rippleTime;
+		private final float[] rippleX;
+		private final float[] rippleY;
 
 		Buttons(String title, String description, List<Button> buttons) {
 			super(title, description);
 			this.buttons = buttons;
 			this.hovers = new float[buttons.size()];
+			this.rippleTime = new float[buttons.size()];
+			this.rippleX = new float[buttons.size()];
+			this.rippleY = new float[buttons.size()];
+			java.util.Arrays.fill(rippleTime, -1.0F);
 		}
 
 		@Override
@@ -538,6 +597,13 @@ final class Rows {
 				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
 				int width = buttonWidth(ui.font(), button.label());
 				drawButton(graphics, ui.font(), ui.palette(), bx, cy, width, 16, button.label(), button.primary(), hovers[i]);
+				float since = rippleTime[i] < 0.0F ? -1.0F : ui.time() - rippleTime[i];
+				if (since >= 0.0F && since < 0.5F) {
+					float f = since / 0.5F;
+					graphics.enableScissor(bx + 1, cy + 1, bx + width - 1, cy + 15);
+					UiDraw.circle(graphics, rippleX[i], rippleY[i], 4.0F + width * UiDraw.easeOut(f), Theme.argb(0.3F * (1.0F - f), 0xFFFFFF));
+					graphics.disableScissor();
+				}
 				bx += width + 4;
 			}
 		}
@@ -549,6 +615,9 @@ final class Rows {
 				return false;
 			}
 			ui.clickSound(1.0F);
+			rippleTime[index] = ui.time();
+			rippleX[index] = (float) mouseX;
+			rippleY[index] = (float) mouseY;
 			buttons.get(index).action().run();
 			return true;
 		}

@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Kopftreffer**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -55,6 +55,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 - **Suche:** einfach lostippen (oder `Strg+F`). Gesucht wird über alle Reiter. `Esc` leert die Suche, ein zweites `Esc` schließt das Menü.
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
+- **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
 - In kleinen Fenstern zeigt die Seitenleiste nur Symbole.
 
 | Reiter | Inhalt |
@@ -274,10 +275,10 @@ Findest du ein **Scatha-Pet** (`PET DROP! Scatha`), snipest du den Scatha in ein
    - Rumpf: je 32 Flawed Amethyst und Flawed Sapphire
    - Rumpf: je 32 Flawed Jade und Flawed Amber
    - Hals: 32 Flawed Topaz, in einem von zehn Kämpfen dazu die Dwarven O's Block Bran
-4. **Kopftreffer**, als eigene Szene: Du hältst den Atem an (der Herzschlag ist zu hören, das Fadenkreuz wird rot), dann fliegt die Kamera hinter der Kugel her in Zeitlupe durch den Tunnel. Der Kopf hält kurz still und platzt, „KOPFTREFFER!“, und aus der Wolke steigt das Scatha-Pet.
-5. **Enthüllung**: das Pet mit Lichtstrahlen, „Crystal Hollows • Kopftreffer“ und sein Preis.
+4. **Headshot**, als eigene Szene: Du hältst den Atem an (der Herzschlag ist zu hören, das Fadenkreuz wird rot), dann fliegt die Kamera hinter der Kugel her in Zeitlupe durch den Tunnel. Der Kopf hält kurz still und platzt, „HEADSHOT!“, und aus der Wolke steigt das Scatha-Pet.
+5. **Enthüllung**: das Pet mit Lichtstrahlen, „Crystal Hollows • Headshot“ und sein Preis.
 
-Seit SkyBlock 0.28 (Dezember 2026) droppt der Scatha das Pet nur noch in **Common**; Rare, Epic und Legendary entstehen erst durch Upgrades. Deshalb gibt es für jedes Scatha-Pet denselben Kopftreffer. Die Haut lädt die Mod einmal von Mojangs Textur-Server (`textures.minecraft.net`, wie das Spiel bei Köpfen) und speichert sie bei den Item-Bildern; ohne Internet sind die Köpfe aus poliertem Schwarzstein. Die Szene dauert etwa 12 Sekunden und läuft standardmäßig als Vollbild. Steht der Bereich Pets oder Mining auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation scatha`.
+Seit SkyBlock 0.28 (Dezember 2026) droppt der Scatha das Pet nur noch in **Common**; Rare, Epic und Legendary entstehen erst durch Upgrades. Deshalb gibt es für jedes Scatha-Pet denselben Headshot. Die Haut lädt die Mod einmal von Mojangs Textur-Server (`textures.minecraft.net`, wie das Spiel bei Köpfen) und speichert sie bei den Item-Bildern; ohne Internet sind die Köpfe aus poliertem Schwarzstein. Die Szene dauert etwa 12 Sekunden und läuft standardmäßig als Vollbild. Steht der Bereich Pets oder Mining auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation scatha`.
 
 ## Tiki Tiki
 
@@ -370,7 +371,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.4.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.5.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -381,7 +382,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.4.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.5.jar`.
 
 ## Befehle
 
@@ -395,7 +396,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation slots` | Dungeon-Slotmaschine mit einem zufälligen Dungeon-Drop (auch `/rngfx slots`) |
 | `/rngmation voidgloom [core\|dye\|upgrade\|skin\|small]` | Voidgloom-Film; `core` (Standard), `dye`, `upgrade` und `skin` mit Schnitt auf Schwarz, `small` als normaler Drop (auch `/rngfx voidgloom`) |
 | `/rngmation revenant [good\|poor]` | Revenant-Guillotine: `good` Kopf ab, `poor` grüne Soße (auch `/rngfx revenant`) |
-| `/rngmation scatha` | Scatha-Sniper-Schuss mit Kopftreffer (auch `/rngfx scatha`) |
+| `/rngmation scatha` | Scatha-Sniper-Schuss mit Headshot (auch `/rngfx scatha`) |
 | `/rngmation tiki [scriptures\|bubble\|mask\|dye]` | Tiki-Turm bis zu diesem Drop; ohne Angabe die Dye (auch `/rngfx tiki`) |
 | `/rngmation crash [loot] [augen]` | Dragon Crash, z. B. `pearlescent_dye` (120x bis 1000x), `pet_legendary` (100x), `power_vii` (75x), `dragon_claw` oder `random`; `augen` = 1 bis 8 Summoning Eyes fürs Intro (auch `/rngfx crash`) |
 | `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom` |
@@ -452,7 +453,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `revenant` | `true` | Guillotine für Revenant-Drops |
 | `revenantMinTier` | `VERY_RARE` | Guillotine ab dieser Stufe |
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
-| `scatha` | `true` | Sniper-Schuss mit Kopftreffer beim Scatha-Pet |
+| `scatha` | `true` | Sniper-Schuss mit Headshot beim Scatha-Pet |
 | `tiki` | `true` | Tiki-Tiki-Turm für die Drops des Wiki Tiki |
 | `tikiSong` | `true` | Song aus dem eigenen Ressourcenpaket (`rngdropfx:tiki_tiki`): 5 Sekunden beim Fang eines Wiki Tiki, das Intro beim Turm |
 | `sceneDrops` | leer | Schalter pro Szene und Drop, z. B. `"REVENANT:warden heart": false`; fehlt ein Eintrag, gilt die Regel der Szene |
@@ -500,7 +501,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 
 ```bash
 ./gradlew test                 # 155 Unit-Tests: Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Kopftreffer und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

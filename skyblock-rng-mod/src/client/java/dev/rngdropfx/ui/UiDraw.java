@@ -174,6 +174,12 @@ public final class UiDraw {
 		graphics.fill(x + 6, y + 7, x + 8, y + 8, argb);
 	}
 
+	/** Fast start, soft landing: 0..1 to 0..1. */
+	public static float easeOut(float x) {
+		float k = 1.0F - Math.max(0.0F, Math.min(1.0F, x));
+		return 1.0F - k * k * k;
+	}
+
 	/** Moves {@code current} towards {@code target}; {@code speed} is roughly 1 / seconds to settle. */
 	public static float approach(float current, float target, float dt, float speed) {
 		float k = 1.0F - (float) Math.exp(-dt * speed);

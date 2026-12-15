@@ -105,6 +105,12 @@ public final class RngMenuScreen extends Screen {
 	private float dt;
 	private float time;
 	private float indicatorY = Float.NaN;
+	/** Speed of the tab indicator, in pixels per second: it moves on a spring. */
+	private float indicatorSpeed;
+	/** The page that is swiped away while the new one comes in, and from which side the new one comes. */
+	private Tab previousTab;
+	private float previousScroll;
+	private int pageDirection = 1;
 	private final float[] tabHover = new float[Tab.values().length];
 	private float closeHover;
 	private float testHover;
@@ -216,6 +222,9 @@ public final class RngMenuScreen extends Screen {
 		if (target == tab) {
 			return;
 		}
+		previousTab = tab;
+		previousScroll = scroll;
+		pageDirection = target.ordinal() > tab.ordinal() ? 1 : -1;
 		tab = target;
 		lastTab = target;
 		scroll = 0.0F;
@@ -226,6 +235,7 @@ public final class RngMenuScreen extends Screen {
 	private void searchChanged() {
 		scroll = 0.0F;
 		scrollTarget = 0.0F;
+		previousTab = null;
 		pageNanos = System.nanoTime() - 60_000_000L;
 	}
 
@@ -1197,13 +1207,21 @@ public final class RngMenuScreen extends Screen {
 			UiDraw.label(graphics, font, tr("rngdropfx.menu.section.menu"), wx + 14, wy + HEADER + 11, Theme.argb(1.0F, Theme.TEXT_FAINT));
 		}
 		float target = tabsTop + tab.ordinal() * tabHeight;
-		indicatorY = Float.isNaN(indicatorY) ? target : UiDraw.approach(indicatorY, target, dt, 20.0F);
+		moveIndicator(target);
 		int left = wx + 6;
 		int right = wx + sideWidth - 6;
 		int iy = Math.round(indicatorY);
+		// Stretched along the way it moves, the trailing edge lagging behind.
+		int stretch = Math.round(Math.min(10.0F, Math.abs(indicatorSpeed) * 0.025F));
+		int indicatorTop = indicatorSpeed > 0.0F ? iy - stretch : iy;
+		int indicatorBottom = indicatorSpeed < 0.0F ? iy + tabHeight - 2 + stretch : iy + tabHeight - 2;
 		float selectedAlpha = searching ? 0.35F : 1.0F;
-		UiDraw.roundRect(graphics, left, iy, right, iy + tabHeight - 2, 5, Theme.argb(selectedAlpha, Theme.HOVER));
-		UiDraw.roundRect(graphics, left, iy + 5, left + 2, iy + tabHeight - 7, 1, Theme.argb(selectedAlpha, palette.accent()));
+		UiDraw.roundRect(graphics, left, indicatorTop, right, indicatorBottom, 5, Theme.argb(selectedAlpha, Theme.HOVER));
+		graphics.fillGradient(left + 1, indicatorTop + 1, right - 1, indicatorBottom - 1, Theme.argb(0.16F * selectedAlpha, palette.accent()),
+				Theme.argb(0.03F * selectedAlpha, palette.accent()));
+		UiDraw.roundBorder(graphics, left, indicatorTop, right, indicatorBottom, 5, Theme.argb(0.35F * selectedAlpha, Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.5F)));
+		UiDraw.roundRect(graphics, left - 1, indicatorTop + 4, left + 3, indicatorBottom - 4, 2, Theme.argb(0.25F * selectedAlpha, palette.accent()));
+		UiDraw.roundRect(graphics, left, indicatorTop + 5, left + 2, indicatorBottom - 5, 1, Theme.argb(selectedAlpha, palette.accent()));
 
 		int hoveredTab = tabAt(mouseX, mouseY);
 		for (int i = 0; i < tabs.length; i++) {
@@ -1265,108 +1283,78 @@ public final class RngMenuScreen extends Screen {
 		return clickable || overTest || overDemo;
 	}
 
+	/** The tab indicator follows its target on a spring: it overshoots a little and settles. */
+	private void moveIndicator(float target) {
+		if (Float.isNaN(indicatorY)) {
+			indicatorY = target;
+			indicatorSpeed = 0.0F;
+			return;
+		}
+		// Small steps keep the spring stable when a frame takes long.
+		float left = dt;
+		while (left > 0.0F) {
+			float step = Math.min(left, 1.0F / 120.0F);
+			float pull = (target - indicatorY) * 360.0F - indicatorSpeed * 28.0F;
+			indicatorSpeed += pull * step;
+			indicatorY += indicatorSpeed * step;
+			left -= step;
+		}
+		if (Math.abs(target - indicatorY) < 0.05F && Math.abs(indicatorSpeed) < 1.0F) {
+			indicatorY = target;
+			indicatorSpeed = 0.0F;
+		}
+	}
+
 	private boolean drawContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, long now) {
 		List<Section> sections = sections();
 		boolean searching = !search.value().isBlank();
-		float pageIn = FxEase.out(Theme.clamp01((now - pageNanos) / 200_000_000.0F));
+		float age = (now - pageNanos) / 1.0E9F;
+		float pageIn = FxEase.out(Theme.clamp01(age / 0.2F));
 		scroll = draggingScrollbar ? scroll : UiDraw.approach(scroll, scrollTarget, dt, 22.0F);
 
 		int viewHeight = contentBottom - contentTop;
 		scrollbarVisible = contentHeight > viewHeight;
-		int padLeft = 14;
-		int padRight = scrollbarVisible ? 18 : 14;
-		int left = contentLeft + padLeft;
-		int innerWidth = contentRight - padRight - left;
 		boolean mouseInContent = inContent(mouseX, mouseY) && !draggingScrollbar;
 
 		graphics.enableScissor(contentLeft, contentTop, contentRight, contentBottom);
-		int y = contentTop + 14 - Math.round(scroll) + Math.round((1.0F - pageIn) * 8.0F);
-		int startY = y;
-
-		// Page title and description.
-		String title;
-		String description;
-		if (searching) {
-			int count = 0;
-			for (Section section : sections) {
-				count += section.rows().size();
-			}
-			title = tr("rngdropfx.menu.search_title");
-			description = tr("rngdropfx.menu.search_count", count, search.value().trim());
+		boolean clickable;
+		float swipe = FxEase.outQuint(Theme.clamp01(age / 0.36F));
+		if (previousTab != null && previousTab != tab && swipe < 1.0F && !searching) {
+			// A swipe: the old page drifts away a little and sinks into the dark, the new one slides over it
+			// like a sheet from the side of the tab it belongs to.
+			int span = contentRight - contentLeft;
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(-pageDirection * span * 0.3F * swipe, 0.0F);
+			drawPage(graphics, pages.getOrDefault(previousTab, List.of()), tr(previousTab.key()), tr(previousTab.key() + ".desc"), previousScroll,
+					-10_000, -10_000, false, false, 1.0F);
+			graphics.pose().popMatrix();
+			fillContentShape(graphics, Theme.argb(0.6F * swipe, Theme.BG_DEEP));
+			float offset = pageDirection * span * (1.0F - swipe);
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(offset, 0.0F);
+			drawSheetEdge(graphics, 1.0F - swipe);
+			fillContentShape(graphics, Theme.argb(1.0F, Theme.BG));
+			clickable = drawPage(graphics, sections, tr(tab.key()), tr(tab.key() + ".desc"), scroll, -10_000, -10_000, false, true, age);
+			graphics.pose().popMatrix();
 		} else {
-			title = tr(tab.key());
-			description = tr(tab.key() + ".desc");
-		}
-		graphics.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), left, y, Theme.argb(1.0F, Theme.TEXT), false);
-		y += 13;
-		for (String line : Rows.wrap(font, description, innerWidth, 4)) {
-			UiDraw.text(graphics, font, line, left, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
-			y += 10;
-		}
-		y += 12;
-
-		boolean clickable = false;
-		for (Section section : sections) {
-			UiDraw.label(graphics, font, section.label(), left + 2, y, Theme.argb(1.0F, Theme.TEXT_FAINT));
-			y += 13;
-			int cardTop = y;
-			int cardHeight = 0;
-			for (Row row : section.rows()) {
-				cardHeight += row.height(this, innerWidth);
-			}
-			cardHeight += Math.max(0, section.rows().size() - 1);
-			boolean visible = cardTop < contentBottom && cardTop + cardHeight > contentTop;
-			if (visible) {
-				UiDraw.panel(graphics, left, cardTop, left + innerWidth, cardTop + cardHeight, 6, Theme.argb(1.0F, Theme.TILE),
-						Theme.argb(1.0F, Theme.LINE));
-			}
-			int rowY = cardTop;
-			for (int i = 0; i < section.rows().size(); i++) {
-				Row row = section.rows().get(i);
-				int height = row.height(this, innerWidth);
-				row.x = left;
-				row.y = rowY;
-				row.w = innerWidth;
-				row.h = height;
-				boolean rowVisible = rowY < contentBottom && rowY + height > contentTop;
-				boolean hovered = mouseInContent && row.contains(mouseX, mouseY) && (dragging == null || dragging == row);
-				row.hover = UiDraw.approach(row.hover, hovered && row.highlights() ? 1.0F : 0.0F, dt, 16.0F);
-				if (rowVisible) {
-					if (row.hover > 0.01F) {
-						UiDraw.roundRect(graphics, left + 2, rowY + 2, left + innerWidth - 2, rowY + height - 2, 4,
-								Theme.argb(0.75F * row.hover, Theme.HOVER));
-					}
-					row.render(graphics, this, mouseX, mouseY, hovered);
-					if (hovered && row.clickableAt(mouseX, mouseY)) {
-						clickable = true;
-					}
+			String title;
+			String description;
+			if (searching) {
+				int count = 0;
+				for (Section section : sections) {
+					count += section.rows().size();
 				}
-				rowY += height;
-				if (i < section.rows().size() - 1) {
-					if (rowVisible) {
-						graphics.fill(left + 10, rowY, left + innerWidth - 10, rowY + 1, Theme.argb(1.0F, Theme.LINE));
-					}
-					rowY += 1;
-				}
+				title = tr("rngdropfx.menu.search_title");
+				description = tr("rngdropfx.menu.search_count", count, search.value().trim());
+			} else {
+				title = tr(tab.key());
+				description = tr(tab.key() + ".desc");
 			}
-			y = cardTop + cardHeight + 16;
-		}
-
-		if (searching && sections.isEmpty()) {
-			int cy = Math.max(y + 10, contentTop + viewHeight / 2 - 10);
-			int cx = left + innerWidth / 2;
-			UiDraw.searchIcon(graphics, cx - 4, cy - 14, Theme.argb(1.0F, Theme.TEXT_FAINT));
-			String empty = tr("rngdropfx.menu.search_empty");
-			UiDraw.text(graphics, font, empty, cx - font.width(empty) / 2, cy, Theme.argb(1.0F, Theme.TEXT_MUTED));
-			y = cy + 20;
-		}
-
-		contentHeight = y - startY + 14;
-		scrollTarget = clampScroll(scrollTarget);
-
-		// Page change: the content fades in from the background colour.
-		if (pageIn < 1.0F) {
-			fillContentShape(graphics, Theme.argb(1.0F - pageIn, Theme.BG));
+			clickable = drawPage(graphics, sections, title, description, scroll, mouseX, mouseY, mouseInContent, true, age);
+			// A search result fades in from the background colour.
+			if (previousTab == null && pageIn < 1.0F) {
+				fillContentShape(graphics, Theme.argb(1.0F - pageIn, Theme.BG));
+			}
 		}
 		// Soft fade at the top and bottom edge of the scrolled content.
 		if (scroll > 1.0F) {
@@ -1386,6 +1374,130 @@ public final class RngMenuScreen extends Screen {
 		return clickable;
 	}
 
+	/** The shadow the sliding page casts on the old one, at its leading edge. */
+	private void drawSheetEdge(GuiGraphicsExtractor graphics, float strength) {
+		if (strength <= 0.01F) {
+			return;
+		}
+		int edge = pageDirection > 0 ? contentLeft : contentRight;
+		for (int i = 0; i < 8; i++) {
+			float alpha = 0.28F * strength * (1.0F - i / 8.0F);
+			int x = pageDirection > 0 ? edge - 1 - i : edge + i;
+			graphics.fill(x, contentTop, x + 1, contentBottom, Theme.argb(alpha, 0x000000));
+		}
+		// A thin line of light along the edge of the sheet.
+		int line = pageDirection > 0 ? contentLeft : contentRight - 1;
+		graphics.fill(line, contentTop, line + 1, contentBottom, Theme.argb(0.5F * strength, palette.accent()));
+	}
+
+	/**
+	 * Draws one page: its title, its description and its sections as cards. Fresh pages let their cards
+	 * rise into place one after another.
+	 *
+	 * @param interactive whether the rows react to the mouse
+	 * @param measure     whether this page's height sets the scroll range
+	 * @param age         seconds since the page was opened, for the cards rising in
+	 * @return whether the mouse is over something clickable
+	 */
+	private boolean drawPage(GuiGraphicsExtractor graphics, List<Section> sections, String title, String description, float pageScroll, int mouseX,
+			int mouseY, boolean interactive, boolean measure, float age) {
+		int viewHeight = contentBottom - contentTop;
+		int padLeft = 14;
+		int padRight = scrollbarVisible ? 18 : 14;
+		int left = contentLeft + padLeft;
+		int innerWidth = contentRight - padRight - left;
+		int y = contentTop + 14 - Math.round(pageScroll);
+		int startY = y;
+
+		graphics.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), left, y, Theme.argb(1.0F, Theme.TEXT), false);
+		// A short accent underline that draws itself under the title.
+		int titleWidth = font.width(Component.literal(title).withStyle(ChatFormatting.BOLD));
+		int underline = Math.round(Math.min(titleWidth, 28) * FxEase.out(Theme.clamp01((age - 0.08F) / 0.35F)));
+		if (underline > 0) {
+			UiDraw.roundRect(graphics, left, y + 10, left + underline, y + 12, 1, Theme.argb(0.9F, palette.accent()));
+		}
+		y += 15;
+		for (String line : Rows.wrap(font, description, innerWidth, 4)) {
+			UiDraw.text(graphics, font, line, left, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			y += 10;
+		}
+		y += 12;
+
+		boolean clickable = false;
+		for (int index = 0; index < sections.size(); index++) {
+			Section section = sections.get(index);
+			// Cards rise into place one after another.
+			float rise = FxEase.out(Theme.clamp01((age - 0.04F * index) / 0.32F));
+			int lift = Math.round((1.0F - rise) * 14.0F);
+			UiDraw.roundRect(graphics, left + 2, y + lift + 2, left + 5, y + lift + 5, 1, Theme.argb(0.85F, palette.accent()));
+			UiDraw.label(graphics, font, section.label(), left + 9, y + lift, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			y += 13;
+			int cardTop = y + lift;
+			int cardHeight = 0;
+			for (Row row : section.rows()) {
+				cardHeight += row.height(this, innerWidth);
+			}
+			cardHeight += Math.max(0, section.rows().size() - 1);
+			boolean visible = cardTop < contentBottom && cardTop + cardHeight > contentTop;
+			if (visible) {
+				UiDraw.shadow(graphics, left, cardTop, left + innerWidth, cardTop + cardHeight, 6, 0.35F);
+				UiDraw.panel(graphics, left, cardTop, left + innerWidth, cardTop + cardHeight, 6, Theme.argb(1.0F, Theme.TILE),
+						Theme.argb(1.0F, Theme.LINE));
+				// A sheen along the top of the card.
+				graphics.fillGradient(left + 2, cardTop + 1, left + innerWidth - 2, cardTop + 12, Theme.argb(0.05F, 0xFFFFFF), Theme.argb(0.0F, 0xFFFFFF));
+			}
+			int rowY = cardTop;
+			for (int i = 0; i < section.rows().size(); i++) {
+				Row row = section.rows().get(i);
+				int height = row.height(this, innerWidth);
+				row.x = left;
+				row.y = rowY;
+				row.w = innerWidth;
+				row.h = height;
+				boolean rowVisible = rowY < contentBottom && rowY + height > contentTop;
+				boolean hovered = interactive && row.contains(mouseX, mouseY) && (dragging == null || dragging == row);
+				row.hover = UiDraw.approach(row.hover, hovered && row.highlights() ? 1.0F : 0.0F, dt, 16.0F);
+				if (rowVisible) {
+					if (row.hover > 0.01F) {
+						UiDraw.roundRect(graphics, left + 2, rowY + 2, left + innerWidth - 2, rowY + height - 2, 4,
+								Theme.argb(0.75F * row.hover, Theme.HOVER));
+						// An accent bar on the left that grows out from the middle.
+						int bar = Math.round((height - 10) / 2.0F * row.hover);
+						int middle = rowY + height / 2;
+						UiDraw.roundRect(graphics, left + 3, middle - bar, left + 5, middle + bar, 1, Theme.argb(row.hover, palette.accent()));
+					}
+					row.render(graphics, this, mouseX, mouseY, hovered);
+					if (hovered && row.clickableAt(mouseX, mouseY)) {
+						clickable = true;
+					}
+				}
+				rowY += height;
+				if (i < section.rows().size() - 1) {
+					if (rowVisible) {
+						graphics.fill(left + 10, rowY, left + innerWidth - 10, rowY + 1, Theme.argb(1.0F, Theme.LINE));
+					}
+					rowY += 1;
+				}
+			}
+			y = cardTop - lift + cardHeight + 16;
+		}
+
+		if (measure && !search.value().isBlank() && sections.isEmpty()) {
+			int cy = Math.max(y + 10, contentTop + viewHeight / 2 - 10);
+			int cx = left + innerWidth / 2;
+			UiDraw.searchIcon(graphics, cx - 4, cy - 14, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			String empty = tr("rngdropfx.menu.search_empty");
+			UiDraw.text(graphics, font, empty, cx - font.width(empty) / 2, cy, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			y = cy + 20;
+		}
+
+		if (measure) {
+			contentHeight = y - startY + 14;
+			scrollTarget = clampScroll(scrollTarget);
+		}
+		return clickable;
+	}
+
 	/** Easing used by the menu animations. */
 	private static final class FxEase {
 		private FxEase() {
@@ -1394,6 +1506,12 @@ public final class RngMenuScreen extends Screen {
 		static float out(float x) {
 			float k = 1.0F - Theme.clamp01(x);
 			return 1.0F - k * k * k;
+		}
+
+		/** A swipe: fast, then a long soft landing. */
+		static float outQuint(float x) {
+			float k = 1.0F - Theme.clamp01(x);
+			return 1.0F - k * k * k * k * k;
 		}
 	}
 }
