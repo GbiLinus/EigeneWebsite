@@ -13,7 +13,6 @@ import dev.rngdropfx.detect.StyledText;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.items.ItemNames;
-import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.stats.DropStats;
@@ -91,7 +90,6 @@ public final class DropPipeline {
 		long now = System.nanoTime();
 		SUPPRESSED.values().removeIf(time -> now - time > SUPPRESS_NANOS);
 		for (NucleusReward reward : rewards) {
-			ItemPrices.prefetch(reward.name(), null);
 			if (reward.isJackpot() && RngConfig.get().plinkoJackpotDrop) {
 				SUPPRESSED.put(ItemNames.key(reward.name()), now);
 			}
@@ -131,8 +129,6 @@ public final class DropPipeline {
 		if ("RARE SPAWN!".equals(event.headline()) && event.itemName().equalsIgnoreCase("Wiki Tiki")) {
 			dev.rngdropfx.fx.TikiSong.onCatch(Minecraft.getInstance());
 		}
-		// The price is loaded while the animation builds up to the drop.
-		dev.rngdropfx.fx.PriceTag.prefetch(event);
 		int number = DropStats.record(event);
 		AnimationManager.INSTANCE.trigger(event, number);
 	}
