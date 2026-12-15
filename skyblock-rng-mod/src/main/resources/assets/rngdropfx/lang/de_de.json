@@ -431,5 +431,10 @@
   "rngdropfx.slots.subtitle": "Catacombs • Slots",
   "rngdropfx.voidgloom.ferocity": "FEROCITY",
   "rngdropfx.voidgloom.hits": "Hits: %s",
+  "rngdropfx.voidgloom.you": "DU",
+  "rngdropfx.voidgloom.ready": "BEREIT?",
+  "rngdropfx.voidgloom.go": "LOS!",
+  "rngdropfx.voidgloom.shield_break": "SCHILD GEBROCHEN!",
+  "rngdropfx.voidgloom.game": "GAME!",
   "rngdropfx.revenant.stuck": "Steckt fest!"
 }

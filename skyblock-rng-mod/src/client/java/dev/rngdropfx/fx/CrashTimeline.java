@@ -7,7 +7,7 @@ package dev.rngdropfx.fx;
  * Then comes a short betting phase. Then the multiplier climbs like in the
  * Crash game, {@code m(t) = e^(RATE * t)}, at the same speed for every drop, so its height does
  * not give the result away early. At the target it crashes, then the loot is revealed.
- * A 100x drop flies for about 13 seconds.
+ * A 100x drop flies for about 13 seconds; a Pearlescent Dye at 1000x for about 19.
  */
 final class CrashTimeline {
 	enum Phase {
@@ -30,7 +30,7 @@ final class CrashTimeline {
 	static final float FADE_IN = 0.35F;
 
 	/** Multipliers that get a pop and a sound when the line passes them. */
-	static final float[] MILESTONES = {2.0F, 5.0F, 10.0F, 25.0F, 50.0F, 75.0F, 100.0F};
+	static final float[] MILESTONES = {2.0F, 5.0F, 10.0F, 25.0F, 50.0F, 75.0F, 100.0F, 250.0F, 500.0F, 1000.0F};
 
 	/** Each call of {@link #hurry} moves the flight this many seconds ahead: about 3x speed at 20 calls per second. */
 	static final float HURRY_STEP = 0.1F;
@@ -298,12 +298,12 @@ final class CrashTimeline {
 	/** A round step for the grid lines of the multiplier axis, so there are 3 to 6 of them. */
 	static float gridStep(float axisTop) {
 		float span = Math.max(1.0F, axisTop - 1.0F);
-		float[] steps = {0.25F, 0.5F, 1.0F, 2.0F, 5.0F, 10.0F, 20.0F, 25.0F, 50.0F};
+		float[] steps = {0.25F, 0.5F, 1.0F, 2.0F, 5.0F, 10.0F, 20.0F, 25.0F, 50.0F, 100.0F, 200.0F, 250.0F, 500.0F};
 		for (float step : steps) {
 			if (span / step <= 5.0F) {
 				return step;
 			}
 		}
-		return 50.0F;
+		return 500.0F;
 	}
 }

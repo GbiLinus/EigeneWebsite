@@ -226,7 +226,7 @@ final class CrashAnimation implements HudAnimation {
 	}
 
 	private void passMilestones(Minecraft minecraft, float multiplier, float t, boolean sound) {
-		int[] semitones = {0, 4, 7, 12, 16, 19, 24};
+		int[] semitones = {0, 4, 7, 12, 16, 19, 24, 24, 24, 24};
 		for (float milestone : CrashTimeline.milestonesBetween(lastMultiplier, multiplier)) {
 			pops.add(new Pop(milestone, t));
 			if (!sound) {
@@ -243,6 +243,9 @@ final class CrashAnimation implements HudAnimation {
 			}
 			if (milestone >= 75.0F) {
 				SoundScheduler.playNow(minecraft, SoundEvents.BEACON_POWER_SELECT, 1.4F, 0.4F);
+			}
+			if (milestone >= 250.0F) {
+				SoundScheduler.playNow(minecraft, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F + milestone / 1000.0F, 0.8F);
 			}
 		}
 		lastMultiplier = Math.max(lastMultiplier, multiplier);
@@ -1220,7 +1223,7 @@ final class CrashAnimation implements HudAnimation {
 			}
 			int color = reached || isResult ? kind.color() : Theme.TEXT_FAINT;
 			float alpha = (reached || isResult ? 1.0F : i == next ? 0.85F : 0.7F) * visible;
-			String value = formatShort(kind.multiplier());
+			String value = kind.isOpenEnded() ? "100x+" : formatShort(kind.multiplier());
 			text(graphics, font, value, x + 21.0F - font.width(value) * 0.6F, y + 1.5F, 0.6F, FxMath.argb(alpha, color), false);
 			// The loot's picture, like the list next to the Plinko board; it grows a little while its row is the result.
 			float iconSize = isResult ? 8.0F + 1.0F * FxMath.pulse(t, 4.0F) : 7.5F + 3.0F * flash * flash;

@@ -6,15 +6,16 @@ import java.util.regex.Pattern;
 
 /**
  * Ender Dragon loot for the Dragon Crash: which drop it is and how high its multiplier climbs.
- * The rarer the drop, the higher the multiplier: up to 100x for the Legendary Ender Dragon pet
- * and the Pearlescent Dye, 75x for Power VII. Dragon Fragments are not loot for the Crash.
+ * The rarer the drop, the higher the multiplier: 100x for the Legendary Ender Dragon pet, 75x for
+ * Power VII. Everything above 100x belongs to the Pearlescent Dye: it crashes somewhere between
+ * 120x and 1000x. Dragon Fragments are not loot for the Crash.
  *
  * <p>The order follows the loot quality of the Hypixel SkyBlock wiki.
  */
 public final class DragonLoot {
 	/** One kind of Ender Dragon loot. */
 	public enum Kind {
-		PEARLESCENT_DYE("pearlescent_dye", 100.0F, DropTier.RNGESUS_INCARNATE, 0xF0E6D2, "Pearlescent Dye"),
+		PEARLESCENT_DYE("pearlescent_dye", DYE_LOWEST, DropTier.RNGESUS_INCARNATE, 0xF0E6D2, "Pearlescent Dye"),
 		PET_LEGENDARY("pet_legendary", 100.0F, DropTier.RNGESUS_INCARNATE, 0xFFAA00, "Ender Dragon"),
 		POWER_VII("power_vii", 75.0F, DropTier.PRAY_RNGESUS, 0xFF55FF, "Enchanted Book (Power VII)"),
 		PET_EPIC("pet_epic", 50.0F, DropTier.PRAY_RNGESUS, 0xAA00AA, "Ender Dragon"),
@@ -67,9 +68,14 @@ public final class DragonLoot {
 			return null;
 		}
 
-		/** The multiplier without variance. */
+		/** The multiplier without variance; for the Pearlescent Dye the lowest it can crash at. */
 		public float multiplier() {
 			return multiplier;
+		}
+
+		/** True for the loot that owns the open top of the ladder: everything above 100x. */
+		public boolean isOpenEnded() {
+			return this == PEARLESCENT_DYE;
 		}
 
 		/** The tier this loot should at least have. */
@@ -86,6 +92,10 @@ public final class DragonLoot {
 			return "rngdropfx.crash.loot." + id;
 		}
 	}
+
+	/** The Pearlescent Dye crashes between these two, every value above 100x being its own. */
+	public static final float DYE_LOWEST = 120.0F;
+	public static final float DYE_HIGHEST = 1000.0F;
 
 	/** Rarity colour of a Legendary pet in chat (gold). */
 	private static final int LEGENDARY_COLOR = 0xFFAA00;
@@ -154,9 +164,16 @@ public final class DragonLoot {
 
 	/**
 	 * The crash point for one drop. 100x and 75x are exact; smaller values vary by up to 4 %, so the
-	 * same drop does not always crash at the same point. The result has two decimals.
+	 * same drop does not always crash at the same point. The Pearlescent Dye flies on past 100x and
+	 * crashes anywhere from 120x to 1000x: every step up is as likely as the one before, so about
+	 * half its rounds end below 350x. The result has two decimals.
 	 */
 	public static float multiplier(Kind kind, long seed) {
+		if (kind.isOpenEnded()) {
+			double share = new Random(seed).nextDouble();
+			double value = DYE_LOWEST * Math.pow(DYE_HIGHEST / DYE_LOWEST, share);
+			return (float) Math.min(DYE_HIGHEST, Math.max(DYE_LOWEST, Math.round(value * 100.0) / 100.0));
+		}
 		float base = kind.multiplier();
 		if (base >= EXACT_FROM) {
 			return base;
