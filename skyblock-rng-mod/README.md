@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x, bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** tötest du den Boss und er explodiert durch Ferocity, und beim **Revenant Horror** fällt eine **Guillotine**. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** stürzt du dich in einem 3D-Kurzfilm mit schwenkender Kamera auf den Boss, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha-Pet** bricht durch eine **Gemstone-Wand**, und die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** mit eigenem Phonk-Beat. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -62,7 +62,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
-| Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Test-Knöpfe |
+| Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | Bereiche | jeden der 18 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
 | Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
@@ -119,11 +119,11 @@ Im Menü unter **Bereiche → Cutscenes pro Bereich** stellst du für jeden Bere
 
 ### Vorschau im Menü
 
-Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix, Dragon Crash (100x, 75x oder Zufall), Dungeon-Slots, Voidgloom und Revenant (Kopf ab oder grüne Soße) direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
+Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix, Dragon Crash (100x, 75x oder Zufall), Dungeon-Slots, Voidgloom, Revenant (Kopf ab oder grüne Soße), Scatha und Tiki-Turm direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
 
 ## Dragon Crash
 
-Ender-Drachen-Loot spielt das Glücksspiel **Crash**: Ein Ender-Drache fliegt eine steigende Kurve entlang, der Multiplikator klettert ab 1,00x, bis die Kurve crasht. Der Crash-Punkt ist der Wert des Loots: Je seltener der Drop, desto höher steigt es. Danach wird der Loot enthüllt. Eine Runde bis 100x dauert etwa 22 Sekunden, mit Augen-Intro bis zu 26; das passt, weil der Drache ohnehin einen Cooldown hat.
+Ender-Drachen-Loot spielt das Glücksspiel **Crash**: Ein Ender-Drache fliegt eine steigende Kurve entlang, der Multiplikator klettert ab 1,00x, bis die Kurve crasht. Der Crash-Punkt ist der Wert des Loots: Je seltener der Drop, desto höher steigt es. Danach wird der Loot enthüllt. Eine Runde bis 100x dauert etwa 22 Sekunden, mit Augen-Intro bis zu 26, beim Dye bis etwa 28 (mit Intro 32); das passt, weil der Drache ohnehin einen Cooldown hat.
 
 1. **Summoning Eyes**: Der Altar mit acht End-Portal-Rahmen erscheint, deine eigenen Augen leuchten nacheinander auf, jedes mit einem Klang. Von jedem Auge fließt ein Lichtstrahl in das Portal in der Mitte, das sich mit jedem Auge weiter öffnet. Darunter stehen die Zahl („3/8“) und die Loot-Qualität, die sie bringen (+100 pro Auge). Freie Punkte stehen für die Augen der anderen. Dauert je nach Zahl 1 bis 4 Sekunden.
 2. **Einsatz**: Countdown mit Piepen (2,4 s).
@@ -135,7 +135,8 @@ Rechts zeigt die **Loot-Leiter** alle Werte, jeden mit seinem Item-Bild, wie die
 
 | Loot | Crash bei |
 |---|---|
-| Ender Dragon (Legendary), Pearlescent Dye | 100x |
+| Pearlescent Dye | 120x bis 1000x |
+| Ender Dragon (Legendary) | 100x |
 | Power VII | 75x |
 | Ender Dragon (Epic) | 50x |
 | Dragon Horn | 25x |
@@ -148,7 +149,7 @@ Rechts zeigt die **Loot-Leiter** alle Werte, jeden mit seinem Item-Bild, wie die
 | Dragon Boots | 3x |
 | Travel Scroll to Dragon's Nest | 2,5x |
 
-Die Reihenfolge folgt der Loot-Qualität im [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon). Power VII gibt es laut Wiki seit dem [Update vom 7. Dezember 2026](https://hypixelskyblock.minecraft.wiki/w/Changelog/2026/December_7) nur vom Superior Dragon (1 %). 100x und 75x sind fest; kleinere Werte schwanken um bis zu 4 %, damit nicht jede Runde gleich endet. Dragon Fragments lösen keinen Crash aus. Ob das Pet Legendary oder Epic ist, erkennt die Mod an der Farbe des Namens (Gold = Legendary).
+Die Reihenfolge folgt der Loot-Qualität im [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon). Power VII gibt es laut Wiki seit dem [Update vom 7. Dezember 2026](https://hypixelskyblock.minecraft.wiki/w/Changelog/2026/December_7) nur vom Superior Dragon (1 %). 100x und 75x sind fest; kleinere Werte schwanken um bis zu 4 %, damit nicht jede Runde gleich endet. Alles über 100x gehört der Pearlescent Dye: Ihr Crash-Punkt wird jede Runde neu gezogen, zwischen 120x und 1000x, kleine Werte öfter als große. Dragon Fragments lösen keinen Crash aus. Ob das Pet Legendary oder Epic ist, erkennt die Mod an der Farbe des Namens (Gold = Legendary).
 
 Wie genau Hypixel Drachen-Loot im Chat meldet, steht nicht im Wiki. Die Mod erkennt den Loot darum am Item-Namen in jeder Drop-Meldung, etwa `PET DROP! Ender Dragon` oder `RARE DROP! Dragon Claw`.
 
@@ -164,7 +165,7 @@ Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst geset
 ### Weitere Regeln
 
 - Kommt während des Flugs weiterer Drachen-Loot, fliegt er in derselben Runde mit: Die Kurve steigt bis zum höchsten Wert, die anderen Drops stehen in der Enthüllung.
-- Im Menü stellst du ein, ab welchem Wert ein Crash läuft (Standard: ab 1x, also immer). Kleinerer Loot zeigt das Banner.
+- Im Menü stellst du ein, ab welchem Wert ein Crash läuft (Standard: ab 1x, also immer). Kleinerer Loot zeigt das Banner. Darunter schaltest du jeden Loot einzeln an oder aus (siehe [Drops pro Szene](#drops-pro-szene)).
 - Steht der Bereich The End auf Anti Downtime, zeigt Drachen-Loot nur das Banner.
 - Die Rücktaste springt zum Crash, ein zweites Mal ans Ende.
 - Testen: `/rngmation crash`, `/rngmation crash power_vii`, `/rngmation crash random 8` oder die Knöpfe im Menü. Die Zahl am Ende sind die Augen fürs Intro (1 bis 8); ohne Zahl nimmt der Test deine gezählten Augen oder 3.
@@ -193,30 +194,67 @@ Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Nec
 
 ## Voidgloom Seraph
 
-Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) wird das Bild schwarz und du siehst dich selbst gegen den Boss kämpfen, mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert).
+Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) wird das Bild schwarz und ein kurzer **3D-Film** beginnt, wie der Trailer eines Kampfspiels. Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert) auf einer End-Insel mit Obsidian-Säulen gegen den Voidgloom Seraph, und die Kamera bleibt ständig in Bewegung.
 
-1. **Standoff**: Der Voidgloom Seraph steht dir gegenüber, mit glühenden Augen, Namensschild „☠ Voidgloom Seraph“, Lebensbalken und „Hits“-Zähler. Du teleportierst dich mit einem Lichtblitz zu ihm.
-2. **Kampf**: Sechs Schläge mit kritischen Schadenszahlen in Gelb, Gold und Rot. Die ersten drei brechen die pinke Hits-Schicht, die in Scherben zerspringt.
-3. **Ferocity**: Ein letzter Schlag, dann zehn rote Ferocity-Schnitte hintereinander, „⫽ FEROCITY ×10“. Der Boss blinkt rot und reißt auf.
-4. **Explosion**: Blitz, Druckwellen, Enderperlen und Brocken des Bosses fliegen durchs Bild und bleiben am Boden liegen.
-5. **Enthüllung**: Dein Drop steigt aus der Explosion auf, mit Lichtstrahlen, Name und Konfetti; du stehst in Siegerpose daneben.
+1. **Anflug**: Die Kamera fliegt über die Insel und an den Säulen vorbei heran.
+2. **Standoff**: Blick über deine Schulter auf den Seraph mit glühenden Augen, Namensschild „☠ Voidgloom Seraph“, Lebensbalken und Hits-Schild.
+3. **Kampf**: Die Kamera kreist um euch, während du mit sechs Schlägen und kritischen Schadenszahlen den Hits-Schild zerbrichst. Der Seraph schleudert dich zurück, das Bild wackelt.
+4. **Sprung**: Du stürzt dich auf ihn. In Zeitlupe schwenkt die Kamera in der Luft um dich herum.
+5. **Ferocity**: Du landest auf ihm, und die Ferocity-Schnitte fressen ihn auf, Schnitt um Schnitt, mit roten Linien und Schadenszahlen, „⫽ FEROCITY ×N“.
+6. **Explosion**: Blitz, Druckwellen, Enderperlen und Brocken fliegen über die Insel.
+7. **Enthüllung**: Dein Drop steigt aus der Explosion auf, mit Lichtstrahlen, Name und Konfetti; du stehst daneben.
 
-Die Szene dauert etwa 13 Sekunden und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Voidgloom Seraph) schaltest du sie ab oder stellst die Stufe ein. Steht der Bereich Voidgloom auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation voidgloom`.
+Die Szene dauert 10 Sekunden und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Voidgloom Seraph) schaltest du sie ab, stellst die Stufe ein oder wählst die Drops einzeln. Steht der Bereich Voidgloom auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation voidgloom`.
 
 ## Revenant Horror
 
-Bei Revenant-Drops (ab VERY RARE) steht der Revenant Horror nachts auf einem Friedhof in einer **Guillotine**. Ein Trommelwirbel baut Spannung auf, das Seil reißt, die Klinge fällt.
+Bei Revenant-Drops (ab VERY RARE) spielt ein kurzer **3D-Film** nachts auf einem Friedhof. Der Revenant Horror liegt in Diamantrüstung auf der Bank einer **Guillotine**, den Kopf im Halsbrett, und starrt dich mit roten Augen an. Ein Trommelwirbel baut Spannung auf; die Kamera blickt hinauf zur zitternden Klinge, auf das Gesicht des Revenant und auf dich, wie du das Schwert am Seil hebst. Du durchtrennst das Seil, die Klinge fällt.
 
-- **Guter Drop** (ab PRAY RNGESUS, z. B. **Warden Heart**, **Shard of the Shredded**, **Beheaded Horror**): Die Klinge trennt den Kopf ab, grüner Schleim spritzt, der Kopf fällt, springt auf und rollt davon. Aus dem Kopf rollt dein Drop heraus und funkelt. Danach die große Enthüllung mit Lichtstrahlen und Konfetti.
-- **Kleiner Drop** (darunter, z. B. **Undead Catalyst** oder **Revenant Catalyst**): Die Klinge bleibt mit einem Klong im Hals stecken, „Steckt fest!“. Der Kopf fällt nicht ab, stattdessen läuft grüne Soße herunter, tropft und bildet eine blubbernde Pfütze, aus der dein Drop rutscht. Die Enthüllung ist kleiner.
+- **Guter Drop** (ab PRAY RNGESUS, z. B. **Warden Heart**, **Shard of the Shredded**, **Beheaded Horror**): Der Kopf fällt ab, prallt auf, rollt vom Gerüst auf die Kamera zu, und dein Drop rollt aus ihm heraus. Danach die große Enthüllung mit Lichtstrahlen und Konfetti.
+- **Kleiner Drop** (darunter, z. B. **Undead Catalyst** oder **Revenant Catalyst**): Die Klinge bleibt mit einem Klong im Hals stecken, „Steckt fest!“. Der Kopf bleibt dran, stattdessen läuft grüne Zombie-Soße die Guillotine herunter, und dein Drop rutscht mit ihr heraus. Die Enthüllung ist kleiner.
 
-Die Szene dauert 10 bis 12 Sekunden und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Revenant Horror) stellst du ein, ab welcher Stufe die Guillotine läuft und ab welcher Stufe der Kopf abfällt. Steht der Bereich Revenant auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation revenant` (Kopf ab) oder `/rngmation revenant poor` (grüne Soße).
+Die Szene dauert etwa 9 Sekunden (grüne Soße: 8,5) und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Revenant Horror) stellst du ein, ab welcher Stufe die Guillotine läuft und ab welcher Stufe der Kopf abfällt, und wählst die Drops einzeln. Steht der Bereich Revenant auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation revenant` (Kopf ab) oder `/rngmation revenant poor` (grüne Soße).
+
+## Scatha
+
+Findest du ein **Scatha-Pet** (z. B. `PET DROP! Scatha`), stehst du in einem Tunnel der Crystal Hollows vor einer Steinwand.
+
+1. **Abbauen**: Du baust Block für Block ab, mit Rissen und Brocken. Hinter jedem Block blitzt ein Gemstone auf, „+ Perfect Ruby“ steigt auf.
+2. **Grollen**: Die Höhle bebt, „Du hörst, wie sich etwas nähert …“.
+3. **Durchbruch**: Der Scatha bricht durch die Wand, Brocken fliegen, du wirst zurückgeworfen.
+4. **Schlag**: Du schlägst zu, der Scatha überschlägt sich und vergeht in einer Rauchwolke.
+5. **Enthüllung**: das Pet mit Lichtstrahlen, Name in Seltenheitsfarbe und „Crystal Hollows • N× Perfect“.
+
+Je seltener das Pet, desto besser die Gems in der Wand: Fine bei Rare, Flawless bei Epic, Perfect bei Legendary. Die Seltenheit liest die Mod an der Farbe des Pet-Namens. Die Szene dauert etwa 9 Sekunden und läuft standardmäßig als Vollbild. Steht der Bereich Pets oder Mining auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation scatha [rare|epic|legendary]`.
+
+## Wiki Tiki
+
+Die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** aus vier Reihen mit je vier Kisten, wie ein Turm-Glücksspiel. Jede Kiste hat eine Chance von 25 %. Von unten nach oben steht jede Reihe für einen Drop:
+
+| Reihe | Drop |
+|---|---|
+| 1 | Bobbin' Scriptures |
+| 2 | Troubled Bubble |
+| 3 | Tiki Mask |
+| 4 (oben) | Aquamarine Dye |
+
+In jeder Kiste steckt eine Tiki-Maske. Die erste Maske legt die Augenfarbe fest, weiter hoch geht es nur mit gleichen Augen. Oben zählt zusätzlich die Aura: Nur mit gleichen Augen **und** gleicher Aura gibt es die Dye, „PERFEKTER TURM!“. Dein Drop entscheidet, wie hoch du kommst: Bei einer Tiki Mask scheitert die oberste Reihe an anderen Augen oder an der falschen Aura, danach decken sich die übrigen Kisten auf.
+
+Dazu läuft ein eigener **Phonk-Beat** aus Notenblock-Klängen (Kuhglocke, Bass, Kick, Snare, Hi-Hat), der beim Scheitern abbricht und bei der Dye bis zur Enthüllung weiterläuft. Ein Ressourcenpaket mit dem Sound `rngdropfx:tiki_phonk` ersetzt ihn durch dein eigenes Lied. Die Szene dauert 7 bis 10 Sekunden. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
+
+## Drops pro Szene
+
+Dragon Crash, Dungeon-Slots, Voidgloom, Revenant und Wiki Tiki listen im Menü (Cutscenes, im Abschnitt der Szene) jeden Drop, den sie kennen, mit Item-Bild und eigenem Schalter. An heißt: Dieser Drop spielt die Szene. Aus heißt: nur das Banner (oder die Cutscene, wenn er dafür groß genug ist).
+
+- Solange du einen Schalter nicht umlegst, folgt er der Regel der Szene: ab welcher Stufe, beim Crash ab welchem Wert.
+- Ein umgelegter Schalter gilt, egal was die Regel sagt.
+- Drops, die eine Szene nicht kennt, gehen immer nach der Regel.
 
 ## Vollbild und Chat ausblenden
 
-Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Banner, Cutscene, Movie Mode, Dragon Crash, Nucleus Plinko, Phoenix Pet, Dungeon-Slots, Voidgloom Seraph und Revenant Horror.
+Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Banner, Cutscene, Movie Mode, Dragon Crash, Nucleus Plinko, Phoenix Pet, Dungeon-Slots, Voidgloom Seraph, Revenant Horror, Scatha und Wiki Tiki.
 
-- **Vollbild**: Die Animation läuft groß auf einer eigenen dunklen Bühne mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash, Plinko und Slots werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Ohne Vollbild laufen Voidgloom und Revenant in einem Fenster über der Welt. Standard: an bei Phönix, Voidgloom und Revenant.
+- **Vollbild**: Die Animation läuft groß auf einer eigenen dunklen Bühne mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash, Plinko und Slots werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Ohne Vollbild laufen Voidgloom, Revenant und Scatha in einem Fenster über der Welt. Standard: an bei Phönix, Voidgloom, Revenant und Scatha.
 - **Chat aus**: Der Chat ist versteckt, solange die Animation läuft oder in der Warteschlange steht, damit die Chat-Zeile den Drop nicht verrät. Bei Plinko gilt das schon, während die Mod die Beute-Zeilen des Nucleus-Runs sammelt. Öffnest du den Chat mit `T`, siehst du ihn trotzdem. Standard: bei allem außer dem Banner an.
 - Zwei Knopfzeilen schalten Vollbild oder Chat aus für alle Animationen auf einmal an oder aus.
 
@@ -255,7 +293,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.6.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.7.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -266,7 +304,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.6.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.7.jar`.
 
 ## Befehle
 
@@ -278,9 +316,11 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
 | `/rngmation phoenix` | Phönix-Animation (auch `/rngfx phoenix`) |
 | `/rngmation slots` | Dungeon-Slotmaschine mit einem zufälligen Dungeon-Drop (auch `/rngfx slots`) |
-| `/rngmation voidgloom` | Voidgloom-Kill mit Judgement Core (auch `/rngfx voidgloom`) |
+| `/rngmation voidgloom` | Voidgloom-Film mit Judgement Core (auch `/rngfx voidgloom`) |
 | `/rngmation revenant [good\|poor]` | Revenant-Guillotine: `good` Kopf ab, `poor` grüne Soße (auch `/rngfx revenant`) |
-| `/rngmation crash [loot] [augen]` | Dragon Crash, z. B. `pet_legendary` (100x), `power_vii` (75x), `dragon_claw` oder `random`; `augen` = 1 bis 8 Summoning Eyes fürs Intro (auch `/rngfx crash`) |
+| `/rngmation scatha [rare\|epic\|legendary]` | Scatha-Gemstone-Wand (auch `/rngfx scatha`) |
+| `/rngmation tiki [scriptures\|bubble\|mask\|dye]` | Tiki-Turm bis zu diesem Drop; ohne Angabe die Dye (auch `/rngfx tiki`) |
+| `/rngmation crash [loot] [augen]` | Dragon Crash, z. B. `pearlescent_dye` (120x bis 1000x), `pet_legendary` (100x), `power_vii` (75x), `dragon_claw` oder `random`; `augen` = 1 bis 8 Summoning Eyes fürs Intro (auch `/rngfx crash`) |
 | `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom` |
 | `/rngfx demo` | alle fünf Stufen nacheinander |
 | `/rngfx simulate <chatzeile>` | prüft eine Chatzeile, `&` steht für Farbcodes, z. B. `/rngfx simulate &d&lCRAZY RARE DROP! &fJudgement Core` |
@@ -327,12 +367,15 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `phoenix` | `true` | Phönix-Animation beim Phoenix Pet |
 | `slots` | `true` | Slotmaschine für große Dungeon-Drops |
 | `slotsMinTier` | `PRAY_RNGESUS` | Slots ab dieser Stufe |
-| `voidgloom` | `true` | Voidgloom-Kill für Voidgloom-Drops |
-| `voidgloomMinTier` | `CRAZY_RARE` | Voidgloom-Kill ab dieser Stufe |
+| `voidgloom` | `true` | Voidgloom-Film für Voidgloom-Drops |
+| `voidgloomMinTier` | `CRAZY_RARE` | Voidgloom-Film ab dieser Stufe |
 | `revenant` | `true` | Guillotine für Revenant-Drops |
 | `revenantMinTier` | `VERY_RARE` | Guillotine ab dieser Stufe |
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
-| `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`): als Vollbild abspielen |
+| `scatha` | `true` | Gemstone-Wand beim Scatha-Pet |
+| `tiki` | `true` | Tiki-Turm für die Drops des Wiki Tiki |
+| `sceneDrops` | leer | Schalter pro Szene und Drop, z. B. `"REVENANT:warden heart": false`; fehlt ein Eintrag, gilt die Regel der Szene |
+| `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `SCATHA` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI`): als Vollbild abspielen |
 | `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
 | `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
 | `plinkoJackpotDrop` | `true` | Jackpot spielt danach seine Drop-Animation |
@@ -375,8 +418,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 122 Unit-Tests: Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Kill und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
+./gradlew test                 # 145 Unit-Tests: Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Pet und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
