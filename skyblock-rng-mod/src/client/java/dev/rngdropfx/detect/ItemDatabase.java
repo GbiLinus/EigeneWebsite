@@ -81,8 +81,9 @@ public final class ItemDatabase {
 		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.CRAZY_RARE, "endersnake rune", "pocket espresso machine", "sinful dice",
 				"handy blood chalice", "etherwarp merger", "hazmat enderman");
 		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.PRAY_RNGESUS, "judgement core", "enchant rune", "ender slayer vii");
-		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.RNGESUS_INCARNATE, "exceedingly rare ender artifact upgrader",
-				"void conqueror enderman skin");
+		// The wiki calls the Upgrade without an r; "upgrade" also finds the older spelling.
+		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.RNGESUS_INCARNATE, "exceedingly rare ender artifact upgrade",
+				"void conqueror enderman skin", "byzantium dye");
 
 		// Inferno Demonlord (Blaze Slayer)
 		add(DropCategory.SLAYER_INFERNO, DropTier.VERY_RARE, "scorched books");

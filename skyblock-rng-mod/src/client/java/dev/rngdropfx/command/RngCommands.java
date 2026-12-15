@@ -87,7 +87,7 @@ public final class RngCommands {
 				.then(crashCommand())
 				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
 				.then(literal("slots").executes(context -> slots(context.getSource())))
-				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
+				.then(voidgloomCommand())
 				.then(revenantCommand())
 				.then(scathaCommand())
 				.then(tikiCommand()));
@@ -101,11 +101,23 @@ public final class RngCommands {
 				.then(crashCommand())
 				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
 				.then(literal("slots").executes(context -> slots(context.getSource())))
-				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
+				.then(voidgloomCommand())
 				.then(revenantCommand())
 				.then(scathaCommand())
 				.then(tikiCommand()));
 	}
+
+	/** The Voidgloom film: {@code core} (the default), {@code dye}, {@code upgrade} and {@code skin} cut to black; {@code small} does not. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> voidgloomCommand() {
+		com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> command = literal("voidgloom")
+				.executes(context -> voidgloom(context.getSource(), "core"));
+		for (String drop : VOIDGLOOM_DROPS) {
+			command.then(literal(drop).executes(context -> voidgloom(context.getSource(), drop)));
+		}
+		return command;
+	}
+
+	private static final String[] VOIDGLOOM_DROPS = {"core", "dye", "upgrade", "skin", "small"};
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> crashCommand() {
 		return literal("crash")
@@ -423,8 +435,8 @@ public final class RngCommands {
 		return 1;
 	}
 
-	private static int voidgloom(FabricClientCommandSource source) {
-		DropEvent event = voidgloomSample();
+	private static int voidgloom(FabricClientCommandSource source, String drop) {
+		DropEvent event = voidgloomSample(drop);
 		AnimationManager.INSTANCE.triggerVoidgloom(event, DropStats.record(event));
 		send(source, tr("rngdropfx.cmd.voidgloom"));
 		return 1;
@@ -464,9 +476,27 @@ public final class RngCommands {
 
 	/** A big Voidgloom Seraph drop. */
 	public static DropEvent voidgloomSample() {
+		return voidgloomSample("core");
+	}
+
+	/**
+	 * A Voidgloom Seraph drop for the film: {@code core}, {@code dye}, {@code upgrade} or {@code skin}
+	 * (the great drops), or {@code small} (an ordinary one).
+	 */
+	public static DropEvent voidgloomSample(String drop) {
 		String bonus = "+" + (150 + RANDOM.nextInt(250)) + "% ✯ Magic Find";
-		return new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM, "PRAY TO RNGESUS DROP!", "Judgement Core", 0xFFAA00,
-				bonus, "PRAY TO RNGESUS DROP! (Judgement Core)");
+		return switch (drop) {
+			case "dye" -> new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.SLAYER_VOIDGLOOM, "RNGESUS INCARNATE DROP!", "Byzantium Dye",
+					0xFFAA00, bonus, "RNGESUS INCARNATE DROP! (Byzantium Dye)");
+			case "upgrade" -> new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.SLAYER_VOIDGLOOM, "RNGESUS INCARNATE DROP!",
+					"Exceedingly Rare Ender Artifact Upgrade", 0xFF55FF, bonus, "RNGESUS INCARNATE DROP! (Exceedingly Rare Ender Artifact Upgrade)");
+			case "skin" -> new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.SLAYER_VOIDGLOOM, "RNGESUS INCARNATE DROP!",
+					"Void Conqueror Enderman Skin", 0xFF55FF, bonus, "RNGESUS INCARNATE DROP! (Void Conqueror Enderman Skin)");
+			case "small" -> new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_VOIDGLOOM, "CRAZY RARE DROP!", "Pocket Espresso Machine", 0x5555FF,
+					bonus, "CRAZY RARE DROP! (Pocket Espresso Machine)");
+			default -> new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM, "PRAY TO RNGESUS DROP!", "Judgement Core", 0xFFAA00,
+					bonus, "PRAY TO RNGESUS DROP! (Judgement Core)");
+		};
 	}
 
 	/** A Revenant Horror drop: a great one (the head falls off) or a small one (the blade gets stuck). */

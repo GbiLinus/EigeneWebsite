@@ -11,6 +11,7 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.FilmStage;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.gui.RngMenuScreen;
@@ -28,7 +29,7 @@ import org.lwjgl.glfw.GLFW;
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
  * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
  * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, the dungeon slot
- * machine, the Voidgloom kill, the Revenant guillotine, client commands,
+ * machine, the Voidgloom film, the Revenant guillotine, client commands,
  * the settings menu and its preview. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
@@ -588,25 +589,45 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(3);
 			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
-					"Judgement Core did not play the Voidgloom kill");
-			waitForPhase(context, "STANDOFF");
-			context.waitTicks(12);
-			context.takeScreenshot("rngdropfx-50-voidgloom-standoff");
-			waitForPhase(context, "FIGHT");
-			context.waitTicks(14);
-			context.takeScreenshot("rngdropfx-51-voidgloom-fight");
-			waitForPhase(context, "LEAP");
-			context.waitTicks(8);
-			context.takeScreenshot("rngdropfx-52-voidgloom-leap");
-			waitForPhase(context, "FEROCITY");
-			context.waitTicks(8);
-			context.takeScreenshot("rngdropfx-53-voidgloom-ferocity");
-			waitForPhase(context, "EXPLODE");
+					"Judgement Core did not play the Voidgloom film");
+			waitForPhase(context, "OTS");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-50-voidgloom-over-the-shoulder");
+			waitForPhase(context, "SPRINT");
 			context.waitTicks(6);
-			context.takeScreenshot("rngdropfx-54-voidgloom-explode");
+			context.takeScreenshot("rngdropfx-51-voidgloom-sprint");
+			waitForPhase(context, "HITS");
+			context.waitTicks(9);
+			context.takeScreenshot("rngdropfx-52-voidgloom-ferocity");
+			waitForPhase(context, "TELEPORT");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-53-voidgloom-teleport");
+			waitForPhase(context, "KILL");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-54-voidgloom-kill");
+			waitForPhase(context, "EXPLODE");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-54b-voidgloom-explode");
+			waitForPhase(context, "BLACK");
 			waitForPhase(context, "REVEAL");
+			context.waitTicks(36);
+			context.takeScreenshot("rngdropfx-55-voidgloom-great-reveal");
+			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed and switched itself off");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			// An ordinary Voidgloom drop: no cut to black, the drop jumps out of the explosion.
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Pocket Espresso Machine\",\"color\":\"blue\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Pocket Espresso Machine did not play the Voidgloom film");
+			waitForPhase(context, "REVEAL");
+			check(!"BLACK".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "an ordinary drop cut to black");
 			context.waitTicks(30);
-			context.takeScreenshot("rngdropfx-55-voidgloom-reveal");
+			context.takeScreenshot("rngdropfx-55b-voidgloom-short-reveal");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
 
@@ -774,8 +795,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				config.setFullscreen(AnimationKind.VOIDGLOOM, false);
 				client.player.connection.sendCommand("rngfx voidgloom");
 			});
-			waitForPhase(context, "FIGHT");
-			context.waitTicks(24);
+			waitForPhase(context, "HITS");
+			context.waitTicks(10);
 			context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
 			context.runOnClient(client -> {
 				AnimationManager.INSTANCE.clear();

@@ -4,7 +4,8 @@
 	"package": "dev.rngdropfx.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"CameraMixin"
+		"CameraMixin",
+		"GameRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

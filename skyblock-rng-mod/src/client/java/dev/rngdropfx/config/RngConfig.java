@@ -120,6 +120,11 @@ public final class RngConfig {
 
 	/** Voidgloom Seraph drops: you kill the boss, and Ferocity makes it explode. */
 	public boolean voidgloom = true;
+	/**
+	 * Films the 3D scenes like a camera would: depth of field, motion blur, glow and a colour grade.
+	 * Off draws them plainly, which costs less on slow computers.
+	 */
+	public boolean filmLook = true;
 	/** The Voidgloom scene plays from this tier on. */
 	public String voidgloomMinTier = "CRAZY_RARE";
 

@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * moves the camera around the scene. View: x right, y up, z towards the camera.
  */
 final class Camera3D {
-	/** Distance of the eye from the target, in blocks: sets how strongly near things grow. */
+	/** Default distance of the eye from the target, in blocks: sets how strongly near things grow. */
 	static final float DISTANCE = 14.0F;
 	/** Half-pixel rows, like {@link Sprites}, so slanted edges stay smooth. */
 	private static final float SUB = 2.0F;
@@ -34,6 +34,11 @@ final class Camera3D {
 	/** Where the target lands on the stage. */
 	final float centerX;
 	final float centerY;
+	/**
+	 * Distance of the eye from the target, in blocks: the lens. Short is a wide angle (near things
+	 * grow fast, strong perspective), long is a telephoto lens (flat, compressed depth).
+	 */
+	final float distance;
 	private final float cosYaw;
 	private final float sinYaw;
 	private final float cosPitch;
@@ -42,6 +47,12 @@ final class Camera3D {
 	private final float sinRoll;
 
 	Camera3D(float targetX, float targetY, float targetZ, float yaw, float pitch, float roll, float zoom, float centerX, float centerY) {
+		this(targetX, targetY, targetZ, yaw, pitch, roll, zoom, centerX, centerY, DISTANCE);
+	}
+
+	Camera3D(float targetX, float targetY, float targetZ, float yaw, float pitch, float roll, float zoom, float centerX, float centerY,
+			float distance) {
+		this.distance = distance;
 		this.targetX = targetX;
 		this.targetY = targetY;
 		this.targetZ = targetZ;
@@ -61,7 +72,7 @@ final class Camera3D {
 
 	/** The same camera, moved on the stage (for a shake). */
 	Camera3D shaken(float dx, float dy) {
-		return new Camera3D(targetX, targetY, targetZ, yaw, pitch, roll, zoom, centerX + dx, centerY + dy);
+		return new Camera3D(targetX, targetY, targetZ, yaw, pitch, roll, zoom, centerX + dx, centerY + dy, distance);
 	}
 
 	/** View coordinates of a world point into {@code out}: x right, y up, z towards the camera. */
@@ -85,7 +96,7 @@ final class Camera3D {
 	void project(float x, float y, float z, float[] out) {
 		view(x, y, z, out);
 		float depth = out[2];
-		float scale = DISTANCE / (DISTANCE - Math.min(depth, DISTANCE - 1.5F));
+		float scale = distance / (distance - Math.min(depth, distance - 1.5F));
 		float vx = out[0];
 		float vy = out[1];
 		out[0] = centerX + vx * zoom * scale;
@@ -113,9 +124,9 @@ final class Camera3D {
 	 * turns towards the camera, seen in perspective from where the camera stands.
 	 */
 	boolean sees(float x, float y, float z, float nx, float ny, float nz) {
-		float cx = targetX + DISTANCE * sinYaw * cosPitch;
-		float cy = targetY + DISTANCE * sinPitch;
-		float cz = targetZ + DISTANCE * cosYaw * cosPitch;
+		float cx = targetX + distance * sinYaw * cosPitch;
+		float cy = targetY + distance * sinPitch;
+		float cz = targetZ + distance * cosYaw * cosPitch;
 		return (cx - x) * nx + (cy - y) * ny + (cz - z) * nz > 0.0F;
 	}
 

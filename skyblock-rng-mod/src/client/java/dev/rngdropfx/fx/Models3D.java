@@ -175,5 +175,6 @@ final class Models3D {
 		Vector3f lifted = rotation.transform(new Vector3f(0.0F, pivot, 0.0F));
 		Vector3f translation = new Vector3f((x - centerX) / pixelsPerBlock - lifted.x, (y - centerY) / pixelsPerBlock - lifted.y, -lifted.z);
 		graphics.entity(state, pixelsPerBlock, translation, rotation, new Quaternionf(), centerX - half, centerY - half, centerX + half, centerY + half);
+		FilmStage.afterModel();
 	}
 }

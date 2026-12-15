@@ -507,6 +507,7 @@ public final class RngMenuScreen extends Screen {
 										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.sessionTotal() + 1))))))),
 				new Section(section("voidgloom"), List.of(
 						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
+						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
 						tierChoice("voidgloom_tier", c::voidgloomMinTierValue, v -> c.voidgloomMinTier = v.name()),
 						new Rows.Note(tr("rngdropfx.menu.voidgloom.note")),
 						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
