@@ -213,10 +213,10 @@ Das Set ist eine Insel des Ends im Stil der Void Sepulture, gebaut aus den echte
 
 Danach der Drop:
 
-- **Normaler Drop**: Er springt aus der Explosion, die Schärfe wandert von der Insel zum Drop, und sein Name tippt sich ein.
-- **Judgement Core, Byzantium Dye, Exceedingly Rare Ender Artifact Upgrade und Void Conqueror Enderman Skin**: harter Schnitt auf Schwarz und Stille. Dann zündet in der Mitte ein Lichtpunkt, zieht einen Lichtstreifen über das Bild und wird zum Drop, mit Lichtstrahlen und Konfetti.
+- **Normaler Drop**: Er springt aus der Explosion, die Schärfe wandert von der Insel zum Drop, und sein Name tippt sich ein. Etwa 9 Sekunden.
+- **Judgement Core, Byzantium Dye, Exceedingly Rare Ender Artifact Upgrade und Void Conqueror Enderman Skin**: harter Schnitt auf Schwarz und Stille. Dann zündet in der Mitte ein Lichtpunkt, zieht einen Lichtstreifen über das Bild und wird zum Drop, mit Lichtstrahlen und Konfetti. Etwa 10,5 Sekunden.
 
-Zum Schluss ein **Siegestanz**: Schnitt zurück auf die Insel, du tanzt mit deinem eigenen Skin vor der Kamera, eine Hand als L an der Stirn, die Beine kicken abwechselnd zur Seite, du hüpfst hin und her. Dazu ein kleiner eigener Notenblock-Beat, und der Drop steht als Bauchbinde unten links. Der normale Drop dauert so etwa 10 Sekunden, ein großer etwa 11.
+Am Ende ist nur noch der Drop zu sehen.
 
 Die Szene läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Voidgloom Seraph) schaltest du sie ab, stellst die Stufe ein, wählst die Drops einzeln oder schaltest den Film-Look ab. Steht der Bereich Voidgloom auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation voidgloom` (Judgement Core), `/rngmation voidgloom dye`, `upgrade`, `skin` oder `small` (ein normaler Drop).
 
@@ -318,7 +318,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -329,7 +329,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.1.jar`.
 
 ## Befehle
 
@@ -444,7 +444,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 158 Unit-Tests: Siegestanz (Kicks abwechselnd, Hand an der Stirn), Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 155 Unit-Tests: Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Pet und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 
