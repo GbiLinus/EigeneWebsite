@@ -194,7 +194,15 @@ Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Nec
 
 ## Voidgloom Seraph
 
-Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**, gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert) auf einer End-Insel mit Obsidian-Säulen. Es gibt kein Namensschild und keine Lebensleiste.
+Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**, gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert). Es gibt kein Namensschild und keine Lebensleiste.
+
+Das Set ist eine Insel des Ends im Stil der Void Sepulture, gebaut aus den echten Blocktexturen des Spiels:
+
+- **Boden**: End Stone, in der Mitte eine Arena aus End-Stone-Ziegeln, darum ein Ring aus Obsidian mit leuchtendem Crying Obsidian. Das Licht des Voids färbt den Boden lila, zum Rand hin wird er dunkel.
+- **Säulen**: sechs Obsidian-Säulen mit Bedrock-Sockel und End-Kristall (ein drehender Glaswürfel um einen leuchtenden Kern), zwei davon in Eisengittern. Ihre pinken Strahlen laufen in einen Orb aus Void über dem Seraph. Beim Kill flackern sie, mit der Explosion erlöschen sie.
+- **Ruinen**: zerbrochene Mauern aus End-Stone-Ziegeln mit Crying Obsidian und End Rods, die weiß leuchten.
+- **Chorus-Bäume** am Rand der Insel.
+- **Der Void**: schwebende End-Stone-Inseln im Dunst, ein Nebel in Magenta, Violett und Türkis, ein Band aus Sternen und weit hinten der kreisende Ender-Drache. Lila, pinke und türkise Teilchen steigen um die Arena auf.
 
 1. **Über die Schulter**: Ein Teleobjektiv blickt über deine Schulter, die unscharf vor der Linse steht, auf den Seraph, der dich anstarrt. Sein Name tippt sich ein.
 2. **Sprint**: Schnitt auf eine tiefe Kamerafahrt von der Seite, während du auf ihn zurennst.
@@ -308,7 +316,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.8.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.9.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -319,7 +327,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.8.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.9.jar`.
 
 ## Befehle
 

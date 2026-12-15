@@ -39,12 +39,12 @@
           {
             "name": "Contrast",
             "type": "float",
-            "value": 1.12
+            "value": 1.1
           },
           {
             "name": "Saturation",
             "type": "float",
-            "value": 0.92
+            "value": 1.1
           },
           {
             "name": "Vignette",

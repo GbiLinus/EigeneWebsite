@@ -59,7 +59,6 @@ final class VoidgloomAnimation implements HudAnimation {
 
 	// ----- The world, in blocks -----
 
-	private static final float ISLAND = 11.0F;
 	private static final float BOSS_X = 1.6F;
 	private static final float HOME_X = -4.6F;
 	private static final float CLOSE_X = 0.15F;
@@ -68,10 +67,6 @@ final class VoidgloomAnimation implements HudAnimation {
 	private static final float PLAYER_PIVOT = 0.9F;
 	private static final float BOSS_PIVOT = 1.45F;
 	private static final float BOSS_HEIGHT = 2.9F;
-	/** Obsidian pillars around the island: angle (degrees), height. */
-	private static final float[][] PILLARS = {{20.0F, 6.5F}, {80.0F, 9.0F}, {140.0F, 5.5F}, {200.0F, 8.0F}, {260.0F, 7.0F}, {320.0F, 9.5F}};
-	private static final float PILLAR_RADIUS = 9.4F;
-	private static final float PILLAR_HALF = 0.75F;
 
 	// ----- The action, in story seconds after its shot starts -----
 
@@ -566,10 +561,10 @@ final class VoidgloomAnimation implements HudAnimation {
 		int part = clock.partAt(t);
 		return switch (part) {
 			case IN, OTS -> new FilmStage.Look(0.9F, 0.6F, 1.0F / 48.0F, 1, true);
-			case SPRINT -> new FilmStage.Look(0.6F, 0.6F, 1.0F / 40.0F, 6, false);
-			case HITS -> new FilmStage.Look(0.6F, 0.8F, 1.0F / 48.0F, 3, false);
+			case SPRINT -> new FilmStage.Look(0.45F, 0.6F, 1.0F / 40.0F, 6, false);
+			case HITS -> new FilmStage.Look(0.4F, 0.8F, 1.0F / 48.0F, 3, false);
 			case TELEPORT -> new FilmStage.Look(0.5F, 0.8F, 1.0F / 28.0F, 10, false);
-			case KILL -> new FilmStage.Look(0.85F, 0.8F, 1.0F / 48.0F, 2, false);
+			case KILL -> new FilmStage.Look(0.6F, 0.8F, 1.0F / 48.0F, 2, false);
 			case EXPLODE -> new FilmStage.Look(0.4F, 0.6F, 1.0F / 40.0F, 4, false);
 			default -> great && part >= reveal - 1 ? new FilmStage.Look(0.0F, 1.0F, 0.0F, 1, false)
 					// A focus pull from the island to the drop.
@@ -646,7 +641,7 @@ final class VoidgloomAnimation implements HudAnimation {
 			boolean revealing = part >= reveal;
 			switch (layer) {
 				case BACKGROUND -> {
-					drawBackground(graphics, camera, t);
+					drawBackground(graphics, camera, t, part);
 					if (revealing) {
 						// The focus moves from the island to the drop: everything behind it goes soft and dark.
 						drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
@@ -673,28 +668,28 @@ final class VoidgloomAnimation implements HudAnimation {
 		frame.pop(graphics);
 	}
 
-	private static void drawBackground(GuiGraphicsExtractor graphics, Camera3D camera, float t) {
-		drawSky(graphics, camera, t);
-		List<Piece> pillars = new ArrayList<>();
-		for (float[] pillar : PILLARS) {
-			float px = (float) Math.cos(radians(pillar[0])) * PILLAR_RADIUS;
-			float pz = (float) Math.sin(radians(pillar[0])) * PILLAR_RADIUS;
-			float depth = camera.depth(px, pillar[1] / 2.0F, pz);
-			// A pillar between the camera and the fight is moved out of the way, as on a film set.
-			float clear = 1.0F - FxMath.clamp01((depth - 1.0F) / 3.0F);
-			if (clear > 0.03F) {
-				pillars.add(new Piece(depth, () -> drawPillar(graphics, camera, px, pz, pillar[1], t, clear)));
-			}
+	/** The set: the void and the island of the End with everything on it, behind the actors. */
+	private void drawBackground(GuiGraphicsExtractor graphics, Camera3D camera, float t, int part) {
+		VoidSepulture.drawSky(graphics, camera, t);
+		VoidSepulture.drawWorld(graphics, camera, t, beams(t, part));
+	}
+
+	/** The crystals feed the Seraph until the kill; their beams flicker as it dies and are gone with it. */
+	private VoidSepulture.Beams beams(float t, int part) {
+		float strength;
+		if (part < KILL) {
+			strength = 1.0F;
+		} else if (part == KILL) {
+			float since = killStory(t) - KILL_CONTACT;
+			strength = since < 0.0F ? 1.0F : 0.25F + 0.5F * (0.5F + 0.5F * (float) Math.sin(t * 40.0F)) * (1.0F - FxMath.clamp01(since / 0.5F));
+		} else {
+			return VoidSepulture.Beams.NONE;
 		}
-		pillars.sort((a, b) -> Float.compare(a.depth(), b.depth()));
-		for (Piece piece : pillars) {
-			piece.draw().run();
-		}
+		return new VoidSepulture.Beams(bossX(t, part), 3.75F, 0.0F, strength);
 	}
 
 	private void drawScene(GuiGraphicsExtractor graphics, Font font, Confetti confetti, Minecraft minecraft, Camera3D camera, float t, int part,
 			Actor you, SceneFrame frame, int width) {
-		drawIsland(graphics, camera);
 		float bx = bossX(t, part);
 		List<Piece> pieces = new ArrayList<>();
 		if (part < EXPLODE) {
@@ -709,6 +704,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		for (Piece piece : pieces) {
 			piece.draw().run();
 		}
+		VoidSepulture.drawMotes(graphics, camera, t);
 		drawEffects(graphics, font, camera, t, part, you, bx, confetti, frame);
 		if (part == OTS) {
 			drawTitle(graphics, font, t);
@@ -809,106 +805,6 @@ final class VoidgloomAnimation implements HudAnimation {
 			}
 		}
 		model(graphics, frame, camera, state, boss, BOSS_PIVOT, 2.6F);
-	}
-
-	// ----- The world -----
-
-	/** The void of the End: a dark sky with stars that turn with the camera, and a glow low down. */
-	private static void drawSky(GuiGraphicsExtractor graphics, Camera3D camera, float t) {
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
-		float horizon = SceneFrame.HEIGHT / 2.0F - camera.pitch * 210.0F;
-		graphics.fillGradient(0, 0, w, h, 0xFF030108, 0xFF1C0A33);
-		Shapes.softDisc(graphics, 160.0F + (float) Math.sin(camera.yaw) * 60.0F, horizon + 24.0F, 170.0F, FxMath.argb(0.09F, VOID), 4);
-		for (int i = 0; i < 110; i++) {
-			double azimuth = Math.PI * 2.0 * Shapes.hash(i * 3 + 1);
-			float elevation = -0.15F + 1.1F * Shapes.hash(i * 3 + 2);
-			double delta = Math.atan2(Math.sin(azimuth - camera.yaw), -Math.cos(azimuth - camera.yaw));
-			float x = 160.0F + (float) delta * 190.0F;
-			float y = horizon - elevation * 210.0F;
-			if (x < -2.0F || x > SceneFrame.WIDTH + 2.0F || y < -2.0F || y > SceneFrame.HEIGHT + 2.0F) {
-				continue;
-			}
-			float twinkle = 0.35F + 0.65F * (0.5F + 0.5F * (float) Math.sin(t * (1.0F + Shapes.hash(i) * 2.0F) + i));
-			int color = i % 6 == 0 ? VOID_LIGHT : 0xFFFFFF;
-			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(0.75F * twinkle, color));
-		}
-	}
-
-	/** The End island: a disc of end stone with a rim of rock under it and the block grid on top. */
-	private static void drawIsland(GuiGraphicsExtractor graphics, Camera3D camera) {
-		int segments = 40;
-		float[] p = new float[3];
-		float[] tip = new float[3];
-		camera.project(0.0F, -6.5F, 0.0F, tip);
-		float[] a = new float[3];
-		float[] b = new float[3];
-		for (int i = 0; i < segments; i++) {
-			double a1 = Math.PI * 2.0 * i / segments;
-			double a2 = Math.PI * 2.0 * (i + 1) / segments;
-			float x1 = (float) Math.cos(a1) * ISLAND;
-			float z1 = (float) Math.sin(a1) * ISLAND;
-			float x2 = (float) Math.cos(a2) * ISLAND;
-			float z2 = (float) Math.sin(a2) * ISLAND;
-			double middle = (a1 + a2) / 2.0;
-			float nx = (float) Math.cos(middle);
-			float nz = (float) Math.sin(middle);
-			if (!camera.facesCamera(nx, 0.0F, nz)) {
-				continue;
-			}
-			camera.project(x1 * 0.92F, -1.3F, z1 * 0.92F, a);
-			camera.project(x2 * 0.92F, -1.3F, z2 * 0.92F, b);
-			Camera3D.fillPolygon(graphics, new float[] {a[0], b[0], tip[0]}, new float[] {a[1], b[1], tip[1]}, 3,
-					Camera3D.shaded(0x221E1A, 0.6F + 0.3F * Math.max(0.0F, -nx * 0.4F + nz * 0.5F), 1.0F));
-			camera.face(graphics, new float[][] {{x1, 0.0F, z1}, {x2, 0.0F, z2}, {x2 * 0.92F, -1.3F, z2 * 0.92F}, {x1 * 0.92F, -1.3F, z1 * 0.92F}},
-					Camera3D.shaded(0x4A4636, Camera3D.light(nx, 0.0F, nz), 1.0F));
-		}
-		float[] xs = new float[segments];
-		float[] ys = new float[segments];
-		for (int i = 0; i < segments; i++) {
-			double angle = Math.PI * 2.0 * i / segments;
-			camera.project((float) Math.cos(angle) * ISLAND, 0.0F, (float) Math.sin(angle) * ISLAND, p);
-			xs[i] = p[0];
-			ys[i] = p[1];
-		}
-		// End stone in the dark: dimmer and cooler than in the game, lit by the void.
-		Camera3D.fillPolygon(graphics, xs, ys, segments, Camera3D.shaded(0x8C8A64, 0.62F, 1.0F));
-		int grid = FxMath.argb(0.2F, 0x2E2A1E);
-		for (int k = -10; k <= 10; k += 2) {
-			float half = (float) Math.sqrt(Math.max(0.0F, ISLAND * ISLAND - k * k)) - 0.3F;
-			if (half <= 0.5F) {
-				continue;
-			}
-			camera.line(graphics, k, 0.01F, -half, k, 0.01F, half, 0.5F, grid);
-			camera.line(graphics, -half, 0.01F, k, half, 0.01F, k, 0.5F, grid);
-		}
-		for (int i = 0; i < segments; i++) {
-			int j = (i + 1) % segments;
-			double middle = Math.PI * 2.0 * (i + 0.5) / segments;
-			if (camera.facesCamera((float) Math.cos(middle), 0.0F, (float) Math.sin(middle))) {
-				Sprites.bar(graphics, xs[i], ys[i], xs[j], ys[j], 0.8F, FxMath.argb(0.45F, 0xA89CB8));
-			}
-		}
-	}
-
-	/** An obsidian pillar with an End crystal glowing on top. */
-	private static void drawPillar(GuiGraphicsExtractor graphics, Camera3D camera, float x, float z, float height, float t, float alpha) {
-		camera.box(graphics, x - PILLAR_HALF, -0.5F, z - PILLAR_HALF, x + PILLAR_HALF, height, z + PILLAR_HALF, 0x2A1C42, 0x170E26, alpha);
-		float[] p = new float[3];
-		float bob = 0.15F * (float) Math.sin(t * 2.0F + x);
-		camera.project(x, height + 1.0F + bob, z, p);
-		float size = camera.zoom * p[2] * 0.45F;
-		if (size < 0.6F) {
-			return;
-		}
-		Shapes.softDisc(graphics, p[0], p[1], size * 3.0F, FxMath.argb(0.14F * alpha, 0xFF7AD9), 2);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(p[0], p[1]);
-		graphics.pose().rotate(t * 1.6F + x);
-		float r = size;
-		Sprites.quad(graphics, 0.0F, -r, r * 0.8F, 0.0F, 0.0F, r, -r * 0.8F, 0.0F, FxMath.argb(0.85F * alpha, 0xD85AC8));
-		Sprites.quad(graphics, 0.0F, -r * 0.55F, r * 0.45F, 0.0F, 0.0F, r * 0.55F, -r * 0.45F, 0.0F, FxMath.argb(alpha, 0xFFD8F4));
-		graphics.pose().popMatrix();
 	}
 
 	// ----- Hits, Ferocity, the teleport and the explosion -----
