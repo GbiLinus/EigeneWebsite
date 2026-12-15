@@ -19,7 +19,6 @@ import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
-import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.AnimationPreview;
@@ -457,7 +456,7 @@ public final class RngMenuScreen extends Screen {
 										RngCommands.revenantSample(false), DropStats.sessionTotal() + 1, false)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.more"), tr("rngdropfx.menu.preview.more.tip"), List.of(
 								new Button(tr("rngdropfx.menu.preview.kind.scatha"), false, () -> preview.playScatha(
-										RngCommands.scathaSample(ScathaPet.Rarity.LEGENDARY), DropStats.sessionTotal() + 1)),
+										RngCommands.scathaSample(), DropStats.sessionTotal() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.tiki"), false, () -> preview.playTiki(
 										RngCommands.tikiSample(3), DropStats.sessionTotal() + 1)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
@@ -537,9 +536,8 @@ public final class RngMenuScreen extends Screen {
 						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
 						new Rows.Note(tr("rngdropfx.menu.scatha.note")),
 						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
-								scathaButton(ScathaPet.Rarity.RARE, false),
-								scathaButton(ScathaPet.Rarity.EPIC, false),
-								scathaButton(ScathaPet.Rarity.LEGENDARY, true))))),
+								new Button(tr("rngdropfx.menu.scatha_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.sessionTotal() + 1))))))),
 				new Section(section("tiki"), List.of(
 						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
 						toggle("tiki_song", () -> c.tikiSong, v -> c.tikiSong = v),
@@ -811,11 +809,6 @@ public final class RngMenuScreen extends Screen {
 					() -> c.sceneDropOn(kind, drop), v -> c.setSceneDrop(kind, drop.key(), v)));
 		}
 		return new Rows.CategoryGrid(tr("rngdropfx.menu.scene_drops"), cells);
-	}
-
-	private Button scathaButton(ScathaPet.Rarity rarity, boolean primary) {
-		return new Button(rarity.label(), primary, () -> closeAndRun(() ->
-				AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(rarity), DropStats.sessionTotal() + 1)));
 	}
 
 	/** A test button for the Tiki tower up to row {@code level}, named after the row's drop. */

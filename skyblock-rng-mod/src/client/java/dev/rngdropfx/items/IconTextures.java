@@ -25,6 +25,8 @@ import net.minecraft.resources.Identifier;
  */
 public final class IconTextures {
 	private static final String ICON_URL = "https://sky.coflnet.com/static/icon/";
+	/** Mojang's texture server: the skins behind player heads, by their hash. */
+	private static final String SKIN_URL = "https://textures.minecraft.net/texture/";
 	private static final int MAX_SIZE = 512;
 
 	public enum State {
@@ -61,6 +63,21 @@ public final class IconTextures {
 		if (!ItemNames.isSafeId(id)) {
 			return FAILED;
 		}
+		return load(id, ICON_URL + URLEncoder.encode(id, StandardCharsets.UTF_8), allowDownload);
+	}
+
+	/**
+	 * The 64 × 64 skin of a player head, from Mojang's texture server, by the hash at the end of its
+	 * texture URL. Stored with the item pictures; the same states as {@link #get}.
+	 */
+	public static Icon skin(String hash, boolean allowDownload) {
+		if (hash == null || !hash.matches("[0-9a-f]{16,80}")) {
+			return FAILED;
+		}
+		return load("skin_" + hash, SKIN_URL + hash, allowDownload);
+	}
+
+	private static Icon load(String id, String url, boolean allowDownload) {
 		Icon icon = ICONS.get(id);
 		if (icon != null) {
 			return icon;
@@ -75,17 +92,17 @@ public final class IconTextures {
 		if (ICONS.putIfAbsent(id, LOADING) != null) {
 			return ICONS.get(id);
 		}
-		Net.EXECUTOR.execute(() -> fetch(id, file));
+		Net.EXECUTOR.execute(() -> fetch(id, url, file));
 		return LOADING;
 	}
 
-	private static void fetch(String id, Path file) {
+	private static void fetch(String id, String url, Path file) {
 		try {
 			byte[] bytes;
 			if (Files.isRegularFile(file)) {
 				bytes = Files.readAllBytes(file);
 			} else {
-				bytes = Net.get(ICON_URL + URLEncoder.encode(id, StandardCharsets.UTF_8));
+				bytes = Net.get(url);
 				Files.createDirectories(file.getParent());
 				Path temp = file.resolveSibling(file.getFileName() + ".tmp");
 				Files.write(temp, bytes);

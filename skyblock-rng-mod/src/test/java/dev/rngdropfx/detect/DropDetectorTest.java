@@ -97,7 +97,8 @@ class DropDetectorTest {
 
 	@Test
 	void scathaPetDropKeepsItsRarity() {
-		String[] colours = {"9", "5", "6"};
+		// White: the Common pet, the only one the Scatha drops now; the others are the upgraded pets' colours.
+		String[] colours = {"f", "9", "5", "6"};
 		ScathaPet.Rarity[] rarities = ScathaPet.Rarity.values();
 		for (int i = 0; i < colours.length; i++) {
 			DropEvent event = detect(S + "6" + S + "lPET DROP! " + S + "r" + S + colours[i] + "Scatha " + S + "r" + S + "b(+284% ✯ Magic Find)");

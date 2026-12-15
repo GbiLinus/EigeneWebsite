@@ -137,11 +137,7 @@ public final class RngCommands {
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> scathaCommand() {
-		return literal("scatha")
-				.executes(context -> scatha(context.getSource(), ScathaPet.Rarity.LEGENDARY))
-				.then(literal("rare").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.RARE)))
-				.then(literal("epic").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.EPIC)))
-				.then(literal("legendary").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.LEGENDARY)));
+		return literal("scatha").executes(context -> scatha(context.getSource()));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> tikiCommand() {
@@ -449,10 +445,10 @@ public final class RngCommands {
 		return 1;
 	}
 
-	private static int scatha(FabricClientCommandSource source, ScathaPet.Rarity rarity) {
-		DropEvent event = scathaSample(rarity);
+	private static int scatha(FabricClientCommandSource source) {
+		DropEvent event = scathaSample();
 		AnimationManager.INSTANCE.triggerScatha(event, DropStats.record(event));
-		send(source, tr("rngdropfx.cmd.scatha", rarity.label()));
+		send(source, tr("rngdropfx.cmd.scatha"));
 		return 1;
 	}
 
@@ -510,15 +506,10 @@ public final class RngCommands {
 				"VERY RARE DROP! (Pestilence Rune)");
 	}
 
-	/** A Scatha pet drop of this rarity, as Hypixel announces it: the name in the rarity's colour. */
-	public static DropEvent scathaSample(ScathaPet.Rarity rarity) {
-		DropTier tier = switch (rarity) {
-			case LEGENDARY -> DropTier.PRAY_RNGESUS;
-			case EPIC -> DropTier.CRAZY_RARE;
-			case RARE -> DropTier.VERY_RARE;
-		};
+	/** A Scatha pet drop as Hypixel announces it: the name in white, since the Scatha drops it at Common only. */
+	public static DropEvent scathaSample() {
 		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
-		return new DropEvent(tier, DropCategory.PETS, "PET DROP!", ScathaPet.NAME, rarity.color(), bonus,
+		return new DropEvent(DropTier.CRAZY_RARE, DropCategory.PETS, "PET DROP!", ScathaPet.NAME, ScathaPet.Rarity.COMMON.color(), bonus,
 				"PET DROP! " + ScathaPet.NAME + " (" + bonus + ")");
 	}
 

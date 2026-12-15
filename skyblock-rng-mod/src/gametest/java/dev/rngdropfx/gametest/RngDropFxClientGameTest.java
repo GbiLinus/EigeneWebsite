@@ -8,7 +8,6 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
-import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.FilmStage;
@@ -740,40 +739,50 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(10);
 
-			// The Scatha pet, from the real chat line (gold: Legendary), mines the gemstone wall until the Scatha breaks through.
+			// The Scatha pet, from the real chat line (white: the Common pet, the only one the Scatha drops), is sniped part by part
+			// and ends in a headshot. Like the Voidgloom film it runs at a third of its speed under software rendering.
+			context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
 			world.getServer().runCommand("tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
-					+ "\"extra\":[{\"text\":\"Scatha\",\"color\":\"gold\",\"bold\":false},"
+					+ "\"extra\":[{\"text\":\"Scatha\",\"color\":\"white\",\"bold\":false},"
 					+ "{\"text\":\" (+284% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(3);
 			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
-					"the Scatha pet did not mine the gemstone wall");
+					"the Scatha pet did not play the sniper shot");
 			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Scatha");
-			waitForPhase(context, "MINE");
-			context.waitTicks(36);
-			context.takeScreenshot("rngdropfx-69-scatha-mine");
-			waitForPhase(context, "RUMBLE");
+			String[] sniper = {"IN", "INTRO", "SCOPE", "SHOT1", "SHOT2", "SHOT3", "SHOT4", "AIM", "BULLET", "HEADSHOT", "REVEAL", "OUTRO"};
+			waitForShot(context, sniper, "INTRO");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-69-scatha-approach");
+			waitForShot(context, sniper, "SHOT2");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-70-scatha-shot");
+			waitForShot(context, sniper, "AIM");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-71-scatha-aim");
+			waitForShot(context, sniper, "BULLET");
 			context.waitTicks(10);
-			context.takeScreenshot("rngdropfx-70-scatha-rumble");
-			waitForPhase(context, "BURST");
-			context.waitTicks(9);
-			context.takeScreenshot("rngdropfx-71-scatha-burst");
-			waitForPhase(context, "STRIKE");
-			context.waitTicks(9);
-			context.takeScreenshot("rngdropfx-72-scatha-strike");
-			waitForPhase(context, "REVEAL");
-			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-72-scatha-bullet");
+			waitForShot(context, sniper, "HEADSHOT");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-72b-scatha-headshot");
+			waitForShot(context, sniper, "REVEAL");
+			context.waitTicks(18);
 			context.takeScreenshot("rngdropfx-73-scatha-reveal");
+			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed in the Scatha scene");
 			context.runOnClient(client -> {
 				AnimationManager.INSTANCE.clear();
-				client.player.connection.sendCommand("rngfx scatha rare");
+				client.player.connection.sendCommand("rngfx scatha");
 			});
 			context.waitTicks(3);
-			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx scatha rare did nothing");
-			waitForPhase(context, "MINE");
-			context.waitTicks(44);
-			context.takeScreenshot("rngdropfx-74-scatha-rare-mine");
-			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx scatha did nothing");
+			waitForShot(context, sniper, "SHOT4");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-74-scatha-command-shot");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().durationMultiplier = 1.0F;
+			});
 			context.waitTicks(10);
 
 			// A Wiki Tiki drop climbs the Tiki tower: a Tiki Mask gets three rows high and misses at the top.
@@ -883,8 +892,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			context.waitTicks(20);
 			context.takeScreenshot("rngdropfx-68-preview-revenant");
-			context.runOnClient(client -> menu(client).preview().playScatha(RngCommands.scathaSample(ScathaPet.Rarity.EPIC), 6));
-			for (int i = 0; i < 300 && !"BURST".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+			context.runOnClient(client -> menu(client).preview().playScatha(RngCommands.scathaSample(), 6));
+			for (int i = 0; i < 300 && !"SHOT2".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
 				context.waitTick();
 			}
 			context.waitTicks(12);
