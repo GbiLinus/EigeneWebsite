@@ -46,11 +46,22 @@ class NucleusLootTest {
 	void jackpotsLandInTheMiddle() {
 		assertTrue(parse("§6Divan's Alloy").isJackpot());
 		assertTrue(parse("§6Jade Dye").isJackpot());
+		assertTrue(parse("§5Quick Claw").isJackpot());
 		assertFalse(parse("§aFlawed Ruby Gemstone §8x40").isJackpot());
 	}
 
 	@Test
+	void theDyeIsTheBiggestJackpot() {
+		assertEquals(3, NucleusLoot.jackpotRank(parse("§6Jade Dye")));
+		assertEquals(2, NucleusLoot.jackpotRank(parse("§6Divan's Alloy")));
+		assertEquals(1, NucleusLoot.jackpotRank(parse("§5Quick Claw")));
+		assertEquals(0, NucleusLoot.jackpotRank(parse("§5Flawless Ruby Gemstone")));
+		assertEquals(0, NucleusLoot.jackpotRank(null));
+	}
+
+	@Test
 	void ringsFollowTheDropChances() {
+		assertEquals(0, NucleusLoot.ring("Quick Claw", 1, 0xAA00AA));
 		assertEquals(1, NucleusLoot.ring("Flawless Jasper Gemstone", 1, 0xAA00AA));
 		assertEquals(1, NucleusLoot.ring("Fine Jasper Gemstone", 1, 0x5555FF));
 		assertEquals(2, NucleusLoot.ring("Fine Ruby Gemstone", 1, 0x5555FF));

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Random;
 
 import dev.rngdropfx.DropPipeline;
@@ -29,10 +28,11 @@ import net.minecraft.world.item.Items;
 /**
  * A Plinko board for the loot of a Crystal Nucleus run. Every reward is a ball that bounces
  * down eight rows of pins into one of nine slots. The rarer the reward, the closer to the middle
- * it lands; the middle slot is the jackpot: Divan's Alloy or the Jade Dye.
+ * it lands; the middle slot is the jackpot: the Quick Claw, Divan's Alloy or the Jade Dye.
  *
- * <p>The path of each ball is fixed before it falls (left or right at every pin), so it always
- * ends in the slot that belongs to its reward.
+ * <p>The balls all look the same while they fall: a reward is only revealed when its ball drops
+ * into its slot. The path of each ball is fixed before it falls (left or right at every pin), so it
+ * always ends in the slot that belongs to its reward.
  */
 final class PlinkoAnimation implements HudAnimation {
 	static final int ROWS = 8;
@@ -53,6 +53,10 @@ final class PlinkoAnimation implements HudAnimation {
 
 	/** Colours of the five rings, from the jackpot outwards. */
 	static final int[] RING_COLORS = {0xFFD700, 0xC040FF, 0x5577FF, 0x55FF55, 0xAAAAAA};
+	/** Every ball has this colour while it falls, so it does not give its reward away. */
+	static final int MYSTERY = 0xD9DEEA;
+	/** How long the reveal of a landed reward takes: it jumps out of its slot and settles. */
+	private static final float REVEAL = 0.55F;
 
 	private static final float TITLE_HEIGHT = 30.0F;
 	private static final float BOARD_TOP = TITLE_HEIGHT + 16.0F;
@@ -106,7 +110,10 @@ final class PlinkoAnimation implements HudAnimation {
 	private final long seed;
 	private float endTime;
 	private float jackpotTime = -1.0F;
+	/** The jackpot that landed last, for the JACKPOT! text. */
 	private NucleusReward jackpot;
+	/** The biggest jackpot of the run (Dye before Alloy before Quick Claw): it gets the drop animation afterwards. */
+	private NucleusReward bestJackpot;
 	private SoundScheduler sounds;
 
 	PlinkoAnimation(List<NucleusReward> rewards, float durationMultiplier) {
@@ -208,6 +215,9 @@ final class PlinkoAnimation implements HudAnimation {
 		if (ball.reward.isJackpot()) {
 			jackpot = ball.reward;
 			jackpotTime = time;
+			if (NucleusLoot.jackpotRank(ball.reward) > NucleusLoot.jackpotRank(bestJackpot)) {
+				bestJackpot = ball.reward;
+			}
 			if (config.sounds && sounds != null) {
 				sounds.playJackpot();
 			}
@@ -230,13 +240,16 @@ final class PlinkoAnimation implements HudAnimation {
 	@Override
 	public void complete(Minecraft minecraft) {
 		RngConfig config = RngConfig.get();
-		if (jackpot == null || !config.plinkoJackpotDrop) {
+		if (bestJackpot == null || !config.plinkoJackpotDrop) {
 			return;
 		}
-		boolean dye = jackpot.name().toLowerCase(Locale.ROOT).endsWith(" dye");
-		DropTier tier = dye ? DropTier.RNGESUS_INCARNATE : DropTier.PRAY_RNGESUS;
+		DropTier tier = switch (NucleusLoot.jackpotRank(bestJackpot)) {
+			case 3 -> DropTier.RNGESUS_INCARNATE;
+			case 2 -> DropTier.PRAY_RNGESUS;
+			default -> DropTier.CRAZY_RARE;
+		};
 		String headline = Component.translatable("rngdropfx.plinko.jackpot_headline").getString();
-		DropPipeline.play(new DropEvent(tier, DropCategory.MINING, headline, jackpot.name(), jackpot.color(),
+		DropPipeline.play(new DropEvent(tier, DropCategory.MINING, headline, bestJackpot.name(), bestJackpot.color(),
 				Component.translatable("rngdropfx.plinko.source").getString(), "Crystal Nucleus"));
 	}
 
@@ -306,7 +319,7 @@ final class PlinkoAnimation implements HudAnimation {
 		drawTitle(graphics, font, visible, time);
 		drawPins(graphics, visible, time);
 		drawSlots(graphics, font, visible, time);
-		drawBalls(graphics, visible, time);
+		drawBalls(graphics, font, visible, time);
 		drawList(graphics, font, visible, time);
 		if (jackpotActive) {
 			drawJackpotText(graphics, font, time - jackpotTime, time);
@@ -390,7 +403,7 @@ final class PlinkoAnimation implements HudAnimation {
 					continue;
 				}
 				float glow = 1.0F - since / 0.3F;
-				int color = FxMath.argb(glow * visible, RING_COLORS[ball.reward.ring()]);
+				int color = FxMath.argb(glow * visible, MYSTERY);
 				int px = round(BOARD_CENTER + ball.xAt(row));
 				int py = round(BOARD_TOP + row * DY);
 				graphics.fill(px - 2, py - 2, px + 2, py + 2, color);
@@ -421,8 +434,7 @@ final class PlinkoAnimation implements HudAnimation {
 			}
 			NucleusReward last = slotLast[slot];
 			if (last != null) {
-				float bounce = hit * 3.0F;
-				ItemImages.draw(graphics, last.name(), fallbackStack(ring), cx, slotTop + 7.0F - bounce, 10.0F);
+				drawReveal(graphics, last, ring, color, cx, slotTop, time - slotHitTime[slot], visible);
 				String count = "×" + slotCounts[slot];
 				graphics.pose().pushMatrix();
 				graphics.pose().translate(cx, slotTop + 14.0F);
@@ -439,6 +451,38 @@ final class PlinkoAnimation implements HudAnimation {
 		}
 	}
 
+	/**
+	 * The reward of a ball that just landed: a flash and a ring burst in its slot, then the item jumps
+	 * out of the slot, bigger than it will stay, and settles in it.
+	 */
+	private static void drawReveal(GuiGraphicsExtractor graphics, NucleusReward reward, int ring, int color, float cx, int slotTop, float since,
+			float visible) {
+		float f = FxMath.clamp01(since / REVEAL);
+		if (f < 1.0F) {
+			float flash = 1.0F - FxMath.clamp01(since / 0.25F);
+			if (flash > 0.01F) {
+				int left = Math.round(cx - DX / 2.0F + 1.0F);
+				int right = Math.round(cx + DX / 2.0F - 1.0F);
+				graphics.fill(left, slotTop, right, Math.round(slotTop + SLOT_HEIGHT), FxMath.argb(0.75F * flash * visible, 0xFFFFFF));
+			}
+			float ringSize = 4.0F + 16.0F * FxMath.easeOutCubic(f) * (ring <= 1 ? 1.4F : 1.0F);
+			float ringAlpha = (1.0F - f) * visible;
+			for (int k = 0; k < 12; k++) {
+				double angle = Math.PI * 2.0 * k / 12.0;
+				float px = cx + (float) Math.cos(angle) * ringSize;
+				float py = slotTop + 7.0F + (float) Math.sin(angle) * ringSize * 0.7F;
+				graphics.fill(Math.round(px) - 1, Math.round(py) - 1, Math.round(px) + 1, Math.round(py) + 1, FxMath.argb(ringAlpha, color));
+			}
+		}
+		// Up out of the slot and back, a bit bigger on the way.
+		float jump = (float) Math.sin(Math.PI * f) * 11.0F;
+		float size = 10.0F + 6.0F * (float) Math.sin(Math.PI * f) * (1.0F - 0.3F * f);
+		if (f < 1.0F) {
+			Shapes.softDisc(graphics, cx, slotTop + 7.0F - jump, size * 0.9F, FxMath.argb(0.35F * (1.0F - f) * visible, color), 4);
+		}
+		ItemImages.draw(graphics, reward.name(), fallbackStack(ring), cx, slotTop + 7.0F - jump, size);
+	}
+
 	private static ItemStack fallbackStack(int ring) {
 		return switch (ring) {
 			case 0 -> new ItemStack(Items.NETHERITE_INGOT);
@@ -449,13 +493,14 @@ final class PlinkoAnimation implements HudAnimation {
 		};
 	}
 
-	private void drawBalls(GuiGraphicsExtractor graphics, float visible, float time) {
+	/** The falling balls. They all look alike, a "?" on silver: the reward stays a secret until it lands. */
+	private void drawBalls(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
 		for (Ball ball : balls) {
 			float local = time - ball.start;
 			if (local < 0.0F || ball.landed && local > FALL + 0.05F) {
 				continue;
 			}
-			int color = RING_COLORS[ball.reward.ring()];
+			int color = MYSTERY;
 			// A short fading trail.
 			for (int k = 3; k >= 1; k--) {
 				float earlier = local - k * 0.035F;
@@ -468,7 +513,14 @@ final class PlinkoAnimation implements HudAnimation {
 			float[] pos = position(ball, local);
 			circle(graphics, pos[0], pos[1], BALL_RADIUS + 1.0F, FxMath.argb(visible * 0.9F, FxMath.mix(color, 0x000000, 0.45F)));
 			circle(graphics, pos[0], pos[1], BALL_RADIUS, FxMath.argb(visible, color));
-			ItemImages.draw(graphics, ball.reward.name(), fallbackStack(ball.reward.ring()), pos[0], pos[1], 9.0F);
+			// A small highlight and the question mark.
+			graphics.fill(Math.round(pos[0]) - 3, Math.round(pos[1]) - 4, Math.round(pos[0]) - 1, Math.round(pos[1]) - 3,
+					FxMath.argb(0.9F * visible, 0xFFFFFF));
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(pos[0], pos[1]);
+			graphics.pose().scale(0.75F, 0.75F);
+			graphics.text(font, "?", -font.width("?") / 2 + 1, -font.lineHeight / 2 + 1, FxMath.argb(visible, 0x3A3F55), false);
+			graphics.pose().popMatrix();
 		}
 	}
 

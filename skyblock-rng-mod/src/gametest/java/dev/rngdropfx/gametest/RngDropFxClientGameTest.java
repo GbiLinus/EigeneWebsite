@@ -26,7 +26,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
  * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
- * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, client commands,
+ * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, the dungeon slot
+ * machine, the Voidgloom kill, the Revenant guillotine, client commands,
  * the settings menu and its preview. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
@@ -36,6 +37,13 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		// Outside Hypixel the mod ignores chat; let it listen in the test world.
 		context.runOnClient(client -> RngConfig.get().onlyOnHypixel = false);
+		// The area scenes get their own step (19); until then the classic cutscene and film tests run as before.
+		context.runOnClient(client -> {
+			RngConfig config = RngConfig.get();
+			config.slots = false;
+			config.voidgloom = false;
+			config.revenant = false;
+		});
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
@@ -536,6 +544,192 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				AnimationManager.INSTANCE.clear();
 				RngConfig.get().setFullscreen(AnimationKind.CUTSCENE, false);
 			});
+
+			// 19. Area scenes, from real chat lines: dungeon loot spins the slot machine, a Voidgloom drop kills the boss,
+			// Revenant drops meet the guillotine (head off for a great drop, green sauce for a small one).
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.slots = true;
+				config.voidgloom = true;
+				config.revenant = true;
+				config.movieMode = false;
+			});
+			int scenesBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE REWARD! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"" + self + " found a \",\"color\":\"aqua\",\"bold\":false},"
+					+ "{\"text\":\"Necron's Handle\",\"color\":\"dark_purple\",\"bold\":false},"
+					+ "{\"text\":\" in their Bedrock Chest!\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == scenesBefore + 1, "the dungeon reward was not counted");
+			check("SlotMachineAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Necron's Handle did not spin the slot machine");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the slots");
+			waitForPhase(context, "SPIN");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-46-slots-spin");
+			context.waitTicks(44);
+			context.takeScreenshot("rngdropfx-47-slots-two-stopped");
+			waitForPhase(context, "WIN");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-48-slots-win");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-49-slots-reveal");
+			for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the slot machine did not end");
+
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Judgement Core did not play the Voidgloom kill");
+			waitForPhase(context, "STANDOFF");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-50-voidgloom-standoff");
+			waitForPhase(context, "FIGHT");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-51-voidgloom-fight");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-52-voidgloom-fight-2");
+			waitForPhase(context, "FEROCITY");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-53-voidgloom-ferocity");
+			waitForPhase(context, "EXPLODE");
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-54-voidgloom-explode");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-55-voidgloom-reveal");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Warden Heart\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Warden Heart did not play the guillotine");
+			waitForPhase(context, "TENSION");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-56-revenant-tension");
+			waitForPhase(context, "CUT");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-57-revenant-cut");
+			waitForPhase(context, "ROLL");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-58-revenant-roll");
+			waitForPhase(context, "SPILL");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-59-revenant-spill");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-60-revenant-reveal");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the guillotine");
+			for (int i = 0; i < 60 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+
+			world.getServer().runCommand("tellraw @a {\"text\":\"VERY RARE DROP!  \",\"color\":\"blue\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Undead Catalyst\",\"color\":\"blue\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+120% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Undead Catalyst did not play the guillotine");
+			waitForPhase(context, "CLANG");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-61-revenant-clang");
+			waitForPhase(context, "OOZE");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-62-revenant-ooze");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-63-revenant-poor-reveal");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			// Anti Downtime still wins: dungeon loot then only shows the banner.
+			context.runOnClient(client -> {
+				RngConfig.get().setCutsceneArea(DropCategory.DUNGEONS, RngConfig.AREA_ANTI_DOWNTIME);
+				DropPipeline.play(RngCommands.slotsSample());
+			});
+			context.waitTicks(3);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Anti Downtime on Dungeons still spun the slot machine");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().cutsceneAreas.clear();
+			});
+
+			// The other way round: the slayer scenes windowed over the world, the slots on a dark stage.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.VOIDGLOOM, false);
+				client.player.connection.sendCommand("rngfx voidgloom");
+			});
+			waitForPhase(context, "FIGHT");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.VOIDGLOOM, true);
+				config.setFullscreen(AnimationKind.SLOTS, true);
+				client.player.connection.sendCommand("rngmation slots");
+			});
+			waitForPhase(context, "WIN");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-65-slots-fullscreen");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().setFullscreen(AnimationKind.SLOTS, false);
+				client.player.connection.sendCommand("rngfx revenant poor");
+			});
+			context.waitTicks(3);
+			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx revenant poor did nothing");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// The menu: the new sections and their preview.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(6);
+			context.runOnClient(client -> menu(client).openTab("cutscenes"));
+			context.waitTicks(6);
+			context.getInput().typeChars("revenant");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-66-menu-revenant");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(3);
+			context.runOnClient(client -> menu(client).preview().playSlots(RngCommands.slotsSample(), 4));
+			for (int i = 0; i < 200 && !"WIN".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-67-preview-slots");
+			context.runOnClient(client -> menu(client).preview().playRevenant(RngCommands.revenantSample(false), 5, false));
+			for (int i = 0; i < 200 && !"OOZE".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-68-preview-revenant");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the scene preview played on the HUD");
+			check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a scene preview frame failed to render");
+			context.runOnClient(client -> menu(client).preview().stop());
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			context.runOnClient(client -> {
+				if (client.gui.screen() != null) {
+					client.gui.screen().onClose();
+				}
+			});
+			context.waitTicks(3);
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}

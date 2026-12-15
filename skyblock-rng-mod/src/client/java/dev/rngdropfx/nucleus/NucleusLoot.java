@@ -41,8 +41,9 @@ public final class NucleusLoot {
 	private static final Pattern AMOUNT_AFTER = Pattern.compile("^(.+ (?:Powder|EXP|Experience|XP))\\s+\\+?([\\d,]+)$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern AMOUNT_BEFORE = Pattern.compile("^\\+?([\\d,]+)\\s+(.+ (?:Powder|EXP|Experience|XP))$", Pattern.CASE_INSENSITIVE);
 
-	private static final String[] JACKPOT = {"divan's alloy", "divans alloy"};
-	private static final String[] RING_1 = {"flawless", "quick claw", "fine jasper", "recall potion"};
+	/** The middle slot: Quick Claw, Divan's Alloy and the Jade Dye share it. */
+	private static final String[] JACKPOT = {"divan's alloy", "divans alloy", "quick claw"};
+	private static final String[] RING_1 = {"flawless", "fine jasper", "recall potion"};
 	private static final String[] RING_2 = {"wishing compass", "precious pearl", "claw fossil", "flawed jasper", "gemstone mixture",
 			"enchanted book", "fortune", "essence", "fine "};
 	private static final String[] RING_3 = {"jaderald", "grahams", "crystal", "fossil", "lapidary", "prehistoric egg", "divan fragment",
@@ -236,6 +237,24 @@ public final class NucleusLoot {
 			case 0x5555FF -> 3;
 			default -> 4;
 		};
+	}
+
+	/**
+	 * How big a jackpot is, for the drop animation after the board: 3 for a Dye, 2 for Divan's Alloy,
+	 * 1 for the Quick Claw and for any other reward in the middle slot, 0 for no jackpot.
+	 */
+	public static int jackpotRank(NucleusReward reward) {
+		if (reward == null || !reward.isJackpot()) {
+			return 0;
+		}
+		String lower = reward.name().toLowerCase(Locale.ROOT).trim();
+		if (lower.endsWith(" dye")) {
+			return 3;
+		}
+		if (lower.contains("alloy")) {
+			return 2;
+		}
+		return 1;
 	}
 
 	private static boolean containsAny(String text, String[] keys) {

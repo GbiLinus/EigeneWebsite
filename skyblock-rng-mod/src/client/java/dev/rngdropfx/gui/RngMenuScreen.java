@@ -442,6 +442,15 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.preview.kind.phoenix"), false, () -> preview.playPhoenix(
 										RngCommands.phoenixSample(), DropStats.sessionTotal() + 1)),
 								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))),
+						new Rows.Buttons(tr("rngdropfx.menu.preview.areas"), tr("rngdropfx.menu.preview.areas.tip"), List.of(
+								new Button(tr("rngdropfx.menu.preview.kind.slots"), false, () -> preview.playSlots(
+										RngCommands.slotsSample(), DropStats.sessionTotal() + 1)),
+								new Button(tr("rngdropfx.menu.preview.kind.voidgloom"), false, () -> preview.playVoidgloom(
+										RngCommands.voidgloomSample(), DropStats.sessionTotal() + 1)),
+								new Button(tr("rngdropfx.menu.preview.kind.revenant"), false, () -> preview.playRevenant(
+										RngCommands.revenantSample(true), DropStats.sessionTotal() + 1, true)),
+								new Button(tr("rngdropfx.menu.preview.kind.revenant_poor"), false, () -> preview.playRevenant(
+										RngCommands.revenantSample(false), DropStats.sessionTotal() + 1, false)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
 								new Button("100x", true, () -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
 								new Button("75x", false, () -> previewCrash(DragonLoot.Kind.POWER_VII)),
@@ -478,6 +487,31 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.test_phoenix"), tr("rngdropfx.menu.test_phoenix.tip"), List.of(
 								new Button(tr("rngdropfx.menu.phoenix_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.sessionTotal() + 1))))))),
+				new Section(section("slots"), List.of(
+						toggle("slots", () -> c.slots, v -> c.slots = v),
+						tierChoice("slots_tier", c::slotsMinTierValue, v -> c.slotsMinTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.slots.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_slots"), tr("rngdropfx.menu.test_slots.tip"), List.of(
+								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.sessionTotal() + 1))))))),
+				new Section(section("voidgloom"), List.of(
+						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
+						tierChoice("voidgloom_tier", c::voidgloomMinTierValue, v -> c.voidgloomMinTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.voidgloom.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_voidgloom"), tr("rngdropfx.menu.test_voidgloom.tip"), List.of(
+								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.sessionTotal() + 1))))))),
+				new Section(section("revenant"), List.of(
+						toggle("revenant", () -> c.revenant, v -> c.revenant = v),
+						tierChoice("revenant_tier", c::revenantMinTierValue, v -> c.revenantMinTier = v.name()),
+						tierChoice("revenant_good_tier", c::revenantGoodTierValue, v -> c.revenantGoodTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.revenant.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_revenant"), tr("rngdropfx.menu.test_revenant.tip"), List.of(
+								new Button(tr("rngdropfx.menu.revenant_good"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(true), DropStats.sessionTotal() + 1, true))),
+								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.sessionTotal() + 1,
+												false))))))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
@@ -502,6 +536,7 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_plinko"), tr("rngdropfx.menu.test_plinko.tip"), List.of(
 								new Button(tr("rngdropfx.menu.plinko_normal"), false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards(null)))),
+								new Button("Claw", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Quick Claw")))),
 								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Divan's Alloy")))),
 								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Jade Dye"))))))))));
 

@@ -3,7 +3,7 @@
 	"id": "rngdropfx",
 	"version": "${version}",
 	"name": "RNG Drop FX",
-	"description": "Animationen, Sounds und Partikel für seltene RNG-Drops auf Hypixel SkyBlock: Slayer, Dungeons, Kuudra, Diana, Fishing, Trophy Fish, Mining, Garden, Pets, End, Crimson Isle, Rift und mehr. Mit echten Item-Bildern, Cutscenes und Movie Mode (Kurzfilm mit Vorspann, Kamerafahrt und Abspann) für die größten Drops, Dragon Crash bis 100x für Ender-Drachen-Loot, Phönix-Flug beim Phoenix Pet, Nucleus-Plinko, Vollbild und Chat ausblenden pro Animation, Anti Downtime pro Bereich und einem eigenen Menü mit Vorschau und wählbarer Akzentfarbe unter /rngmation.",
+	"description": "Animationen, Sounds und Partikel für seltene RNG-Drops auf Hypixel SkyBlock: Slayer, Dungeons, Kuudra, Diana, Fishing, Trophy Fish, Mining, Garden, Pets, End, Crimson Isle, Rift und mehr. Mit echten Item-Bildern, Cutscenes und Movie Mode (Kurzfilm mit Vorspann, Kamerafahrt und Abspann) für die größten Drops, Dragon Crash bis 100x mit fliegendem Ender-Drachen, Phönix-Flug beim Phoenix Pet, Slotmaschine für Dungeon-Drops, Voidgloom-Kill mit Ferocity-Explosion, Revenant-Guillotine, Nucleus-Plinko, Vollbild und Chat ausblenden pro Animation, Anti Downtime pro Bereich und einem eigenen Menü mit Vorschau und wählbarer Akzentfarbe unter /rngmation.",
 	"authors": [
 		"RNG Drop FX"
 	],

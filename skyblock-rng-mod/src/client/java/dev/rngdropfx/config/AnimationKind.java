@@ -18,7 +18,13 @@ public enum AnimationKind {
 	/** The Plinko board for a Crystal Nucleus run. */
 	PLINKO(false, true),
 	/** The Phoenix pet flight. It is a black-screen scene, so it plays in fullscreen by default. */
-	PHOENIX(true, true);
+	PHOENIX(true, true),
+	/** The slot machine for the big Catacombs drops. */
+	SLOTS(false, true),
+	/** The fight against the Voidgloom Seraph, which ends with the boss exploding. */
+	VOIDGLOOM(true, true),
+	/** The guillotine for the Revenant Horror. */
+	REVENANT(true, true);
 
 	private final boolean defaultFullscreen;
 	private final boolean defaultHideChat;

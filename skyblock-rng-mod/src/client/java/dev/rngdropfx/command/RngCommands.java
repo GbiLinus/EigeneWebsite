@@ -48,7 +48,7 @@ public final class RngCommands {
 					Arrays.stream(DragonLoot.Kind.values()).map(DragonLoot.Kind::id)), builder);
 
 	private static final SuggestionProvider<FabricClientCommandSource> JACKPOTS = (context, builder) ->
-			SharedSuggestionProvider.suggest(List.of("none", "alloy", "dye"), builder);
+			SharedSuggestionProvider.suggest(List.of("none", "claw", "alloy", "dye"), builder);
 
 	private RngCommands() {
 	}
@@ -83,7 +83,10 @@ public final class RngCommands {
 				.then(cutsceneCommand())
 				.then(movieCommand())
 				.then(crashCommand())
-				.then(literal("phoenix").executes(context -> phoenix(context.getSource()))));
+				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
+				.then(literal("slots").executes(context -> slots(context.getSource())))
+				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
+				.then(revenantCommand()));
 
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
@@ -92,7 +95,10 @@ public final class RngCommands {
 				.then(cutsceneCommand())
 				.then(movieCommand())
 				.then(crashCommand())
-				.then(literal("phoenix").executes(context -> phoenix(context.getSource()))));
+				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
+				.then(literal("slots").executes(context -> slots(context.getSource())))
+				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
+				.then(revenantCommand()));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> crashCommand() {
@@ -103,6 +109,13 @@ public final class RngCommands {
 						.then(argument("eyes", IntegerArgumentType.integer(1, SummoningEyes.ALTAR_SIZE))
 								.executes(context -> crash(context.getSource(), StringArgumentType.getString(context, "loot"),
 										IntegerArgumentType.getInteger(context, "eyes")))));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> revenantCommand() {
+		return literal("revenant")
+				.executes(context -> revenant(context.getSource(), true))
+				.then(literal("good").executes(context -> revenant(context.getSource(), true)))
+				.then(literal("poor").executes(context -> revenant(context.getSource(), false)));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> plinkoCommand() {
@@ -144,7 +157,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -320,6 +333,7 @@ public final class RngCommands {
 	private static int plinko(FabricClientCommandSource source, String jackpot) {
 		String item = switch (jackpot.toLowerCase(Locale.ROOT)) {
 			case "dye", "jade", "jade_dye" -> "Jade Dye";
+			case "claw", "quick_claw", "quickclaw" -> "Quick Claw";
 			case "none", "no", "nothing" -> null;
 			default -> "Divan's Alloy";
 		};
@@ -379,6 +393,56 @@ public final class RngCommands {
 	}
 
 	/** An example Phoenix pet find, as the server would announce it. */
+	private static int slots(FabricClientCommandSource source) {
+		DropEvent event = slotsSample();
+		AnimationManager.INSTANCE.triggerSlots(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.slots"));
+		return 1;
+	}
+
+	private static int voidgloom(FabricClientCommandSource source) {
+		DropEvent event = voidgloomSample();
+		AnimationManager.INSTANCE.triggerVoidgloom(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.voidgloom"));
+		return 1;
+	}
+
+	private static int revenant(FabricClientCommandSource source, boolean good) {
+		DropEvent event = revenantSample(good);
+		AnimationManager.INSTANCE.triggerRevenant(event, DropStats.record(event), good);
+		send(source, tr(good ? "rngdropfx.cmd.revenant.good" : "rngdropfx.cmd.revenant.poor"));
+		return 1;
+	}
+
+	/** A random big dungeon drop, as the chest line of a Catacombs run shows it. */
+	public static DropEvent slotsSample() {
+		String[] names = {"Necron's Handle", "Implosion", "Shadow Warp", "Wither Shield", "Dark Claymore", "Giant's Sword"};
+		DropTier[] tiers = {DropTier.RNGESUS_INCARNATE, DropTier.PRAY_RNGESUS, DropTier.PRAY_RNGESUS, DropTier.PRAY_RNGESUS,
+				DropTier.RNGESUS_INCARNATE, DropTier.PRAY_RNGESUS};
+		int[] colors = {0xAA00AA, 0xAA00AA, 0xAA00AA, 0xAA00AA, 0xFFAA00, 0xFFAA00};
+		int pick = RANDOM.nextInt(names.length);
+		return new DropEvent(tiers[pick], DropCategory.DUNGEONS, "RARE REWARD!", names[pick], colors[pick], "",
+				"RARE REWARD! " + names[pick]);
+	}
+
+	/** A big Voidgloom Seraph drop. */
+	public static DropEvent voidgloomSample() {
+		String bonus = "+" + (150 + RANDOM.nextInt(250)) + "% ✯ Magic Find";
+		return new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM, "PRAY TO RNGESUS DROP!", "Judgement Core", 0xFFAA00,
+				bonus, "PRAY TO RNGESUS DROP! (Judgement Core)");
+	}
+
+	/** A Revenant Horror drop: a great one (the head falls off) or a small one (the blade gets stuck). */
+	public static DropEvent revenantSample(boolean good) {
+		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
+		if (good) {
+			return new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.SLAYER_REVENANT, "RNGESUS INCARNATE DROP!", "Warden Heart",
+					0xFFAA00, bonus, "RNGESUS INCARNATE DROP! (Warden Heart)");
+		}
+		return new DropEvent(DropTier.VERY_RARE, DropCategory.SLAYER_REVENANT, "VERY RARE DROP!", "Pestilence Rune", 0x5555FF, bonus,
+				"VERY RARE DROP! (Pestilence Rune)");
+	}
+
 	public static DropEvent phoenixSample() {
 		return new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.PETS, "PET DROP!", PhoenixPet.NAME, PhoenixPet.SPECIAL_RED, "",
 				"Wow! You found a Phoenix pet!");

@@ -24,8 +24,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Dragon Crash: the gamble game Crash, played with Ender Dragon loot. A dragon head rides a
- * rising line while the multiplier climbs; the line crashes at the value of the loot. The rarer
+ * Dragon Crash: the gamble game Crash, played with Ender Dragon loot. An Ender Dragon flies along a
+ * rising line while the multiplier climbs, beating its wings faster the higher it gets; the line crashes at the value of the loot. The rarer
  * the drop, the higher it goes: 100x for the Legendary Ender Dragon pet or the Pearlescent Dye,
  * 75x for Power VII. Then the loot is revealed.
  *
@@ -47,6 +47,8 @@ final class CrashAnimation implements HudAnimation {
 	private static final float LADDER_LEFT = GRAPH_RIGHT + 10.0F;
 	private static final int HISTORY_SIZE = 5;
 	private static final int CRASH_RED = 0xFF4A3D;
+	/** Size of the Ender Dragon that flies the line: about 26 pixels from tail to snout. */
+	private static final float DRAGON_SCALE = 0.6F;
 
 	/** Crash points of this session, newest last. */
 	private static final Deque<Float> HISTORY = new ArrayDeque<>();
@@ -602,7 +604,7 @@ final class CrashAnimation implements HudAnimation {
 		int grid = FxMath.argb(0.07F * visible, 0xFFFFFF);
 		int gridText = FxMath.argb(0.7F * visible, Theme.TEXT_MUTED);
 		float step = CrashTimeline.gridStep(axisTop);
-		// Labels end left of the dragon head, which waits at the origin until takeoff.
+		// Labels end left of the dragon, which hovers at the origin until takeoff.
 		text(graphics, font, "1x", GRAPH_LEFT - LABEL_GAP - font.width("1x") * 0.5F, GRAPH_BOTTOM - 2.0F, 0.5F, gridText, false);
 		for (float value = CrashTimeline.firstGridLine(step); value < axisTop; value += step) {
 			int y = round(lineY(value, axisTop));
@@ -633,7 +635,7 @@ final class CrashAnimation implements HudAnimation {
 		}
 		graphics.disableScissor();
 
-		// The head is drawn unclipped: it waits half outside the graph, at the origin.
+		// The dragon is drawn unclipped: it hovers half outside the graph, at the origin.
 		if (phase == CrashTimeline.Phase.BETTING || flying) {
 			float tilt = 0.0F;
 			if (flying) {
@@ -644,13 +646,19 @@ final class CrashAnimation implements HudAnimation {
 					tilt = 0.7F * Math.max(-0.7F, Math.min(0.0F, (float) Math.atan2(headY - backY, headX - backX)));
 				}
 			}
-			float bob = flying ? (float) Math.sin(t * 9.0F) * 1.2F : 0.0F;
-			Shapes.disc(graphics, headX, headY + bob, 9.5F, FxMath.argb(0.12F * visible, color));
-			Shapes.disc(graphics, headX, headY + bob, 6.5F, FxMath.argb(0.16F * visible, color));
+			// The dragon beats its wings faster the higher it climbs; on the ground it hovers and waits.
+			float heat = flying ? FxMath.clamp01((float) Math.log(multiplier) / (float) Math.log(25.0)) : 0.0F;
+			float beat = flying ? t * (8.0F + 5.0F * heat) : t * 4.5F;
+			float flap = (float) Math.sin(beat);
+			// The body rises a little on each down stroke.
+			float bob = flying ? (float) Math.cos(beat) * 1.1F : (float) Math.sin(t * 2.2F) * 0.8F - 2.0F;
+			Shapes.disc(graphics, headX, headY + bob - 1.0F, 13.0F, FxMath.argb(0.08F * visible, color));
+			Shapes.disc(graphics, headX, headY + bob - 1.0F, 8.0F, FxMath.argb(0.12F * visible, color));
 			graphics.pose().pushMatrix();
-			graphics.pose().translate(headX, headY + bob - 2.0F);
+			graphics.pose().translate(headX - 1.0F, headY + bob - 2.5F);
 			graphics.pose().rotate(tilt);
-			ItemImages.draw(graphics, "", dragonHead(), 0.0F, 0.0F, 14.0F);
+			graphics.pose().scale(DRAGON_SCALE, DRAGON_SCALE);
+			DragonSprite.draw(graphics, t, flap, visible, 0.0F, flying ? 0.25F + 0.25F * heat : 0.0F, 0.6F + 0.4F * heat);
 			graphics.pose().popMatrix();
 		}
 
@@ -840,7 +848,7 @@ final class CrashAnimation implements HudAnimation {
 		return summoningEye;
 	}
 
-	/** Flames along the line behind the head, embers that fly off and speed streaks once it really flies. */
+	/** Flames along the line behind the dragon, embers that fly off and speed streaks once it really flies. */
 	private void drawTrail(GuiGraphicsExtractor graphics, float visible, float t, float headX, float headY, float multiplier, float axisTop,
 			float axisSeconds, float graphWidth) {
 		float heat = FxMath.clamp01((float) Math.log(multiplier) / (float) Math.log(25.0));
@@ -893,7 +901,7 @@ final class CrashAnimation implements HudAnimation {
 		}
 	}
 
-	/** The crash: a flash, two shock waves, cracks, smoke, debris, and the dragon head tumbles down. */
+	/** The crash: a flash, two shock waves, cracks, smoke, debris, and the dragon tumbles down. */
 	private void drawCrash(GuiGraphicsExtractor graphics, float visible, float since, float x, float y) {
 		float flash = 1.0F - FxMath.clamp01(since / 0.3F);
 		if (flash > 0.0F) {
@@ -924,14 +932,17 @@ final class CrashAnimation implements HudAnimation {
 			graphics.fill(px - 1, py - 1, px - 1 + size + 1, py - 1 + size + 1,
 					FxMath.argb(visible * (1.0F - debris), i % 2 == 0 ? 0xFFC040 : 0xB04DFF));
 		}
-		// The head hops once and tumbles out of the graph.
-		float fx = x + 22.0F * since;
-		float fy = y - 2.0F - 30.0F * since + 0.5F * 320.0F * since * since;
-		if (fy < GRAPH_BOTTOM + 10.0F) {
+		// The dragon is hit: it jerks up once, its wings fold, its eyes go dark and it tumbles out of the graph.
+		float fx = x + 18.0F * since;
+		float fy = y - 3.0F - 30.0F * since + 0.5F * 300.0F * since * since;
+		if (fy < GRAPH_BOTTOM + 24.0F) {
+			float hurt = 1.0F - 0.6F * FxMath.clamp01(since / 0.6F);
+			float fold = 0.9F - 1.4F * FxMath.clamp01(since / 0.35F);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(fx, fy);
-			graphics.pose().rotate(since * 6.5F);
-			ItemImages.draw(graphics, "", dragonHead(), 0.0F, 0.0F, 14.0F * (1.0F - 0.25F * FxMath.clamp01(since)));
+			graphics.pose().rotate(since * 4.2F);
+			graphics.pose().scale(DRAGON_SCALE, DRAGON_SCALE);
+			DragonSprite.draw(graphics, since * 0.3F, fold, visible, hurt, 1.0F, 1.0F - FxMath.clamp01(since / 0.4F));
 			graphics.pose().popMatrix();
 		}
 	}
@@ -1055,8 +1066,8 @@ final class CrashAnimation implements HudAnimation {
 			float labelScale = 0.9F * grow + (pop.milestone() >= 75.0F ? 0.4F : 0.0F);
 			float labelY = Math.max(GRAPH_TOP + 2.0F, Math.min(GRAPH_BOTTOM - 12.0F, y - 12.0F - age * 10.0F));
 			float labelWidth = font.width(label) * labelScale;
-			// Right of the dragon head, or left of it near the right edge, never on top of it.
-			float labelX = headX + 9.0F + labelWidth <= GRAPH_RIGHT - 2.0F ? headX + 9.0F : headX - 11.0F - labelWidth;
+			// Right of the dragon, or left of it near the right edge, never on top of it.
+			float labelX = headX + 13.0F + labelWidth <= GRAPH_RIGHT - 2.0F ? headX + 13.0F : headX - 19.0F - labelWidth;
 			text(graphics, font, label, labelX, labelY, labelScale, FxMath.argb(fade * visible, color), true);
 		}
 	}

@@ -9,14 +9,14 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Plays a cutscene, a film, a Dragon Crash or the Phoenix flight inside a small frame of the settings menu, so it can
+ * Plays a cutscene, a film, a Dragon Crash, the Phoenix flight, the slot machine or a slayer scene inside a small frame of the settings menu, so it can
  * be watched before it happens for real. The animation draws as if the frame were the whole
  * screen. It has its own confetti and sounds and never touches the camera, the HUD or the world.
  */
 public final class AnimationPreview {
 	/** What the preview plays. */
 	public enum Kind {
-		CUTSCENE, MOVIE, CRASH, PHOENIX
+		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT
 	}
 
 	private final Confetti confetti = new Confetti();
@@ -50,6 +50,21 @@ public final class AnimationPreview {
 	/** Plays the Phoenix flight for this drop. */
 	public void playPhoenix(DropEvent event, int dropNumber) {
 		start(Kind.PHOENIX, new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
+	}
+
+	/** Plays the dungeon slot machine for this drop. */
+	public void playSlots(DropEvent event, int dropNumber) {
+		start(Kind.SLOTS, new SlotMachineAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
+	}
+
+	/** Plays the Voidgloom Seraph kill for this drop. */
+	public void playVoidgloom(DropEvent event, int dropNumber) {
+		start(Kind.VOIDGLOOM, new VoidgloomAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
+	}
+
+	/** Plays the Revenant guillotine for this drop; {@code good} decides whether the head falls off. */
+	public void playRevenant(DropEvent event, int dropNumber, boolean good) {
+		start(Kind.REVENANT, new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), true));
 	}
 
 	private void start(Kind newKind, HudAnimation animation) {

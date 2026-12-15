@@ -113,6 +113,23 @@ public final class RngConfig {
 	/** The Phoenix pet drop: the screen goes black and a phoenix flies across it. */
 	public boolean phoenix = true;
 
+	/** Dungeon loot spins a slot machine: three reels with dungeon items stop one by one on the drop. */
+	public boolean slots = true;
+	/** The slot machine plays from this tier on. */
+	public String slotsMinTier = "PRAY_RNGESUS";
+
+	/** Voidgloom Seraph drops: you kill the boss, and Ferocity makes it explode. */
+	public boolean voidgloom = true;
+	/** The Voidgloom scene plays from this tier on. */
+	public String voidgloomMinTier = "CRAZY_RARE";
+
+	/** Revenant Horror drops: a guillotine falls, and the drop rolls out of the boss's head. */
+	public boolean revenant = true;
+	/** The guillotine plays from this tier on. */
+	public String revenantMinTier = "VERY_RARE";
+	/** From this tier on the head falls off; below it the blade gets stuck and green sauce runs down. */
+	public String revenantGoodTier = "PRAY_RNGESUS";
+
 	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
 	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
 	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */
@@ -191,6 +208,22 @@ public final class RngConfig {
 
 	public DropTier cutsceneMinTierValue() {
 		return DropTier.parse(cutsceneMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropTier slotsMinTierValue() {
+		return DropTier.parse(slotsMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropTier voidgloomMinTierValue() {
+		return DropTier.parse(voidgloomMinTier, DropTier.CRAZY_RARE);
+	}
+
+	public DropTier revenantMinTierValue() {
+		return DropTier.parse(revenantMinTier, DropTier.VERY_RARE);
+	}
+
+	public DropTier revenantGoodTierValue() {
+		return DropTier.parse(revenantGoodTier, DropTier.PRAY_RNGESUS);
 	}
 
 	/** The raw per-area setting: {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or a tier name. */
@@ -394,6 +427,18 @@ public final class RngConfig {
 		}
 		if (cutsceneMinTier == null) {
 			cutsceneMinTier = "PRAY_RNGESUS";
+		}
+		if (slotsMinTier == null) {
+			slotsMinTier = "PRAY_RNGESUS";
+		}
+		if (voidgloomMinTier == null) {
+			voidgloomMinTier = "CRAZY_RARE";
+		}
+		if (revenantMinTier == null) {
+			revenantMinTier = "VERY_RARE";
+		}
+		if (revenantGoodTier == null) {
+			revenantGoodTier = "PRAY_RNGESUS";
 		}
 		if (themeAccent == null || Theme.parseHex(themeAccent).isEmpty()) {
 			themeAccent = Theme.toHex(Theme.DEFAULT_ACCENT);

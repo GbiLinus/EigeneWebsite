@@ -46,7 +46,8 @@ public final class AnimationManager {
 
 	/**
 	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the Dragon Crash for
-	 * Ender Dragon loot, a cutscene (or a film) for the biggest drops, otherwise the banner.
+	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom and Revenant scenes for
+	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 */
 	public void trigger(DropEvent event, int dropNumber) {
 		RngConfig settings = RngConfig.get();
@@ -74,11 +75,41 @@ public final class AnimationManager {
 				}
 			}
 		}
+		if (!settings.isAntiDowntime(event.category()) && scene(settings, event, dropNumber)) {
+			return;
+		}
 		if (settings.wantsCutscene(event.tier(), event.category())) {
 			triggerCutscene(event, dropNumber);
 			return;
 		}
 		banner(event, dropNumber);
+	}
+
+	/** Plays the scene that belongs to the drop's area, if it has one and the drop is rare enough. */
+	private boolean scene(RngConfig settings, DropEvent event, int dropNumber) {
+		switch (event.category()) {
+			case DUNGEONS -> {
+				if (settings.slots && event.tier().atLeast(settings.slotsMinTierValue())) {
+					triggerSlots(event, dropNumber);
+					return true;
+				}
+			}
+			case SLAYER_VOIDGLOOM -> {
+				if (settings.voidgloom && event.tier().atLeast(settings.voidgloomMinTierValue())) {
+					triggerVoidgloom(event, dropNumber);
+					return true;
+				}
+			}
+			case SLAYER_REVENANT -> {
+				if (settings.revenant && event.tier().atLeast(settings.revenantMinTierValue())) {
+					triggerRevenant(event, dropNumber, event.tier().atLeast(settings.revenantGoodTierValue()));
+					return true;
+				}
+			}
+			default -> {
+			}
+		}
+		return false;
 	}
 
 	private void banner(DropEvent event, int dropNumber) {
@@ -102,6 +133,25 @@ public final class AnimationManager {
 	/** Queues the Phoenix flight, whatever the settings say. Used for the Phoenix pet, the test buttons and commands. */
 	public void triggerPhoenix(DropEvent event, int dropNumber) {
 		enqueue(AnimationKind.PHOENIX, () -> new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+	}
+
+	/** Queues the dungeon slot machine, whatever the settings say. Used for dungeon loot, the test buttons and commands. */
+	public void triggerSlots(DropEvent event, int dropNumber) {
+		enqueue(AnimationKind.SLOTS, () -> new SlotMachineAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+	}
+
+	/** Queues the Voidgloom Seraph kill, whatever the settings say. Used for Voidgloom drops, the test buttons and commands. */
+	public void triggerVoidgloom(DropEvent event, int dropNumber) {
+		enqueue(AnimationKind.VOIDGLOOM, () -> new VoidgloomAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+	}
+
+	/**
+	 * Queues the Revenant guillotine, whatever the settings say. Used for Revenant drops, the test buttons and commands.
+	 *
+	 * @param good the head falls off and the drop rolls out; otherwise the blade gets stuck and green sauce runs down
+	 */
+	public void triggerRevenant(DropEvent event, int dropNumber, boolean good) {
+		enqueue(AnimationKind.REVENANT, () -> new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/**
