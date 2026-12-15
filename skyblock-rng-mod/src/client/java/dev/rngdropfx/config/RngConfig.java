@@ -130,6 +130,9 @@ public final class RngConfig {
 	/** From this tier on the head falls off; below it the blade gets stuck and green sauce runs down. */
 	public String revenantGoodTier = "PRAY_RNGESUS";
 
+	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
+	public boolean scatha = true;
+
 	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
 	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
 	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */

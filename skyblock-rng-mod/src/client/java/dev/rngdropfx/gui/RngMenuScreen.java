@@ -17,6 +17,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.AnimationPreview;
@@ -451,6 +452,9 @@ public final class RngMenuScreen extends Screen {
 										RngCommands.revenantSample(true), DropStats.sessionTotal() + 1, true)),
 								new Button(tr("rngdropfx.menu.preview.kind.revenant_poor"), false, () -> preview.playRevenant(
 										RngCommands.revenantSample(false), DropStats.sessionTotal() + 1, false)))),
+						new Rows.Buttons(tr("rngdropfx.menu.preview.more"), tr("rngdropfx.menu.preview.more.tip"), List.of(
+								new Button(tr("rngdropfx.menu.preview.kind.scatha"), false, () -> preview.playScatha(
+										RngCommands.scathaSample(ScathaPet.Rarity.LEGENDARY), DropStats.sessionTotal() + 1)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
 								new Button("100x", true, () -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
 								new Button("75x", false, () -> previewCrash(DragonLoot.Kind.POWER_VII)),
@@ -512,6 +516,13 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.sessionTotal() + 1,
 												false))))))),
+				new Section(section("scatha"), List.of(
+						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
+						new Rows.Note(tr("rngdropfx.menu.scatha.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
+								scathaButton(ScathaPet.Rarity.RARE, false),
+								scathaButton(ScathaPet.Rarity.EPIC, false),
+								scathaButton(ScathaPet.Rarity.LEGENDARY, true))))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
@@ -758,6 +769,12 @@ public final class RngMenuScreen extends Screen {
 				DropPipeline.play(RngCommands.sample(tiers[i], categories[i]));
 			}
 		});
+	}
+
+	/** A test button for the Scatha wall with a pet of this rarity, in the rarity's name. */
+	private Button scathaButton(ScathaPet.Rarity rarity, boolean primary) {
+		return new Button(rarity.label(), primary, () -> closeAndRun(() ->
+				AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(rarity), DropStats.sessionTotal() + 1)));
 	}
 
 	/** Closes the menu (so the animation is visible) and then runs the action. */

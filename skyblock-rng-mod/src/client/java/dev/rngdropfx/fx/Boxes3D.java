@@ -63,6 +63,12 @@ final class Boxes3D {
 					new float[] {-f[0] * px, -f[1] * px, -f[2] * px});
 		}
 
+		/** The same basis, every pixel {@code factor} times as long; the origin stays. For a giant model, or a small block. */
+		Basis scaled(float factor) {
+			return new Basis(ox, oy, oz, new float[] {x[0] * factor, x[1] * factor, x[2] * factor},
+					new float[] {y[0] * factor, y[1] * factor, y[2] * factor}, new float[] {z[0] * factor, z[1] * factor, z[2] * factor});
+		}
+
 		/** A block-aligned basis at a world point, one texture pixel a sixteenth of a block: x along world x, y down, z along world z. */
 		static Basis world(float ox, float oy, float oz) {
 			float px = 1.0F / 16.0F;
@@ -249,6 +255,45 @@ final class Boxes3D {
 	}
 
 	// ----- Blocks -----
+
+	/**
+	 * A cube of {@code size} pixels of the basis around its origin, the whole 16 × 16 texture on each
+	 * face: a flying chunk of a block, turned however the basis is turned.
+	 */
+	static void cube(GuiGraphicsExtractor graphics, Camera3D camera, Basis basis, float size, Skin skin, int tint, float alpha) {
+		if (alpha <= 0.01F) {
+			return;
+		}
+		float h = size / 2.0F;
+		float[] a = new float[3];
+		float[] b = new float[3];
+		float[] c = new float[3];
+		// Corners A, B, C of each face as seen from outside (B right of A, C below A), in basis pixels.
+		float[][][] faces = {
+				{{-h, -h, -h}, {h, -h, -h}, {-h, h, -h}},
+				{{h, -h, h}, {-h, -h, h}, {h, h, h}},
+				{{-h, -h, h}, {-h, -h, -h}, {-h, h, h}},
+				{{h, -h, -h}, {h, -h, h}, {h, h, -h}},
+				{{-h, -h, h}, {h, -h, h}, {-h, -h, -h}},
+				{{-h, h, -h}, {h, h, -h}, {-h, h, h}}};
+		for (float[][] face : faces) {
+			basis.point(face[0][0], face[0][1], face[0][2], a);
+			basis.point(face[1][0], face[1][1], face[1][2], b);
+			basis.point(face[2][0], face[2][1], face[2][2], c);
+			// Which way the corners turn depends on the basis' handedness: mirror the face if its normal points inwards.
+			float ex = b[0] - a[0];
+			float ey = b[1] - a[1];
+			float ez = b[2] - a[2];
+			float fx = c[0] - a[0];
+			float fy = c[1] - a[1];
+			float fz = c[2] - a[2];
+			float outX = (b[0] + c[0]) / 2.0F - basis.ox;
+			float outY = (b[1] + c[1]) / 2.0F - basis.oy;
+			float outZ = (b[2] + c[2]) / 2.0F - basis.oz;
+			float dot = (fy * ez - fz * ey) * outX + (fz * ex - fx * ez) * outY + (fx * ey - fy * ex) * outZ;
+			quad(graphics, camera, a, b, c, skin, 0, 0, skin.width(), skin.height(), dot < 0.0F, tint, alpha, null);
+		}
+	}
 
 	/**
 	 * A block-shaped box from ({@code x0}, {@code y0}, {@code z0}) to ({@code x1}, {@code y1}, {@code z1})

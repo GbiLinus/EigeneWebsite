@@ -12,6 +12,7 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.PhoenixPet;
+import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
@@ -45,7 +46,7 @@ public final class AnimationManager {
 	}
 
 	/**
-	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the Dragon Crash for
+	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the gemstone wall for the Scatha pet, the Dragon Crash for
 	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom and Revenant scenes for
 	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 */
@@ -53,6 +54,11 @@ public final class AnimationManager {
 		RngConfig settings = RngConfig.get();
 		if (settings.phoenix && PhoenixPet.isPhoenix(event.itemName()) && !settings.isAntiDowntime(event.category())) {
 			triggerPhoenix(event, dropNumber);
+			return;
+		}
+		if (settings.scatha && ScathaPet.isScatha(event.itemName()) && !settings.isAntiDowntime(event.category())
+				&& !settings.isAntiDowntime(DropCategory.MINING)) {
+			triggerScatha(event, dropNumber);
 			return;
 		}
 		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
@@ -152,6 +158,11 @@ public final class AnimationManager {
 	 */
 	public void triggerRevenant(DropEvent event, int dropNumber, boolean good) {
 		enqueue(AnimationKind.REVENANT, () -> new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), false));
+	}
+
+	/** Queues the Scatha gemstone wall, whatever the settings say. Used for the Scatha pet, the test buttons and commands. */
+	public void triggerScatha(DropEvent event, int dropNumber) {
+		enqueue(AnimationKind.SCATHA, () -> new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/**

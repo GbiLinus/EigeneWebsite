@@ -9,14 +9,14 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Plays a cutscene, a film, a Dragon Crash, the Phoenix flight, the slot machine or a slayer scene inside a small frame of the settings menu, so it can
+ * Plays a cutscene, a film, a Dragon Crash, the Phoenix flight, the slot machine, a slayer scene or the Scatha wall inside a small frame of the settings menu, so it can
  * be watched before it happens for real. The animation draws as if the frame were the whole
  * screen. It has its own confetti and sounds and never touches the camera, the HUD or the world.
  */
 public final class AnimationPreview {
 	/** What the preview plays. */
 	public enum Kind {
-		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT
+		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT, SCATHA
 	}
 
 	private final Confetti confetti = new Confetti();
@@ -65,6 +65,11 @@ public final class AnimationPreview {
 	/** Plays the Revenant guillotine for this drop; {@code good} decides whether the head falls off. */
 	public void playRevenant(DropEvent event, int dropNumber, boolean good) {
 		start(Kind.REVENANT, new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), true));
+	}
+
+	/** Plays the Scatha gemstone wall for this drop; the pet's colour decides its rarity. */
+	public void playScatha(DropEvent event, int dropNumber) {
+		start(Kind.SCATHA, new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
 	}
 
 	private void start(Kind newKind, HudAnimation animation) {

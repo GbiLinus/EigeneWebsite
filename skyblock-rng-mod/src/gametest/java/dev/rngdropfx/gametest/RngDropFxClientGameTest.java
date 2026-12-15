@@ -8,6 +8,7 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieCamera;
@@ -657,6 +658,42 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
 
+			// The Scatha pet, from the real chat line (gold: Legendary), mines the gemstone wall until the Scatha breaks through.
+			world.getServer().runCommand("tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"Scatha\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\" (+284% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"the Scatha pet did not mine the gemstone wall");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Scatha");
+			waitForPhase(context, "MINE");
+			context.waitTicks(36);
+			context.takeScreenshot("rngdropfx-69-scatha-mine");
+			waitForPhase(context, "RUMBLE");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-70-scatha-rumble");
+			waitForPhase(context, "BURST");
+			context.waitTicks(9);
+			context.takeScreenshot("rngdropfx-71-scatha-burst");
+			waitForPhase(context, "STRIKE");
+			context.waitTicks(9);
+			context.takeScreenshot("rngdropfx-72-scatha-strike");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-73-scatha-reveal");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				client.player.connection.sendCommand("rngfx scatha rare");
+			});
+			context.waitTicks(3);
+			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx scatha rare did nothing");
+			waitForPhase(context, "MINE");
+			context.waitTicks(44);
+			context.takeScreenshot("rngdropfx-74-scatha-rare-mine");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
 			// Anti Downtime still wins: dungeon loot then only shows the banner.
 			context.runOnClient(client -> {
 				RngConfig.get().setCutsceneArea(DropCategory.DUNGEONS, RngConfig.AREA_ANTI_DOWNTIME);
@@ -720,6 +757,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			context.waitTicks(20);
 			context.takeScreenshot("rngdropfx-68-preview-revenant");
+			context.runOnClient(client -> menu(client).preview().playScatha(RngCommands.scathaSample(ScathaPet.Rarity.EPIC), 6));
+			for (int i = 0; i < 300 && !"BURST".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-75-preview-scatha");
 			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the scene preview played on the HUD");
 			check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a scene preview frame failed to render");
 			context.runOnClient(client -> menu(client).preview().stop());

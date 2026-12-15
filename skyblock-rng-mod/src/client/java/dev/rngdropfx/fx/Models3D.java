@@ -43,6 +43,11 @@ final class Models3D {
 	 * world. With an empty main hand you hold a diamond sword, so a swing always shows a blade.
 	 */
 	static HumanoidRenderState player(Minecraft minecraft) {
+		return player(minecraft, Items.DIAMOND_SWORD);
+	}
+
+	/** You as a render state, as above; with an empty main hand you hold {@code tool}. */
+	static HumanoidRenderState player(Minecraft minecraft, net.minecraft.world.item.Item tool) {
 		Player player = minecraft.player;
 		if (player == null) {
 			return null;
@@ -53,7 +58,7 @@ final class Models3D {
 		}
 		reset(state);
 		if (player.getMainHandItem().isEmpty()) {
-			ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+			ItemStack sword = new ItemStack(tool);
 			boolean right = state.mainArm != HumanoidArm.LEFT;
 			ItemStackRenderState hand = right ? state.rightHandItemState : state.leftHandItemState;
 			minecraft.getItemModelResolver().updateForLiving(hand, sword,

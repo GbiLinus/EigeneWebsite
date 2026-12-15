@@ -109,6 +109,17 @@ final class Camera3D {
 	}
 
 	/**
+	 * True if a face through the world point ({@code x}, {@code y}, {@code z}) with this outward normal
+	 * turns towards the camera, seen in perspective from where the camera stands.
+	 */
+	boolean sees(float x, float y, float z, float nx, float ny, float nz) {
+		float cx = targetX + DISTANCE * sinYaw * cosPitch;
+		float cy = targetY + DISTANCE * sinPitch;
+		float cz = targetZ + DISTANCE * cosYaw * cosPitch;
+		return (cx - x) * nx + (cy - y) * ny + (cz - z) * nz > 0.0F;
+	}
+
+	/**
 	 * The rotation for {@link Models3D#draw} that shows a model standing in this world as the camera
 	 * sees it.
 	 *

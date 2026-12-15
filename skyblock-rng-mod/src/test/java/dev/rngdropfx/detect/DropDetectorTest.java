@@ -96,6 +96,19 @@ class DropDetectorTest {
 	}
 
 	@Test
+	void scathaPetDropKeepsItsRarity() {
+		String[] colours = {"9", "5", "6"};
+		ScathaPet.Rarity[] rarities = ScathaPet.Rarity.values();
+		for (int i = 0; i < colours.length; i++) {
+			DropEvent event = detect(S + "6" + S + "lPET DROP! " + S + "r" + S + colours[i] + "Scatha " + S + "r" + S + "b(+284% ✯ Magic Find)");
+			assertNotNull(event);
+			assertEquals(DropCategory.PETS, event.category());
+			assertEquals(true, ScathaPet.isScatha(event.itemName()), event.itemName());
+			assertEquals(rarities[i], ScathaPet.rarity(event));
+		}
+	}
+
+	@Test
 	void treasureCatches() {
 		assertNull(detect(S + "6" + S + "lGOOD CATCH! " + S + "r" + S + "bYou found a " + S + "r" + S + "aFish Bait" + S + "r" + S + "b."));
 

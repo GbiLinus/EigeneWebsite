@@ -24,7 +24,9 @@ public enum AnimationKind {
 	/** The fight against the Voidgloom Seraph, which ends with the boss exploding. */
 	VOIDGLOOM(true, true),
 	/** The guillotine for the Revenant Horror. */
-	REVENANT(true, true);
+	REVENANT(true, true),
+	/** The gemstone wall the Scatha breaks through, for the Scatha pet. */
+	SCATHA(true, true);
 
 	private final boolean defaultFullscreen;
 	private final boolean defaultHideChat;

@@ -23,6 +23,7 @@ import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.detect.PhoenixPet;
+import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.nucleus.NucleusDemo;
@@ -86,7 +87,8 @@ public final class RngCommands {
 				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
-				.then(revenantCommand()));
+				.then(revenantCommand())
+				.then(scathaCommand()));
 
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
@@ -98,7 +100,8 @@ public final class RngCommands {
 				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
-				.then(revenantCommand()));
+				.then(revenantCommand())
+				.then(scathaCommand()));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> crashCommand() {
@@ -116,6 +119,14 @@ public final class RngCommands {
 				.executes(context -> revenant(context.getSource(), true))
 				.then(literal("good").executes(context -> revenant(context.getSource(), true)))
 				.then(literal("poor").executes(context -> revenant(context.getSource(), false)));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> scathaCommand() {
+		return literal("scatha")
+				.executes(context -> scatha(context.getSource(), ScathaPet.Rarity.LEGENDARY))
+				.then(literal("rare").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.RARE)))
+				.then(literal("epic").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.EPIC)))
+				.then(literal("legendary").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.LEGENDARY)));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> plinkoCommand() {
@@ -157,7 +168,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -414,6 +425,13 @@ public final class RngCommands {
 		return 1;
 	}
 
+	private static int scatha(FabricClientCommandSource source, ScathaPet.Rarity rarity) {
+		DropEvent event = scathaSample(rarity);
+		AnimationManager.INSTANCE.triggerScatha(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.scatha", rarity.label()));
+		return 1;
+	}
+
 	/** A random big dungeon drop, as the chest line of a Catacombs run shows it. */
 	public static DropEvent slotsSample() {
 		String[] names = {"Necron's Handle", "Implosion", "Shadow Warp", "Wither Shield", "Dark Claymore", "Giant's Sword"};
@@ -441,6 +459,18 @@ public final class RngCommands {
 		}
 		return new DropEvent(DropTier.VERY_RARE, DropCategory.SLAYER_REVENANT, "VERY RARE DROP!", "Pestilence Rune", 0x5555FF, bonus,
 				"VERY RARE DROP! (Pestilence Rune)");
+	}
+
+	/** A Scatha pet drop of this rarity, as Hypixel announces it: the name in the rarity's colour. */
+	public static DropEvent scathaSample(ScathaPet.Rarity rarity) {
+		DropTier tier = switch (rarity) {
+			case LEGENDARY -> DropTier.PRAY_RNGESUS;
+			case EPIC -> DropTier.CRAZY_RARE;
+			case RARE -> DropTier.VERY_RARE;
+		};
+		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
+		return new DropEvent(tier, DropCategory.PETS, "PET DROP!", ScathaPet.NAME, rarity.color(), bonus,
+				"PET DROP! " + ScathaPet.NAME + " (" + bonus + ")");
 	}
 
 	public static DropEvent phoenixSample() {
