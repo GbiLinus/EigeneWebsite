@@ -1,7 +1,7 @@
 package dev.rngdropfx.detect;
 
 import java.util.Locale;
-import java.util.Random;
+import java.util.SplittableRandom;
 import java.util.regex.Pattern;
 
 /**
@@ -170,7 +170,8 @@ public final class DragonLoot {
 	 */
 	public static float multiplier(Kind kind, long seed) {
 		if (kind.isOpenEnded()) {
-			double share = new Random(seed).nextDouble();
+			// SplittableRandom mixes the seed well: java.util.Random's first value barely moves between close seeds.
+			double share = new SplittableRandom(seed).nextDouble();
 			double value = DYE_LOWEST * Math.pow(DYE_HIGHEST / DYE_LOWEST, share);
 			return (float) Math.min(DYE_HIGHEST, Math.max(DYE_LOWEST, Math.round(value * 100.0) / 100.0));
 		}
@@ -178,7 +179,7 @@ public final class DragonLoot {
 		if (base >= EXACT_FROM) {
 			return base;
 		}
-		float factor = 1.0F + (new Random(seed).nextFloat() * 2.0F - 1.0F) * VARIANCE;
+		float factor = 1.0F + ((float) new SplittableRandom(seed).nextDouble() * 2.0F - 1.0F) * VARIANCE;
 		float value = Math.round(base * factor * 100.0F) / 100.0F;
 		return Math.max(1.01F, value);
 	}

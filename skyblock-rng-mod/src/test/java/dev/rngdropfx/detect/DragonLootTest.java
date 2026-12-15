@@ -72,6 +72,27 @@ class DragonLootTest {
 	}
 
 	@Test
+	void theDyeTakesEverythingAboveAHundred() {
+		float lowest = Float.MAX_VALUE;
+		float highest = 0.0F;
+		for (long seed = 0; seed < 500; seed++) {
+			float value = DragonLoot.multiplier(DragonLoot.Kind.PEARLESCENT_DYE, seed);
+			assertTrue(value >= DragonLoot.DYE_LOWEST && value <= DragonLoot.DYE_HIGHEST, "seed " + seed + ": " + value);
+			lowest = Math.min(lowest, value);
+			highest = Math.max(highest, value);
+			for (DragonLoot.Kind kind : DragonLoot.Kind.values()) {
+				if (kind != DragonLoot.Kind.PEARLESCENT_DYE) {
+					assertTrue(DragonLoot.multiplier(kind, seed) <= 100.0F, kind + " must stay at or below 100x");
+				}
+			}
+		}
+		assertTrue(lowest < 250.0F && highest > 500.0F, "the Dye spreads over its range: " + lowest + " to " + highest);
+		assertEquals(120.0F, DragonLoot.DYE_LOWEST, 1.0E-4F);
+		assertEquals(1000.0F, DragonLoot.DYE_HIGHEST, 1.0E-4F);
+		assertEquals(DragonLoot.multiplier(DragonLoot.Kind.PEARLESCENT_DYE, 99L), DragonLoot.multiplier(DragonLoot.Kind.PEARLESCENT_DYE, 99L));
+	}
+
+	@Test
 	void itemDatabaseKnowsTheNewTopDrops() {
 		assertEquals(DropTier.PRAY_RNGESUS, ItemDatabase.find("Enchanted Book (Power VII)").minTier());
 		assertEquals(DropTier.RNGESUS_INCARNATE, ItemDatabase.find("Pearlescent Dye").minTier());

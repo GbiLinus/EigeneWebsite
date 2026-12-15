@@ -139,6 +139,19 @@ class CrashTimelineTest {
 	}
 
 	@Test
+	void theDyeLadderGoesPastAHundred() {
+		assertArrayEquals(new float[] {250.0F, 500.0F, 1000.0F}, CrashTimeline.milestonesBetween(100.0F, 1000.0F));
+		assertArrayEquals(new float[] {100.0F, 250.0F}, CrashTimeline.milestonesBetween(90.0F, 300.0F));
+		for (float target : new float[] {120.0F, 400.0F, 1000.0F}) {
+			float top = CrashTimeline.axisTop(target);
+			assertTrue(top > target);
+			float lines = (top - 1.0F) / CrashTimeline.gridStep(top);
+			assertTrue(lines <= 5.0F + EPS && lines >= 1.0F - EPS, "top " + top + " lines " + lines);
+		}
+		assertTrue(CrashTimeline.flightTime(1000.0F) > CrashTimeline.flightTime(100.0F));
+	}
+
+	@Test
 	void ticksGetFasterButStayAudible() {
 		assertTrue(CrashTimeline.tickInterval(1.0F) > CrashTimeline.tickInterval(10.0F));
 		assertTrue(CrashTimeline.tickInterval(100.0F) >= 0.09F - EPS);

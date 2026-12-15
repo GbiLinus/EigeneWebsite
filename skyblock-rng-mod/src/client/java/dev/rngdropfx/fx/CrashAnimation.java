@@ -28,8 +28,8 @@ import net.minecraft.world.item.Items;
 /**
  * Dragon Crash: the gamble game Crash, played with Ender Dragon loot. An Ender Dragon flies along a
  * rising line while the multiplier climbs, beating its wings faster the higher it gets; the line crashes at the value of the loot. The rarer
- * the drop, the higher it goes: 100x for the Legendary Ender Dragon pet or the Pearlescent Dye,
- * 75x for Power VII. Then the loot is revealed.
+ * the drop, the higher it goes: 100x for the Legendary Ender Dragon pet, 75x for Power VII, and
+ * everything above 100x (120x up to 1000x) for the Pearlescent Dye. Then the loot is revealed.
  *
  * <p>The round opens with your stake: the Summoning Eyes you placed light up on the altar.
  *
