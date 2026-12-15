@@ -537,6 +537,7 @@ public final class RngMenuScreen extends Screen {
 								scathaButton(ScathaPet.Rarity.LEGENDARY, true))))),
 				new Section(section("tiki"), List.of(
 						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
+						toggle("tiki_song", () -> c.tikiSong, v -> c.tikiSong = v),
 						new Rows.Note(tr("rngdropfx.menu.tiki.note")),
 						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
 						sceneDropGrid(c, AnimationKind.TIKI, DropCategory.FISHING.icon()),

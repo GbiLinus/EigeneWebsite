@@ -125,6 +125,11 @@ public final class RngConfig {
 	 * Off draws them plainly, which costs less on slow computers.
 	 */
 	public boolean filmLook = true;
+	/**
+	 * Plays the Tiki Tiki song from the player's resource pack: a few seconds when a Wiki Tiki is
+	 * fished up, and the intro when the Tiki tower begins.
+	 */
+	public boolean tikiSong = true;
 	/** The Voidgloom scene plays from this tier on. */
 	public String voidgloomMinTier = "CRAZY_RARE";
 

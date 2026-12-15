@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha-Pet** bricht durch eine **Gemstone-Wand**, und die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** mit eigenem Phonk-Beat. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha-Pet** bricht durch eine **Gemstone-Wand**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -252,9 +252,9 @@ Findest du ein **Scatha-Pet** (z. B. `PET DROP! Scatha`), stehst du in einem Tun
 
 Je seltener das Pet, desto besser die Gems in der Wand: Fine bei Rare, Flawless bei Epic, Perfect bei Legendary. Die Seltenheit liest die Mod an der Farbe des Pet-Namens. Die Szene dauert etwa 9 Sekunden und läuft standardmäßig als Vollbild. Steht der Bereich Pets oder Mining auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation scatha [rare|epic|legendary]`.
 
-## Wiki Tiki
+## Tiki Tiki
 
-Die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** aus vier Reihen mit je vier Kisten, wie ein Turm-Glücksspiel. Jede Kiste hat eine Chance von 25 %. Von unten nach oben steht jede Reihe für einen Drop:
+Die Drops des Seemonsters **Wiki Tiki** spielen den **Tiki-Tiki-Turm** aus vier Reihen mit je vier Kisten, wie ein Turm-Glücksspiel. Jede Kiste hat eine Chance von 25 %. Von unten nach oben steht jede Reihe für einen Drop:
 
 | Reihe | Drop |
 |---|---|
@@ -265,11 +265,36 @@ Die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** aus vier Reihen mit je v
 
 In jeder Kiste steckt eine Tiki-Maske. Die erste Maske legt die Augenfarbe fest, weiter hoch geht es nur mit gleichen Augen. Oben zählt zusätzlich die Aura: Nur mit gleichen Augen **und** gleicher Aura gibt es die Dye, „PERFEKTER TURM!“. Dein Drop entscheidet, wie hoch du kommst: Bei einer Tiki Mask scheitert die oberste Reihe an anderen Augen oder an der falschen Aura, danach decken sich die übrigen Kisten auf.
 
-Dazu läuft ein eigener **Phonk-Beat** aus Notenblock-Klängen (Kuhglocke, Bass, Kick, Snare, Hi-Hat), der beim Scheitern abbricht und bei der Dye bis zur Enthüllung weiterläuft. Ein Ressourcenpaket mit dem Sound `rngdropfx:tiki_phonk` ersetzt ihn durch dein eigenes Lied. Die Szene dauert 7 bis 10 Sekunden. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
+Dazu läuft ein eigener **Phonk-Beat** aus Notenblock-Klängen (Kuhglocke, Bass, Kick, Snare, Hi-Hat), der beim Scheitern abbricht und bei der Dye bis zur Enthüllung weiterläuft. Die Szene dauert 7 bis 10 Sekunden. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
+
+### Der Tiki-Tiki-Song
+
+Die Mod bringt selbst keine Musik mit. Mit einem **eigenen Ressourcenpaket** spielt sie aber deinen Song (z. B. „Tiki Tiki"):
+
+- **Beim Fang**: Sobald du einen Wiki Tiki angelst (`… you have disturbed the Wiki Tiki! …`), läuft der Song 5 Sekunden im Hintergrund und blendet dann aus.
+- **Beim Turm**: Beginnt der Tiki-Tiki-Turm, läuft der Song wieder von vorn, also mit dem Intro, statt des Notenblock-Beats, und blendet aus, wenn die Kisten scheitern oder die Szene endet.
+
+So baust du das Paket:
+
+1. Eine Musikdatei, die du selbst besitzt, ins Format **OGG Vorbis** umwandeln (z. B. mit Audacity) und `tiki_tiki.ogg` nennen. Streaming-Apps geben keine Dateien heraus.
+2. Ein Ressourcenpaket mit diesem Aufbau anlegen (die Vorlage ohne Song gibt es auf der Download-Seite):
+
+```
+RNG-Drop-FX-Tiki-Tiki/
+├── pack.mcmeta              {"pack": {"description": "Tiki Tiki", "min_format": 88, "max_format": 88}}
+└── assets/rngdropfx/
+    ├── sounds.json          {"tiki_tiki": {"sounds": [{"name": "rngdropfx:tiki_tiki", "stream": true}]}}
+    └── sounds/tiki_tiki.ogg
+```
+
+3. Den Ordner nach `.minecraft/resourcepacks/` legen und im Spiel unter Optionen → Ressourcenpakete aktivieren.
+
+Ohne Paket läuft beim Fang nichts, und der Turm spielt seinen Notenblock-Beat. Abschalten: Menü (Cutscenes → Tiki Tiki) → „Tiki-Tiki-Song".
+
 
 ## Drops pro Szene
 
-Dragon Crash, Dungeon-Slots, Voidgloom, Revenant und Wiki Tiki listen im Menü (Cutscenes, im Abschnitt der Szene) jeden Drop, den sie kennen, mit Item-Bild und eigenem Schalter. An heißt: Dieser Drop spielt die Szene. Aus heißt: nur das Banner (oder die Cutscene, wenn er dafür groß genug ist).
+Dragon Crash, Dungeon-Slots, Voidgloom, Revenant und Tiki Tiki listen im Menü (Cutscenes, im Abschnitt der Szene) jeden Drop, den sie kennen, mit Item-Bild und eigenem Schalter. An heißt: Dieser Drop spielt die Szene. Aus heißt: nur das Banner (oder die Cutscene, wenn er dafür groß genug ist).
 
 - Solange du einen Schalter nicht umlegst, folgt er der Regel der Szene: ab welcher Stufe, beim Crash ab welchem Wert.
 - Ein umgelegter Schalter gilt, egal was die Regel sagt.
@@ -318,7 +343,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.2.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -329,7 +354,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.2.jar`.
 
 ## Befehle
 
@@ -399,7 +424,8 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `revenantMinTier` | `VERY_RARE` | Guillotine ab dieser Stufe |
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
 | `scatha` | `true` | Gemstone-Wand beim Scatha-Pet |
-| `tiki` | `true` | Tiki-Turm für die Drops des Wiki Tiki |
+| `tiki` | `true` | Tiki-Tiki-Turm für die Drops des Wiki Tiki |
+| `tikiSong` | `true` | Song aus dem eigenen Ressourcenpaket (`rngdropfx:tiki_tiki`): 5 Sekunden beim Fang eines Wiki Tiki, das Intro beim Turm |
 | `sceneDrops` | leer | Schalter pro Szene und Drop, z. B. `"REVENANT:warden heart": false`; fehlt ein Eintrag, gilt die Regel der Szene |
 | `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `SCATHA` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI`): als Vollbild abspielen |
 | `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
@@ -444,7 +470,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 155 Unit-Tests: Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 155 Unit-Tests: Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Pet und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 

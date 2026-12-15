@@ -12,6 +12,7 @@ import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.FilmStage;
+import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.gui.RngMenuScreen;
@@ -784,6 +785,18 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			waitForPhase(context, "ROW4");
 			context.waitTicks(24);
 			context.takeScreenshot("rngdropfx-80-tiki-perfect");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			// Fishing up a Wiki Tiki: the catch line counts as a rare spawn and asks for the Tiki Tiki
+			// song. Without a resource pack that brings it, nothing plays, and nothing may fail.
+			int beforeCatch = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand("tellraw @a {\"text\":\"The water bubbles and froths. A massive form emerges- you have disturbed the Wiki Tiki! "
+					+ "You shall pay the price.\",\"color\":\"green\"}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforeCatch + 1, "the Wiki Tiki catch line was not detected");
+			check(!context.computeOnClient(client -> TikiSong.available(client)), "a Tiki Tiki song was found although no pack brings one");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
 

@@ -179,6 +179,13 @@ class DropDetectorTest {
 		assertEquals(DropCategory.FISHING, jawbus.category());
 		assertEquals(DropTier.PRAY_RNGESUS, jawbus.tier());
 
+		// The Wiki Tiki's catch line names it after the verb: it starts the Tiki Tiki song.
+		DropEvent tiki = detect(S + "aThe water bubbles and froths. A massive form emerges- you have disturbed the Wiki Tiki! You shall pay the price.");
+		assertNotNull(tiki);
+		assertEquals("RARE SPAWN!", tiki.headline());
+		assertEquals("Wiki Tiki", tiki.itemName());
+		assertEquals(DropCategory.FISHING, tiki.category());
+
 		RngConfig.get().spawnEvents = false;
 		assertNull(detect("A special Zealot has spawned nearby!"));
 	}

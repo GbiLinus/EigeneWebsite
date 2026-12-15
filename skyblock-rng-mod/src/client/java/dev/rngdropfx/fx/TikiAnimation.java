@@ -8,9 +8,7 @@ import dev.rngdropfx.items.ItemImages;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
@@ -24,12 +22,9 @@ import net.minecraft.world.item.Items;
  * and at the top the aura must match too. The drop decides the deal (see {@link TikiTower}), so the
  * tower ends exactly where your drop is.
  *
- * <p>A resource pack can replace the beat with its own song: a sound event {@code rngdropfx:tiki_phonk}.
+ * <p>A resource pack of the player's own can replace the beat with the Tiki Tiki song, see {@link TikiSong}.
  */
 final class TikiAnimation implements HudAnimation {
-	/** The optional song a resource pack can bring. */
-	static final Identifier SONG = Identifier.fromNamespaceAndPath("rngdropfx", "tiki_phonk");
-
 	private static final float INTRO = 1.2F;
 	private static final float ROW = 1.2F;
 	private static final float TOP_WIN = 1.6F;
@@ -72,7 +67,7 @@ final class TikiAnimation implements HudAnimation {
 	private long startNanos = -1L;
 	private SoundScheduler sounds;
 	private ItemStack fallback;
-	private SimpleSoundInstance song;
+	private TikiSong.Clip song;
 
 	private int beatStep;
 	private boolean beatStopped;
@@ -153,10 +148,9 @@ final class TikiAnimation implements HudAnimation {
 		this.startNanos = System.nanoTime();
 		this.fallback = event.category().icon().copy();
 		RngConfig config = RngConfig.get();
-		if (config.sounds && minecraft.getSoundManager().getSoundEvent(SONG) != null) {
-			// A resource pack brings the song: it replaces the note-block beat.
-			song = SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(SONG), 1.0F, Math.min(1.0F, config.soundVolumeValue()));
-			minecraft.getSoundManager().play(song);
+		if (config.sounds && config.tikiSong) {
+			// A resource pack brings the song: its intro replaces the note-block beat.
+			song = TikiSong.play(minecraft, 0.0F);
 		}
 	}
 
@@ -167,7 +161,7 @@ final class TikiAnimation implements HudAnimation {
 
 	private void stopSong(Minecraft minecraft) {
 		if (song != null) {
-			minecraft.getSoundManager().stop(song);
+			song.fadeOut();
 			song = null;
 		}
 	}
@@ -476,7 +470,7 @@ final class TikiAnimation implements HudAnimation {
 	private void drawTitle(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
 		float in = FxMath.easeOutBack(FxMath.clamp01(t / 0.6F));
 		float wobble = (float) Math.sin(t * 3.0F) * 0.8F;
-		SceneReveal.fitted(graphics, font, "WIKI TIKI", 160.0F, 5.0F + wobble, 1.15F * Math.max(0.2F, in), FxMath.argb(alpha, ACCENT), true);
+		SceneReveal.fitted(graphics, font, "TIKI TIKI", 160.0F, 5.0F + wobble, 1.15F * Math.max(0.2F, in), FxMath.argb(alpha, ACCENT), true);
 		String rule = Component.translatable("rngdropfx.tiki.rule").getString();
 		SceneReveal.fitted(graphics, font, rule, 160.0F, 18.0F, 0.5F, FxMath.argb(alpha * FxMath.clamp01((t - 0.3F) / 0.4F), 0xC8E8E0), true);
 	}
@@ -774,6 +768,6 @@ final class TikiAnimation implements HudAnimation {
 		float itemX = startX + (160.0F - startX) * rise;
 		float itemY = startY + (62.0F - startY) * rise;
 		SceneReveal.draw(graphics, font, event, dropNumber, fallback, t, sinceReveal, itemX, itemY, 40.0F, 160.0F, 90.0F, alpha, accent,
-				"Wiki Tiki • " + level + "/" + TikiTower.ROWS, level >= 2, config.lightRays);
+				"Tiki Tiki • " + level + "/" + TikiTower.ROWS, level >= 2, config.lightRays);
 	}
 }

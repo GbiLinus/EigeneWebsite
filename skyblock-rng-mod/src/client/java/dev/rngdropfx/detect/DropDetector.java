@@ -58,7 +58,7 @@ public final class DropDetector {
 			Pattern.CASE_INSENSITIVE);
 
 	private static final Pattern SEA_CREATURE_REVERSED = Pattern.compile(
-			"\\b(?:You have angered|You hooked|You fished up|You reeled in)\\b.*\\b(?<item>" + SEA_CREATURES + ")\\b",
+			"\\b(?:You have angered|You hooked|You fished up|You reeled in|you have disturbed)\\b.*\\b(?<item>" + SEA_CREATURES + ")\\b",
 			Pattern.CASE_INSENSITIVE);
 
 	private static final Set<String> TOP_SEA_CREATURES = Set.of(

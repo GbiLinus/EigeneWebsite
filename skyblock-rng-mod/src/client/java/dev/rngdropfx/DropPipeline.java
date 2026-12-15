@@ -125,6 +125,10 @@ public final class DropPipeline {
 
 	/** Counts the drop and starts its animation. */
 	public static void play(DropEvent event) {
+		// A Wiki Tiki on the hook: a few seconds of the Tiki Tiki song, if a resource pack brings it.
+		if ("RARE SPAWN!".equals(event.headline()) && event.itemName().equalsIgnoreCase("Wiki Tiki")) {
+			dev.rngdropfx.fx.TikiSong.onCatch(Minecraft.getInstance());
+		}
 		int number = DropStats.record(event);
 		AnimationManager.INSTANCE.trigger(event, number);
 	}
