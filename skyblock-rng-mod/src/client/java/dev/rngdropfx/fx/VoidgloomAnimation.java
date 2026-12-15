@@ -1159,17 +1159,18 @@ final class VoidgloomAnimation implements HudAnimation {
 		});
 	}
 
-	/** The Seraph's name types itself in at the lower left while it stares at you. */
+	/** The Seraph's name types itself in at the top left while it stares at you. */
 	private void drawTitle(GuiGraphicsExtractor graphics, Font font, float t) {
 		float since = clock.since(OTS, t) - 0.25F;
 		float out = 1.0F - FxMath.clamp01((clock.since(OTS, t) - (clock.length(OTS) - 0.2F)) / 0.2F);
-		float y = SceneFrame.HEIGHT - LETTERBOX - 30.0F;
-		float right = SceneFrame.WIDTH - 20.0F;
-		typed(graphics, font, "VOIDGLOOM SERAPH", right, y, 1.35F, since, 26.0F, ACCENT, out, 1, t);
+		// Top left, in the empty sky: the shoulder fills the lower left and the Seraph the middle.
+		float y = LETTERBOX + 8.0F;
+		float left = 20.0F;
+		typed(graphics, font, "VOIDGLOOM SERAPH", left, y, 1.35F, since, 26.0F, ACCENT, out, -1, t);
 		float line = FxMath.easeOutCubic(FxMath.clamp01((since - 0.1F) / 0.5F));
-		graphics.fill(Math.round(right - 108.0F * line), Math.round(y + 14.0F), Math.round(right), Math.round(y + 15.0F), FxMath.argb(0.8F * out, ACCENT));
-		typed(graphics, font, Component.translatable("rngdropfx.voidgloom.title_sub").getString(), right, y + 18.0F, 0.6F, since - 0.4F, 40.0F,
-				VOID_LIGHT, 0.85F * out, 1, t);
+		graphics.fill(Math.round(left), Math.round(y + 14.0F), Math.round(left + 108.0F * line), Math.round(y + 15.0F), FxMath.argb(0.8F * out, ACCENT));
+		typed(graphics, font, Component.translatable("rngdropfx.voidgloom.title_sub").getString(), left, y + 18.0F, 0.6F, since - 0.4F, 40.0F,
+				VOID_LIGHT, 0.85F * out, -1, t);
 	}
 
 	/** An ordinary drop jumps out of the explosion, turns in the air and its name types itself in. */

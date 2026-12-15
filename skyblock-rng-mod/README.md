@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** stürzt du dich in einem 3D-Kurzfilm mit schwenkender Kamera auf den Boss, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha-Pet** bricht durch eine **Gemstone-Wand**, und die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** mit eigenem Phonk-Beat. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha-Pet** bricht durch eine **Gemstone-Wand**, und die Drops des **Wiki Tiki** spielen einen **Tiki-Turm** mit eigenem Phonk-Beat. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -194,17 +194,32 @@ Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Nec
 
 ## Voidgloom Seraph
 
-Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) wird das Bild schwarz und ein kurzer **3D-Film** beginnt, wie der Trailer eines Kampfspiels. Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert) auf einer End-Insel mit Obsidian-Säulen gegen den Voidgloom Seraph, und die Kamera bleibt ständig in Bewegung.
+Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**, gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert) auf einer End-Insel mit Obsidian-Säulen. Es gibt kein Namensschild und keine Lebensleiste.
 
-1. **Anflug**: Die Kamera fliegt über die Insel und an den Säulen vorbei heran.
-2. **Standoff**: Blick über deine Schulter auf den Seraph mit glühenden Augen, Namensschild „☠ Voidgloom Seraph“, Lebensbalken und Hits-Schild.
-3. **Kampf**: Die Kamera kreist um euch, während du mit sechs Schlägen und kritischen Schadenszahlen den Hits-Schild zerbrichst. Der Seraph schleudert dich zurück, das Bild wackelt.
-4. **Sprung**: Du stürzt dich auf ihn. In Zeitlupe schwenkt die Kamera in der Luft um dich herum.
-5. **Ferocity**: Du landest auf ihm, und die Ferocity-Schnitte fressen ihn auf, Schnitt um Schnitt, mit roten Linien und Schadenszahlen, „⫽ FEROCITY ×N“.
-6. **Explosion**: Blitz, Druckwellen, Enderperlen und Brocken fliegen über die Insel.
-7. **Enthüllung**: Dein Drop steigt aus der Explosion auf, mit Lichtstrahlen, Name und Konfetti; du stehst daneben.
+1. **Über die Schulter**: Ein Teleobjektiv blickt über deine Schulter, die unscharf vor der Linse steht, auf den Seraph, der dich anstarrt. Sein Name tippt sich ein.
+2. **Sprint**: Schnitt auf eine tiefe Kamerafahrt von der Seite, während du auf ihn zurennst.
+3. **Zwei Treffer von vorn**: Jeder Treffer hält die Handlung kurz an und lässt das Bild wackeln. Danach schneidet die **Ferocity** als rote Schnitte durch seinen Körper, mit roten Schadenszahlen; die Treffer selbst zeigen goldene Krit-Zahlen.
+4. **Teleport**: Du verschwindest in einer Wolke aus Void-Partikeln, die Kamera reißt in einem Schwenk um den Seraph herum, und du stehst hinter ihm.
+5. **Der Kill**: Zeitlupe. Die Klinge trifft seinen Rücken, die Ferocity zerreißt ihn, Risse aus Licht laufen über seinen Körper.
+6. **Explosion**: Er platzt in Void-Feuer, Enderperlen und Stücke von sich selbst.
 
-Die Szene dauert 10 Sekunden und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Voidgloom Seraph) schaltest du sie ab, stellst die Stufe ein oder wählst die Drops einzeln. Steht der Bereich Voidgloom auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation voidgloom`.
+Danach der Drop:
+
+- **Normaler Drop**: Er springt aus der Explosion, die Schärfe wandert von der Insel zum Drop, und sein Name tippt sich ein. Etwa 9 Sekunden.
+- **Judgement Core, Byzantium Dye, Exceedingly Rare Ender Artifact Upgrade und Void Conqueror Enderman Skin**: harter Schnitt auf Schwarz und Stille. Dann zündet in der Mitte ein Lichtpunkt, zieht einen Lichtstreifen über das Bild und wird zum Drop, mit Lichtstrahlen und Konfetti. Etwa 10,5 Sekunden.
+
+Die Szene läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Voidgloom Seraph) schaltest du sie ab, stellst die Stufe ein, wählst die Drops einzeln oder schaltest den Film-Look ab. Steht der Bereich Voidgloom auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation voidgloom` (Judgement Core), `/rngmation voidgloom dye`, `upgrade`, `skin` oder `small` (ein normaler Drop).
+
+### Film-Look
+
+Der Voidgloom-Film wird nicht direkt auf den Bildschirm gezeichnet, sondern in ein eigenes Bild, das danach wie bei einer echten Kamera und im Schnittraum bearbeitet wird:
+
+- **Tiefenunschärfe**: Himmel und Säulen hinter den Figuren werden weich, im Über-die-Schulter-Shot auch deine Schulter vor der Linse. Beim Drop wandert die Schärfe zum Item.
+- **Bewegungsunschärfe**: Bei schnellen Bewegungen wird jedes Bild aus mehreren Momenten einer offenen Blende gemittelt, am stärksten beim Reißschwenk.
+- **Glühen**: Helle Stellen strahlen über ihren Rand hinaus.
+- **Farblook**: eine Kontrastkurve, kühle Schatten und warme Lichter, ein dunkler Rand, leichte Farbsäume zum Rand hin und bewegtes Filmkorn.
+
+Die Kamera wackelt bei Treffern je nach Wucht (sanft bei kleinen, stark bei großen), Treffer halten die Handlung für einen Moment an, und der Kill läuft in Zeitlupe. Auf langsamen Computern schaltet der Menüpunkt **Film-Look** (Cutscenes → Voidgloom Seraph) das ab; dann wird die Szene schlicht gezeichnet. Geht beim Film-Look etwas schief, schaltet er sich selbst ab, und die Szene läuft schlicht weiter.
 
 ## Revenant Horror
 
@@ -293,7 +308,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.7.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.8.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -304,7 +319,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.7.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.8.jar`.
 
 ## Befehle
 
@@ -316,7 +331,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
 | `/rngmation phoenix` | Phönix-Animation (auch `/rngfx phoenix`) |
 | `/rngmation slots` | Dungeon-Slotmaschine mit einem zufälligen Dungeon-Drop (auch `/rngfx slots`) |
-| `/rngmation voidgloom` | Voidgloom-Film mit Judgement Core (auch `/rngfx voidgloom`) |
+| `/rngmation voidgloom [core\|dye\|upgrade\|skin\|small]` | Voidgloom-Film; `core` (Standard), `dye`, `upgrade` und `skin` mit Schnitt auf Schwarz, `small` als normaler Drop (auch `/rngfx voidgloom`) |
 | `/rngmation revenant [good\|poor]` | Revenant-Guillotine: `good` Kopf ab, `poor` grüne Soße (auch `/rngfx revenant`) |
 | `/rngmation scatha [rare\|epic\|legendary]` | Scatha-Gemstone-Wand (auch `/rngfx scatha`) |
 | `/rngmation tiki [scriptures\|bubble\|mask\|dye]` | Tiki-Turm bis zu diesem Drop; ohne Angabe die Dye (auch `/rngfx tiki`) |
@@ -369,6 +384,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `slotsMinTier` | `PRAY_RNGESUS` | Slots ab dieser Stufe |
 | `voidgloom` | `true` | Voidgloom-Film für Voidgloom-Drops |
 | `voidgloomMinTier` | `CRAZY_RARE` | Voidgloom-Film ab dieser Stufe |
+| `filmLook` | `true` | Film-Look für die 3D-Szenen: Tiefen- und Bewegungsunschärfe, Glühen, Farblook |
 | `revenant` | `true` | Guillotine für Revenant-Drops |
 | `revenantMinTier` | `VERY_RARE` | Guillotine ab dieser Stufe |
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
@@ -418,8 +434,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 145 Unit-Tests: Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Pet und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
+./gradlew test                 # 155 Unit-Tests: Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Pet und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

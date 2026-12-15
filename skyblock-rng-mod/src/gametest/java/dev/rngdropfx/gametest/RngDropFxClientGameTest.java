@@ -583,6 +583,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the slot machine did not end");
 
+			// The film's shots are short; under software rendering a tick can take longer than a shot, so
+			// the film runs at a third of its speed here.
+			context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
 			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
 					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
 					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
@@ -590,26 +593,27 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 					"Judgement Core did not play the Voidgloom film");
-			waitForPhase(context, "OTS");
+			// The film's shots are short and a screenshot can take longer than one: wait for a shot or any after it.
+			String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
+			waitForShot(context, film, "OTS");
 			context.waitTicks(16);
 			context.takeScreenshot("rngdropfx-50-voidgloom-over-the-shoulder");
-			waitForPhase(context, "SPRINT");
-			context.waitTicks(6);
+			waitForShot(context, film, "SPRINT");
+			context.waitTicks(4);
 			context.takeScreenshot("rngdropfx-51-voidgloom-sprint");
-			waitForPhase(context, "HITS");
+			waitForShot(context, film, "HITS");
 			context.waitTicks(9);
 			context.takeScreenshot("rngdropfx-52-voidgloom-ferocity");
-			waitForPhase(context, "TELEPORT");
+			waitForShot(context, film, "TELEPORT");
 			context.waitTicks(4);
 			context.takeScreenshot("rngdropfx-53-voidgloom-teleport");
-			waitForPhase(context, "KILL");
+			waitForShot(context, film, "KILL");
 			context.waitTicks(10);
 			context.takeScreenshot("rngdropfx-54-voidgloom-kill");
-			waitForPhase(context, "EXPLODE");
+			waitForShot(context, film, "EXPLODE");
 			context.waitTicks(4);
 			context.takeScreenshot("rngdropfx-54b-voidgloom-explode");
-			waitForPhase(context, "BLACK");
-			waitForPhase(context, "REVEAL");
+			waitForShot(context, film, "REVEAL");
 			context.waitTicks(36);
 			context.takeScreenshot("rngdropfx-55-voidgloom-great-reveal");
 			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed and switched itself off");
@@ -624,11 +628,18 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 					"Pocket Espresso Machine did not play the Voidgloom film");
-			waitForPhase(context, "REVEAL");
-			check(!"BLACK".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "an ordinary drop cut to black");
+			boolean[] black = {false};
+			for (int i = 0; i < 400 && !"REVEAL".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())); i++) {
+				black[0] |= "BLACK".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()));
+				context.waitTick();
+			}
+			check(!black[0], "an ordinary drop cut to black");
 			context.waitTicks(30);
 			context.takeScreenshot("rngdropfx-55b-voidgloom-short-reveal");
-			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().durationMultiplier = 1.0F;
+			});
 			context.waitTicks(10);
 
 			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
@@ -795,8 +806,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				config.setFullscreen(AnimationKind.VOIDGLOOM, false);
 				client.player.connection.sendCommand("rngfx voidgloom");
 			});
-			waitForPhase(context, "HITS");
-			context.waitTicks(10);
+			waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"}, "HITS");
+			context.waitTicks(6);
 			context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
 			context.runOnClient(client -> {
 				AnimationManager.INSTANCE.clear();
@@ -895,6 +906,19 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
+	}
+
+	/** Waits until the running film reaches this shot or any later one of {@code order}. */
+	private static void waitForShot(ClientGameTestContext context, String[] order, String shot) {
+		int target = java.util.Arrays.asList(order).indexOf(shot);
+		for (int i = 0; i < 400; i++) {
+			String phase = context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase());
+			if (java.util.Arrays.asList(order).indexOf(phase) >= target) {
+				return;
+			}
+			context.waitTick();
+		}
+		throw new AssertionError("the film never reached " + shot + " (it is at \"" + context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()) + "\")");
 	}
 
 	/** Waits until the running animation reaches this part (e.g. "COUNTDOWN" in a film). */
