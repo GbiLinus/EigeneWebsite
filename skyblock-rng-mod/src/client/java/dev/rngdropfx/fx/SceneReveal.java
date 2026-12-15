@@ -72,11 +72,12 @@ final class SceneReveal {
 		}
 		int itemColor = event.itemColor() == 0 ? 0xFFFFFF : event.itemColor();
 		float unscaled = nameWidth / nameScale;
-		DropAnimation.drawChars(graphics, font, name, textX - nameWidth / 2.0F, y, nameScale, true, textAlpha, big ? 0.8F : 0.0F, t,
+		float nameCenter = Math.max(10.0F + nameWidth / 2.0F, Math.min(SceneFrame.WIDTH - 10.0F - nameWidth / 2.0F, textX));
+		DropAnimation.drawChars(graphics, font, name, nameCenter - nameWidth / 2.0F, y, nameScale, true, textAlpha, big ? 0.8F : 0.0F, t,
 				(index, charCenter) -> DropAnimation.shine(itemColor, charCenter, t, unscaled));
 		y += 9.0F * nameScale + 4.0F;
 		if (!subtitle.isEmpty()) {
-			centered(graphics, font, subtitle, textX, y, 0.85F, FxMath.argb(textAlpha * 0.9F, 0xE0D8F0), true);
+			fitted(graphics, font, subtitle, textX, y, 0.85F, FxMath.argb(textAlpha * 0.9F, 0xE0D8F0), true);
 			y += 11.0F;
 		}
 		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(),
@@ -84,7 +85,20 @@ final class SceneReveal {
 		if (!event.bonus().isEmpty()) {
 			footer = footer + "  ·  " + event.bonus();
 		}
-		centered(graphics, font, footer, textX, y, 0.7F, FxMath.argb(textAlpha * 0.75F, 0xC8C0D8), false);
+		fitted(graphics, font, footer, textX, y, 0.7F, FxMath.argb(textAlpha * 0.75F, 0xC8C0D8), false);
+	}
+
+	/** Like {@link #centered}, but kept on the stage: moved in from the edge, and smaller if it is wider than the stage. */
+	static void fitted(GuiGraphicsExtractor graphics, Font font, String text, float centerX, float y, float scale, int argb, boolean shadow) {
+		float margin = 6.0F;
+		float width = font.width(text) * scale;
+		float room = SceneFrame.WIDTH - 2.0F * margin;
+		if (width > room) {
+			scale *= room / width;
+			width = room;
+		}
+		float x = Math.max(margin + width / 2.0F, Math.min(SceneFrame.WIDTH - margin - width / 2.0F, centerX));
+		centered(graphics, font, text, x, y, scale, argb, shadow);
 	}
 
 	/** Pets are listed as "… Pet" in the item list. */

@@ -150,14 +150,25 @@ final class Models3D {
 		if (state == null || pixelsPerBlock < 0.5F) {
 			return;
 		}
-		Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI + roll).rotateX(pitch).rotateY(yaw);
+		draw(graphics, state, x, y, pixelsPerBlock, new Quaternionf().rotateZ((float) Math.PI + roll).rotateX(pitch).rotateY(yaw), pivot, reach);
+	}
+
+	/**
+	 * Draws a model turned by {@code rotation}, which maps the model's own space (y up, its face towards
+	 * -z) onto the screen (x right, y down, z towards the viewer after the renderer's flip); see
+	 * {@link Camera3D#modelRotation}.
+	 */
+	static void draw(GuiGraphicsExtractor graphics, LivingEntityRenderState state, float x, float y, float pixelsPerBlock, Quaternionf rotation,
+			float pivot, float reach) {
+		if (state == null || pixelsPerBlock < 0.5F) {
+			return;
+		}
 		int half = (int) Math.ceil(reach * pixelsPerBlock) + 2;
 		int centerX = Math.round(x);
 		int centerY = Math.round(y);
 		// Where the pivot ends up after the turn, so the model turns around it and not around its feet.
 		Vector3f lifted = rotation.transform(new Vector3f(0.0F, pivot, 0.0F));
 		Vector3f translation = new Vector3f((x - centerX) / pixelsPerBlock - lifted.x, (y - centerY) / pixelsPerBlock - lifted.y, -lifted.z);
-		Quaternionf camera = new Quaternionf().rotateX(pitch);
-		graphics.entity(state, pixelsPerBlock, translation, rotation, camera, centerX - half, centerY - half, centerX + half, centerY + half);
+		graphics.entity(state, pixelsPerBlock, translation, rotation, new Quaternionf(), centerX - half, centerY - half, centerX + half, centerY + half);
 	}
 }

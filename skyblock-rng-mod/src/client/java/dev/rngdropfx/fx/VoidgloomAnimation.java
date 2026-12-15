@@ -4,13 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import org.joml.Matrix3x2f;
-
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
-import dev.rngdropfx.ui.UiDraw;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,112 +14,91 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.state.EndermanRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A Voidgloom Seraph drop as a short fight film in the style of a platform fighter's finish, with
- * the real 3D models of you and an Enderman. A versus screen slams in, the two face off on a
- * floating End platform ("READY?" … "GO!"), you dash in and break its Hits shield, the Seraph is
- * stunned, you charge a smash; a close-up of your swing cuts to the Seraph torn by ten Ferocity
- * hits while its damage percent runs up to 999 %. The last hit freezes the frame on the Seraph,
- * then launches it off the top of the screen, where it bursts at the edge: "GAME!". Then the drop.
- * The whole film lasts ten seconds.
+ * A Voidgloom Seraph drop as a short 3D film on an End island, with the real models of you and an
+ * Enderman and a camera that keeps moving like in a fighting game's intro trailer. The camera sweeps
+ * in over the island and its obsidian pillars, looks over your shoulder at the Seraph, circles the
+ * fight while you break its Hits shield, and shakes when the Seraph throws you back. You leap at it;
+ * in slow motion the camera swings around you in the air, then you come down on it and the Ferocity
+ * hits devour it, cut after cut, until it explodes. The drop rises from the explosion. Ten seconds
+ * in all.
  */
 final class VoidgloomAnimation implements HudAnimation {
-	private static final String[] PARTS = {"CUTIN", "STANDOFF", "FIGHT", "SMASH", "KO", "REVEAL", "OUTRO"};
-	private static final int CUTIN = 0;
+	private static final String[] PARTS = {"INTRO", "STANDOFF", "FIGHT", "LEAP", "FEROCITY", "EXPLODE", "REVEAL", "OUTRO"};
+	private static final int INTRO = 0;
 	private static final int STANDOFF = 1;
 	private static final int FIGHT = 2;
-	private static final int SMASH = 3;
-	private static final int KO = 4;
-	private static final int REVEAL = 5;
+	private static final int LEAP = 3;
+	private static final int FEROCITY = 4;
+	private static final int EXPLODE = 5;
+	private static final int REVEAL = 6;
 
-	/** Stage units per block: you stand 47 units tall on the platform, the Seraph 75. */
-	private static final float PPB = 26.0F;
-	private static final float FLOOR = 126.0F;
-	private static final float PLAYER_HOME = 92.0F;
-	private static final float PLAYER_FIGHT = 176.0F;
-	private static final float PLAYER_REVEAL = 78.0F;
-	/** In the reveal you stand in front of the platform, larger. */
-	private static final float REVEAL_FEET = 156.0F;
-	private static final float REVEAL_PPB = 42.0F;
-	private static final float BOSS_HOME = 222.0F;
-	/** Body middles above the feet, in blocks: the models turn around these. */
+	// ----- The world, in blocks -----
+
+	private static final float ISLAND = 11.0F;
+	private static final float BOSS_X = 1.6F;
+	private static final float PLAYER_HOME = -2.6F;
+	private static final float PLAYER_CLOSE = -0.2F;
+	private static final float PLAYER_KNOCKED = -3.4F;
+	private static final float PLAYER_LANDED = 0.5F;
+	/** Body middles above the feet: the models turn around these. */
 	private static final float PLAYER_PIVOT = 0.9F;
 	private static final float BOSS_PIVOT = 1.45F;
-	/** The camera looks down on the platform a little; both fighters stand three quarters to it. */
-	private static final float VIEW_PITCH = -0.2F;
-	private static final float FACE_RIGHT = 1.12F;
+	private static final float BOSS_HEIGHT = 2.9F;
+	/** Obsidian pillars around the island: angle (degrees), height. */
+	private static final float[][] PILLARS = {{20.0F, 6.5F}, {80.0F, 9.0F}, {140.0F, 5.5F}, {200.0F, 8.0F}, {260.0F, 7.0F}, {320.0F, 9.5F}};
+	private static final float PILLAR_RADIUS = 9.4F;
+	private static final float PILLAR_HALF = 0.75F;
 
-	/** Swings in the fight, seconds after it starts; the first three break the Hits shield. */
-	private static final float[] SWINGS = {0.36F, 0.6F, 0.84F, 1.3F, 1.52F, 1.74F};
-	private static final int[] HIT_DAMAGE = {3, 4, 3, 17, 19, 23};
+	// ----- The fight, in seconds after it starts -----
+
+	private static final float DASH = 0.3F;
+	/** Your swings; the first three break the Hits shield. */
+	private static final float[] SWINGS = {0.32F, 0.56F, 0.8F, 1.1F, 1.34F, 1.58F};
 	private static final int SHIELD_HITS = 3;
 	private static final float SWING_LENGTH = 0.24F;
 	private static final float SWING_IMPACT = 0.06F;
-	/** How long the swing stops at the hit, so every hit lands with weight. */
+	/** How long the swing stops on the hit, so every hit lands with weight. */
 	private static final float HITLAG = 0.05F;
-	private static final float DASH = 0.36F;
-	private static final float STUN_END = 1.26F;
-	private static final float CHARGE = 1.98F;
-	private static final float LUNGE = 2.08F;
-	private static final float KNOCKBACK = 2.5F;
+	/** The Seraph strikes back and throws you away. */
+	private static final float COUNTER = 1.74F;
+	private static final float KNOCKED = 1.82F;
+	private static final float KNOCK_LENGTH = 0.36F;
 
-	/** The final smash: a close-up of you until SHOT_CUT, then the Seraph and the Ferocity hits. */
-	private static final float STRIKE = 0.36F;
-	private static final float SHOT_CUT = 0.5F;
-	private static final int STRIKE_DAMAGE = 41;
+	/** The leap: crouch, jump, slow motion at the top, the strike on landing. */
+	private static final float CROUCH = 0.15F;
+	private static final float LAND = 0.92F;
+	private static final float APEX = 3.4F;
+
+	/** The Ferocity hits that devour the Seraph, in seconds after the Ferocity part starts. */
 	private static final int PROCS = 10;
-	private static final float PROC_START = 0.58F;
-	private static final float PROC_EVERY = 0.068F;
-
-	/** The KO: frozen until FREEZE, then the Seraph flies off and bursts at the edge. */
-	private static final float FREEZE = 0.55F;
-	private static final float LAUNCH = 0.4F;
-	private static final float BLAST_AT = 0.84F;
-	private static final float GAME_AT = 0.95F;
+	private static final float PROC_START = 0.06F;
+	private static final float PROC_EVERY = 0.085F;
 
 	private static final int VOID = 0xAA00AA;
 	private static final int VOID_LIGHT = 0xE070FF;
 	private static final int SHIELD = 0xFF7AD9;
 	private static final int FEROCITY_RED = 0xFF3B3B;
-	private static final int GOLD = 0xFFD54A;
-	private static final int P1_RED = 0xE8343A;
+	private static final float LETTERBOX = 15.0F;
 
-	/** Where the camera looks (stage units), how far it zooms in and how it shakes. */
-	private record Camera(float x, float y, float zoom, float shakeX, float shakeY) {
-		static final Camera STILL = new Camera(SceneFrame.WIDTH / 2.0F, SceneFrame.HEIGHT / 2.0F, 1.0F, 0.0F, 0.0F);
-
-		float viewX(float stageX) {
-			return SceneFrame.WIDTH / 2.0F + (stageX - x) * zoom + shakeX;
-		}
-
-		float viewY(float stageY) {
-			return SceneFrame.HEIGHT / 2.0F + (stageY - y) * zoom + shakeY;
-		}
-
-		void push(GuiGraphicsExtractor graphics) {
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(SceneFrame.WIDTH / 2.0F + shakeX, SceneFrame.HEIGHT / 2.0F + shakeY);
-			graphics.pose().scale(zoom, zoom);
-			graphics.pose().translate(-x, -y);
-		}
+	/** Where someone is: feet, facing in the world and a lean forwards. */
+	private record Actor(float x, float y, float z, float facing, float tilt) {
 	}
 
-	/** Where the Seraph is: feet, tumble, size (it shrinks as it flies away) and whether it is still there. */
-	private record Spot(float x, float feet, float roll, float size, boolean visible) {
+	/** A piece of the Seraph after the explosion: a bit of its texture that flies through the world. */
+	private record Chunk(int u, int v, float x, float y, float z, float vx, float vy, float vz, float spin) {
+	}
+
+	/** Something drawn in depth order: the far things first. */
+	private record Piece(float depth, Runnable draw) {
 	}
 
 	private record Cue(float at, SoundEvent sound, float pitch, float volume) {
-	}
-
-	private interface Face {
-		void draw(GuiGraphicsExtractor graphics);
 	}
 
 	private final DropEvent event;
@@ -133,14 +108,13 @@ final class VoidgloomAnimation implements HudAnimation {
 	private final boolean fullscreen;
 	private final SceneClock clock;
 	private final List<Cue> cues = new ArrayList<>();
+	private final List<Chunk> chunks = new ArrayList<>();
 	private long startNanos = -1L;
 	private SoundScheduler sounds;
-	private PlayerSkin skin;
-	private String playerName = "";
 	private ItemStack fallback;
 	private int cuesPlayed;
 	private boolean jackpot;
-	private boolean blastBurst;
+	private boolean explosionBurst;
 	private boolean revealBurst;
 
 	VoidgloomAnimation(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
@@ -149,8 +123,9 @@ final class VoidgloomAnimation implements HudAnimation {
 		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.VOIDGLOOM);
-		this.clock = new SceneClock(PARTS, new float[] {0.9F, 1.0F, 2.4F, 1.3F, 1.5F, 2.4F, 0.5F}, REVEAL, 1.8F);
+		this.clock = new SceneClock(PARTS, new float[] {0.5F, 1.2F, 2.2F, 1.0F, 1.0F, 0.9F, 2.7F, 0.5F}, REVEAL, 1.8F);
 		buildCues();
+		splitBoss();
 	}
 
 	private void cue(int part, float at, SoundEvent sound, float pitch, float volume) {
@@ -158,12 +133,9 @@ final class VoidgloomAnimation implements HudAnimation {
 	}
 
 	private void buildCues() {
-		cue(CUTIN, 0.0F, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 0.7F);
-		cue(CUTIN, 0.02F, SoundEvents.ENDERMAN_SCREAM, 0.7F, 0.4F);
-		cue(CUTIN, 0.3F, SoundEvents.ANVIL_LAND, 1.3F, 0.5F);
-		cue(STANDOFF, 0.05F, SoundEvents.ENDERMAN_STARE, 0.8F, 0.4F);
-		cue(STANDOFF, 0.15F, SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
-		cue(STANDOFF, 0.62F, SoundEvents.NOTE_BLOCK_PLING.value(), 2.0F, 0.7F);
+		cue(INTRO, 0.0F, SoundEvents.PORTAL_AMBIENT, 0.5F, 0.5F);
+		cue(INTRO, 0.05F, SoundEvents.ENDER_DRAGON_GROWL, 0.6F, 0.25F);
+		cue(STANDOFF, 0.2F, SoundEvents.ENDERMAN_STARE, 0.8F, 0.45F);
 		cue(FIGHT, 0.0F, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 0.5F);
 		for (int i = 0; i < SWINGS.length; i++) {
 			float hit = SWINGS[i] + SWING_IMPACT;
@@ -175,23 +147,58 @@ final class VoidgloomAnimation implements HudAnimation {
 			}
 		}
 		cue(FIGHT, SWINGS[SHIELD_HITS - 1] + SWING_IMPACT, SoundEvents.GLASS_BREAK, 0.7F, 0.8F);
-		cue(FIGHT, CHARGE, SoundEvents.BEACON_ACTIVATE, 1.6F, 0.6F);
-		cue(FIGHT, LUNGE, SoundEvents.ENDERMAN_SCREAM, 0.9F, 0.45F);
-		cue(SMASH, 0.0F, SoundEvents.LIGHTNING_BOLT_THUNDER, 2.0F, 0.25F);
-		cue(SMASH, STRIKE, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.9F);
-		cue(SMASH, STRIKE, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0F, 0.5F);
+		cue(FIGHT, COUNTER, SoundEvents.ENDERMAN_SCREAM, 0.9F, 0.5F);
+		cue(FIGHT, KNOCKED, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8F, 0.9F);
+		cue(FIGHT, KNOCKED, SoundEvents.PLAYER_HURT, 1.0F, 0.6F);
+		cue(LEAP, CROUCH, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 0.7F);
+		cue(LEAP, 0.4F, SoundEvents.ENDER_DRAGON_FLAP, 0.6F, 0.5F);
+		cue(LEAP, LAND, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.0F);
+		cue(LEAP, LAND, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.0F, 0.6F);
 		for (int i = 0; i < PROCS; i++) {
-			cue(SMASH, PROC_START + i * PROC_EVERY, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F + 0.08F * i, 0.5F);
+			cue(FEROCITY, PROC_START + i * PROC_EVERY, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F + 0.08F * i, 0.55F);
+			if (i % 3 == 1) {
+				cue(FEROCITY, PROC_START + i * PROC_EVERY, SoundEvents.ENDERMAN_HURT, 0.7F + 0.05F * i, 0.4F);
+			}
 		}
-		cue(KO, 0.0F, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.7F, 1.0F);
-		cue(KO, 0.0F, SoundEvents.IRON_GOLEM_ATTACK, 0.6F, 0.6F);
-		cue(KO, FREEZE, SoundEvents.ENDERMAN_DEATH, 0.8F, 0.6F);
-		cue(KO, FREEZE, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, 0.6F);
-		cue(KO, BLAST_AT, SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 0.8F);
-		cue(KO, BLAST_AT, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7F, 0.7F);
-		cue(KO, GAME_AT, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 0.6F);
+		cue(EXPLODE, 0.0F, SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 0.9F);
+		cue(EXPLODE, 0.0F, SoundEvents.ENDERMAN_DEATH, 0.7F, 0.7F);
+		cue(EXPLODE, 0.05F, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7F, 0.7F);
 		cue(REVEAL, 0.0F, SoundEvents.TOTEM_USE, 1.1F, 0.4F);
 		cues.sort((a, b) -> Float.compare(a.at(), b.at()));
+	}
+
+	/** Cuts the Enderman texture into the pieces it explodes into, placed on its body in the world. */
+	private void splitBoss() {
+		int seed = 0;
+		float texel = BOSS_HEIGHT / 50.0F;
+		// Head (front 8 × 8 at 8, 8), body (front 8 × 12 at 36, 20), arms and legs (2 × 30 at 58, 2).
+		for (int i = 0; i < 4; i++) {
+			for (int j = 0; j < 4; j++) {
+				addChunk(8 + i * 2, 8 + j * 2, (-3.0F + i * 2) * texel, (49.0F - j * 2) * texel, seed++);
+			}
+		}
+		for (int i = 0; i < 4; i++) {
+			for (int j = 0; j < 6; j++) {
+				addChunk(36 + i * 2, 20 + j * 2, (-3.0F + i * 2) * texel, (41.0F - j * 2) * texel, seed++);
+			}
+		}
+		float[] limbSide = {-5.0F, 5.0F, -2.0F, 2.0F};
+		float[] limbTop = {42.0F, 42.0F, 30.0F, 30.0F};
+		for (int limb = 0; limb < 4; limb++) {
+			for (int j = 0; j < 5; j++) {
+				addChunk(58, 2 + j * 6, limbSide[limb] * texel, (limbTop[limb] - j * 6 - 3) * texel, seed++);
+			}
+		}
+	}
+
+	private void addChunk(int u, int v, float side, float height, int seed) {
+		double angle = Math.PI * 2.0 * Shapes.hash(seed * 5 + 1);
+		float out = 2.5F + 4.5F * Shapes.hash(seed * 5 + 2);
+		float vx = (float) Math.cos(angle) * out;
+		float vz = (float) Math.sin(angle) * out + side * 2.0F;
+		float vy = 3.0F + 6.0F * Shapes.hash(seed * 5 + 3) + (height - 1.5F) * 1.2F;
+		float spin = (Shapes.hash(seed * 5 + 4) - 0.5F) * 16.0F;
+		chunks.add(new Chunk(u, v, BOSS_X + (Shapes.hash(seed * 5 + 6) - 0.5F) * 0.3F, height, side, vx, vy, vz, spin));
 	}
 
 	@Override
@@ -207,8 +214,6 @@ final class VoidgloomAnimation implements HudAnimation {
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
 		this.startNanos = System.nanoTime();
-		this.skin = Sprites.playerSkin();
-		this.playerName = minecraft.player == null ? "" : minecraft.player.getName().getString();
 		this.fallback = event.category().icon().copy();
 	}
 
@@ -263,12 +268,8 @@ final class VoidgloomAnimation implements HudAnimation {
 		return clock.start(FIGHT) + SWINGS[swing] + SWING_IMPACT;
 	}
 
-	private float strikeTime() {
-		return clock.start(SMASH) + STRIKE;
-	}
-
 	private float procTime(int proc) {
-		return clock.start(SMASH) + PROC_START + proc * PROC_EVERY;
+		return clock.start(FEROCITY) + PROC_START + proc * PROC_EVERY;
 	}
 
 	private int procsBy(float t) {
@@ -281,50 +282,39 @@ final class VoidgloomAnimation implements HudAnimation {
 		return procs;
 	}
 
-	/** The Seraph's damage percent: small hits on the shield, real ones after it, 999 % at the end. */
-	private float percentAt(float t) {
-		float percent = 0.0F;
-		for (int i = 0; i < SWINGS.length; i++) {
-			if (t >= hitTime(i)) {
-				percent += HIT_DAMAGE[i];
-			}
-		}
-		if (t >= strikeTime()) {
-			percent += STRIKE_DAMAGE;
-		}
-		int procs = procsBy(t);
-		if (procs > 0) {
-			percent += (999.0F - percent) * procs / PROCS;
-		}
-		return Math.min(999.0F, percent);
-	}
-
-	/** The percent as the counter shows it: it runs up over a tenth of a second after each hit. */
-	private float shownPercent(float t) {
-		float sum = 0.0F;
-		for (int i = 0; i < 6; i++) {
-			sum += percentAt(t - i * 0.02F);
-		}
-		return sum / 6.0F;
-	}
-
-	/** Seconds since the last hit on the Seraph, or a large number. */
-	private float sinceLastHit(float t) {
+	private float sinceLastProc(float t) {
 		float last = -100.0F;
-		for (int i = 0; i < SWINGS.length; i++) {
-			if (t >= hitTime(i)) {
-				last = hitTime(i);
-			}
-		}
-		if (t >= strikeTime()) {
-			last = strikeTime();
-		}
 		for (int i = 0; i < PROCS; i++) {
 			if (t >= procTime(i)) {
 				last = procTime(i);
 			}
 		}
 		return t - last;
+	}
+
+	/** Hits Shield left: 1 whole, 0 broken. */
+	private float shieldAt(float t) {
+		int hits = 0;
+		for (int i = 0; i < SHIELD_HITS; i++) {
+			if (t >= hitTime(i)) {
+				hits++;
+			}
+		}
+		return 1.0F - hits / (float) SHIELD_HITS;
+	}
+
+	/** Health left: 1 full, 0 dead. */
+	private float healthAt(float t) {
+		float health = 1.0F;
+		for (int i = SHIELD_HITS; i < SWINGS.length; i++) {
+			if (t >= hitTime(i)) {
+				health -= 0.14F;
+			}
+		}
+		if (t >= clock.start(FEROCITY)) {
+			health -= 0.1F;
+		}
+		return Math.max(0.0F, health * (1.0F - procsBy(t) / (float) PROCS));
 	}
 
 	/** The arm while it swings: wind up, stop on the hit for a moment, follow through. 0 when not swinging. */
@@ -346,101 +336,135 @@ final class VoidgloomAnimation implements HudAnimation {
 		return x * x * (3.0F - 2.0F * x);
 	}
 
+	/** Progress through the jump: normal speed at take-off and landing, slow motion at the top. */
+	private static float leapWarp(float u) {
+		u = FxMath.clamp01(u);
+		float d = u - 0.5F;
+		return 0.4F * u + 0.6F * (0.5F + 4.0F * d * d * d);
+	}
+
+	private float leapProgress(float t) {
+		return leapWarp((clock.since(LEAP, t) - CROUCH) / (LAND - CROUCH));
+	}
+
+	private static float radians(float degrees) {
+		return degrees * (float) Math.PI / 180.0F;
+	}
+
 	// ----- Where everyone is -----
 
-	private float playerX(float t, int part) {
-		if (part >= REVEAL) {
-			return PLAYER_REVEAL;
-		}
-		if (part == FIGHT) {
-			return PLAYER_HOME + (PLAYER_FIGHT - PLAYER_HOME) * easeInOut(clock.since(FIGHT, t) / DASH);
-		}
-		return part == KO ? PLAYER_FIGHT : PLAYER_HOME;
-	}
-
-	/** The Seraph's x in the fight: pushed back a little by every hit, then it lunges at you. */
-	private static float fightBossX(float fight) {
-		float x = BOSS_HOME;
-		for (int i = 0; i < SWINGS.length; i++) {
-			float since = fight - SWINGS[i] - SWING_IMPACT;
+	/** The Seraph, pushed back a little by every hit on its health. */
+	private float bossX(float t) {
+		float x = BOSS_X;
+		for (int i = SHIELD_HITS; i < SWINGS.length; i++) {
+			float since = t - hitTime(i);
 			if (since >= 0.0F) {
-				x += KNOCKBACK * FxMath.easeOutCubic(FxMath.clamp01(since / 0.12F));
+				x += 0.12F * FxMath.easeOutCubic(FxMath.clamp01(since / 0.12F));
 			}
 		}
-		return x - 10.0F * easeInOut((fight - LUNGE) / 0.3F);
+		return x;
 	}
 
-	private Spot bossSpot(float t, int part) {
-		if (part == STANDOFF) {
-			return new Spot(BOSS_HOME, FLOOR, 0.0F, 1.0F, true);
+	private Actor player(float t, int part) {
+		if (part <= STANDOFF) {
+			return new Actor(PLAYER_HOME, 0.0F, 0.0F, Camera3D.facing(PLAYER_HOME, 0.0F, BOSS_X, 0.0F), 0.0F);
 		}
 		if (part == FIGHT) {
-			return new Spot(fightBossX(clock.since(FIGHT, t)), FLOOR, 0.0F, 1.0F, true);
+			float fight = clock.since(FIGHT, t);
+			float x = PLAYER_HOME + (PLAYER_CLOSE - PLAYER_HOME) * easeInOut(fight / DASH);
+			float y = 0.0F;
+			float tilt = fight < DASH ? 0.25F * (float) Math.sin(Math.PI * fight / DASH) : 0.0F;
+			float knock = (fight - KNOCKED) / KNOCK_LENGTH;
+			if (knock >= 0.0F) {
+				float u = FxMath.clamp01(knock);
+				x = PLAYER_CLOSE + (PLAYER_KNOCKED - PLAYER_CLOSE) * FxMath.easeOutCubic(u);
+				y = 1.1F * (float) Math.sin(Math.PI * u);
+				tilt = -0.5F * (float) Math.sin(Math.PI * u);
+			}
+			return new Actor(x, y, 0.0F, Camera3D.facing(x, 0.0F, BOSS_X, 0.0F), tilt);
 		}
-		if (part != KO) {
-			return new Spot(0.0F, FLOOR, 0.0F, 1.0F, false);
+		if (part == LEAP) {
+			float leap = clock.since(LEAP, t);
+			if (leap < CROUCH) {
+				return new Actor(PLAYER_KNOCKED, 0.0F, 0.0F, Camera3D.facing(PLAYER_KNOCKED, 0.0F, BOSS_X, 0.0F), 0.0F);
+			}
+			float w = leapProgress(t);
+			float x = PLAYER_KNOCKED + (PLAYER_LANDED - PLAYER_KNOCKED) * w;
+			float y = APEX * (float) Math.sin(Math.PI * w);
+			// Leaning ever further into the dive, upright again as the blade comes down.
+			float tilt = leap >= LAND ? 0.15F : w * (1.0F - 0.6F * FxMath.clamp01((w - 0.8F) / 0.2F));
+			return new Actor(x, leap >= LAND ? 0.0F : y, 0.0F, Camera3D.facing(x, 0.0F, BOSS_X, 0.0F), tilt);
 		}
-		float k = clock.since(KO, t);
-		float startX = fightBossX(clock.length(FIGHT));
-		if (k < FREEZE) {
-			// Frozen in the air just after the hit, drifting in slow motion.
-			float f = k / FREEZE;
-			return new Spot(startX + 5.0F * f, FLOOR - 8.0F - 6.0F * f, -0.45F - 0.15F * f, 1.0F, true);
-		}
-		float u = (k - FREEZE) / LAUNCH;
-		if (u >= 1.0F) {
-			return new Spot(0.0F, FLOOR, 0.0F, 1.0F, false);
-		}
-		float pull = (float) Math.pow(u, 1.5);
-		float x0 = startX + 5.0F;
-		float y0 = FLOOR - 14.0F;
-		return new Spot(x0 + (352.0F - x0) * pull, y0 + (-70.0F - y0) * pull, -0.6F - 16.0F * (k - FREEZE), 1.0F - 0.55F * u, true);
+		return new Actor(PLAYER_LANDED, 0.0F, 0.0F, Camera3D.facing(PLAYER_LANDED, 0.0F, BOSS_X, 0.0F), 0.0F);
 	}
 
-	private Camera arenaCamera(float t, int part) {
+	private Camera3D camera(float t, int part, Actor you) {
+		Camera3D camera;
 		float shake = 0.0F;
-		Camera camera;
-		if (part == STANDOFF) {
-			float f = FxMath.easeOutCubic(clock.local(STANDOFF, t));
-			camera = new Camera(160.0F, 96.0F - 6.0F * f, 1.4F - 0.4F * f, 0.0F, 0.0F);
+		if (part == INTRO) {
+			// Swooping in over the island.
+			float u = FxMath.easeOutCubic(clock.local(INTRO, t));
+			camera = new Camera3D(0.0F, 1.0F, 0.0F, radians(-150.0F + 62.0F * u), radians(30.0F - 9.0F * u), 0.0F, 12.0F + 7.0F * u, 160.0F, 102.0F);
+		} else if (part == STANDOFF) {
+			// Over your shoulder, at the Seraph.
+			float u = easeInOut(clock.local(STANDOFF, t));
+			camera = new Camera3D(0.2F, 1.55F, 0.0F, radians(-74.0F + 26.0F * u), radians(9.0F), 0.0F, 26.0F + 9.0F * u, 176.0F, 96.0F);
 		} else if (part == FIGHT) {
+			// Circling the two of them.
 			float fight = clock.since(FIGHT, t);
-			float dash = easeInOut(fight / DASH);
-			float charge = easeInOut((fight - CHARGE) / 0.42F);
-			camera = new Camera(160.0F + 40.0F * dash, 92.0F + 4.0F * dash, 1.0F + 0.18F * dash + 0.12F * charge, 0.0F, 0.0F);
+			float middle = (you.x() + bossX(t)) / 2.0F;
+			float knock = easeInOut((fight - KNOCKED) / KNOCK_LENGTH);
+			camera = new Camera3D(middle, 1.4F, 0.0F, radians(-28.0F + 118.0F * easeInOut(fight / 2.2F)), radians(14.0F - 4.0F * knock), 0.0F,
+					34.0F - 6.0F * knock, 160.0F, 98.0F);
 			for (int i = 0; i < SWINGS.length; i++) {
 				float since = t - hitTime(i);
 				if (since >= 0.0F && since < 0.16F) {
 					shake = Math.max(shake, (i == SHIELD_HITS - 1 ? 3.0F : 1.6F) * (1.0F - since / 0.16F));
 				}
 			}
-			if (fight >= CHARGE) {
-				shake = Math.max(shake, 0.5F);
+			float since = fight - KNOCKED;
+			if (since >= 0.0F && since < 0.25F) {
+				shake = Math.max(shake, 3.5F * (1.0F - since / 0.25F));
 			}
-		} else if (part == KO) {
-			float k = clock.since(KO, t);
-			if (k < FREEZE) {
-				Spot boss = bossSpot(t, part);
-				camera = new Camera(boss.x(), boss.feet() - BOSS_PIVOT * PPB, 1.25F + 0.4F * FxMath.easeOutCubic(k / FREEZE), 0.0F, 0.0F);
-				shake = k < 0.12F ? 4.0F * (1.0F - k / 0.12F) : 0.0F;
-			} else {
-				float back = FxMath.easeOutCubic(FxMath.clamp01((k - FREEZE) / 0.18F));
-				float fromX = fightBossX(clock.length(FIGHT)) + 5.0F;
-				float fromY = FLOOR - 14.0F - BOSS_PIVOT * PPB;
-				camera = new Camera(fromX + (160.0F - fromX) * back, fromY + (90.0F - fromY) * back, 1.65F - 0.65F * back, 0.0F, 0.0F);
-				if (k >= BLAST_AT && k < BLAST_AT + 0.5F) {
-					shake = 5.0F * (1.0F - (k - BLAST_AT) / 0.5F);
-				}
+		} else if (part == LEAP) {
+			// Bullet time: while you hang in the air, the camera swings around you.
+			float leap = clock.since(LEAP, t);
+			float w = leap < CROUCH ? 0.0F : leapProgress(t);
+			float swing = easeInOut((w - 0.2F) / 0.6F);
+			float focusX = you.x() * 0.65F + BOSS_X * 0.35F;
+			float focusY = 1.2F + you.y() * 0.5F;
+			float punch = 5.0F * (float) Math.sin(Math.PI * w);
+			camera = new Camera3D(focusX, focusY, 0.0F, radians(-62.0F + 100.0F * swing), radians(5.0F + 5.0F * (1.0F - swing)), radians(-4.0F * swing),
+					30.0F + punch, 160.0F, 100.0F);
+			float since = leap - LAND;
+			if (since >= 0.0F) {
+				shake = 5.0F * (1.0F - FxMath.clamp01(since / 0.2F));
 			}
+		} else if (part == FEROCITY) {
+			// Close on the Seraph, spinning round it as it is torn apart.
+			float spin = clock.since(FEROCITY, t) / clock.length(FEROCITY);
+			camera = new Camera3D(bossX(t), 1.55F, 0.0F, radians(28.0F + 175.0F * spin), radians(12.0F), 0.09F * (float) Math.sin(spin * 9.0F),
+					48.0F + 6.0F * spin, 160.0F, 94.0F);
+			float since = sinceLastProc(t);
+			if (since < 0.08F) {
+				shake = 2.2F * (1.0F - since / 0.08F) + 0.8F * spin;
+			}
+		} else if (part == EXPLODE) {
+			// Thrown back by the blast.
+			float e = clock.since(EXPLODE, t);
+			float u = FxMath.easeOutCubic(FxMath.clamp01(e / clock.length(EXPLODE)));
+			camera = new Camera3D(bossX(t) - 0.6F * u, 1.5F - 0.3F * u, 0.0F, radians(203.0F + 30.0F * u), radians(12.0F + 10.0F * u), 0.0F,
+					54.0F - 28.0F * u, 160.0F, 98.0F);
+			shake = 6.0F * (1.0F - FxMath.clamp01(e / 0.6F));
 		} else {
-			camera = Camera.STILL;
+			float v = FxMath.easeOutCubic(FxMath.clamp01(clock.since(REVEAL, t) / clock.length(REVEAL)));
+			camera = new Camera3D(PLAYER_LANDED, 1.0F, 0.0F, radians(-34.0F + 22.0F * v), radians(10.0F), 0.0F, 40.0F, 84.0F, 106.0F);
 		}
 		if (shake <= 0.0F) {
 			return camera;
 		}
 		int frame = (int) (t * 60.0F);
-		return new Camera(camera.x(), camera.y(), camera.zoom(), shake * (Shapes.hash(frame) - 0.5F) * 2.0F,
-				shake * (Shapes.hash(frame + 9) - 0.5F) * 2.0F);
+		return camera.shaken(shake * (Shapes.hash(frame) - 0.5F) * 2.0F, shake * (Shapes.hash(frame + 9) - 0.5F) * 2.0F);
 	}
 
 	// ----- Rendering -----
@@ -448,7 +472,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	@Override
 	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
 		float t = time();
-		if (startNanos < 0L || clock.isDone(t) || skin == null) {
+		if (startNanos < 0L || clock.isDone(t)) {
 			return;
 		}
 		RngConfig config = RngConfig.get();
@@ -462,43 +486,53 @@ final class VoidgloomAnimation implements HudAnimation {
 		frame.drawBackdrop(graphics, cover, VOID);
 		Minecraft minecraft = Minecraft.getInstance();
 		int part = clock.partAt(t);
+		Actor you = player(t, part);
+		Camera3D camera = camera(t, part, you);
 
 		frame.push(graphics);
 		frame.clip(graphics);
-		if (part == CUTIN) {
-			drawCutIn(graphics, font, frame, minecraft, t, cover);
-		} else if (part == SMASH) {
-			drawSmash(graphics, font, frame, minecraft, t, cover);
-		} else {
-			drawArena(graphics, frame, minecraft, font, t, cover, part);
-		}
-		if (part >= STANDOFF && part <= KO) {
-			drawPercentHud(graphics, font, t, cover, part);
-		}
-		drawCaptions(graphics, font, t, cover, part);
-		if (config.screenFlash) {
-			drawFlashes(graphics, t, cover, part);
+		drawSky(graphics, camera, t, cover);
+		drawIsland(graphics, camera, cover);
+		if (part >= REVEAL) {
+			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
+					FxMath.argb(0.5F * FxMath.clamp01(clock.sinceReveal(t) / 0.5F) * cover, 0x05020A));
 		}
 
-		float sinceBlast = clock.since(KO, t) - BLAST_AT;
-		if (!blastBurst && part == KO && sinceBlast >= 0.0F && config.confetti) {
-			blastBurst = true;
-			confetti.burst(frame.screenX(300.0F), frame.screenY(14.0F), 90, new int[] {VOID, VOID_LIGHT, 0xFFFFFF, SHIELD}, 1.1F);
-		}
-		float sinceReveal = clock.sinceReveal(t);
-		if (sinceReveal >= 0.0F) {
-			float alpha = clock.revealVisibility(t) * cover;
-			if (!revealBurst && config.confetti) {
-				revealBurst = true;
-				int[] palette = {VOID, VOID_LIGHT, 0xFFFFFF, GOLD};
-				confetti.burst(frame.screenX(208.0F), frame.screenY(60.0F), 130, palette, 1.3F);
-				confetti.rain(width, 60, palette);
+		// Pillars, you and the Seraph, the far ones first.
+		List<Piece> pieces = new ArrayList<>();
+		for (float[] pillar : PILLARS) {
+			float px = (float) Math.cos(radians(pillar[0])) * PILLAR_RADIUS;
+			float pz = (float) Math.sin(radians(pillar[0])) * PILLAR_RADIUS;
+			float depth = camera.depth(px, pillar[1] / 2.0F, pz);
+			// A pillar between the camera and the fight fades away, as a film set would move it.
+			float clear = cover * (1.0F - FxMath.clamp01((depth - 1.0F) / 3.0F));
+			if (clear > 0.03F) {
+				pieces.add(new Piece(depth, () -> drawPillar(graphics, camera, px, pz, pillar[1], t, clear)));
 			}
-			float rise = FxMath.easeOutCubic(FxMath.clamp01(sinceReveal / 0.6F));
-			float itemX = 300.0F + (208.0F - 300.0F) * rise;
-			float itemY = 12.0F + (58.0F - 12.0F) * rise;
-			SceneReveal.draw(graphics, font, event, dropNumber, fallback, t, sinceReveal, itemX, itemY, 38.0F, 208.0F, 90.0F, alpha, VOID_LIGHT,
-					"Voidgloom Seraph", true, config.lightRays);
+		}
+		if (part < EXPLODE) {
+			float bx = bossX(t);
+			camera.disc(graphics, bx, 0.02F, 0.0F, 0.55F, 18, FxMath.argb(0.45F * cover, 0x000000));
+			pieces.add(new Piece(camera.depth(bx, 1.4F, 0.0F), () -> drawBoss(graphics, frame, camera, minecraft, t, part, you, cover)));
+		}
+		float shadow = 1.0F - FxMath.clamp01(you.y() / 3.0F);
+		camera.disc(graphics, you.x(), 0.02F, you.z(), 0.4F * (0.5F + 0.5F * shadow), 16, FxMath.argb(0.45F * shadow * cover, 0x000000));
+		pieces.add(new Piece(camera.depth(you.x(), you.y() + 1.0F, you.z()), () -> drawPlayer(graphics, frame, camera, minecraft, t, part, you)));
+		pieces.sort((a, b) -> Float.compare(a.depth(), b.depth()));
+		for (Piece piece : pieces) {
+			piece.draw().run();
+		}
+
+		drawEffects(graphics, font, camera, t, part, you, cover, config, confetti, frame);
+		if (part >= REVEAL) {
+			drawReveal(graphics, font, camera, t, cover, config, confetti, frame, width);
+		}
+		drawLetterbox(graphics, t, part, cover);
+		if (part == FEROCITY || (part == EXPLODE && clock.since(EXPLODE, t) < 0.5F)) {
+			drawFerocityLabel(graphics, font, t, cover, part);
+		}
+		if (config.screenFlash) {
+			drawFlashes(graphics, t, part, cover);
 		}
 		frame.unclip(graphics);
 		frame.pop(graphics);
@@ -508,14 +542,16 @@ final class VoidgloomAnimation implements HudAnimation {
 		}
 	}
 
-	/** Draws a model at a stage point, through the camera, in screen coordinates as the entity renderer wants them. */
-	private static void model(GuiGraphicsExtractor graphics, SceneFrame frame, Camera camera, HumanoidRenderState state, float x, float y,
-			float pixelsPerBlock, float yaw, float pitch, float roll, float pivot, float reach) {
+	/** Draws a model standing at a world point, turned and sized as the camera sees it. */
+	private static void model(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, HumanoidRenderState state, Actor actor, float pivot,
+			float reach) {
 		if (state == null) {
 			return;
 		}
-		Models3D.draw(graphics, state, frame.screenX(camera.viewX(x)), frame.screenY(camera.viewY(y)), pixelsPerBlock * camera.zoom() * frame.scale,
-				yaw, pitch, roll, pivot, reach);
+		float[] p = new float[3];
+		camera.project(actor.x(), actor.y() + pivot, actor.z(), p);
+		Models3D.draw(graphics, state, frame.screenX(p[0]), frame.screenY(p[1]), camera.zoom * p[2] * frame.scale,
+				camera.modelRotation(actor.facing(), actor.tilt()), pivot, reach);
 	}
 
 	private static void mainArmPose(HumanoidRenderState state, HumanoidModel.ArmPose pose) {
@@ -526,252 +562,195 @@ final class VoidgloomAnimation implements HudAnimation {
 		}
 	}
 
-	// ----- The versus screen -----
-
-	private void drawCutIn(GuiGraphicsExtractor graphics, Font font, SceneFrame frame, Minecraft minecraft, float t, float alpha) {
-		float c = clock.since(CUTIN, t);
-		float slide = FxMath.easeOutCubic(FxMath.clamp01(c / 0.28F));
-		float slam = c >= 0.3F && c < 0.5F ? 3.0F * (1.0F - (c - 0.3F) / 0.2F) : 0.0F;
-		float jitter = slam * (Shapes.hash((int) (t * 60.0F)) - 0.5F);
-		float left = -200.0F * (1.0F - slide) + jitter;
-		float right = 200.0F * (1.0F - slide) - jitter;
-
-		// Your side: blue, its lines rushing to the right; the Seraph's: void purple, rushing left.
-		Sprites.quad(graphics, left - 20.0F, 0.0F, left + 188.0F, 0.0F, left + 136.0F, 180.0F, left - 20.0F, 180.0F, FxMath.argb(alpha, 0x141C52));
-		Sprites.quad(graphics, right + 192.0F, 0.0F, right + 340.0F, 0.0F, right + 340.0F, 180.0F, right + 140.0F, 180.0F, FxMath.argb(alpha, 0x3E0A36));
-		for (int i = 0; i < 34; i++) {
-			float length = 18.0F + 50.0F * Shapes.hash(i * 7 + 2);
-			float y = Shapes.hash(i * 7 + 1) * 180.0F;
-			float edge = 188.0F - 52.0F * y / 180.0F;
-			float x = (Shapes.hash(i * 7 + 3) * 260.0F + c * 520.0F) % 260.0F - 60.0F;
-			float x1 = Math.min(left + x, left + edge);
-			float x2 = Math.min(left + x + length, left + edge);
-			if (x2 > x1) {
-				graphics.fill(Math.round(x1), Math.round(y), Math.round(x2), Math.round(y) + 1, FxMath.argb(alpha * 0.5F, 0x4A64D8));
-			}
-			float ry = Shapes.hash(i * 7 + 4) * 180.0F;
-			float redge = 192.0F - 52.0F * ry / 180.0F;
-			float rx = 320.0F - ((Shapes.hash(i * 7 + 5) * 260.0F + c * 520.0F) % 260.0F - 60.0F);
-			float rx1 = Math.max(right + rx - length, right + redge);
-			float rx2 = Math.max(right + rx, right + redge);
-			if (rx2 > rx1) {
-				graphics.fill(Math.round(rx1), Math.round(ry), Math.round(rx2), Math.round(ry) + 1, FxMath.argb(alpha * 0.5F, 0xB03A90));
-			}
-		}
-
-		// The fighters, big, each on its side.
-		HumanoidRenderState you = Models3D.player(minecraft);
-		if (you != null) {
-			you.ageInTicks = t * 20.0F;
-			model(graphics, frame, Camera.STILL, you, 74.0F + left, 102.0F, 64.0F, 0.6F, 0.06F, 0.0F, PLAYER_PIVOT, 1.9F);
-		}
-		EndermanRenderState seraph = Models3D.enderman(minecraft);
-		if (seraph != null) {
-			seraph.ageInTicks = t * 20.0F;
-			seraph.isCreepy = true;
-			model(graphics, frame, Camera.STILL, seraph, 252.0F + right, 98.0F, 44.0F, -0.6F, 0.06F, 0.0F, BOSS_PIVOT, 1.9F);
-		}
-
-		// The line between the two sides, crackling.
-		if (slide > 0.05F) {
-			float a = alpha * slide;
-			Sprites.bar(graphics, 191.0F, -2.0F, 137.0F, 182.0F, 6.0F, FxMath.argb(0.3F * a, 0xFFFFFF));
-			Sprites.bar(graphics, 191.0F, -2.0F, 137.0F, 182.0F, 2.0F, FxMath.argb(a, 0xFFFFFF));
-			int seed = (int) (t * 20.0F);
-			float px = 191.0F;
-			float py = -2.0F;
-			for (int i = 1; i <= 8; i++) {
-				float f = i / 8.0F;
-				float nx = 191.0F - 54.0F * f + (i < 8 ? (Shapes.hash(seed * 13 + i) - 0.5F) * 10.0F : 0.0F);
-				float ny = -2.0F + 184.0F * f;
-				Sprites.bar(graphics, px, py, nx, ny, 1.0F, FxMath.argb(0.8F * a, VOID_LIGHT));
-				px = nx;
-				py = ny;
-			}
-		}
-
-		// Names.
-		String name = playerName.isEmpty() ? Component.translatable("rngdropfx.voidgloom.you").getString() : playerName;
-		smashText(graphics, font, name.toUpperCase(Locale.ROOT), 70.0F + left, 162.0F, 1.5F, 0xFFFFFF, 0x6A86FF, alpha * slide, 0.2F);
-		smashText(graphics, font, "VOIDGLOOM SERAPH", 250.0F + right, 16.0F, 1.1F, 0xFFE6FA, VOID_LIGHT, alpha * slide, 0.2F);
-
-		// VS slams in between them.
-		if (c >= 0.3F) {
-			float v = FxMath.clamp01((c - 0.3F) / 0.14F);
-			float scale = 2.6F + 3.4F * (1.0F - FxMath.easeOutCubic(v));
-			ring(graphics, 164.0F, 90.0F, c - 0.36F, 0.0F, 0.45F, 70.0F, GOLD, alpha, 1.0F);
-			smashText(graphics, font, "VS", 164.0F, 90.0F, scale, GOLD, 0xC0601A, alpha * v, 0.18F);
-		}
-	}
-
-	// ----- The arena -----
-
-	private void drawArena(GuiGraphicsExtractor graphics, SceneFrame frame, Minecraft minecraft, Font font, float t, float alpha, int part) {
-		Camera camera = arenaCamera(t, part);
-		float fight = clock.since(FIGHT, t);
-		float k = clock.since(KO, t);
-		Spot boss = bossSpot(t, part);
-		float playerX = playerX(t, part);
-
-		drawSky(graphics, t, alpha);
-		camera.push(graphics);
-		drawPlatform(graphics, t, alpha);
-		if (part < REVEAL) {
-			shadow(graphics, playerX, 13.0F, alpha);
-		}
-		if (boss.visible()) {
-			float lift = FxMath.clamp01((FLOOR - boss.feet()) / 60.0F);
-			shadow(graphics, boss.x(), 16.0F * (1.0F - 0.5F * lift), alpha * (1.0F - lift));
-		}
-		graphics.pose().popMatrix();
-
-		if (part == KO && k < FREEZE) {
-			drawFreezeBackdrop(graphics, camera, boss, t, k, alpha);
-		}
-		if (part >= REVEAL) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
-					FxMath.argb(0.55F * FxMath.clamp01(clock.sinceReveal(t) / 0.5F) * alpha, 0x05020A));
-		}
-
-		// The Seraph.
-		if (boss.visible()) {
-			EndermanRenderState seraph = Models3D.enderman(minecraft);
-			if (seraph != null) {
-				seraph.ageInTicks = t * 20.0F;
-				seraph.isCreepy = part == KO || (part == FIGHT && fight >= SWINGS[SHIELD_HITS - 1]);
-				if (part == FIGHT) {
-					for (int i = SHIELD_HITS; i < SWINGS.length; i++) {
-						float since = t - hitTime(i);
-						seraph.hasRedOverlay |= since >= 0.0F && since < 0.16F;
-					}
-					float stun = fight - SWINGS[SHIELD_HITS - 1] - SWING_IMPACT;
-					if (stun > 0.1F && fight < STUN_END) {
-						seraph.yRot = 32.0F * (float) Math.sin(t * 11.0F);
-						seraph.xRot = 18.0F;
-					}
-					if (fight >= LUNGE) {
-						seraph.attackTime = FxMath.clamp01((fight - LUNGE) / 0.3F);
-					}
-				}
-				if (part == KO) {
-					seraph.hasRedOverlay = k < FREEZE + 0.1F;
-					seraph.xRot = -25.0F;
-				}
-				model(graphics, frame, camera, seraph, boss.x(), boss.feet() - BOSS_PIVOT * PPB * boss.size(), PPB * boss.size(), -FACE_RIGHT,
-						VIEW_PITCH, boss.roll(), BOSS_PIVOT, 1.8F);
-			}
-		}
-
-		// You.
-		HumanoidRenderState you = Models3D.player(minecraft);
-		if (you != null) {
-			you.ageInTicks = t * 20.0F;
-			float yaw = FACE_RIGHT;
-			if (part == FIGHT) {
-				if (fight < DASH) {
-					you.walkAnimationSpeed = 1.0F;
-					you.walkAnimationPos = fight * 26.0F;
-				}
-				for (float swing : SWINGS) {
-					float progress = swingProgress(fight - swing);
-					if (progress > 0.0F) {
-						you.attackTime = progress;
-					}
-				}
-				if (fight >= CHARGE) {
-					mainArmPose(you, HumanoidModel.ArmPose.THROW_TRIDENT);
-				}
-			} else if (part == KO) {
-				you.attackTime = k < FREEZE ? 0.72F : 0.0F;
-			} else if (part >= REVEAL) {
-				yaw = 0.42F + 0.14F * (float) Math.sin(t * 1.3F);
-				mainArmPose(you, HumanoidModel.ArmPose.THROW_TRIDENT);
-			}
-			if (part >= REVEAL) {
-				model(graphics, frame, camera, you, playerX, REVEAL_FEET - PLAYER_PIVOT * REVEAL_PPB, REVEAL_PPB, yaw, -0.08F, 0.0F, PLAYER_PIVOT, 2.1F);
-			} else {
-				model(graphics, frame, camera, you, playerX, FLOOR - PLAYER_PIVOT * PPB, PPB, yaw, VIEW_PITCH, 0.0F, PLAYER_PIVOT, 2.1F);
-			}
-		}
-
-		camera.push(graphics);
-		if (part == FIGHT || part == STANDOFF) {
-			drawShield(graphics, t, boss, alpha);
-		}
-		if (part == FIGHT) {
-			drawFightEffects(graphics, font, t, fight, boss, playerX, alpha);
-		}
-		if (part == KO) {
-			drawLaunch(graphics, k, alpha);
-		}
-		graphics.pose().popMatrix();
-		if (part == KO && k >= BLAST_AT) {
-			drawBlast(graphics, k - BLAST_AT, alpha);
-		}
-	}
-
-	private static void shadow(GuiGraphicsExtractor graphics, float x, float radius, float alpha) {
-		if (alpha <= 0.02F) {
+	private void drawPlayer(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you) {
+		HumanoidRenderState state = Models3D.player(minecraft);
+		if (state == null) {
 			return;
 		}
+		state.ageInTicks = t * 20.0F;
+		Actor shown = you;
+		if (part == FIGHT) {
+			float fight = clock.since(FIGHT, t);
+			if (fight < DASH) {
+				state.walkAnimationSpeed = 1.0F;
+				state.walkAnimationPos = fight * 28.0F;
+			}
+			for (float swing : SWINGS) {
+				float progress = swingProgress(fight - swing);
+				if (progress > 0.0F) {
+					state.attackTime = progress;
+				}
+			}
+			float since = fight - KNOCKED;
+			state.hasRedOverlay = since >= 0.0F && since < 0.18F;
+		} else if (part == LEAP) {
+			float leap = clock.since(LEAP, t);
+			if (leap < CROUCH) {
+				state.isCrouching = true;
+			} else if (leap < LAND - 0.12F) {
+				mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
+			} else {
+				state.attackTime = 0.15F + 0.4F * FxMath.clamp01((leap - (LAND - 0.12F)) / 0.12F);
+			}
+		} else if (part == FEROCITY) {
+			// A flurry: one quick swing with every Ferocity hit.
+			float since = sinceLastProc(t);
+			state.attackTime = since < PROC_EVERY ? 0.15F + 0.75F * since / PROC_EVERY : 0.0F;
+		} else if (part >= REVEAL) {
+			// Facing the camera, the blade held high.
+			shown = new Actor(you.x(), you.y(), you.z(), camera.yaw + (float) Math.PI + 0.5F, 0.0F);
+			mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
+		}
+		model(graphics, frame, camera, state, shown, PLAYER_PIVOT, 2.2F);
+	}
+
+	private void drawBoss(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you,
+			float alpha) {
+		EndermanRenderState state = Models3D.enderman(minecraft);
+		float bx = bossX(t);
+		Actor boss = new Actor(bx, 0.0F, 0.0F, Camera3D.facing(bx, 0.0F, you.x(), you.z()), 0.0F);
+		if (state != null) {
+			state.ageInTicks = t * 20.0F;
+			state.isCreepy = part >= FIGHT && t >= hitTime(SHIELD_HITS - 1) || part == STANDOFF && clock.since(STANDOFF, t) > 0.5F;
+			if (part == FIGHT) {
+				float fight = clock.since(FIGHT, t);
+				for (int i = SHIELD_HITS; i < SWINGS.length; i++) {
+					float since = t - hitTime(i);
+					state.hasRedOverlay |= since >= 0.0F && since < 0.16F;
+				}
+				if (fight >= COUNTER) {
+					state.attackTime = FxMath.clamp01((fight - COUNTER) / 0.3F);
+				}
+			} else if (part == LEAP) {
+				// Looking up at you in the air.
+				state.xRot = -35.0F * (float) Math.sin(Math.PI * leapProgress(t));
+				state.hasRedOverlay = clock.since(LEAP, t) >= LAND;
+			} else if (part == FEROCITY) {
+				float r = clock.since(FEROCITY, t);
+				state.hasRedOverlay = sinceLastProc(t) < 0.045F || r < 0.08F;
+				// The death tilt starts at 1: the renderer takes a square root of (deathTime - 1).
+				state.deathTime = r < 0.12F ? 0.0F : 1.0F + 2.2F * FxMath.clamp01((r - 0.12F) / (clock.length(FEROCITY) - 0.12F));
+				state.xRot = -20.0F;
+				int seed = (int) (t * 60.0F);
+				float jitter = 0.05F + 0.06F * r;
+				boss = new Actor(bx + (Shapes.hash(seed) - 0.5F) * jitter, 0.0F, (Shapes.hash(seed + 3) - 0.5F) * jitter, boss.facing(), 0.0F);
+			}
+			model(graphics, frame, camera, state, boss, BOSS_PIVOT, 2.6F);
+		}
+		if (part <= LEAP) {
+			drawShield(graphics, camera, t, bx, alpha);
+		}
+	}
+
+	// ----- The world -----
+
+	/** The void of the End: a dark sky with stars that turn with the camera, and a glow low down. */
+	private static void drawSky(GuiGraphicsExtractor graphics, Camera3D camera, float t, float alpha) {
+		int w = Math.round(SceneFrame.WIDTH);
+		int h = Math.round(SceneFrame.HEIGHT);
+		float horizon = SceneFrame.HEIGHT / 2.0F - camera.pitch * 210.0F;
+		graphics.fillGradient(0, 0, w, h, FxMath.argb(alpha, 0x040209), FxMath.argb(alpha, 0x1E0C36));
+		Shapes.softDisc(graphics, 160.0F, horizon + 30.0F, 150.0F, FxMath.argb(0.05F * alpha, VOID), 4);
+		for (int i = 0; i < 110; i++) {
+			double azimuth = Math.PI * 2.0 * Shapes.hash(i * 3 + 1);
+			float elevation = -0.15F + 1.1F * Shapes.hash(i * 3 + 2);
+			double delta = Math.atan2(Math.sin(azimuth - camera.yaw), -Math.cos(azimuth - camera.yaw));
+			float x = 160.0F + (float) delta * 190.0F;
+			float y = horizon - elevation * 210.0F;
+			if (x < -2.0F || x > SceneFrame.WIDTH + 2.0F || y < -2.0F || y > SceneFrame.HEIGHT + 2.0F) {
+				continue;
+			}
+			float twinkle = 0.35F + 0.65F * (0.5F + 0.5F * (float) Math.sin(t * (1.0F + Shapes.hash(i) * 2.0F) + i));
+			int color = i % 6 == 0 ? VOID_LIGHT : 0xFFFFFF;
+			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(0.75F * twinkle * alpha, color));
+		}
+	}
+
+	/** The End island: a disc of end stone with a rim of rock under it and the block grid on top. */
+	private static void drawIsland(GuiGraphicsExtractor graphics, Camera3D camera, float alpha) {
+		int segments = 40;
+		float[] p = new float[3];
+		// The rock under the rim, narrowing to a point far below.
+		float[] tip = new float[3];
+		camera.project(0.0F, -6.5F, 0.0F, tip);
+		float[] a = new float[3];
+		float[] b = new float[3];
+		for (int i = 0; i < segments; i++) {
+			double a1 = Math.PI * 2.0 * i / segments;
+			double a2 = Math.PI * 2.0 * (i + 1) / segments;
+			float x1 = (float) Math.cos(a1) * ISLAND;
+			float z1 = (float) Math.sin(a1) * ISLAND;
+			float x2 = (float) Math.cos(a2) * ISLAND;
+			float z2 = (float) Math.sin(a2) * ISLAND;
+			double middle = (a1 + a2) / 2.0;
+			float nx = (float) Math.cos(middle);
+			float nz = (float) Math.sin(middle);
+			if (!camera.facesCamera(nx, 0.0F, nz)) {
+				continue;
+			}
+			camera.project(x1 * 0.92F, -1.3F, z1 * 0.92F, a);
+			camera.project(x2 * 0.92F, -1.3F, z2 * 0.92F, b);
+			Camera3D.fillPolygon(graphics, new float[] {a[0], b[0], tip[0]}, new float[] {a[1], b[1], tip[1]}, 3,
+					Camera3D.shaded(0x2A2620, 0.6F + 0.3F * Math.max(0.0F, -nx * 0.4F + nz * 0.5F), alpha));
+			camera.face(graphics, new float[][] {{x1, 0.0F, z1}, {x2, 0.0F, z2}, {x2 * 0.92F, -1.3F, z2 * 0.92F}, {x1 * 0.92F, -1.3F, z1 * 0.92F}},
+					Camera3D.shaded(0x5C5840, Camera3D.light(nx, 0.0F, nz), alpha));
+		}
+		// The top.
+		float[] xs = new float[segments];
+		float[] ys = new float[segments];
+		for (int i = 0; i < segments; i++) {
+			double angle = Math.PI * 2.0 * i / segments;
+			camera.project((float) Math.cos(angle) * ISLAND, 0.0F, (float) Math.sin(angle) * ISLAND, p);
+			xs[i] = p[0];
+			ys[i] = p[1];
+		}
+		Camera3D.fillPolygon(graphics, xs, ys, segments, Camera3D.shaded(0x9C9A68, 0.82F, alpha));
+		// The block grid, every two blocks.
+		int grid = FxMath.argb(0.22F * alpha, 0x3A3626);
+		for (int k = -10; k <= 10; k += 2) {
+			float half = (float) Math.sqrt(Math.max(0.0F, ISLAND * ISLAND - k * k)) - 0.3F;
+			if (half <= 0.5F) {
+				continue;
+			}
+			camera.line(graphics, k, 0.01F, -half, k, 0.01F, half, 0.5F, grid);
+			camera.line(graphics, -half, 0.01F, k, half, 0.01F, k, 0.5F, grid);
+		}
+		// The rim catches the light.
+		for (int i = 0; i < segments; i++) {
+			int j = (i + 1) % segments;
+			double middle = Math.PI * 2.0 * (i + 0.5) / segments;
+			if (camera.facesCamera((float) Math.cos(middle), 0.0F, (float) Math.sin(middle))) {
+				Sprites.bar(graphics, xs[i], ys[i], xs[j], ys[j], 0.8F, FxMath.argb(0.6F * alpha, 0xB8B088));
+			}
+		}
+	}
+
+	/** An obsidian pillar with an End crystal glowing on top. */
+	private static void drawPillar(GuiGraphicsExtractor graphics, Camera3D camera, float x, float z, float height, float t, float alpha) {
+		camera.box(graphics, x - PILLAR_HALF, -0.5F, z - PILLAR_HALF, x + PILLAR_HALF, height, z + PILLAR_HALF, 0x2A1C42, 0x170E26, alpha);
+		float[] p = new float[3];
+		float bob = 0.15F * (float) Math.sin(t * 2.0F + x);
+		camera.project(x, height + 1.0F + bob, z, p);
+		float size = camera.zoom * p[2] * 0.45F;
+		if (size < 0.6F) {
+			return;
+		}
+		Shapes.softDisc(graphics, p[0], p[1], size * 2.6F, FxMath.argb(0.1F * alpha, 0xFF7AD9), 2);
 		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, FLOOR + 0.5F);
-		graphics.pose().scale(1.0F, 0.28F);
-		Shapes.softDisc(graphics, 0.0F, 0.0F, radius, FxMath.argb(0.5F * alpha, 0x000000), 2);
+		graphics.pose().translate(p[0], p[1]);
+		graphics.pose().rotate(t * 1.6F + x);
+		float r = size;
+		Sprites.quad(graphics, 0.0F, -r, r * 0.8F, 0.0F, 0.0F, r, -r * 0.8F, 0.0F, FxMath.argb(0.85F * alpha, 0xD85AC8));
+		Sprites.quad(graphics, 0.0F, -r * 0.55F, r * 0.45F, 0.0F, 0.0F, r * 0.55F, -r * 0.45F, 0.0F, FxMath.argb(alpha, 0xFFD8F4));
 		graphics.pose().popMatrix();
 	}
 
-	/** Deep space over the End: a slow vortex of portal dust, stars, far islands. */
-	private static void drawSky(GuiGraphicsExtractor graphics, float t, float alpha) {
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fillGradient(0, 0, w, h, FxMath.argb(alpha, 0x04020A), FxMath.argb(alpha, 0x1C0B33));
-		Shapes.softDisc(graphics, 160.0F, 62.0F, 90.0F, FxMath.argb(0.05F * alpha, VOID), 3);
-		Shapes.softDisc(graphics, 160.0F, 62.0F, 46.0F, FxMath.argb(0.06F * alpha, 0x2BD4C4), 3);
-		for (int i = 0; i < 90; i++) {
-			double angle = i * 0.37 + t * 0.25;
-			float radius = 6.0F + i * 1.35F;
-			float x = 160.0F + (float) Math.cos(angle) * radius * 1.7F;
-			float y = 62.0F + (float) Math.sin(angle) * radius * 0.5F;
-			int color = Shapes.hash(i + 40) < 0.5F ? VOID_LIGHT : 0x7FF0E6;
-			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(0.45F * alpha * (1.0F - i / 90.0F), color));
-		}
-		for (int i = 0; i < 70; i++) {
-			float x = Shapes.hash(i * 3 + 1) * SceneFrame.WIDTH;
-			float y = Shapes.hash(i * 3 + 2) * 150.0F;
-			float twinkle = 0.3F + 0.7F * (0.5F + 0.5F * (float) Math.sin(t * (1.0F + Shapes.hash(i) * 2.0F) + i));
-			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(alpha * twinkle * 0.7F, 0xFFFFFF));
-		}
-		int island = FxMath.argb(alpha, 0x140A22);
-		Sprites.quad(graphics, 4.0F, 92.0F, 56.0F, 88.0F, 50.0F, 100.0F, 12.0F, 102.0F, island);
-		Sprites.triangle(graphics, 12.0F, 102.0F, 50.0F, 100.0F, 30.0F, 118.0F, island);
-		Sprites.quad(graphics, 272.0F, 74.0F, 318.0F, 72.0F, 312.0F, 82.0F, 278.0F, 84.0F, island);
-		Sprites.triangle(graphics, 278.0F, 84.0F, 312.0F, 82.0F, 298.0F, 98.0F, island);
-	}
-
-	/** The floating platform the two fight on: an End stone slab with glowing veins underneath. */
-	private static void drawPlatform(GuiGraphicsExtractor graphics, float t, float alpha) {
-		Shapes.softDisc(graphics, 160.0F, 150.0F, 120.0F, FxMath.argb(0.05F * alpha, VOID), 3);
-		Sprites.quad(graphics, 56.0F, 118.0F, 264.0F, 118.0F, 286.0F, 132.0F, 34.0F, 132.0F, FxMath.argb(alpha, 0x2E2446));
-		for (int i = 1; i < 12; i++) {
-			Sprites.bar(graphics, 56.0F + i * 208.0F / 12.0F, 118.0F, 34.0F + i * 252.0F / 12.0F, 132.0F, 0.5F, FxMath.argb(0.3F * alpha, 0x4A3B6E));
-		}
-		Sprites.bar(graphics, 45.0F, 125.0F, 275.0F, 125.0F, 0.5F, FxMath.argb(0.3F * alpha, 0x4A3B6E));
-		Sprites.quad(graphics, 34.0F, 132.0F, 286.0F, 132.0F, 278.0F, 141.0F, 42.0F, 141.0F, FxMath.argb(alpha, 0x1A1328));
-		Sprites.quad(graphics, 42.0F, 141.0F, 278.0F, 141.0F, 198.0F, 178.0F, 122.0F, 178.0F, FxMath.argb(alpha, 0x0E0A18));
-		float pulse = 0.6F + 0.4F * (float) Math.sin(t * 3.0F);
-		for (int i = 0; i < 7; i++) {
-			float x1 = 60.0F + i * 33.0F;
-			float x2 = 140.0F + i * 7.0F;
-			Sprites.bar(graphics, x1, 141.0F, x2, 172.0F, 0.8F, FxMath.argb(0.45F * pulse * alpha, VOID_LIGHT));
-		}
-		Sprites.bar(graphics, 34.0F, 132.0F, 286.0F, 132.0F, 1.0F, FxMath.argb(0.9F * alpha, 0x9A7AE0));
-		Sprites.bar(graphics, 56.0F, 118.0F, 264.0F, 118.0F, 0.6F, FxMath.argb(0.5F * alpha, 0x6E58A8));
-	}
-
-	/** The Hits shield: a pink bubble around the Seraph that flashes on every hit and shatters with the third. */
-	private void drawShield(GuiGraphicsExtractor graphics, float t, Spot boss, float alpha) {
-		float centerY = boss.feet() - BOSS_PIVOT * PPB;
+	/** The Hits shield: a pink bubble that flashes on every hit and shatters with the third. */
+	private void drawShield(GuiGraphicsExtractor graphics, Camera3D camera, float t, float bx, float alpha) {
+		float[] p = new float[3];
+		camera.project(bx, BOSS_PIVOT, 0.0F, p);
+		float rx = 0.95F * camera.zoom * p[2];
+		float ry = 1.75F * camera.zoom * p[2];
 		float broken = t - hitTime(SHIELD_HITS - 1);
 		if (broken < 0.0F) {
 			float flash = 0.0F;
@@ -782,415 +761,319 @@ final class VoidgloomAnimation implements HudAnimation {
 				}
 			}
 			float pulse = 0.8F + 0.2F * (float) Math.sin(t * 5.0F);
-			for (int i = 0; i < 44; i++) {
-				double angle = Math.PI * 2.0 * i / 44.0 + t * 0.6;
-				float px = boss.x() + (float) Math.cos(angle) * 27.0F;
-				float py = centerY + (float) Math.sin(angle) * 46.0F;
-				Shapes.disc(graphics, px, py, 1.2F + flash, FxMath.argb(alpha * (0.5F * pulse + 0.5F * flash), FxMath.mix(SHIELD, 0xFFFFFF, flash)));
+			for (int i = 0; i < 48; i++) {
+				double angle = Math.PI * 2.0 * i / 48.0 + t * 0.6;
+				float px = p[0] + (float) Math.cos(angle) * rx;
+				float py = p[1] + (float) Math.sin(angle) * ry;
+				Shapes.disc(graphics, px, py, (1.0F + flash) * Math.max(0.6F, p[2]),
+						FxMath.argb(alpha * (0.45F * pulse + 0.55F * flash), FxMath.mix(SHIELD, 0xFFFFFF, flash)));
 			}
 			graphics.pose().pushMatrix();
-			graphics.pose().translate(boss.x(), centerY);
-			graphics.pose().scale(0.6F, 1.0F);
-			Shapes.softDisc(graphics, 0.0F, 0.0F, 44.0F, FxMath.argb((0.07F + 0.15F * flash) * alpha, SHIELD), 3);
+			graphics.pose().translate(p[0], p[1]);
+			graphics.pose().scale(rx / ry, 1.0F);
+			Shapes.softDisc(graphics, 0.0F, 0.0F, ry, FxMath.argb((0.06F + 0.15F * flash) * alpha, SHIELD), 3);
 			graphics.pose().popMatrix();
 		} else if (broken < 0.8F) {
+			// The shards fly apart in the world and fall.
 			float f = broken / 0.8F;
-			for (int i = 0; i < 30; i++) {
-				double angle = Math.PI * 2.0 * i / 30.0 + i * 0.3;
-				float distance = 28.0F + 46.0F * FxMath.easeOutCubic(f) * (0.5F + 0.5F * Shapes.hash(i + 700));
-				float px = boss.x() + (float) Math.cos(angle) * distance;
-				float py = centerY + (float) Math.sin(angle) * distance * 1.4F + 30.0F * f * f;
-				Sprites.triangle(graphics, px, py - 2.2F, px + 2.2F, py + 1.6F, px - 1.6F, py + 1.1F, FxMath.argb(alpha * (1.0F - f), 0xFF9CE4));
+			float[] q = new float[3];
+			for (int i = 0; i < 34; i++) {
+				double yaw = Math.PI * 2.0 * Shapes.hash(i * 3 + 700);
+				float up = (Shapes.hash(i * 3 + 701) - 0.4F) * 2.0F;
+				float out = (1.0F + 3.5F * FxMath.easeOutCubic(f)) * (0.6F + 0.4F * Shapes.hash(i * 3 + 702));
+				camera.project(bx + (float) Math.cos(yaw) * out, BOSS_PIVOT + up * out * 0.8F - 2.5F * f * f, (float) Math.sin(yaw) * out, q);
+				float s = 2.2F * q[2];
+				Sprites.triangle(graphics, q[0], q[1] - s, q[0] + s, q[1] + s * 0.7F, q[0] - s * 0.7F, q[1] + s * 0.5F,
+						FxMath.argb(alpha * (1.0F - f), 0xFF9CE4));
 			}
 		}
 	}
 
-	/** Hit sparks, damage numbers, the stun stars and the glints of the charged smash. */
-	private void drawFightEffects(GuiGraphicsExtractor graphics, Font font, float t, float fight, Spot boss, float playerX, float alpha) {
-		float chest = FLOOR - 1.35F * PPB;
-		for (int i = 0; i < SWINGS.length; i++) {
-			float since = t - hitTime(i);
-			float x = boss.x() - 16.0F + (Shapes.hash(i * 5 + 1) - 0.5F) * 8.0F;
-			float y = chest - 6.0F + (Shapes.hash(i * 5 + 2) - 0.5F) * 16.0F;
-			hitSpark(graphics, x, y, since, i < SHIELD_HITS ? 12.0F : 16.0F, i < SHIELD_HITS ? SHIELD : 0xFFB13B, alpha, i);
-			if (since >= 0.0F && since < 0.8F) {
-				long value = 600_000L + (long) (Shapes.hash(i * 17 + 3) * 2_400_000L);
-				String text = "✧" + String.format(Locale.ROOT, "%,d", value) + "✧";
-				float scale = 0.62F * (since < 0.1F ? 1.0F + 0.6F * (1.0F - since / 0.1F) : 1.0F);
-				float a = alpha * (1.0F - FxMath.clamp01((since - 0.45F) / 0.35F));
-				// Beside the Seraph, away from you and below the words over its head.
-				float nx = boss.x() + 34.0F + Shapes.hash(i * 17 + 4) * 16.0F;
-				float ny = FLOOR - 66.0F + Shapes.hash(i * 17 + 5) * 24.0F - since * 14.0F;
-				float width = font.width(text) * scale;
-				DropAnimation.drawChars(graphics, font, text, nx - width / 2.0F, ny, scale, false, a, 0.0F, t,
-						(index, center) -> Sprites.CRIT_COLORS[index % Sprites.CRIT_COLORS.length]);
-			}
-		}
+	// ----- Hits, Ferocity and the explosion -----
 
-		// Stunned after the shield broke: stars circle its head.
-		float stun = fight - SWINGS[SHIELD_HITS - 1] - SWING_IMPACT;
-		if (stun > 0.05F && fight < STUN_END + 0.1F) {
-			float a = alpha * FxMath.clamp01((stun - 0.05F) / 0.1F) * (1.0F - FxMath.clamp01((fight - STUN_END) / 0.1F));
-			float headY = boss.feet() - 2.95F * PPB - 3.0F;
-			for (int i = 0; i < 3; i++) {
-				double angle = t * 7.0 + i * Math.PI * 2.0 / 3.0;
-				float sx = boss.x() + (float) Math.cos(angle) * 12.0F;
-				float sy = headY + (float) Math.sin(angle) * 3.0F;
-				sparkle(graphics, sx, sy, 3.2F, FxMath.argb(a, 0xFFE95A));
-			}
+	private void drawEffects(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, int part, Actor you, float alpha, RngConfig config,
+			Confetti confetti, SceneFrame frame) {
+		float bx = bossX(t);
+		float[] p = new float[3];
+		if (part == STANDOFF || part == FIGHT || part == LEAP) {
+			drawNameplate(graphics, font, camera, t, bx, alpha);
 		}
-
-		// The smash charges: light gathers around you and glints flash on the blade.
-		if (fight >= CHARGE) {
-			float charge = FxMath.clamp01((fight - CHARGE) / 0.42F);
-			float centerY = FLOOR - PLAYER_PIVOT * PPB;
-			for (int i = 0; i < 16; i++) {
-				float phase = (fight * 2.4F + Shapes.hash(i * 3 + 11)) % 1.0F;
-				double angle = Math.PI * 2.0 * Shapes.hash(i * 3 + 12);
-				float distance = 34.0F * (1.0F - phase);
-				float px = playerX + (float) Math.cos(angle) * distance;
-				float py = centerY + (float) Math.sin(angle) * distance * 1.2F;
-				graphics.fill(Math.round(px), Math.round(py), Math.round(px) + 1, Math.round(py) + 1, FxMath.argb(alpha * phase * charge, 0xFFFFFF));
+		if (part == FIGHT) {
+			for (int i = 0; i < SWINGS.length; i++) {
+				float since = t - hitTime(i);
+				camera.project(bx - 0.5F, 1.55F + (Shapes.hash(i * 5 + 2) - 0.5F) * 0.5F, (Shapes.hash(i * 5 + 1) - 0.5F) * 0.4F, p);
+				hitSpark(graphics, p[0], p[1], since, (i < SHIELD_HITS ? 9.0F : 12.0F) * p[2], i < SHIELD_HITS ? SHIELD : 0xFFB13B, alpha, i);
+				if (since >= 0.0F && since < 0.8F) {
+					camera.project(bx + 0.4F, 2.4F + since * 0.7F, 0.6F + (Shapes.hash(i * 17 + 4) - 0.5F) * 0.8F, p);
+					long value = 600_000L + (long) (Shapes.hash(i * 17 + 3) * 2_400_000L);
+					critNumber(graphics, font, "✧" + String.format(Locale.ROOT, "%,d", value) + "✧", p[0], p[1], since, 0.62F, t, alpha, false);
+				}
 			}
-			float glint = (fight * 6.0F) % 1.0F;
-			sparkle(graphics, playerX + 4.0F, FLOOR - 2.6F * PPB, 3.0F + 6.0F * (1.0F - glint), FxMath.argb(alpha * (1.0F - glint), 0xFFFFFF));
-			Shapes.softDisc(graphics, playerX, centerY, 20.0F + 6.0F * charge, FxMath.argb(0.08F * charge * alpha, 0xFFF4C0), 2);
+			float since = clock.since(FIGHT, t) - KNOCKED;
+			camera.project(you.x() + 0.2F, you.y() + 1.3F, you.z(), p);
+			hitSpark(graphics, p[0], p[1], since, 14.0F * p[2], FEROCITY_RED, alpha, 40);
 		}
+		if (part == LEAP) {
+			float leap = clock.since(LEAP, t);
+			if (leap >= CROUCH && leap < LAND) {
+				// Wind lines along your dive.
+				float w = leapProgress(t);
+				for (int i = 0; i < 6; i++) {
+					float w2 = Math.max(0.0F, w - 0.15F - i * 0.06F);
+					float x2 = PLAYER_KNOCKED + (PLAYER_LANDED - PLAYER_KNOCKED) * w2;
+					float y2 = APEX * (float) Math.sin(Math.PI * w2) + 0.6F + (Shapes.hash(i + 80) - 0.5F) * 1.2F;
+					camera.line(graphics, x2, y2, (Shapes.hash(i + 90) - 0.5F) * 0.8F, you.x(), you.y() + 0.9F, 0.0F, 0.5F,
+							FxMath.argb(0.4F * alpha * (1.0F - i / 6.0F), 0xFFFFFF));
+				}
+			}
+			camera.project(bx - 0.4F, 2.0F, 0.0F, p);
+			hitSpark(graphics, p[0], p[1], leap - LAND, 24.0F * p[2], 0xFFE95A, alpha, 60);
+		}
+		if (part == FEROCITY) {
+			drawFerocity(graphics, font, camera, t, bx, alpha);
+		}
+		if (part == EXPLODE) {
+			if (!explosionBurst && config.confetti) {
+				explosionBurst = true;
+				camera.project(bx, BOSS_PIVOT, 0.0F, p);
+				confetti.burst(frame.screenX(p[0]), frame.screenY(p[1]), 120, new int[] {VOID, VOID_LIGHT, 0xFFFFFF, 0x2BD4C4}, 1.2F);
+			}
+			drawExplosion(graphics, camera, clock.since(EXPLODE, t), bx, alpha);
+		}
+		if (part >= EXPLODE) {
+			drawDebris(graphics, camera, t, alpha);
+		}
+	}
 
-		// Little puffs of dust kicked up behind your feet as you dash.
-		if (fight < DASH + 0.3F) {
-			for (int i = 0; i < 5; i++) {
-				float at = (i + 0.5F) * DASH / 5.0F;
-				float since = fight - at;
-				if (since < 0.0F || since > 0.28F) {
+	/** The name, health bar and Hits over the Seraph's head, as in the game. */
+	private void drawNameplate(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, float bx, float alpha) {
+		float[] p = new float[3];
+		camera.project(bx, BOSS_HEIGHT + 0.45F, 0.0F, p);
+		float scale = Math.max(0.55F, Math.min(1.0F, 0.75F * p[2] * camera.zoom / 34.0F));
+		float y = p[1] - 16.0F * scale;
+		SceneReveal.centered(graphics, font, "☠ Voidgloom Seraph", p[0], y, scale, FxMath.argb(alpha, 0xFF5555), true);
+		float shield = shieldAt(t);
+		float health = healthAt(t);
+		float half = 28.0F * scale;
+		int left = Math.round(p[0] - half);
+		int right = Math.round(p[0] + half);
+		int top = Math.round(y + 10.0F * scale);
+		int length = right - left;
+		graphics.fill(left - 1, top - 1, right + 1, top + 3, FxMath.argb(alpha, 0x000000));
+		graphics.fill(left, top, right, top + 2, FxMath.argb(alpha, 0x3A0A0A));
+		graphics.fill(left, top, left + Math.round(length * health), top + 2, FxMath.argb(alpha, FxMath.mix(0xFF5555, 0x55FF55, health)));
+		if (shield > 0.0F) {
+			graphics.fill(left, top, left + Math.round(length * shield), top + 2, FxMath.argb(alpha, SHIELD));
+			String hits = Component.translatable("rngdropfx.voidgloom.hits", Math.round(shield * SHIELD_HITS)).getString();
+			SceneReveal.centered(graphics, font, hits, p[0], top + 4.0F, 0.55F * scale / 0.75F, FxMath.argb(alpha, 0xFF9CE4), true);
+		}
+	}
+
+	/** Ten Ferocity hits tear through the Seraph from every side: red cuts across it, cracks of light, numbers. */
+	private void drawFerocity(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, float bx, float alpha) {
+		float[] a = new float[3];
+		float[] b = new float[3];
+		float[] p = new float[3];
+		float r = clock.since(FEROCITY, t);
+		// Cracks of light spread over its body as it comes apart.
+		float cracks = FxMath.clamp01((r - 0.25F) / 0.7F);
+		if (cracks > 0.0F) {
+			camera.project(bx, BOSS_PIVOT, 0.0F, p);
+			float unit = camera.zoom * p[2];
+			for (int i = 0; i < 12; i++) {
+				float grow = FxMath.clamp01(cracks * 1.8F - i * 0.08F);
+				if (grow <= 0.0F) {
 					continue;
 				}
-				float fade = 1.0F - since / 0.28F;
-				float x = PLAYER_HOME + (PLAYER_FIGHT - PLAYER_HOME) * easeInOut(at / DASH) - 5.0F - since * 16.0F;
-				float y = FLOOR - 1.5F - since * 10.0F;
-				for (int j = 0; j < 3; j++) {
-					float px = x - j * 2.5F + (Shapes.hash(i * 9 + j) - 0.5F) * 3.0F;
-					float py = y - (Shapes.hash(i * 9 + j + 4)) * 3.0F;
-					Shapes.disc(graphics, px, py, 1.0F + since * 5.0F, FxMath.argb(0.3F * fade * alpha, 0xD8CCF0));
-				}
+				double angle = Math.PI * 2.0 * Shapes.hash(i * 11 + 3);
+				float length = (0.25F + 0.45F * Shapes.hash(i * 11 + 4)) * unit * grow;
+				float sx = p[0] + (Shapes.hash(i * 11 + 5) - 0.5F) * 0.5F * unit;
+				float sy = p[1] + (Shapes.hash(i * 11 + 6) - 0.5F) * 1.6F * unit;
+				Sprites.bar(graphics, sx, sy, sx + (float) Math.cos(angle) * length, sy + (float) Math.sin(angle) * length, 1.2F,
+						FxMath.argb(alpha * 0.9F, FxMath.mix(VOID_LIGHT, 0xFFFFFF, cracks)));
 			}
-		}
-	}
-
-	/** The KO freeze: everything but the two fighters turns into a red spinning burst. */
-	private static void drawFreezeBackdrop(GuiGraphicsExtractor graphics, Camera camera, Spot boss, float t, float k, float alpha) {
-		float in = FxMath.clamp01(k / 0.08F);
-		float cx = camera.viewX(boss.x());
-		float cy = camera.viewY(boss.feet() - BOSS_PIVOT * PPB);
-		graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.82F * in * alpha, 0x12030A));
-		burst(graphics, cx, cy, t * 0.7F, 18, 0x9A1030, 0x3A0A40, 0.55F * in * alpha);
-		Shapes.softDisc(graphics, cx, cy, 36.0F, FxMath.argb(0.07F * in * alpha, 0xFFFFFF), 2);
-		// The big spark of the hit that sent it flying.
-		hitSpark(graphics, cx - 14.0F, cy + 4.0F, k, 34.0F, 0xFFE95A, alpha, 99);
-	}
-
-	/** Smoke behind the Seraph as it flies off. */
-	private void drawLaunch(GuiGraphicsExtractor graphics, float k, float alpha) {
-		if (k < FREEZE) {
-			return;
-		}
-		for (int i = 0; i < 16; i++) {
-			float at = FREEZE + i * LAUNCH / 16.0F;
-			float age = k - at;
-			if (age < 0.0F || age > 0.7F) {
-				continue;
-			}
-			Spot spot = bossSpot(clock.start(KO) + at, KO);
-			if (!spot.visible()) {
-				continue;
-			}
-			float y = spot.feet() - BOSS_PIVOT * PPB * spot.size();
-			float fade = 1.0F - age / 0.7F;
-			Shapes.softDisc(graphics, spot.x(), y, (4.0F + age * 18.0F) * spot.size(), FxMath.argb(0.4F * fade * alpha, 0xD8C8F0), 2);
-			if (i % 3 == 0) {
-				sparkle(graphics, spot.x(), y, 4.0F * fade, FxMath.argb(fade * alpha, 0xFFFFFF));
-			}
-		}
-	}
-
-	/** The KO burst where the Seraph left the screen: a cone of light from the corner. */
-	private static void drawBlast(GuiGraphicsExtractor graphics, float since, float alpha) {
-		if (since > 0.9F) {
-			return;
-		}
-		float ox = 318.0F;
-		float oy = -4.0F;
-		float grow = FxMath.easeOutCubic(FxMath.clamp01(since / 0.22F));
-		float fade = 1.0F - FxMath.clamp01((since - 0.25F) / 0.65F);
-		double direction = Math.atan2(96.0, -160.0);
-		float[] spread = {0.5F, 0.32F, 0.12F};
-		int[] colors = {VOID, VOID_LIGHT, 0xFFFFFF};
-		float[] alphas = {0.45F, 0.6F, 0.9F};
-		for (int layer = 0; layer < 3; layer++) {
-			float length = 300.0F * grow * (1.0F - 0.15F * layer);
-			for (int side = -1; side <= 1; side += 2) {
-				double edge = direction + side * spread[layer];
-				Sprites.triangle(graphics, ox, oy, ox + (float) Math.cos(direction) * length, oy + (float) Math.sin(direction) * length,
-						ox + (float) Math.cos(edge) * length, oy + (float) Math.sin(edge) * length, FxMath.argb(alphas[layer] * fade * alpha, colors[layer]));
-			}
-		}
-		ring(graphics, ox, oy, since, 0.0F, 0.6F, 120.0F, 0xFFFFFF, alpha, 1.0F);
-		ring(graphics, ox, oy, since, 0.1F, 0.7F, 170.0F, VOID_LIGHT, alpha, 1.0F);
-		for (int i = 0; i < 24; i++) {
-			double angle = direction + (Shapes.hash(i * 5 + 300) - 0.5F) * 1.4F;
-			float distance = (40.0F + 180.0F * Shapes.hash(i * 5 + 301)) * grow;
-			float px = ox + (float) Math.cos(angle) * distance;
-			float py = oy + (float) Math.sin(angle) * distance;
-			sparkle(graphics, px, py, 2.0F + 3.0F * Shapes.hash(i * 5 + 302), FxMath.argb(fade * alpha, i % 3 == 0 ? GOLD : 0xFFFFFF));
-		}
-	}
-
-	// ----- The final smash -----
-
-	private void drawSmash(GuiGraphicsExtractor graphics, Font font, SceneFrame frame, Minecraft minecraft, float t, float alpha) {
-		float s = clock.since(SMASH, t);
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
-		if (s < SHOT_CUT) {
-			// You, close up from below, the blade raised; then the strike.
-			graphics.fillGradient(0, 0, w, h, FxMath.argb(alpha, 0x0C0620), FxMath.argb(alpha, 0x2A0C44));
-			burst(graphics, 236.0F, 70.0F, t, 22, 0x6A2AA8, 0x14082A, alpha * 0.8F);
-			speedLines(graphics, 236.0F, 70.0F, t, 0xE8D8FF, alpha);
-			HumanoidRenderState you = Models3D.player(minecraft);
-			if (you != null) {
-				you.ageInTicks = t * 20.0F;
-				if (s < STRIKE) {
-					mainArmPose(you, HumanoidModel.ArmPose.THROW_TRIDENT);
-				} else {
-					you.attackTime = 0.2F + 0.6F * FxMath.clamp01((s - STRIKE) / 0.12F);
-				}
-				float push = 56.0F + 10.0F * FxMath.easeOutCubic(s / SHOT_CUT);
-				model(graphics, frame, Camera.STILL, you, 116.0F, 104.0F, push, 0.75F, 0.16F, 0.0F, PLAYER_PIVOT, 2.0F);
-			}
-			if (s < STRIKE) {
-				float glint = (s * 5.0F) % 1.0F;
-				sparkle(graphics, 128.0F, 22.0F, 4.0F + 10.0F * (1.0F - glint), FxMath.argb(alpha * (1.0F - glint), 0xFFFFFF));
-			}
-			// The name of the move on a red band across the screen.
-			float band = FxMath.easeOutCubic(FxMath.clamp01((s - 0.04F) / 0.18F));
-			float shift = 340.0F * (1.0F - band) - s * 20.0F;
-			Sprites.quad(graphics, shift - 40.0F, 142.0F, shift + 360.0F, 128.0F, shift + 360.0F, 154.0F, shift - 40.0F, 168.0F, FxMath.argb(0.92F * alpha, 0xB01020));
-			Sprites.bar(graphics, shift - 40.0F, 142.0F, shift + 360.0F, 128.0F, 1.0F, FxMath.argb(alpha, 0xFFFFFF));
-			Sprites.bar(graphics, shift - 40.0F, 168.0F, shift + 360.0F, 154.0F, 1.0F, FxMath.argb(alpha, 0xFFFFFF));
-			String name = "⫽ " + Component.translatable("rngdropfx.voidgloom.ferocity").getString().toUpperCase(Locale.ROOT) + " ⫽";
-			smashText(graphics, font, name, 176.0F + shift * 0.6F, 148.0F, 2.1F, 0xFFFFFF, 0xFF9A9A, alpha * band, 0.25F);
-			return;
-		}
-
-		// The Seraph, close up, torn by the Ferocity hits.
-		float b = s - SHOT_CUT;
-		graphics.fillGradient(0, 0, w, h, FxMath.argb(alpha, 0x1A030A), FxMath.argb(alpha, 0x3A0614));
-		burst(graphics, 196.0F, 92.0F, t, 20, 0x7A0E24, 0x1A030A, alpha * 0.85F);
-		speedLines(graphics, 196.0F, 92.0F, t, 0xFFC8C8, alpha);
-		float tremble = sinceLastHit(t) < 0.06F ? 1.0F : 0.3F;
-		int seed = (int) (t * 60.0F);
-		float jx = tremble * (Shapes.hash(seed) - 0.5F) * 3.0F;
-		float jy = tremble * (Shapes.hash(seed + 5) - 0.5F) * 3.0F;
-		EndermanRenderState seraph = Models3D.enderman(minecraft);
-		if (seraph != null) {
-			seraph.ageInTicks = t * 20.0F;
-			seraph.isCreepy = true;
-			seraph.hasRedOverlay = sinceLastHit(t) < 0.04F || b < 0.06F;
-			seraph.xRot = -10.0F;
-			float push = 40.0F + 6.0F * FxMath.clamp01(b / 0.8F);
-			model(graphics, frame, Camera.STILL, seraph, 196.0F + jx, 94.0F + jy, push, -0.65F, 0.08F, 0.06F * jx, BOSS_PIVOT, 1.8F);
+			Shapes.softDisc(graphics, p[0], p[1], unit * (0.6F + cracks), FxMath.argb(0.12F * cracks * alpha, 0xFFFFFF), 2);
 		}
 		for (int i = 0; i < PROCS; i++) {
 			float since = t - procTime(i);
-			if (since < 0.0F || since > 0.62F) {
+			if (since < 0.0F) {
 				continue;
 			}
-			if (since <= 0.24F) {
+			if (since < 0.26F) {
+				// A cut through the body at its own angle in the world, so it turns with the camera.
+				double yaw = Math.PI * 2.0 * Shapes.hash(i * 13 + 17);
+				float rise = (Shapes.hash(i * 13 + 18) - 0.5F) * 1.6F;
+				float cx = bx + (Shapes.hash(i * 13 + 19) - 0.5F) * 0.4F;
+				float cy = 0.7F + 1.6F * Shapes.hash(i * 13 + 20);
+				float dx = (float) Math.cos(yaw) * 2.6F;
+				float dz = (float) Math.sin(yaw) * 2.6F;
 				float grow = FxMath.clamp01(since / 0.05F);
-				float fade = 1.0F - FxMath.clamp01((since - 0.08F) / 0.16F);
-				double angle = -0.9 + 1.8 * Shapes.hash(i * 13 + 17) + (i % 2 == 0 ? 0.0 : Math.PI);
-				float cx = 196.0F + (Shapes.hash(i * 13 + 19) - 0.5F) * 30.0F;
-				float cy = 84.0F + (Shapes.hash(i * 13 + 20) - 0.5F) * 60.0F;
-				float dx = (float) Math.cos(angle) * 180.0F;
-				float dy = (float) Math.sin(angle) * 180.0F;
-				float x1 = cx - dx;
-				float y1 = cy - dy;
-				float x2 = x1 + 2.0F * dx * grow;
-				float y2 = y1 + 2.0F * dy * grow;
-				Sprites.bar(graphics, x1, y1, x2, y2, 6.0F, FxMath.argb(alpha * fade * 0.3F, FEROCITY_RED));
-				Sprites.bar(graphics, x1, y1, x2, y2, 2.4F, FxMath.argb(alpha * fade, FEROCITY_RED));
-				Sprites.bar(graphics, x1, y1, x2, y2, 0.8F, FxMath.argb(alpha * fade, 0xFFFFFF));
-				hitSpark(graphics, cx, cy, since, 14.0F, FEROCITY_RED, alpha, i + 20);
+				float fade = 1.0F - FxMath.clamp01((since - 0.08F) / 0.18F);
+				camera.project(cx - dx, cy - rise, -dz, a);
+				camera.project(cx - dx + 2.0F * dx * grow, cy - rise + 2.0F * rise * grow, -dz + 2.0F * dz * grow, b);
+				Sprites.bar(graphics, a[0], a[1], b[0], b[1], 7.0F, FxMath.argb(alpha * fade * 0.28F, FEROCITY_RED));
+				Sprites.bar(graphics, a[0], a[1], b[0], b[1], 2.6F, FxMath.argb(alpha * fade, FEROCITY_RED));
+				Sprites.bar(graphics, a[0], a[1], b[0], b[1], 0.9F, FxMath.argb(alpha * fade, 0xFFFFFF));
+				camera.project(cx, cy, 0.0F, p);
+				hitSpark(graphics, p[0], p[1], since, 12.0F * p[2], FEROCITY_RED, alpha, i + 20);
 			}
-			long value = 900_000L + (long) (Shapes.hash(i * 17 + 30) * 3_600_000L);
-			String text = String.format(Locale.ROOT, "%,d", value);
-			float a = alpha * (1.0F - FxMath.clamp01((since - 0.3F) / 0.32F));
-			float scale = 0.72F * (since < 0.08F ? 1.0F + 0.5F * (1.0F - since / 0.08F) : 1.0F);
-			float tx = 196.0F + (i % 2 == 0 ? -82.0F : 82.0F);
-			float ty = 28.0F + (i / 2) * 13.0F - since * 6.0F;
-			float width = font.width(text) * scale;
-			DropAnimation.drawChars(graphics, font, text, tx - width / 2.0F, ty, scale, false, a, 0.0F, t,
-					(index, center) -> index % 2 == 0 ? FEROCITY_RED : 0xFF7A7A);
+			if (since < 0.62F) {
+				// The numbers stack up in two columns beside it.
+				float side = i % 2 == 0 ? -1.0F : 1.0F;
+				float tx = 160.0F + side * 92.0F;
+				float ty = 36.0F + (i / 2) * 15.0F - since * 6.0F;
+				long value = 900_000L + (long) (Shapes.hash(i * 17 + 30) * 3_600_000L);
+				critNumber(graphics, font, String.format(Locale.ROOT, "%,d", value), tx, ty, since, 0.8F, t, alpha, true);
+			}
 		}
+	}
+
+	private void drawFerocityLabel(GuiGraphicsExtractor graphics, Font font, float t, float alpha, int part) {
 		int procs = procsBy(t);
-		if (procs > 0) {
-			String text = "⫽ " + Component.translatable("rngdropfx.voidgloom.ferocity").getString() + " ×" + procs;
-			float pop = 1.0F + 0.25F * (1.0F - FxMath.clamp01(sinceLastHit(t) / 0.1F));
-			smashText(graphics, font, text, 74.0F, 18.0F, 1.3F * pop, 0xFFFFFF, FEROCITY_RED, alpha, 0.2F);
-		}
-	}
-
-	/** Wedges turning around a point, two colours in turn: the background of a big moment. */
-	private static void burst(GuiGraphicsExtractor graphics, float cx, float cy, float t, int rays, int light, int dark, float alpha) {
-		for (int i = 0; i < rays; i++) {
-			double a1 = Math.PI * 2.0 * i / rays + t * 0.5;
-			double a2 = a1 + Math.PI / rays;
-			float reach = 400.0F;
-			Sprites.triangle(graphics, cx, cy, cx + (float) Math.cos(a1) * reach, cy + (float) Math.sin(a1) * reach, cx + (float) Math.cos(a2) * reach,
-					cy + (float) Math.sin(a2) * reach, FxMath.argb(alpha, i % 2 == 0 ? light : dark));
-		}
-	}
-
-	/** Thin lines rushing out from a point. */
-	private static void speedLines(GuiGraphicsExtractor graphics, float cx, float cy, float t, int color, float alpha) {
-		for (int i = 0; i < 40; i++) {
-			double angle = Math.PI * 2.0 * Shapes.hash(i * 3 + 500);
-			float phase = (t * 2.2F + Shapes.hash(i * 3 + 501)) % 1.0F;
-			float r1 = 40.0F + 260.0F * phase;
-			float r2 = r1 + 30.0F + 40.0F * Shapes.hash(i * 3 + 502);
-			Sprites.bar(graphics, cx + (float) Math.cos(angle) * r1, cy + (float) Math.sin(angle) * r1, cx + (float) Math.cos(angle) * r2,
-					cy + (float) Math.sin(angle) * r2, 0.8F, FxMath.argb(0.5F * alpha * (1.0F - phase), color));
-		}
-	}
-
-	// ----- On top: the damage percent, the big words and the flashes -----
-
-	/** The two damage cards at the bottom, like in a fighting game: you stay at 0 %, the Seraph climbs to 999 %. */
-	private void drawPercentHud(GuiGraphicsExtractor graphics, Font font, float t, float alpha, int part) {
-		float in = part == STANDOFF ? FxMath.easeOutCubic(FxMath.clamp01((clock.since(STANDOFF, t) - 0.2F) / 0.35F)) : 1.0F;
-		float out = part == KO ? 1.0F - FxMath.clamp01((clock.since(KO, t) - GAME_AT) / 0.2F) : 1.0F;
-		if (part == SMASH && clock.since(SMASH, t) < SHOT_CUT) {
+		if (procs == 0) {
 			return;
 		}
-		float a = alpha * in * out;
-		if (a <= 0.02F) {
-			return;
-		}
-		float drop = 30.0F * (1.0F - in);
-		Identifier skinTexture = Sprites.skinTexture(skin);
-		card(graphics, font, 104.0F, 151.0F + drop, P1_RED, 0.0F, 10.0F, t, a, playerName.isEmpty() ? "P1" : playerName, g -> {
-			Sprites.part(g, skinTexture, 64, 64, 8, 8, 8, 8, 0.0F, 0.0F, Sprites.tint(a, 1.0F));
-			Sprites.part(g, skinTexture, 64, 64, 40, 8, 8, 8, 0.0F, 0.0F, Sprites.tint(a, 1.0F));
-		});
-		card(graphics, font, 216.0F, 151.0F + drop, VOID, shownPercent(t), sinceLastHit(t), t, a, "SERAPH", g -> {
-			Sprites.part(g, Sprites.ENDERMAN, 64, 32, 8, 8, 8, 8, 0.0F, 0.0F, Sprites.tint(a, 1.0F));
-			Sprites.part(g, Sprites.ENDERMAN_EYES, 64, 32, 8, 8, 8, 8, 0.0F, 0.0F, Sprites.tint(a, 1.0F));
-		});
+		String text = "⫽ " + Component.translatable("rngdropfx.voidgloom.ferocity").getString() + " ×" + procs;
+		float pop = 1.0F + 0.25F * (1.0F - FxMath.clamp01(sinceLastProc(t) / 0.1F));
+		float scale = 1.3F * pop;
+		float fade = part == EXPLODE ? 1.0F - FxMath.clamp01((clock.since(EXPLODE, t) - 0.3F) / 0.2F) : 1.0F;
+		float width = DropAnimation.textWidth(font, text, true) * scale;
+		DropAnimation.drawChars(graphics, font, text, 160.0F - width / 2.0F, LETTERBOX + 5.0F, scale, true, alpha * fade, 0.6F, t,
+				(index, center) -> FxMath.mix(FEROCITY_RED, 0xFFFFFF, 0.25F * (0.5F + 0.5F * (float) Math.sin(t * 20.0F + index))));
 	}
 
-	private static void card(GuiGraphicsExtractor graphics, Font font, float cx, float top, int color, float percent, float sinceHit, float t,
-			float alpha, String name, Face face) {
-		int x0 = Math.round(cx - 38.0F);
-		int x1 = Math.round(cx + 38.0F);
-		int y0 = Math.round(top);
-		int y1 = Math.round(top + 24.0F);
-		UiDraw.roundRect(graphics, x0, y0, x1, y1, 4, FxMath.argb(0.85F * alpha, 0x0B0714));
-		UiDraw.roundBorder(graphics, x0, y0, x1, y1, 4, FxMath.argb(0.9F * alpha, color));
-		graphics.fill(x0 + 1, y0 + 3, x0 + 3, y1 - 3, FxMath.argb(alpha, color));
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x0 + 6.0F, y0 + 4.0F);
-		graphics.pose().scale(2.0F, 2.0F);
-		face.draw(graphics);
-		graphics.pose().popMatrix();
-		float hit = sinceHit < 0.15F ? 1.0F - sinceHit / 0.15F : 0.0F;
-		int seed = (int) (t * 60.0F);
-		float jx = hit * (Shapes.hash(seed + 3) - 0.5F) * 4.0F;
-		float jy = hit * (Shapes.hash(seed + 7) - 0.5F) * 4.0F;
-		int shown = percentColor(percent);
-		smashText(graphics, font, Math.round(percent) + "%", cx + 12.0F + jx, y0 + 10.0F + jy, 1.35F + 0.3F * hit, shown, FxMath.mix(shown, 0x000000, 0.5F),
-				alpha, 0.15F);
-		SceneReveal.centered(graphics, font, UiDraw.ellipsize(font, name, 100), cx + 12.0F, y0 + 17.0F, 0.5F, FxMath.argb(0.85F * alpha, 0xFFFFFF), false);
-	}
-
-	private static int percentColor(float percent) {
-		if (percent < 60.0F) {
-			return FxMath.mix(0xFFFFFF, 0xFFE14A, percent / 60.0F);
+	/** The explosion: a flash, a ball of void fire, shockwaves over the island, pearls and sparks. */
+	private static void drawExplosion(GuiGraphicsExtractor graphics, Camera3D camera, float e, float bx, float alpha) {
+		float[] p = new float[3];
+		camera.project(bx, BOSS_PIVOT, 0.0F, p);
+		float unit = camera.zoom * p[2];
+		float core = 1.0F - FxMath.clamp01(e / 0.55F);
+		if (core > 0.0F) {
+			Shapes.softDisc(graphics, p[0], p[1], unit * (0.6F + 2.2F * (1.0F - core)), FxMath.argb(0.45F * core * alpha, VOID_LIGHT), 2);
+			Shapes.softDisc(graphics, p[0], p[1], unit * (0.4F + 1.2F * (1.0F - core)), FxMath.argb(0.5F * core * alpha, 0xFFFFFF), 2);
+			Shapes.disc(graphics, p[0], p[1], unit * 0.5F * core + 1.0F, FxMath.argb(core * alpha, 0xFFFFFF));
 		}
-		if (percent < 130.0F) {
-			return FxMath.mix(0xFFE14A, 0xFF7A1A, (percent - 60.0F) / 70.0F);
-		}
-		if (percent < 260.0F) {
-			return FxMath.mix(0xFF7A1A, 0xF0201E, (percent - 130.0F) / 130.0F);
-		}
-		return FxMath.mix(0xF0201E, 0xA00A14, FxMath.clamp01((percent - 260.0F) / 600.0F));
-	}
-
-	private void drawCaptions(GuiGraphicsExtractor graphics, Font font, float t, float alpha, int part) {
-		if (part == STANDOFF) {
-			float s = clock.since(STANDOFF, t);
-			float ready = FxMath.clamp01((s - 0.12F) / 0.12F) * (1.0F - FxMath.clamp01((s - 0.5F) / 0.08F));
-			smashText(graphics, font, Component.translatable("rngdropfx.voidgloom.ready").getString(), 160.0F, 58.0F, 2.0F, 0xFFFFFF, 0x9A88C8,
-					alpha * ready, 0.2F);
-		}
-		float go = part == STANDOFF ? clock.since(STANDOFF, t) - 0.62F : part == FIGHT ? clock.length(STANDOFF) - 0.62F + clock.since(FIGHT, t) : -1.0F;
-		if (go >= 0.0F && go < 0.7F) {
-			float pop = FxMath.easeOutCubic(FxMath.clamp01(go / 0.1F));
-			float fade = 1.0F - FxMath.clamp01((go - 0.5F) / 0.2F);
-			smashText(graphics, font, Component.translatable("rngdropfx.voidgloom.go").getString(), 160.0F, 58.0F, 4.6F - 1.6F * pop, GOLD, 0xC0601A,
-					alpha * pop * fade, 0.2F);
-		}
-		if (part == FIGHT) {
-			float since = t - hitTime(SHIELD_HITS - 1);
-			if (since >= 0.0F && since < 0.75F) {
-				float pop = FxMath.easeOutBack(FxMath.clamp01(since / 0.15F));
-				float fade = 1.0F - FxMath.clamp01((since - 0.55F) / 0.2F);
-				Camera camera = arenaCamera(t, part);
-				Spot boss = bossSpot(t, part);
-				float x = camera.viewX(boss.x());
-				float y = camera.viewY(boss.feet() - 3.4F * PPB) - since * 6.0F;
-				smashText(graphics, font, Component.translatable("rngdropfx.voidgloom.shield_break").getString(), x, y, 1.1F * pop, 0xFFFFFF, SHIELD,
-						alpha * fade, 0.2F);
+		// Shockwaves along the ground, in the world, so they lie flat on the island.
+		float[] q = new float[3];
+		for (int wave = 0; wave < 2; wave++) {
+			float f = (e - wave * 0.12F) / 0.7F;
+			if (f < 0.0F || f > 1.0F) {
+				continue;
+			}
+			float radius = (1.0F + 7.0F * FxMath.easeOutCubic(f)) * (wave == 0 ? 1.0F : 0.75F);
+			int color = wave == 0 ? 0xFFFFFF : VOID_LIGHT;
+			for (int i = 0; i < 72; i++) {
+				double angle = Math.PI * 2.0 * i / 72.0;
+				camera.project(bx + (float) Math.cos(angle) * radius, 0.05F, (float) Math.sin(angle) * radius, q);
+				Shapes.disc(graphics, q[0], q[1], (1.8F * (1.0F - f) + 0.5F) * q[2], FxMath.argb(alpha * (1.0F - f), color));
 			}
 		}
-		float game = part == KO ? clock.since(KO, t) - GAME_AT : part == REVEAL ? clock.length(KO) - GAME_AT + clock.since(REVEAL, t) : -1.0F;
-		if (game >= 0.0F && game < 0.75F) {
-			float slam = FxMath.clamp01(game / 0.12F);
-			float fade = 1.0F - FxMath.clamp01((game - 0.5F) / 0.2F);
-			float scale = 3.3F + 3.5F * (1.0F - FxMath.easeOutCubic(slam));
-			smashText(graphics, font, Component.translatable("rngdropfx.voidgloom.game").getString(), 160.0F, 84.0F, scale, GOLD, 0xC0601A,
-					alpha * slam * fade, 0.18F);
-			ring(graphics, 160.0F, 84.0F, game - 0.12F, 0.0F, 0.5F, 110.0F, GOLD, alpha, 1.0F);
+		// Ender pearls and portal sparks thrown out in every direction.
+		float fade = 1.0F - FxMath.clamp01(e / 0.9F);
+		for (int i = 0; i < 44; i++) {
+			double yaw = Math.PI * 2.0 * Shapes.hash(i * 5 + 600);
+			float up = (Shapes.hash(i * 5 + 601) - 0.3F) * 1.6F;
+			float power = 3.0F + 7.0F * Shapes.hash(i * 5 + 602);
+			float x = bx + (float) Math.cos(yaw) * power * e;
+			float y = BOSS_PIVOT + up * power * e - 6.0F * e * e;
+			float z = (float) Math.sin(yaw) * power * e;
+			if (y < 0.0F) {
+				continue;
+			}
+			camera.project(x, y, z, q);
+			if (i % 4 == 0) {
+				Shapes.disc(graphics, q[0], q[1], 2.4F * q[2], FxMath.argb(alpha * fade, 0x0F5C55));
+				Shapes.disc(graphics, q[0] - 0.4F, q[1] - 0.4F, 1.5F * q[2], FxMath.argb(alpha * fade, 0x2BD4C4));
+			} else {
+				Shapes.disc(graphics, q[0], q[1], 0.8F * q[2], FxMath.argb(alpha * fade, i % 2 == 0 ? VOID_LIGHT : 0xFFFFFF));
+			}
 		}
 	}
 
-	/** White flashes over the cuts, and the colour of the KO burst. */
-	private void drawFlashes(GuiGraphicsExtractor graphics, float t, float alpha, int part) {
+	/** The pieces of the Seraph fly through the world, spin, land on the island and fade. */
+	private void drawDebris(GuiGraphicsExtractor graphics, Camera3D camera, float t, float alpha) {
+		float since = clock.since(EXPLODE, t);
+		float fade = 1.0F - FxMath.clamp01((clock.sinceReveal(t) - 1.0F) / 1.2F);
+		if (since < 0.0F || fade <= 0.0F) {
+			return;
+		}
+		float gravity = 16.0F;
+		float texel = BOSS_HEIGHT / 50.0F;
+		float[] p = new float[3];
+		for (Chunk chunk : chunks) {
+			float land = (chunk.vy() + (float) Math.sqrt(chunk.vy() * chunk.vy() + 2.0F * gravity * chunk.y())) / gravity;
+			float flight = Math.min(since, land);
+			float x = chunk.x() + chunk.vx() * flight * 0.6F;
+			float y = Math.max(0.05F, chunk.y() + chunk.vy() * flight - 0.5F * gravity * flight * flight);
+			float z = chunk.z() + chunk.vz() * flight * 0.6F;
+			camera.project(x, y, z, p);
+			float size = 2.6F * texel * camera.zoom * p[2];
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(p[0], p[1]);
+			graphics.pose().rotate(chunk.spin() * flight);
+			graphics.pose().scale(size / 2.0F, size / 2.0F);
+			Sprites.part(graphics, Sprites.ENDERMAN, 64, 32, chunk.u(), chunk.v(), 2, 2, -1.0F, -1.0F, Sprites.tint(alpha * fade, 1.0F));
+			graphics.pose().popMatrix();
+		}
+	}
+
+	// ----- The reveal, the frame and the flashes -----
+
+	private void drawReveal(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, float alpha, RngConfig config, Confetti confetti,
+			SceneFrame frame, int width) {
+		float since = clock.sinceReveal(t);
+		float visible = clock.revealVisibility(t) * alpha;
+		if (!revealBurst && config.confetti) {
+			revealBurst = true;
+			int[] palette = {VOID, VOID_LIGHT, 0xFFFFFF, 0xFFD700};
+			confetti.burst(frame.screenX(214.0F), frame.screenY(60.0F), 130, palette, 1.3F);
+			confetti.rain(width, 60, palette);
+		}
+		// The drop rises from where the Seraph exploded.
+		float[] p = new float[3];
+		camera.project(BOSS_X, BOSS_PIVOT, 0.0F, p);
+		float rise = FxMath.easeOutCubic(FxMath.clamp01(since / 0.6F));
+		float itemX = p[0] + (214.0F - p[0]) * rise;
+		float itemY = p[1] + (60.0F - p[1]) * rise;
+		SceneReveal.draw(graphics, font, event, dropNumber, fallback, t, since, itemX, itemY, 38.0F, 214.0F, 92.0F, visible, VOID_LIGHT,
+				"Voidgloom Seraph", true, config.lightRays);
+	}
+
+	/** Black bars over and under the picture while the film runs; they slide away for the reveal. */
+	private void drawLetterbox(GuiGraphicsExtractor graphics, float t, int part, float alpha) {
+		float open = part >= REVEAL ? FxMath.easeOutCubic(FxMath.clamp01(clock.since(REVEAL, t) / 0.45F)) : 0.0F;
+		int bar = Math.round(LETTERBOX * (1.0F - open));
+		if (bar <= 0) {
+			return;
+		}
+		int w = Math.round(SceneFrame.WIDTH);
+		int h = Math.round(SceneFrame.HEIGHT);
+		graphics.fill(0, 0, w, bar, FxMath.argb(alpha, 0x000000));
+		graphics.fill(0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
+	}
+
+	/** White over the hard cuts and the big hits. */
+	private void drawFlashes(GuiGraphicsExtractor graphics, float t, int part, float alpha) {
 		float flash = 0.0F;
 		int color = 0xFFFFFF;
-		if (part == CUTIN) {
-			float c = clock.since(CUTIN, t);
-			flash = FxMath.clamp01((c - 0.74F) / 0.16F);
-			if (c >= 0.3F && c < 0.4F) {
-				flash = Math.max(flash, 0.5F * (1.0F - (c - 0.3F) / 0.1F));
+		if (part == STANDOFF) {
+			flash = 0.5F * (1.0F - FxMath.clamp01(clock.since(STANDOFF, t) / 0.15F));
+		} else if (part == LEAP) {
+			float since = clock.since(LEAP, t) - LAND;
+			if (since >= 0.0F) {
+				flash = 0.85F * (1.0F - FxMath.clamp01(since / 0.12F));
 			}
-		} else if (part == STANDOFF) {
-			flash = 1.0F - FxMath.clamp01(clock.since(STANDOFF, t) / 0.22F);
-		} else if (part == SMASH) {
-			float s = clock.since(SMASH, t);
-			flash = 1.0F - FxMath.clamp01(s / 0.12F);
-			if (s >= STRIKE && s < STRIKE + 0.1F) {
-				flash = Math.max(flash, 0.8F * (1.0F - (s - STRIKE) / 0.1F));
+		} else if (part == FEROCITY) {
+			flash = 0.4F * (1.0F - FxMath.clamp01(clock.since(FEROCITY, t) / 0.1F));
+			float since = sinceLastProc(t);
+			if (since < 0.05F) {
+				flash = Math.max(flash, 0.18F * (1.0F - since / 0.05F));
+				color = FEROCITY_RED;
 			}
-			if (s >= SHOT_CUT && s < SHOT_CUT + 0.1F) {
-				flash = Math.max(flash, 0.7F * (1.0F - (s - SHOT_CUT) / 0.1F));
-			}
-		} else if (part == KO) {
-			float k = clock.since(KO, t);
-			flash = 1.0F - FxMath.clamp01(k / 0.1F);
-			if (k >= BLAST_AT && k < BLAST_AT + 0.3F) {
-				flash = Math.max(flash, 0.55F * (1.0F - (k - BLAST_AT) / 0.3F));
-				color = FxMath.mix(0xFFFFFF, VOID_LIGHT, FxMath.clamp01((k - BLAST_AT) / 0.15F));
-			}
+		} else if (part == EXPLODE) {
+			float e = clock.since(EXPLODE, t);
+			flash = 0.9F * (1.0F - FxMath.clamp01(e / 0.35F));
+			color = FxMath.mix(0xFFFFFF, VOID_LIGHT, FxMath.clamp01(e / 0.35F));
 		}
 		if (flash > 0.01F) {
 			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(flash * alpha, color));
@@ -1199,31 +1082,14 @@ final class VoidgloomAnimation implements HudAnimation {
 
 	// ----- Small pieces -----
 
-	/** Big words in the style of a fighting game: bold, leaning forwards, with a dark edge. */
-	private static void smashText(GuiGraphicsExtractor graphics, Font font, String text, float cx, float cy, float scale, int fill, int shade,
-			float alpha, float lean) {
-		if (alpha <= 0.02F || text.isEmpty() || scale <= 0.05F) {
-			return;
-		}
-		Component line = Component.literal(text).withStyle(ChatFormatting.BOLD);
-		int width = font.width(line);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(cx, cy);
-		graphics.pose().scale(scale, scale);
-		graphics.pose().mul(new Matrix3x2f(1.0F, 0.0F, -lean, 1.0F, 0.0F, 0.0F));
-		int x = -width / 2;
-		int y = -4;
-		int edge = FxMath.argb(alpha, 0x000000);
-		for (int dx = -1; dx <= 1; dx++) {
-			for (int dy = -1; dy <= 2; dy++) {
-				if (dx != 0 || dy != 0) {
-					graphics.text(font, line, x + dx, y + dy, edge, false);
-				}
-			}
-		}
-		graphics.text(font, line, x, y + 1, FxMath.argb(alpha, shade), false);
-		graphics.text(font, line, x, y, FxMath.argb(alpha, fill), false);
-		graphics.pose().popMatrix();
+	private static void critNumber(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float since, float scale, float t,
+			float alpha, boolean ferocity) {
+		float life = ferocity ? 0.62F : 0.8F;
+		float a = alpha * (1.0F - FxMath.clamp01((since - (life - 0.32F)) / 0.32F));
+		float s = scale * (since < 0.08F ? 1.0F + 0.5F * (1.0F - since / 0.08F) : 1.0F);
+		float width = font.width(text) * s;
+		DropAnimation.drawChars(graphics, font, text, x - width / 2.0F, y, s, false, a, 0.0F, t,
+				(index, center) -> ferocity ? (index % 2 == 0 ? FEROCITY_RED : 0xFF7A7A) : Sprites.CRIT_COLORS[index % Sprites.CRIT_COLORS.length]);
 	}
 
 	/** A hit spark: a star of spikes that springs open and fades, white in the middle. */
@@ -1249,31 +1115,5 @@ final class VoidgloomAnimation implements HudAnimation {
 					FxMath.argb(a, 0xFFFFFF));
 		}
 		Shapes.disc(graphics, x, y, size * 0.3F * (1.0F - f) + 1.0F, FxMath.argb(a, 0xFFFFFF));
-		ring(graphics, x, y, since, 0.0F, life, size * 1.4F, color, alpha, 0.6F);
-	}
-
-	/** A four-pointed glint. */
-	private static void sparkle(GuiGraphicsExtractor graphics, float x, float y, float radius, int argb) {
-		if (radius < 0.3F || (argb >>> 24) < 3) {
-			return;
-		}
-		Sprites.quad(graphics, x, y - radius, x + radius * 0.22F, y, x, y + radius, x - radius * 0.22F, y, argb);
-		Sprites.quad(graphics, x - radius, y, x, y - radius * 0.22F, x + radius, y, x, y + radius * 0.22F, argb);
-	}
-
-	private static void ring(GuiGraphicsExtractor graphics, float x, float y, float since, float delay, float duration, float size, int color,
-			float alpha, float squash) {
-		float f = (since - delay) / duration;
-		if (f < 0.0F || f > 1.0F) {
-			return;
-		}
-		float radius = size * FxMath.easeOutCubic(f);
-		int dots = 48;
-		for (int i = 0; i < dots; i++) {
-			double angle = Math.PI * 2.0 * i / dots;
-			float px = x + (float) Math.cos(angle) * radius;
-			float py = y + (float) Math.sin(angle) * radius * squash;
-			Shapes.disc(graphics, px, py, 1.5F * (1.0F - f) + 0.4F, FxMath.argb(alpha * (1.0F - f), color));
-		}
 	}
 }

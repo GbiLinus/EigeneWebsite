@@ -594,10 +594,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			waitForPhase(context, "FIGHT");
 			context.waitTicks(14);
 			context.takeScreenshot("rngdropfx-51-voidgloom-fight");
-			context.waitTicks(30);
-			context.takeScreenshot("rngdropfx-52-voidgloom-fight-2");
+			waitForPhase(context, "LEAP");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-52-voidgloom-leap");
 			waitForPhase(context, "FEROCITY");
-			context.waitTicks(16);
+			context.waitTicks(8);
 			context.takeScreenshot("rngdropfx-53-voidgloom-ferocity");
 			waitForPhase(context, "EXPLODE");
 			context.waitTicks(6);
