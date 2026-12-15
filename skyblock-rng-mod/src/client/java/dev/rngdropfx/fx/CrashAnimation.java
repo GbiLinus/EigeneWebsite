@@ -49,10 +49,10 @@ final class CrashAnimation implements HudAnimation {
 	private static final float LADDER_LEFT = GRAPH_RIGHT + 10.0F;
 	private static final int HISTORY_SIZE = 5;
 	private static final int CRASH_RED = 0xFF4A3D;
-	/** Size of the Ender Dragon that flies the line: about 37 pixels from tail to snout. */
-	private static final float DRAGON_SCALE = 0.85F;
+	/** Size of the Ender Dragon that flies the line: about 44 pixels from tail to snout. */
+	private static final float DRAGON_SCALE = 1.0F;
 	/** How far the flame trail starts behind the dragon's chest, so it burns behind the tail and not under the body. */
-	private static final float TRAIL_OFFSET = 21.0F;
+	private static final float TRAIL_OFFSET = 25.0F;
 
 	/** Crash points of this session, newest last. */
 	private static final Deque<Float> HISTORY = new ArrayDeque<>();
@@ -1085,14 +1085,14 @@ final class CrashAnimation implements HudAnimation {
 			float labelY = Math.max(GRAPH_TOP + 2.0F, Math.min(GRAPH_BOTTOM - 12.0F, y - 12.0F - age * 10.0F));
 			float labelWidth = font.width(label) * labelScale;
 			// Right of the dragon, or left of it near the right edge, never on top of it.
-			float labelX = headX + 19.0F + labelWidth <= GRAPH_RIGHT - 2.0F ? headX + 19.0F : headX - 26.0F - labelWidth;
+			float labelX = headX + 23.0F + labelWidth <= GRAPH_RIGHT - 2.0F ? headX + 23.0F : headX - 30.0F - labelWidth;
 			text(graphics, font, label, labelX, labelY, labelScale, FxMath.argb(fade * visible, color), true);
 		}
 	}
 
 	private void drawBigNumber(GuiGraphicsExtractor graphics, Font font, float visible, float t, float multiplier, CrashTimeline.Phase phase) {
 		// Left of the middle: the dragon climbs to the top right, and the number should never sit on it.
-		float centerX = GRAPH_LEFT + (GRAPH_RIGHT - GRAPH_LEFT) * 0.38F;
+		float centerX = GRAPH_LEFT + (GRAPH_RIGHT - GRAPH_LEFT) * 0.3F;
 		float y = GRAPH_TOP + 10.0F;
 		float sinceCrash = timeline.sinceCrash(t);
 		String number = format(multiplier);
