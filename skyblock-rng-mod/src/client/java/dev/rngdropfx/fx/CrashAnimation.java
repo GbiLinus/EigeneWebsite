@@ -610,8 +610,8 @@ final class CrashAnimation implements HudAnimation {
 		int grid = FxMath.argb(0.07F * visible, 0xFFFFFF);
 		int gridText = FxMath.argb(0.7F * visible, Theme.TEXT_MUTED);
 		float step = CrashTimeline.gridStep(axisTop);
-		// Labels end left of the dragon, which hovers at the origin until takeoff.
-		text(graphics, font, "1x", GRAPH_LEFT - LABEL_GAP - font.width("1x") * 0.5F, GRAPH_BOTTOM - 2.0F, 0.5F, gridText, false);
+		// The dragon hovers over the origin until takeoff, so "1x" sits in the corner below the axis.
+		text(graphics, font, "1x", GRAPH_LEFT - LABEL_GAP - font.width("1x") * 0.5F, GRAPH_BOTTOM + 2.0F, 0.5F, gridText, false);
 		for (float value = CrashTimeline.firstGridLine(step); value < axisTop; value += step) {
 			int y = round(lineY(value, axisTop));
 			graphics.fill(round(GRAPH_LEFT), y, round(GRAPH_RIGHT), y + 1, grid);

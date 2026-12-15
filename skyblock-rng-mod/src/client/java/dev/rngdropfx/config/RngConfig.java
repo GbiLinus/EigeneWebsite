@@ -136,6 +136,12 @@ public final class RngConfig {
 	/** Wiki Tiki drops: a tower of Tiki masks, played to a phonk beat; the drop decides how high you climb. */
 	public boolean tiki = true;
 
+	/**
+	 * Per scene and known drop ("REVENANT:warden heart"): true plays the scene for that drop, false
+	 * does not. A drop without an entry follows the scene's tier rule; see {@link SceneDrops}.
+	 */
+	public Map<String, Boolean> sceneDrops = new LinkedHashMap<>();
+
 	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
 	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
 	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */
@@ -222,6 +228,35 @@ public final class RngConfig {
 
 	public DropTier voidgloomMinTierValue() {
 		return DropTier.parse(voidgloomMinTier, DropTier.CRAZY_RARE);
+	}
+
+	/** True if the scene plays for this known drop: its switch, or the scene's tier rule while it has none. */
+	public boolean sceneDropOn(AnimationKind kind, SceneDrops.Drop drop) {
+		Boolean choice = sceneDrops == null ? null : sceneDrops.get(sceneDropKey(kind, drop.key()));
+		return choice != null ? choice : sceneDropByTier(kind, drop);
+	}
+
+	/** Turns a scene on or off for one known drop. */
+	public void setSceneDrop(AnimationKind kind, String key, boolean on) {
+		if (sceneDrops == null) {
+			sceneDrops = new LinkedHashMap<>();
+		}
+		sceneDrops.put(sceneDropKey(kind, key), on);
+	}
+
+	/** What the tier rule says for a known drop, before you flip its switch. */
+	public boolean sceneDropByTier(AnimationKind kind, SceneDrops.Drop drop) {
+		return switch (kind) {
+			case CRASH -> drop.multiplier() >= dragonCrashMinValue();
+			case SLOTS -> drop.tier().atLeast(slotsMinTierValue());
+			case VOIDGLOOM -> drop.tier().atLeast(voidgloomMinTierValue());
+			case REVENANT -> drop.tier().atLeast(revenantMinTierValue());
+			default -> true;
+		};
+	}
+
+	private static String sceneDropKey(AnimationKind kind, String key) {
+		return kind.id() + ":" + key;
 	}
 
 	public DropTier revenantMinTierValue() {
@@ -446,6 +481,10 @@ public final class RngConfig {
 		if (revenantGoodTier == null) {
 			revenantGoodTier = "PRAY_RNGESUS";
 		}
+		if (sceneDrops == null) {
+			sceneDrops = new LinkedHashMap<>();
+		}
+		sceneDrops.values().removeIf(java.util.Objects::isNull);
 		if (themeAccent == null || Theme.parseHex(themeAccent).isEmpty()) {
 			themeAccent = Theme.toHex(Theme.DEFAULT_ACCENT);
 		}

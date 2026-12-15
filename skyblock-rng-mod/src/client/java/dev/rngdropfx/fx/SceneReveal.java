@@ -31,6 +31,17 @@ final class SceneReveal {
 	static void draw(GuiGraphicsExtractor graphics, Font font, DropEvent event, int dropNumber, ItemStack fallback, float t, float since,
 			float itemX, float itemY, float itemSize, float textX, float textY, float alpha, int accent, String subtitle, boolean big,
 			boolean rays) {
+		draw(graphics, font, event, dropNumber, fallback, t, since, itemX, itemY, itemSize, textX, textY, alpha, accent, subtitle, big, rays,
+				0.0F, SceneFrame.WIDTH);
+	}
+
+	/**
+	 * Like the other {@code draw}, for a scene whose stage runs from {@code left} to {@code right}
+	 * instead of from 0 to {@link SceneFrame#WIDTH} (the slot machine is drawn around 0).
+	 */
+	static void draw(GuiGraphicsExtractor graphics, Font font, DropEvent event, int dropNumber, ItemStack fallback, float t, float since,
+			float itemX, float itemY, float itemSize, float textX, float textY, float alpha, int accent, String subtitle, boolean big,
+			boolean rays, float left, float right) {
 		if (alpha <= 0.01F) {
 			return;
 		}
@@ -56,6 +67,7 @@ final class SceneReveal {
 		if (textAlpha <= 0.02F) {
 			return;
 		}
+		scrim(graphics, font, event, textX, textY, textAlpha, big, !subtitle.isEmpty(), left, right);
 		float y = textY;
 		String headline = event.headline().isEmpty()
 				? Component.translatable(event.tier().translationKey()).getString().toUpperCase(Locale.ROOT) + "!"
@@ -64,7 +76,7 @@ final class SceneReveal {
 		y += big ? 12.0F : 10.0F;
 		String name = event.itemName();
 		float nameScale = big ? 1.7F : 1.15F;
-		float maxWidth = SceneFrame.WIDTH - 20.0F;
+		float maxWidth = right - left - 20.0F;
 		float nameWidth = DropAnimation.textWidth(font, name, true) * nameScale;
 		if (nameWidth > maxWidth) {
 			nameScale *= maxWidth / nameWidth;
@@ -72,12 +84,12 @@ final class SceneReveal {
 		}
 		int itemColor = event.itemColor() == 0 ? 0xFFFFFF : event.itemColor();
 		float unscaled = nameWidth / nameScale;
-		float nameCenter = Math.max(10.0F + nameWidth / 2.0F, Math.min(SceneFrame.WIDTH - 10.0F - nameWidth / 2.0F, textX));
+		float nameCenter = Math.max(left + 10.0F + nameWidth / 2.0F, Math.min(right - 10.0F - nameWidth / 2.0F, textX));
 		DropAnimation.drawChars(graphics, font, name, nameCenter - nameWidth / 2.0F, y, nameScale, true, textAlpha, big ? 0.8F : 0.0F, t,
 				(index, charCenter) -> DropAnimation.shine(itemColor, charCenter, t, unscaled));
 		y += 9.0F * nameScale + 4.0F;
 		if (!subtitle.isEmpty()) {
-			fitted(graphics, font, subtitle, textX, y, 0.85F, FxMath.argb(textAlpha * 0.9F, 0xE0D8F0), true);
+			fitted(graphics, font, subtitle, textX, y, 0.85F, FxMath.argb(textAlpha * 0.9F, 0xE0D8F0), true, left, right);
 			y += 11.0F;
 		}
 		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(),
@@ -85,19 +97,45 @@ final class SceneReveal {
 		if (!event.bonus().isEmpty()) {
 			footer = footer + "  ·  " + event.bonus();
 		}
-		fitted(graphics, font, footer, textX, y, 0.7F, FxMath.argb(textAlpha * 0.75F, 0xC8C0D8), false);
+		fitted(graphics, font, footer, textX, y, 0.7F, FxMath.argb(textAlpha * 0.75F, 0xC8C0D8), false, left, right);
+	}
+
+	/**
+	 * A soft dark band behind the text, so the name stays readable over a bright scene (the slot
+	 * machine's reels, the Revenant's green sauce). It is wider than the name and fades out at its
+	 * edges.
+	 */
+	private static void scrim(GuiGraphicsExtractor graphics, Font font, DropEvent event, float textX, float textY, float alpha,
+			boolean big, boolean subtitle, float left, float right) {
+		float nameScale = big ? 1.7F : 1.15F;
+		float nameWidth = Math.min(right - left - 20.0F, DropAnimation.textWidth(font, event.itemName(), true) * nameScale);
+		float width = Math.min(right - left - 4.0F, Math.max(nameWidth, 150.0F) + 40.0F);
+		float height = (big ? 12.0F : 10.0F) + 9.0F * nameScale + 4.0F + (subtitle ? 11.0F : 0.0F) + 9.0F;
+		float center = Math.max(left + 2.0F + width / 2.0F, Math.min(right - 2.0F - width / 2.0F, textX));
+		for (int layer = 0; layer < 4; layer++) {
+			float inset = layer * 4.0F;
+			dev.rngdropfx.ui.UiDraw.roundRect(graphics, Math.round(center - width / 2.0F + inset), Math.round(textY - 6.0F + inset * 0.5F),
+					Math.round(center + width / 2.0F - inset), Math.round(textY + height + 2.0F - inset * 0.5F), 6,
+					FxMath.argb(0.13F * alpha, 0x08060C));
+		}
 	}
 
 	/** Like {@link #centered}, but kept on the stage: moved in from the edge, and smaller if it is wider than the stage. */
 	static void fitted(GuiGraphicsExtractor graphics, Font font, String text, float centerX, float y, float scale, int argb, boolean shadow) {
+		fitted(graphics, font, text, centerX, y, scale, argb, shadow, 0.0F, SceneFrame.WIDTH);
+	}
+
+	/** Like the other {@code fitted}, on a stage from {@code left} to {@code right}. */
+	static void fitted(GuiGraphicsExtractor graphics, Font font, String text, float centerX, float y, float scale, int argb, boolean shadow,
+			float left, float right) {
 		float margin = 6.0F;
 		float width = font.width(text) * scale;
-		float room = SceneFrame.WIDTH - 2.0F * margin;
+		float room = right - left - 2.0F * margin;
 		if (width > room) {
 			scale *= room / width;
 			width = room;
 		}
-		float x = Math.max(margin + width / 2.0F, Math.min(SceneFrame.WIDTH - margin - width / 2.0F, centerX));
+		float x = Math.max(left + margin + width / 2.0F, Math.min(right - margin - width / 2.0F, centerX));
 		centered(graphics, font, text, x, y, scale, argb, shadow);
 	}
 

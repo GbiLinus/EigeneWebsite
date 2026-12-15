@@ -1057,27 +1057,29 @@ final class RevenantAnimation implements HudAnimation {
 
 	// ----- On top -----
 
+	/**
+	 * The boss bar at the top of the picture, like Hypixel's: the name, and a health bar that empties
+	 * when the blade hits. It stays out of the 3D picture, where you stand right next to the head.
+	 */
 	private void drawNameplate(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, float alpha) {
 		int part = clock.partAt(t);
 		float sinceImpact = clock.since(impact, t);
-		if (part < clock.indexOf("SETUP") || clock.sinceReveal(t) >= 0.0F || sinceImpact > 0.8F || part == clock.indexOf("TENSION")) {
-			if (!good && sinceImpact >= 0.4F && clock.sinceReveal(t) < 0.0F) {
-				drawStuck(graphics, font, t, alpha);
-			}
+		if (!good && sinceImpact >= 0.4F && clock.sinceReveal(t) < 0.0F) {
+			drawStuck(graphics, font, t, alpha);
+		}
+		if (part < clock.indexOf("SETUP") || sinceImpact > 0.45F) {
 			return;
 		}
-		float fade = alpha * (1.0F - FxMath.clamp01((sinceImpact - 0.5F) / 0.3F));
-		float[] p = new float[3];
-		camera.project(0.0F, BODY_Y + 0.75F, -0.4F, p);
-		float scale = Math.max(0.5F, Math.min(0.9F, 0.7F * camera.zoom * p[2] / 24.0F));
-		float y = p[1] - 10.0F * scale;
-		SceneReveal.centered(graphics, font, "☠ Revenant Horror", p[0], y, scale, FxMath.argb(fade, 0xFF5555), true);
-		float health = sinceImpact >= 0.0F ? 0.0F : 1.0F;
-		float half = 24.0F * scale;
-		int left = Math.round(p[0] - half);
-		int right = Math.round(p[0] + half);
-		int top = Math.round(y + 9.0F * scale);
-		graphics.fill(left - 1, top - 1, right + 1, top + 3, FxMath.argb(fade, 0x000000));
+		float fade = alpha * FxMath.clamp01(clock.since(clock.indexOf("SETUP"), t) / 0.3F)
+				* (1.0F - FxMath.clamp01((sinceImpact - 0.2F) / 0.25F));
+		float y = LETTERBOX + 5.0F;
+		SceneReveal.centered(graphics, font, "☠ Revenant Horror", 160.0F, y, 0.75F, FxMath.argb(fade, 0xFF5555), true);
+		// The bar drains in a blink when the blade hits.
+		float health = 1.0F - FxMath.clamp01(sinceImpact / 0.12F);
+		int left = 160 - 40;
+		int right = 160 + 40;
+		int top = Math.round(y + 9.0F);
+		graphics.fill(left - 1, top - 1, right + 1, top + 3, FxMath.argb(fade * 0.8F, 0x000000));
 		graphics.fill(left, top, left + Math.round((right - left) * health), top + 2, FxMath.argb(fade, 0x55FF55));
 	}
 

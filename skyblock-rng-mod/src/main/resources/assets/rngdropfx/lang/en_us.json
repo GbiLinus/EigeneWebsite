@@ -385,6 +385,8 @@
   "rngdropfx.menu.option.tiki": "Tiki tower",
   "rngdropfx.menu.option.tiki.tip": "A Wiki Tiki drop plays a tower of four rows with four boxes each. The first mask sets the eye colour, and you only climb with the same eyes; at the top the aura counts too. Your drop decides how high you get.",
   "rngdropfx.menu.tiki.note": "Rows from the bottom: Bobbin' Scriptures, Troubled Bubble, Tiki Mask, Aquamarine Dye. The beat is an original note-block phonk. A resource pack with the sound rngdropfx:tiki_phonk replaces it with your own song. If Fishing is set to Anti Downtime, only the banner plays.",
+  "rngdropfx.menu.scene_drops": "Drops of this scene",
+  "rngdropfx.menu.scene_drops.note": "Below is every drop this scene knows: on = the scene plays, off = the normal banner. Until you flip a switch it follows the rule above. Unknown drops always go by the rule above.",
   "rngdropfx.menu.test_tiki": "Test the Tiki tower",
   "rngdropfx.menu.test_tiki.tip": "Closes the menu and plays the tower up to this drop.",
   "rngdropfx.menu.tiki_1": "Scriptures",

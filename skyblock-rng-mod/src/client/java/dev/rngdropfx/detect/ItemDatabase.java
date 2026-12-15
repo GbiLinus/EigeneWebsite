@@ -17,6 +17,30 @@ import java.util.Locale;
 public final class ItemDatabase {
 	/** One known item: its category ({@code null} keeps the category found otherwise) and minimum tier. */
 	public record Entry(String[] parts, DropCategory category, DropTier minTier, int length) {
+		/** The item's name for menus, e.g. "Necron's Handle"; null for a key of several parts. */
+		public String label() {
+			if (parts.length != 1 || parts[0].isBlank() || parts[0].startsWith(" ")) {
+				return null;
+			}
+			StringBuilder name = new StringBuilder();
+			for (String word : parts[0].split(" ")) {
+				if (word.isEmpty()) {
+					continue;
+				}
+				if (name.length() > 0) {
+					name.append(' ');
+				}
+				if (word.matches("[ivx]{1,4}")) {
+					name.append(word.toUpperCase(Locale.ROOT));
+				} else if (name.length() > 0 && (word.equals("of") || word.equals("the") || word.equals("to"))) {
+					name.append(word);
+				} else {
+					name.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+				}
+			}
+			return name.toString();
+		}
+
 		boolean matches(String lowerName) {
 			for (String part : parts) {
 				if (!lowerName.contains(part)) {
@@ -28,6 +52,8 @@ public final class ItemDatabase {
 	}
 
 	private static final List<Entry> ENTRIES = new ArrayList<>();
+	/** The same entries in the order they are listed here, for menus. */
+	private static final List<Entry> LISTED = new ArrayList<>();
 
 	static {
 		// Revenant Horror (Zombie Slayer)
@@ -131,8 +157,21 @@ public final class ItemDatabase {
 			for (String part : parts) {
 				length += part.length();
 			}
-			ENTRIES.add(new Entry(parts, category, tier, length));
+			Entry entry = new Entry(parts, category, tier, length);
+			ENTRIES.add(entry);
+			LISTED.add(entry);
 		}
+	}
+
+	/** The known items of one category, in the order they are listed, rarest last. */
+	public static List<Entry> inCategory(DropCategory category) {
+		List<Entry> result = new ArrayList<>();
+		for (Entry entry : LISTED) {
+			if (entry.category() == category) {
+				result.add(entry);
+			}
+		}
+		return result;
 	}
 
 	/** Returns the best entry for this item name, or {@code null} if the item is not known. */

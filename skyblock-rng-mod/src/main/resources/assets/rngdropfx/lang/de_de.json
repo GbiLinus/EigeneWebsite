@@ -385,6 +385,8 @@
   "rngdropfx.menu.option.tiki": "Tiki-Turm",
   "rngdropfx.menu.option.tiki.tip": "Bei einem Drop des Wiki Tiki spielt ein Turm aus vier Reihen mit je vier Kisten. Die erste Maske legt die Augenfarbe fest, weiter hoch geht es nur mit gleichen Augen; oben zählt auch die Aura. Dein Drop entscheidet, wie hoch du kommst.",
   "rngdropfx.menu.tiki.note": "Reihen von unten: Bobbin' Scriptures, Troubled Bubble, Tiki Mask, Aquamarine Dye. Der Beat ist ein eigener Notenblock-Phonk. Ein Ressourcenpaket mit dem Sound rngdropfx:tiki_phonk ersetzt ihn durch dein eigenes Lied. Steht Fishing auf Anti Downtime, kommt nur das Banner.",
+  "rngdropfx.menu.scene_drops": "Drops dieser Szene",
+  "rngdropfx.menu.scene_drops.note": "Unten jeder Drop, den diese Szene kennt: an = Szene spielt, aus = normales Banner. Solange du einen Schalter nicht umlegst, folgt er der Regel oben. Unbekannte Drops gehen immer nach der Regel oben.",
   "rngdropfx.menu.test_tiki": "Tiki-Turm testen",
   "rngdropfx.menu.test_tiki.tip": "Schließt das Menü und spielt den Turm bis zu diesem Drop.",
   "rngdropfx.menu.tiki_1": "Scriptures",

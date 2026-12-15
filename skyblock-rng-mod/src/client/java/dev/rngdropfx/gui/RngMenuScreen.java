@@ -14,6 +14,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
@@ -483,6 +484,8 @@ public final class RngMenuScreen extends Screen {
 								crashSteps(), c::dragonCrashMinValue, v -> c.dragonCrashMin = v,
 								v -> tr("rngdropfx.menu.crash_min", formatMultiplier(v)), RngMenuScreen::crashStepColor),
 						new Rows.Note(tr("rngdropfx.menu.dragon_crash.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.CRASH, DropCategory.END.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_crash"), tr("rngdropfx.menu.test_crash.tip"), List.of(
 								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
 								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
@@ -497,6 +500,8 @@ public final class RngMenuScreen extends Screen {
 						toggle("slots", () -> c.slots, v -> c.slots = v),
 						tierChoice("slots_tier", c::slotsMinTierValue, v -> c.slotsMinTier = v.name()),
 						new Rows.Note(tr("rngdropfx.menu.slots.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.SLOTS, DropCategory.DUNGEONS.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_slots"), tr("rngdropfx.menu.test_slots.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.sessionTotal() + 1))))))),
@@ -504,6 +509,8 @@ public final class RngMenuScreen extends Screen {
 						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
 						tierChoice("voidgloom_tier", c::voidgloomMinTierValue, v -> c.voidgloomMinTier = v.name()),
 						new Rows.Note(tr("rngdropfx.menu.voidgloom.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.VOIDGLOOM, DropCategory.SLAYER_VOIDGLOOM.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_voidgloom"), tr("rngdropfx.menu.test_voidgloom.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.sessionTotal() + 1))))))),
@@ -512,6 +519,8 @@ public final class RngMenuScreen extends Screen {
 						tierChoice("revenant_tier", c::revenantMinTierValue, v -> c.revenantMinTier = v.name()),
 						tierChoice("revenant_good_tier", c::revenantGoodTierValue, v -> c.revenantGoodTier = v.name()),
 						new Rows.Note(tr("rngdropfx.menu.revenant.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.REVENANT, DropCategory.SLAYER_REVENANT.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_revenant"), tr("rngdropfx.menu.test_revenant.tip"), List.of(
 								new Button(tr("rngdropfx.menu.revenant_good"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(true), DropStats.sessionTotal() + 1, true))),
@@ -528,6 +537,8 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("tiki"), List.of(
 						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
 						new Rows.Note(tr("rngdropfx.menu.tiki.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.TIKI, DropCategory.FISHING.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_tiki"), tr("rngdropfx.menu.test_tiki.tip"), List.of(
 								tikiButton(1, false),
 								tikiButton(2, false),
@@ -563,7 +574,7 @@ public final class RngMenuScreen extends Screen {
 
 		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
 		for (DropCategory category : DropCategory.values()) {
-			cells.add(new Rows.CategoryGrid.Cell(tr(category.translationKey()), category.icon(), category.color(),
+			cells.add(new Rows.CategoryGrid.Cell(tr(category.translationKey()), category.icon(), null, category.color(),
 					() -> c.isCategoryEnabled(category), v -> c.categories.put(category.id(), v)));
 		}
 		pages.put(Tab.CATEGORIES, List.of(
@@ -782,6 +793,19 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	/** A test button for the Scatha wall with a pet of this rarity, in the rarity's name. */
+	/**
+	 * The switches for each drop a scene knows, with its picture; a switch you have not flipped
+	 * follows the scene's tier rule.
+	 */
+	private static Rows.CategoryGrid sceneDropGrid(RngConfig c, AnimationKind kind, ItemStack icon) {
+		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
+		for (SceneDrops.Drop drop : SceneDrops.of(kind)) {
+			cells.add(new Rows.CategoryGrid.Cell(drop.name(), icon, drop.name(), drop.tier().color(),
+					() -> c.sceneDropOn(kind, drop), v -> c.setSceneDrop(kind, drop.key(), v)));
+		}
+		return new Rows.CategoryGrid(tr("rngdropfx.menu.scene_drops"), cells);
+	}
+
 	private Button scathaButton(ScathaPet.Rarity rarity, boolean primary) {
 		return new Button(rarity.label(), primary, () -> closeAndRun(() ->
 				AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(rarity), DropStats.sessionTotal() + 1)));

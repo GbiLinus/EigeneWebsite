@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
@@ -62,7 +63,8 @@ public final class AnimationManager {
 			triggerScatha(event, dropNumber);
 			return;
 		}
-		if (settings.tiki && WikiTiki.level(event.itemName()) > 0 && !settings.isAntiDowntime(event.category())
+		if (settings.tiki && WikiTiki.level(event.itemName()) > 0 && wanted(settings, AnimationKind.TIKI, event, true)
+				&& !settings.isAntiDowntime(event.category())
 				&& !settings.isAntiDowntime(DropCategory.FISHING)) {
 			triggerTiki(event, dropNumber);
 			return;
@@ -81,7 +83,7 @@ public final class AnimationManager {
 			}
 			if (settings.dragonCrash) {
 				float multiplier = DragonLoot.multiplier(kind, System.nanoTime() ^ event.itemName().hashCode());
-				if (multiplier >= settings.dragonCrashMinValue()) {
+				if (wanted(settings, AnimationKind.CRASH, event, multiplier >= settings.dragonCrashMinValue())) {
 					crash(event, kind, multiplier, eyes);
 					return;
 				}
@@ -101,19 +103,21 @@ public final class AnimationManager {
 	private boolean scene(RngConfig settings, DropEvent event, int dropNumber) {
 		switch (event.category()) {
 			case DUNGEONS -> {
-				if (settings.slots && event.tier().atLeast(settings.slotsMinTierValue())) {
+				if (settings.slots && wanted(settings, AnimationKind.SLOTS, event, event.tier().atLeast(settings.slotsMinTierValue()))) {
 					triggerSlots(event, dropNumber);
 					return true;
 				}
 			}
 			case SLAYER_VOIDGLOOM -> {
-				if (settings.voidgloom && event.tier().atLeast(settings.voidgloomMinTierValue())) {
+				if (settings.voidgloom
+						&& wanted(settings, AnimationKind.VOIDGLOOM, event, event.tier().atLeast(settings.voidgloomMinTierValue()))) {
 					triggerVoidgloom(event, dropNumber);
 					return true;
 				}
 			}
 			case SLAYER_REVENANT -> {
-				if (settings.revenant && event.tier().atLeast(settings.revenantMinTierValue())) {
+				if (settings.revenant
+						&& wanted(settings, AnimationKind.REVENANT, event, event.tier().atLeast(settings.revenantMinTierValue()))) {
 					triggerRevenant(event, dropNumber, event.tier().atLeast(settings.revenantGoodTierValue()));
 					return true;
 				}
@@ -122,6 +126,15 @@ public final class AnimationManager {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * True if a scene plays for this drop: a drop the scene knows follows its switch in the menu (which
+	 * follows the tier rule until you flip it); any other drop follows {@code byTier}.
+	 */
+	private static boolean wanted(RngConfig settings, AnimationKind kind, DropEvent event, boolean byTier) {
+		SceneDrops.Drop drop = SceneDrops.find(kind, event);
+		return drop == null ? byTier : settings.sceneDropOn(kind, drop);
 	}
 
 	private void banner(DropEvent event, int dropNumber) {

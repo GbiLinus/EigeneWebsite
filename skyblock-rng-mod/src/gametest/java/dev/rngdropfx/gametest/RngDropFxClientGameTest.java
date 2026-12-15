@@ -658,6 +658,35 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
 
+			// Per-drop switches: the Revenant section lists its drops with pictures, and a drop switched off
+			// there gets the banner instead of the guillotine.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(8);
+			context.runOnClient(client -> menu(client).openTab("cutscenes"));
+			context.waitTicks(4);
+			context.getInput().typeChars("warden");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-63b-menu-scene-drops");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			context.runOnClient(client -> {
+				client.gui.screen().onClose();
+				RngConfig.get().setSceneDrop(AnimationKind.REVENANT, "warden heart", false);
+			});
+			context.waitTicks(3);
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Warden Heart\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			String kind = context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind());
+			check(!"RevenantAnimation".equals(kind), "a switched-off drop still played the guillotine");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().sceneDrops.clear();
+			});
+			context.waitTicks(10);
+
 			// The Scatha pet, from the real chat line (gold: Legendary), mines the gemstone wall until the Scatha breaks through.
 			world.getServer().runCommand("tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
 					+ "\"extra\":[{\"text\":\"Scatha\",\"color\":\"gold\",\"bold\":false},"

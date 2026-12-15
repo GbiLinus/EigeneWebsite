@@ -1198,7 +1198,12 @@ final class Rows {
 		private final float[] hovers;
 		private final float[] anims;
 
-		record Cell(String name, ItemStack icon, int color, BooleanSupplier getter, Consumer<Boolean> setter) {
+		/**
+		 * One switch of the grid.
+		 *
+		 * @param image the name of an item picture to show instead of {@code icon}, or null
+		 */
+		record Cell(String name, ItemStack icon, String image, int color, BooleanSupplier getter, Consumer<Boolean> setter) {
 		}
 
 		CategoryGrid(String title, List<Cell> cells) {
@@ -1258,7 +1263,11 @@ final class Rows {
 							Theme.argb(0.7F * hovers[i], Theme.HOVER));
 				}
 				graphics.fill(cellX + 4, cellY + 8, cellX + 6, cellY + CELL_HEIGHT - 8, Theme.argb(0.4F + 0.6F * anims[i], cell.color()));
-				graphics.item(cell.icon(), cellX + 9, cellY + 5);
+				if (cell.image() != null) {
+					dev.rngdropfx.items.ItemImages.draw(graphics, cell.image(), cell.icon(), cellX + 17.0F, cellY + 13.0F, 16.0F);
+				} else {
+					graphics.item(cell.icon(), cellX + 9, cellY + 5);
+				}
 				int nameColor = Theme.mix(Theme.TEXT_FAINT, Theme.mix(Theme.TEXT_SUB, Theme.TEXT, hovers[i]), 0.35F + 0.65F * anims[i]);
 				int nameWidth = cellWidth - 9 - 20 - 26 - 4;
 				String shownName = UiDraw.ellipsize(font, cell.name(), nameWidth);

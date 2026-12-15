@@ -288,7 +288,8 @@ final class SlotMachineAnimation implements HudAnimation {
 			float itemY = PAY_LINE + (64.0F - PAY_LINE) * rise;
 			float size = 22.0F + 26.0F * rise;
 			SceneReveal.draw(graphics, font, event, dropNumber, targetFallback(), t, sinceReveal, 0.0F, itemY, size, 0.0F, 104.0F, alpha, CRIMSON,
-					Component.translatable("rngdropfx.slots.subtitle").getString(), true, config.lightRays);
+					Component.translatable("rngdropfx.slots.subtitle").getString(), true, config.lightRays, -PANEL_WIDTH / 2.0F,
+					PANEL_WIDTH / 2.0F);
 		}
 		graphics.pose().popMatrix();
 
