@@ -36,6 +36,11 @@ public final class DropDetector {
 			"^you\\s+(?:found|dug out|caught|got|received|fished up|uncovered|looted|obtained|discovered)\\s+(?:an?\\s+|the\\s+|some\\s+)?(?<item>.+?)[.!]*$",
 			Pattern.CASE_INSENSITIVE);
 
+	/** A dungeon chest: "RARE REWARD! [MVP+] Steve found a Necron's Handle in their Bedrock Chest!". */
+	private static final Pattern FOUND_IN_CHEST = Pattern.compile(
+			"^(?:.+?\\s+)?found\\s+(?:an?\\s+|the\\s+)?(?<item>.+?)\\s+in\\s+(?:their|your|his|her|the)\\s+.*?Chest[.!]*$",
+			Pattern.CASE_INSENSITIVE);
+
 	private static final Pattern SPECIAL_ZEALOT = Pattern.compile(
 			"\\bA special Zealot has spawned nearby\\b", Pattern.CASE_INSENSITIVE);
 
@@ -202,9 +207,13 @@ public final class DropDetector {
 			offset += 1;
 		}
 		Matcher youGot = YOU_GOT.matcher(item);
+		Matcher inChest = FOUND_IN_CHEST.matcher(item);
 		if (youGot.matches()) {
 			offset += youGot.start("item");
 			item = youGot.group("item").strip();
+		} else if (inChest.matches()) {
+			offset += inChest.start("item");
+			item = inChest.group("item").strip();
 		}
 		item = stripTrailingPunctuation(item);
 		int itemColor = styled.colorAt(offset);

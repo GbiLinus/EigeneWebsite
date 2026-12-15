@@ -323,9 +323,30 @@ final class RevenantAnimation implements HudAnimation {
 		// Ground and a band of fog that drifts.
 		graphics.fill(0, Math.round(GROUND), w, Math.round(SceneFrame.HEIGHT), FxMath.argb(alpha, 0x161008));
 		graphics.fill(0, Math.round(GROUND), w, Math.round(GROUND) + 2, FxMath.argb(alpha, 0x26401A));
+		// Low, wide banks of fog, each three flat layers that thin out towards the edge.
 		for (int i = 0; i < 9; i++) {
-			float x = ((Shapes.hash(i + 920) * SceneFrame.WIDTH + t * (6.0F + 4.0F * Shapes.hash(i + 930))) % (SceneFrame.WIDTH + 80.0F)) - 40.0F;
-			Shapes.softDisc(graphics, x, GROUND - 4.0F, 26.0F + 10.0F * Shapes.hash(i + 940), FxMath.argb(0.07F * alpha, 0xB8D8C0), 2);
+			float x = ((Shapes.hash(i + 920) * SceneFrame.WIDTH + t * (6.0F + 4.0F * Shapes.hash(i + 930))) % (SceneFrame.WIDTH + 120.0F)) - 60.0F;
+			float width = 44.0F + 22.0F * Shapes.hash(i + 940);
+			float height = 9.0F + 4.0F * Shapes.hash(i + 950);
+			for (int layer = 0; layer < 3; layer++) {
+				float size = 1.0F - layer * 0.28F;
+				fogBank(graphics, x, GROUND - 3.0F, width * size, height * size, FxMath.argb(0.035F * alpha, 0xB8D8C0));
+			}
+		}
+	}
+
+	/** A flat ellipse of fog, drawn in rows. */
+	private static void fogBank(GuiGraphicsExtractor graphics, float cx, float cy, float rx, float ry, int argb) {
+		int top = Math.round(cy - ry);
+		int bottom = Math.round(cy + ry);
+		for (int y = top; y < bottom; y++) {
+			float dy = (y + 0.5F - cy) / ry;
+			float half = rx * (float) Math.sqrt(Math.max(0.0F, 1.0F - dy * dy));
+			int left = Math.round(cx - half);
+			int right = Math.round(cx + half);
+			if (right > left) {
+				graphics.fill(left, y, right, y + 1, argb);
+			}
 		}
 	}
 

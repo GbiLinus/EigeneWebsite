@@ -3,8 +3,10 @@ package dev.rngdropfx.fx;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
@@ -38,7 +40,7 @@ final class CrashAnimation implements HudAnimation {
 	private static final float PANEL_WIDTH = 360.0F;
 	private static final float PANEL_HEIGHT = 208.0F;
 	private static final float HEADER = 32.0F;
-	private static final float LADDER_WIDTH = 112.0F;
+	private static final float LADDER_WIDTH = 122.0F;
 	private static final float GRAPH_LEFT = -PANEL_WIDTH / 2.0F + 30.0F;
 	private static final float LABEL_GAP = 9.0F;
 	private static final float GRAPH_RIGHT = PANEL_WIDTH / 2.0F - LADDER_WIDTH - 14.0F;
@@ -47,8 +49,10 @@ final class CrashAnimation implements HudAnimation {
 	private static final float LADDER_LEFT = GRAPH_RIGHT + 10.0F;
 	private static final int HISTORY_SIZE = 5;
 	private static final int CRASH_RED = 0xFF4A3D;
-	/** Size of the Ender Dragon that flies the line: about 26 pixels from tail to snout. */
-	private static final float DRAGON_SCALE = 0.6F;
+	/** Size of the Ender Dragon that flies the line: about 37 pixels from tail to snout. */
+	private static final float DRAGON_SCALE = 0.85F;
+	/** How far the flame trail starts behind the dragon's chest, so it burns behind the tail and not under the body. */
+	private static final float TRAIL_OFFSET = 21.0F;
 
 	/** Crash points of this session, newest last. */
 	private static final Deque<Float> HISTORY = new ArrayDeque<>();
@@ -70,7 +74,8 @@ final class CrashAnimation implements HudAnimation {
 	private Loot best;
 	private long startNanos = -1L;
 	private SoundScheduler sounds;
-	private ItemStack dragonHead;
+	/** Fallback pictures of the ladder rows, made once. */
+	private final Map<DragonLoot.Kind, ItemStack> ladderIcons = new EnumMap<>(DragonLoot.Kind.class);
 	private ItemStack summoningEye;
 
 	private float lastTickSound = -10.0F;
@@ -501,45 +506,43 @@ final class CrashAnimation implements HudAnimation {
 	}
 
 	private void drawHeader(GuiGraphicsExtractor graphics, Font font, float visible, float t) {
-		float left = -PANEL_WIDTH / 2.0F;
-		ItemImages.draw(graphics, "", dragonHead(), left + 17.0F, 15.0F, 16.0F);
-		String title = tr("rngdropfx.crash.title");
-		float titleScale = 1.35F;
+		// Title and subtitle centred over the graph, like the Plinko board.
+		float center = (GRAPH_LEFT + GRAPH_RIGHT) / 2.0F;
+		String title = "✦ " + tr("rngdropfx.crash.title") + " ✦";
+		float titleScale = 1.5F;
 		float titleWidth = DropAnimation.textWidth(font, title, true) * titleScale;
 		boolean themed = Theme.hudThemed();
 		int titleColor = themed ? Theme.palette().text() : 0xE0B0FF;
-		DropAnimation.drawChars(graphics, font, title, left + 30.0F, 5.0F, titleScale, true, visible, 0.0F, t,
+		DropAnimation.drawChars(graphics, font, title, center - titleWidth / 2.0F, 6.0F, titleScale, true, visible, 0.0F, t,
 				(index, charCenter) -> DropAnimation.shine(titleColor, charCenter, t, titleWidth / titleScale));
 		String sub = timeline.eyes() > 0
 				? tr("rngdropfx.crash.subtitle_eyes", loot.size(), timeline.eyes())
 				: tr("rngdropfx.crash.subtitle", loot.size());
-		text(graphics, font, sub, left + 30.0F, 20.0F, 0.65F, FxMath.argb(visible, themed ? Theme.TEXT_MUTED : 0xB8A8D0), !themed);
+		centered(graphics, font, sub, center, 20.0F, 0.75F, FxMath.argb(visible, themed ? Theme.TEXT_MUTED : 0xC8B8E0), !themed);
 
-		// Earlier rounds of this session, newest first, like the history bar of a Crash table.
-		float x = PANEL_WIDTH / 2.0F - 10.0F;
-		int shown = 0;
+		// Earlier rounds of this session over the ladder, newest first, like the history bar of a Crash table.
 		Float[] history = HISTORY.toArray(new Float[0]);
-		for (int i = history.length - 1; i >= 0 && shown < HISTORY_SIZE; i--, shown++) {
+		if (history.length == 0) {
+			return;
+		}
+		String label = tr("rngdropfx.crash.history");
+		text(graphics, font, label.toUpperCase(Locale.ROOT), LADDER_LEFT, 7.0F, 0.55F, FxMath.argb(0.8F * visible, Theme.TEXT_MUTED), false);
+		float x = LADDER_LEFT;
+		float right = PANEL_WIDTH / 2.0F - 8.0F;
+		for (int i = history.length - 1, shown = 0; i >= 0 && shown < HISTORY_SIZE; i--, shown++) {
 			float value = history[i];
-			String label = formatShort(value);
-			float pillWidth = font.width(label) * 0.6F + 8.0F;
+			String pill = formatShort(value);
+			float pillWidth = font.width(pill) * 0.6F + 8.0F;
+			if (x + pillWidth > right) {
+				break;
+			}
 			int color = multiplierColor(value, t);
-			int x1 = round(x - pillWidth);
-			UiDraw.roundRect(graphics, x1, 8, round(x), 18, 4, FxMath.argb(0.22F * visible, color));
-			text(graphics, font, label, x1 + 4.0F, 10.5F, 0.6F, FxMath.argb(visible, color), false);
-			x -= pillWidth + 4.0F;
+			// The newest round stands out; older ones fade a little.
+			float age = shown == 0 ? 1.0F : 0.75F;
+			UiDraw.roundRect(graphics, round(x), 15, round(x + pillWidth), 25, 4, FxMath.argb((shown == 0 ? 0.3F : 0.18F) * visible, color));
+			text(graphics, font, pill, x + 4.0F, 17.5F, 0.6F, FxMath.argb(age * visible, color), false);
+			x += pillWidth + 3.0F;
 		}
-		if (shown > 0) {
-			String label = tr("rngdropfx.crash.history");
-			text(graphics, font, label, x - font.width(label) * 0.55F, 10.8F, 0.55F, FxMath.argb(0.8F * visible, Theme.TEXT_MUTED), false);
-		}
-	}
-
-	private ItemStack dragonHead() {
-		if (dragonHead == null) {
-			dragonHead = new ItemStack(Items.DRAGON_HEAD);
-		}
-		return dragonHead;
 	}
 
 	private float lineY(float multiplier, float axisTop) {
@@ -634,6 +637,9 @@ final class CrashAnimation implements HudAnimation {
 			drawCrash(graphics, visible, sinceCrash, headX, headY);
 		}
 		graphics.disableScissor();
+		if (sinceCrash >= 0.0F && sinceCrash < 1.6F) {
+			drawCrashBurst(graphics, visible, sinceCrash, headX, headY);
+		}
 
 		// The dragon is drawn unclipped: it hovers half outside the graph, at the origin.
 		if (phase == CrashTimeline.Phase.BETTING || flying) {
@@ -651,14 +657,16 @@ final class CrashAnimation implements HudAnimation {
 			float beat = flying ? t * (8.0F + 5.0F * heat) : t * 4.5F;
 			float flap = (float) Math.sin(beat);
 			// The body rises a little on each down stroke.
-			float bob = flying ? (float) Math.cos(beat) * 1.1F : (float) Math.sin(t * 2.2F) * 0.8F - 2.0F;
-			Shapes.disc(graphics, headX, headY + bob - 1.0F, 13.0F, FxMath.argb(0.08F * visible, color));
-			Shapes.disc(graphics, headX, headY + bob - 1.0F, 8.0F, FxMath.argb(0.12F * visible, color));
+			float bob = flying ? (float) Math.cos(beat) * 1.3F : (float) Math.sin(t * 2.2F) * 0.9F - 6.0F;
+			float glowY = headY + bob - 3.0F;
+			Shapes.softDisc(graphics, headX - 4.0F, glowY, 20.0F, FxMath.argb(0.07F * visible, color), 2);
+			Shapes.disc(graphics, headX, glowY, 9.0F, FxMath.argb(0.1F * visible, color));
 			graphics.pose().pushMatrix();
-			graphics.pose().translate(headX - 1.0F, headY + bob - 2.5F);
+			graphics.pose().translate(headX - 1.0F, headY + bob - 3.0F);
 			graphics.pose().rotate(tilt);
 			graphics.pose().scale(DRAGON_SCALE, DRAGON_SCALE);
-			DragonSprite.draw(graphics, t, flap, visible, 0.0F, flying ? 0.25F + 0.25F * heat : 0.0F, 0.6F + 0.4F * heat);
+			DragonSprite.draw(graphics, t, flap, visible, 0.0F, flying ? 0.25F + 0.25F * heat : 0.0F, 0.6F + 0.4F * heat, color,
+					0.35F + 0.2F * heat);
 			graphics.pose().popMatrix();
 		}
 
@@ -682,6 +690,10 @@ final class CrashAnimation implements HudAnimation {
 		int skyTop = themed ? FxMath.mix(Theme.BG_DEEP, 0x2A1248, 0.35F) : 0x1A0B2E;
 		int skyBottom = themed ? Theme.BG_DEEP : 0x05030A;
 		graphics.fillGradient(left, top, right, bottom, FxMath.argb(0.72F * visible, skyTop), FxMath.argb(0.72F * visible, skyBottom));
+		// A rounded frame with a faint light along its top edge, like the slots of the Plinko board.
+		int frame = themed ? Theme.LINE : 0x3A2A55;
+		UiDraw.roundBorder(graphics, left - 2, top - 2, right + 2, bottom + 2, 4, FxMath.argb(visible, frame));
+		graphics.fillGradient(left, top, right, top + 6, FxMath.argb(0.08F * visible, 0xFFFFFF), FxMath.argb(0.0F, 0xFFFFFF));
 
 		graphics.enableScissor(left, top, right, bottom);
 		float breathe = 0.5F + 0.5F * (float) Math.sin(t * 0.7F);
@@ -857,7 +869,8 @@ final class CrashAnimation implements HudAnimation {
 		float spacing = 2.6F;
 		float x = headX;
 		float y = headY;
-		float travelled = 0.0F;
+		// The trail starts behind the dragon's tail.
+		float travelled = -TRAIL_OFFSET;
 		int placed = 0;
 		while (placed < flames) {
 			float nextX = x - 0.5F;
@@ -882,7 +895,7 @@ final class CrashAnimation implements HudAnimation {
 		}
 		for (int i = 0; i < 16; i++) {
 			float life = wrap(t * (1.1F + 0.6F * Shapes.hash(i + 40)) + Shapes.hash(i + 60), 1.0F);
-			float emberX = headX - 5.0F - life * (14.0F + 18.0F * Shapes.hash(i + 80)) * (0.7F + heat);
+			float emberX = headX - TRAIL_OFFSET - life * (14.0F + 18.0F * Shapes.hash(i + 80)) * (0.7F + heat);
 			float emberY = headY + (Shapes.hash(i + 100) - 0.5F) * 7.0F + life * life * 10.0F * Shapes.hash(i + 120);
 			if (emberX < GRAPH_LEFT) {
 				continue;
@@ -894,21 +907,27 @@ final class CrashAnimation implements HudAnimation {
 			int length = round(6.0F + 10.0F * streak);
 			for (int i = 0; i < 6; i++) {
 				float cycle = wrap(t * (2.2F + Shapes.hash(i + 140)) + Shapes.hash(i + 160), 1.0F);
-				int streakX = round(headX - 12.0F - cycle * 44.0F);
+				int streakX = round(headX - TRAIL_OFFSET - 6.0F - cycle * 44.0F);
 				int streakY = round(headY + (Shapes.hash(i + 180) - 0.5F) * 18.0F);
 				graphics.fill(streakX, streakY, streakX + length, streakY + 1, FxMath.argb(visible * streak * 0.45F * (1.0F - cycle), 0xFFFFFF));
 			}
 		}
 	}
 
-	/** The crash: a flash, two shock waves, cracks, smoke, debris, and the dragon tumbles down. */
-	private void drawCrash(GuiGraphicsExtractor graphics, float visible, float since, float x, float y) {
+	/** The flash and the two shock waves of the crash, drawn over the frame of the graph. */
+	private static void drawCrashBurst(GuiGraphicsExtractor graphics, float visible, float since, float x, float y) {
 		float flash = 1.0F - FxMath.clamp01(since / 0.3F);
 		if (flash > 0.0F) {
 			float grow = FxMath.easeOutCubic(FxMath.clamp01(since / 0.15F));
 			Shapes.disc(graphics, x, y, 4.0F + 16.0F * grow * flash, FxMath.argb(visible * 0.8F * flash, 0xFFE6B0));
 			Shapes.disc(graphics, x, y, 3.0F + 7.0F * flash, FxMath.argb(visible * flash, 0xFFFFFF));
 		}
+		drawShockwave(graphics, x, y, since, 0.0F, 0.7F, 44.0F, CRASH_RED, visible);
+		drawShockwave(graphics, x, y, since, 0.12F, 0.9F, 66.0F, 0xFFC040, visible);
+	}
+
+	/** The crash inside the graph: cracks, smoke, debris, and the dragon tumbles down. */
+	private void drawCrash(GuiGraphicsExtractor graphics, float visible, float since, float x, float y) {
 		float smoke = FxMath.clamp01((since - 0.05F) / 1.3F);
 		if (smoke > 0.0F) {
 			for (int i = 0; i < 7; i++) {
@@ -919,8 +938,6 @@ final class CrashAnimation implements HudAnimation {
 				Shapes.softDisc(graphics, px, py, 4.0F + 7.0F * smoke, FxMath.argb(visible * 0.35F * (1.0F - smoke), 0x3A2440), 1);
 			}
 		}
-		drawShockwave(graphics, x, y, since, 0.0F, 0.7F, 44.0F, CRASH_RED, visible);
-		drawShockwave(graphics, x, y, since, 0.12F, 0.9F, 66.0F, 0xFFC040, visible);
 		drawCracks(graphics, x, y, since, visible);
 		float debris = FxMath.clamp01(since / 1.2F);
 		for (int i = 0; i < 18; i++) {
@@ -942,7 +959,8 @@ final class CrashAnimation implements HudAnimation {
 			graphics.pose().translate(fx, fy);
 			graphics.pose().rotate(since * 4.2F);
 			graphics.pose().scale(DRAGON_SCALE, DRAGON_SCALE);
-			DragonSprite.draw(graphics, since * 0.3F, fold, visible, hurt, 1.0F, 1.0F - FxMath.clamp01(since / 0.4F));
+			DragonSprite.draw(graphics, since * 0.3F, fold, visible, hurt, 1.0F, 1.0F - FxMath.clamp01(since / 0.4F), CRASH_RED,
+					0.6F * (1.0F - FxMath.clamp01(since / 1.2F)));
 			graphics.pose().popMatrix();
 		}
 	}
@@ -1067,13 +1085,14 @@ final class CrashAnimation implements HudAnimation {
 			float labelY = Math.max(GRAPH_TOP + 2.0F, Math.min(GRAPH_BOTTOM - 12.0F, y - 12.0F - age * 10.0F));
 			float labelWidth = font.width(label) * labelScale;
 			// Right of the dragon, or left of it near the right edge, never on top of it.
-			float labelX = headX + 13.0F + labelWidth <= GRAPH_RIGHT - 2.0F ? headX + 13.0F : headX - 19.0F - labelWidth;
+			float labelX = headX + 19.0F + labelWidth <= GRAPH_RIGHT - 2.0F ? headX + 19.0F : headX - 26.0F - labelWidth;
 			text(graphics, font, label, labelX, labelY, labelScale, FxMath.argb(fade * visible, color), true);
 		}
 	}
 
 	private void drawBigNumber(GuiGraphicsExtractor graphics, Font font, float visible, float t, float multiplier, CrashTimeline.Phase phase) {
-		float centerX = (GRAPH_LEFT + GRAPH_RIGHT) / 2.0F;
+		// Left of the middle: the dragon climbs to the top right, and the number should never sit on it.
+		float centerX = GRAPH_LEFT + (GRAPH_RIGHT - GRAPH_LEFT) * 0.38F;
 		float y = GRAPH_TOP + 10.0F;
 		float sinceCrash = timeline.sinceCrash(t);
 		String number = format(multiplier);
@@ -1154,7 +1173,7 @@ final class CrashAnimation implements HudAnimation {
 		float multiplier = timeline.multiplierAt(t);
 		boolean landed = timeline.sinceCrash(t) >= 0.0F;
 		boolean flying = timeline.phaseAt(t) == CrashTimeline.Phase.FLIGHT;
-		int maxName = round((LADDER_WIDTH - 30.0F) / 0.6F);
+		int maxName = round((LADDER_WIDTH - 40.0F) / 0.6F);
 
 		// The rail on the left fills up to the marker, which climbs with the multiplier.
 		float[] rows = new float[kinds.length];
@@ -1180,6 +1199,13 @@ final class CrashAnimation implements HudAnimation {
 			float y = rowsTop + i * rowHeight;
 			boolean reached = multiplier + 0.001F >= kind.multiplier() * 0.96F;
 			boolean isResult = landed && kind == best.kind();
+			// The moment the line passes a step, its row flashes and its picture pops, like a Plinko slot.
+			float sinceReached = reached ? timeline.flightSeconds(t) - CrashTimeline.flightTime(kind.multiplier() * 0.96F) : -1.0F;
+			float flash = sinceReached >= 0.0F && !landed ? 1.0F - FxMath.clamp01(sinceReached / 0.6F) : 0.0F;
+			if (flash > 0.0F) {
+				graphics.fill(round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
+						FxMath.argb(0.4F * flash * visible, kind.color()));
+			}
 			if (isResult) {
 				float pulse = 0.25F + 0.2F * FxMath.pulse(t, 6.0F);
 				int color = lootColor(best);
@@ -1195,10 +1221,13 @@ final class CrashAnimation implements HudAnimation {
 			int color = reached || isResult ? kind.color() : Theme.TEXT_FAINT;
 			float alpha = (reached || isResult ? 1.0F : i == next ? 0.85F : 0.7F) * visible;
 			String value = formatShort(kind.multiplier());
-			text(graphics, font, value, x + 22.0F - font.width(value) * 0.6F, y + 1.5F, 0.6F, FxMath.argb(alpha, color), false);
+			text(graphics, font, value, x + 21.0F - font.width(value) * 0.6F, y + 1.5F, 0.6F, FxMath.argb(alpha, color), false);
+			// The loot's picture, like the list next to the Plinko board; it grows a little while its row is the result.
+			float iconSize = isResult ? 8.0F + 1.0F * FxMath.pulse(t, 4.0F) : 7.5F + 3.0F * flash * flash;
+			ItemImages.draw(graphics, ladderImageName(kind), ladderIcon(kind), x + 28.0F, y + rowHeight / 2.0F - 0.5F, iconSize);
 			String name = UiDraw.ellipsize(font, tr(kind.translationKey()), maxName);
 			int nameColor = isResult ? 0xFFFFFF : reached ? Theme.TEXT_SUB : Theme.TEXT_FAINT;
-			text(graphics, font, name, x + 26.0F, y + 1.5F, 0.6F, FxMath.argb(alpha, nameColor), false);
+			text(graphics, font, name, x + 34.0F, y + 1.5F, 0.6F, FxMath.argb(alpha, nameColor), false);
 		}
 		Shapes.disc(graphics, railX + 1.0F, markerY, 4.5F, FxMath.argb(0.3F * visible, railColor));
 		Shapes.disc(graphics, railX + 1.0F, markerY, 2.2F, FxMath.argb(visible, FxMath.mix(railColor, 0xFFFFFF, 0.5F)));
@@ -1316,6 +1345,15 @@ final class CrashAnimation implements HudAnimation {
 		graphics.fill(px - arm, py, px + arm + 1, py + 1, FxMath.argb(0.55F * alpha, color));
 		graphics.fill(px, py - arm, px + 1, py + arm + 1, FxMath.argb(0.55F * alpha, color));
 		graphics.fill(px, py, px + 1, py + 1, FxMath.argb(alpha, 0xFFFFFF));
+	}
+
+	/** The name a ladder row looks its picture up by. */
+	private static String ladderImageName(DragonLoot.Kind kind) {
+		return kind.isPet() ? kind.sampleName() + " Pet" : kind.sampleName();
+	}
+
+	private ItemStack ladderIcon(DragonLoot.Kind kind) {
+		return ladderIcons.computeIfAbsent(kind, CrashAnimation::fallbackStack);
 	}
 
 	/** The name to look the picture up by: dragon pets are found as "Ender Dragon Pet". */

@@ -131,7 +131,7 @@ Ender-Drachen-Loot spielt das Glücksspiel **Crash**: Ein Ender-Drache fliegt ei
 4. **Crash**: Blitz, zwei Schockwellen, Risse, Rauch und Trümmer; der Drache wird rot getroffen, faltet die Flügel, seine Augen erlöschen, und er überschlägt sich im Absturz, die Zahl zerfällt kurz in ihre Farbkanäle, ein „GECRASHT!“-Stempel knallt aufs Bild, Drachenbrüllen.
 5. **Enthüllung**: drehende Lichtstrahlen, ein Rahmen in der Farbe des Loots, der Crash-Punkt als Plakette, Item-Bild (beim Ender Dragon das Pet-Bild), Name in Seltenheitsfarbe, Konfetti; ab 50x die Jackpot-Fanfare, ab 75x Regenbogen und Konfettiregen.
 
-Rechts zeigt die **Loot-Leiter** alle Werte. Eine Leiste daneben füllt sich mit dem Multiplikator, was die Kurve schon erreicht hat, leuchtet, und die nächste Stufe pulsiert. Oben stehen die letzten Crash-Punkte der Sitzung, und zwei Lichtfunken laufen um den Rand des Fensters.
+Rechts zeigt die **Loot-Leiter** alle Werte, jeden mit seinem Item-Bild, wie die Beuteliste neben dem Plinko-Brett. Eine Leiste daneben füllt sich mit dem Multiplikator, was die Kurve schon erreicht hat, leuchtet, und die nächste Stufe pulsiert. Über der Leiter stehen die letzten Crash-Punkte der Sitzung, über dem Graphen der Titel mit Glanz, und zwei Lichtfunken laufen um den Rand des Fensters.
 
 | Loot | Crash bei |
 |---|---|
@@ -255,7 +255,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-1.6.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-1.6.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -266,7 +266,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.6.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-1.6.jar`.
 
 ## Befehle
 
@@ -375,7 +375,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 121 Unit-Tests: Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter
+./gradlew test                 # 122 Unit-Tests: Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Kill und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
 ```
 

@@ -199,6 +199,17 @@ class DropDetectorTest {
 		assertNotNull(event);
 		assertEquals(DropCategory.DUNGEONS, event.category());
 		assertEquals(DropTier.RNGESUS_INCARNATE, event.tier());
+		assertEquals("Necron's Handle", event.itemName());
+	}
+
+	@Test
+	void rewardLineKeepsTheItemColourAndAcceptsRanks() {
+		DropEvent event = detect(S + "6" + S + "lRARE REWARD! " + S + "b[MVP" + S + "c+" + S + "b] Steve " + S + "ffound a "
+				+ S + "5Implosion " + S + "fin their " + S + "8Bedrock Chest" + S + "f!");
+		assertNotNull(event);
+		assertEquals("Implosion", event.itemName());
+		assertEquals(0xAA00AA, event.itemColor());
+		assertEquals(DropCategory.DUNGEONS, event.category());
 	}
 
 	@Test

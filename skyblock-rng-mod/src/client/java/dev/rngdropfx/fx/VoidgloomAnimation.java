@@ -746,7 +746,8 @@ final class VoidgloomAnimation implements HudAnimation {
 				ferocity = true;
 			}
 			float since = t - at;
-			if (since < 0.0F || since > 0.9F) {
+			float life = ferocity ? 0.7F : 0.9F;
+			if (since < 0.0F || since > life) {
 				continue;
 			}
 			long value = 1_200_000L + (long) (Shapes.hash(i * 17 + 3) * 4_800_000L);
@@ -754,9 +755,23 @@ final class VoidgloomAnimation implements HudAnimation {
 				value *= 3;
 			}
 			String text = ferocity ? String.format(Locale.ROOT, "%,d", value) : "✧" + String.format(Locale.ROOT, "%,d", value) + "✧";
-			float x = BOSS_X - 34.0F + Shapes.hash(i * 17 + 4) * 60.0F;
-			float y = BOSS_CENTER_Y - 50.0F + Shapes.hash(i * 17 + 5) * 50.0F - since * 16.0F;
-			float a = alpha * (1.0F - FxMath.clamp01((since - 0.55F) / 0.35F));
+			float x;
+			float y;
+			if (ferocity) {
+				// The Ferocity hits stack up in two columns beside the Seraph, so they never cover each other.
+				int proc = i - SWINGS - 1;
+				x = BOSS_X + (proc % 2 == 0 ? -48.0F : 48.0F);
+				y = BOSS_CENTER_Y - 58.0F + (proc / 2) * 11.0F - since * 6.0F;
+			} else if (i == SWINGS) {
+				// The final hit stands low in front of the Seraph, clear of the name plate and the Ferocity columns.
+				x = BOSS_X;
+				y = GROUND - 34.0F - since * 8.0F;
+			} else {
+				// Below the name plate, around the Seraph's chest.
+				x = BOSS_X - 34.0F + Shapes.hash(i * 17 + 4) * 60.0F;
+				y = BOSS_CENTER_Y - 30.0F + Shapes.hash(i * 17 + 5) * 40.0F - since * 12.0F;
+			}
+			float a = alpha * (1.0F - FxMath.clamp01((since - (life - 0.35F)) / 0.35F));
 			float scale = (i == SWINGS ? 1.0F : 0.7F) * (since < 0.1F ? 1.0F + 0.6F * (1.0F - since / 0.1F) : 1.0F);
 			float textWidth = font.width(text) * scale;
 			boolean red = ferocity;
@@ -779,7 +794,8 @@ final class VoidgloomAnimation implements HudAnimation {
 		float pop = 1.0F + 0.25F * (1.0F - FxMath.clamp01((t - procTime(procs - 1)) / 0.1F));
 		float scale = 1.3F * pop;
 		float width = DropAnimation.textWidth(font, text, true) * scale;
-		DropAnimation.drawChars(graphics, font, text, 160.0F - width / 2.0F, 14.0F, scale, true, alpha, 0.6F, t,
+		// Top left, above you: the Seraph's name plate keeps the top right.
+		DropAnimation.drawChars(graphics, font, text, 92.0F - width / 2.0F, 18.0F, scale, true, alpha, 0.6F, t,
 				(index, center) -> FxMath.mix(FEROCITY_RED, 0xFFFFFF, 0.25F * (0.5F + 0.5F * (float) Math.sin(t * 20.0F + index))));
 	}
 
