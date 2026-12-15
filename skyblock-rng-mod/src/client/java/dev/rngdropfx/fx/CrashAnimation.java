@@ -979,17 +979,40 @@ final class CrashAnimation implements HudAnimation {
 		int dots = Math.max(24, round((float) (Math.PI * 2.0 * radius / 2.0)));
 		int ring = FxMath.argb(alpha, color);
 		int inner = FxMath.argb(alpha * 0.35F, FxMath.mix(color, 0xFFFFFF, 0.4F));
+		// All dots of one ring are one shape for the GUI: hundreds of tiny rectangles cost a lot of time.
+		float[] outerDots = new float[dots * 8];
+		float[] innerDots = new float[dots * 8];
 		for (int i = 0; i < dots; i++) {
 			double angle = Math.PI * 2.0 * i / dots;
 			float cos = (float) Math.cos(angle);
 			float sin = (float) Math.sin(angle);
 			int px = round(x + cos * radius);
 			int py = round(y + sin * radius);
-			graphics.fill(px - 1, py - 1, px + 1, py + 1, ring);
+			square(outerDots, i, px - 1, py - 1, 2);
 			int ix = round(x + cos * (radius - 3.0F));
 			int iy = round(y + sin * (radius - 3.0F));
-			graphics.fill(ix, iy, ix + 1, iy + 1, inner);
+			square(innerDots, i, ix, iy, 1);
 		}
+		if (!Polygons.quads(graphics, outerDots, dots, ring) || !Polygons.quads(graphics, innerDots, dots, inner)) {
+			for (int i = 0; i < dots; i++) {
+				int k = i * 8;
+				graphics.fill(round(outerDots[k]), round(outerDots[k + 1]), round(outerDots[k + 4]), round(outerDots[k + 5]), ring);
+				graphics.fill(round(innerDots[k]), round(innerDots[k + 1]), round(innerDots[k + 4]), round(innerDots[k + 5]), inner);
+			}
+		}
+	}
+
+	/** Writes the corners of a square of {@code size} with its top left corner at (x, y) as shape number {@code index}. */
+	private static void square(float[] corners, int index, float x, float y, float size) {
+		int k = index * 8;
+		corners[k] = x;
+		corners[k + 1] = y;
+		corners[k + 2] = x + size;
+		corners[k + 3] = y;
+		corners[k + 4] = x + size;
+		corners[k + 5] = y + size;
+		corners[k + 6] = x;
+		corners[k + 7] = y + size;
 	}
 
 	private static void drawCracks(GuiGraphicsExtractor graphics, float x, float y, float since, float visible) {
@@ -1014,12 +1037,18 @@ final class CrashAnimation implements HudAnimation {
 		}
 	}
 
+	/** A pixel line from one point to another, as one shape. */
 	private static void line(GuiGraphicsExtractor graphics, float x1, float y1, float x2, float y2, int argb) {
 		int steps = Math.max(1, round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))));
+		float[] pixels = new float[(steps + 1) * 8];
 		for (int i = 0; i <= steps; i++) {
-			int px = round(x1 + (x2 - x1) * i / steps);
-			int py = round(y1 + (y2 - y1) * i / steps);
-			graphics.fill(px, py, px + 1, py + 1, argb);
+			square(pixels, i, round(x1 + (x2 - x1) * i / steps), round(y1 + (y2 - y1) * i / steps), 1);
+		}
+		if (!Polygons.quads(graphics, pixels, steps + 1, argb)) {
+			for (int i = 0; i <= steps; i++) {
+				int k = i * 8;
+				graphics.fill(round(pixels[k]), round(pixels[k + 1]), round(pixels[k]) + 1, round(pixels[k + 1]) + 1, argb);
+			}
 		}
 	}
 
@@ -1322,6 +1351,9 @@ final class CrashAnimation implements HudAnimation {
 		String detail = tr(best.kind().translationKey()) + "  ·  " + tr(best.event().tier().translationKey());
 		centered(graphics, font, UiDraw.ellipsize(font, detail, round(maxWidth / 0.65F)), centerX, centerY + 25.0F, 0.65F,
 				FxMath.argb(nameAlpha, Theme.TEXT_SUB), false);
+		// What the best drop is worth.
+		float priceHeight = PriceTag.draw(graphics, font, best.event(), centerX, centerY + 34.0F, 0.8F,
+				FxMath.clamp01((since - 0.5F) / 0.3F) * visible, GRAPH_LEFT, GRAPH_RIGHT);
 
 		if (loot.size() > 1) {
 			StringBuilder others = new StringBuilder("+ ");
@@ -1336,7 +1368,7 @@ final class CrashAnimation implements HudAnimation {
 				others.append(entry.event().itemName());
 				first = false;
 			}
-			centered(graphics, font, UiDraw.ellipsize(font, others.toString(), round(maxWidth / 0.55F)), centerX, centerY + 34.0F, 0.55F,
+			centered(graphics, font, UiDraw.ellipsize(font, others.toString(), round(maxWidth / 0.55F)), centerX, centerY + 34.0F + priceHeight, 0.55F,
 					FxMath.argb(nameAlpha * 0.85F, Theme.TEXT_MUTED), false);
 		}
 	}

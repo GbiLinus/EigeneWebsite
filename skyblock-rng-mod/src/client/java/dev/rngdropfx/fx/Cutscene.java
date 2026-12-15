@@ -408,7 +408,18 @@ final class Cutscene implements HudAnimation {
 			String footer = Component.translatable("rngdropfx.hud.footer", tierName, dropNumber).getString();
 			int footerY = barHeight > font.lineHeight + 4 ? height - barHeight / 2 - font.lineHeight / 2 : height - font.lineHeight - 6;
 			int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), 0xFFFFFF, 0.25F);
-			graphics.text(font, footer, Math.round(centerX - font.width(footer) / 2.0F), footerY, FxMath.argb(subVisible, footerColor), true);
+			// What it is worth, in coin gold beside the tier in the bottom bar.
+			PriceTag.Line price = PriceTag.line(event);
+			String gap = "   ·   ";
+			int total = font.width(footer) + (price == null ? 0 : font.width(gap) + font.width(price.text()));
+			int x = Math.round(centerX - total / 2.0F);
+			graphics.text(font, footer, x, footerY, FxMath.argb(subVisible, footerColor), true);
+			if (price != null) {
+				x += font.width(footer);
+				graphics.text(font, gap, x, footerY, FxMath.argb(subVisible * 0.6F, 0xD0D0DA), true);
+				x += font.width(gap);
+				graphics.text(font, price.text(), x, footerY, FxMath.argb(subVisible * (price.known() ? 1.0F : 0.7F), price.color()), true);
+			}
 		}
 	}
 }

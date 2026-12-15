@@ -18,6 +18,7 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.RngConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.GuiRenderer;
@@ -46,6 +47,12 @@ import org.joml.Vector4f;
  *   <li><b>Grade.</b> A contrast curve, cool shadows and warm highlights, a vignette, lens fringes
  *       towards the edges and moving grain.</li>
  * </ol>
+ *
+ * <p>All of this costs time per frame. A {@link FilmGovernor} watches the frame rate and leaves out
+ * the costliest parts while frames are slow, so the scenes stay between 45 and 60 frames per second:
+ * level 1 draws the set behind the actors once per frame instead of once per motion blur picture and
+ * takes at most 4 pictures, level 2 at most 2 and no blur in front of the lens, level 3 no motion blur
+ * and no depth of field; at {@link FilmGovernor#PLAIN} the scene is drawn plainly.
  *
  * <p>The pictures are drawn by a GUI renderer of the stage's own. While it draws, the game's main
  * render target is swapped for the stage's target (see {@code GameRendererMixin}). If anything goes
@@ -115,10 +122,12 @@ public final class FilmStage {
 	}
 
 	private final GuiRenderState state = new GuiRenderState();
+	private final FilmGovernor governor = new FilmGovernor();
 	/** Keeps the post effects' scratch pictures from frame to frame instead of making new ones each time. */
 	private final CrossFrameResourcePool pool = new CrossFrameResourcePool(3);
 	private GuiRenderer renderer;
 	private TextureTarget background;
+	private TextureTarget sharp;
 	private TextureTarget frame;
 	private TextureTarget film;
 	private TextureTarget glow;
@@ -139,18 +148,31 @@ public final class FilmStage {
 		return !INSTANCE.broken;
 	}
 
+	/** The quality level the frame rate governor has settled on, 0 (full) to {@link FilmGovernor#PLAIN}. Used by the client test. */
+	public static int autoLevel() {
+		return INSTANCE.governor.level();
+	}
+
 	/**
 	 * Films the scene at time {@code t} and puts the picture on the screen, inside the given
 	 * rectangle (GUI units; the scene draws in GUI units too, the same as on the screen).
 	 *
-	 * @return false if the stage could not film it; then draw the scene plainly
+	 * @return false if the stage could not film it, or the frame rate asks for the plain scene; then
+	 *         draw the scene plainly
 	 */
 	boolean render(GuiGraphicsExtractor screen, Scene scene, float t, int x0, int y0, int x1, int y1) {
 		if (broken) {
 			return false;
 		}
+		Minecraft minecraft = Minecraft.getInstance();
+		int auto = governor.frame(System.nanoTime(), minecraft.getFramerateLimitTracker().getFramerateLimit());
+		int fixed = RngConfig.get().filmQualityValue().fixedLevel();
+		int level = fixed >= 0 ? fixed : auto;
+		if (level >= FilmGovernor.PLAIN) {
+			return false;
+		}
 		try {
-			film(screen, scene, t, x0, y0, x1, y1);
+			film(screen, scene, t, x0, y0, x1, y1, level);
 			return true;
 		} catch (RuntimeException e) {
 			broken = true;
@@ -160,7 +182,7 @@ public final class FilmStage {
 		}
 	}
 
-	private void film(GuiGraphicsExtractor screen, Scene scene, float t, int x0, int y0, int x1, int y1) {
+	private void film(GuiGraphicsExtractor screen, Scene scene, float t, int x0, int y0, int x1, int y1, int level) {
 		Minecraft minecraft = Minecraft.getInstance();
 		Window window = minecraft.getWindow();
 		int width = Math.max(1, window.getWidth());
@@ -168,31 +190,44 @@ public final class FilmStage {
 		prepareTargets(width, height);
 		int guiWidth = screen.guiWidth();
 		int guiHeight = screen.guiHeight();
-		Look look = scene.look(t);
+		Look look = limit(scene.look(t), level);
+
+		int samples = look.shutter() > 0.0001F ? Math.max(1, Math.min(12, look.samples())) : 1;
 
 		// 1. The background alone, out of focus.
 		boolean layered = look.focusBlur() > 0.01F;
+		// The sharp background is kept as a picture and laid under each motion blur picture instead of
+		// being drawn again for each: always when it is drawn for the blur anyway and only one picture is
+		// taken, and from level 1 on also when the background then moves less smoothly.
+		boolean sharpOnce = (!layered || look.focusBlur() < 0.99F) && (layered ? level >= 1 || samples == 1 : level >= 1 && samples > 1);
 		if (layered) {
 			clear(background);
 			draw(minecraft, background, graphics -> scene.draw(graphics, t, Layer.BACKGROUND));
+			if (sharpOnce) {
+				clear(sharp);
+				draw(minecraft, sharp, graphics -> blit(guiWidth, guiHeight, background, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
+			}
 			process(minecraft, BLUR, background);
+		} else if (sharpOnce) {
+			clear(sharp);
+			draw(minecraft, sharp, graphics -> scene.draw(graphics, t, Layer.BACKGROUND));
 		}
 
 		// 2. The scene, averaged over the open shutter.
-		int samples = look.shutter() > 0.0001F ? Math.max(1, Math.min(12, look.samples())) : 1;
 		for (int i = 0; i < samples; i++) {
 			float sampleTime = samples == 1 ? t : t - look.shutter() * i / (samples - 1.0F);
 			clear(frame);
 			draw(minecraft, frame, graphics -> {
-				if (layered) {
+				if (sharpOnce) {
+					blit(guiWidth, guiHeight, sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF);
+					graphics.nextStratum();
+				} else if (!layered || look.focusBlur() < 0.99F) {
 					// The sharp background under the blurred one: the focus can be pulled in between.
-					if (look.focusBlur() < 0.99F) {
-						scene.draw(graphics, sampleTime, Layer.BACKGROUND);
-						graphics.nextStratum();
-					}
-					blit(guiWidth, guiHeight, background, RenderPipelines.GUI_TEXTURED, FxMath.argb(look.focusBlur(), 0xFFFFFF));
-				} else {
 					scene.draw(graphics, sampleTime, Layer.BACKGROUND);
+					graphics.nextStratum();
+				}
+				if (layered) {
+					blit(guiWidth, guiHeight, background, RenderPipelines.GUI_TEXTURED, FxMath.argb(look.focusBlur(), 0xFFFFFF));
 				}
 				graphics.nextStratum();
 				scene.draw(graphics, sampleTime, Layer.SCENE);
@@ -239,8 +274,21 @@ public final class FilmStage {
 		screen.nextStratum();
 	}
 
+	/** The look with what the quality level leaves out taken away. */
+	static Look limit(Look look, int level) {
+		if (level <= 0) {
+			return look;
+		}
+		int samples = Math.min(look.samples(), level == 1 ? 4 : level == 2 ? 2 : 1);
+		float shutter = samples > 1 ? look.shutter() : 0.0F;
+		float focusBlur = level >= 3 ? 0.0F : look.focusBlur();
+		boolean nearBlur = level < 2 && look.nearBlur();
+		return new Look(focusBlur, look.bloom(), shutter, samples, nearBlur);
+	}
+
 	private void prepareTargets(int width, int height) {
 		background = sized(background, "background", width, height);
+		sharp = sized(sharp, "sharp", width, height);
 		frame = sized(frame, "frame", width, height);
 		film = sized(film, "film", width, height);
 		glow = sized(glow, "glow", Math.max(1, width / 2), Math.max(1, height / 2));

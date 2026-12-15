@@ -532,6 +532,8 @@ final class PhoenixAnimation implements HudAnimation {
 			footer = footer + "  ·  " + event.bonus();
 		}
 		drawCentered(graphics, font, footer, cx, y, 0.8F, FxMath.argb(textAlpha * 0.75F, 0xD8B8A0), false);
+		y += 10.0F;
+		PriceTag.draw(graphics, font, event, cx, y, 0.9F, textAlpha * FxMath.clamp01((since - 0.7F) / 0.4F), cx - 200.0F, cx + 200.0F);
 	}
 
 	private ItemStack fallback() {

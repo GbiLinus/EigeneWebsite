@@ -148,11 +148,12 @@ final class Sprites {
 
 	// ----- Shapes -----
 
-	/** A filled triangle, drawn in half-pixel rows. */
+	/** A filled triangle. */
 	static void triangle(GuiGraphicsExtractor graphics, float x1, float y1, float x2, float y2, float x3, float y3, int argb) {
-		if ((argb >>> 24) == 0) {
+		if ((argb >>> 24) == 0 || Polygons.triangle(graphics, x1, y1, x2, y2, x3, y3, argb)) {
 			return;
 		}
+		// Row by row, if the graphics card cannot be handed the triangle itself.
 		// Sort by y.
 		if (y2 < y1) {
 			float tx = x1, ty = y1;
@@ -193,6 +194,9 @@ final class Sprites {
 
 	/** A four-cornered shape as two triangles, corners in order around it. */
 	static void quad(GuiGraphicsExtractor graphics, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int argb) {
+		if ((argb >>> 24) == 0 || Polygons.quad(graphics, x1, y1, x2, y2, x3, y3, x4, y4, argb)) {
+			return;
+		}
 		triangle(graphics, x1, y1, x2, y2, x3, y3, argb);
 		triangle(graphics, x1, y1, x3, y3, x4, y4, argb);
 	}

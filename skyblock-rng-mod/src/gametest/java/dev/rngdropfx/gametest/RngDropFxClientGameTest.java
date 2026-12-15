@@ -16,6 +16,7 @@ import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.gui.RngMenuScreen;
+import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.stats.DropStats;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -46,6 +47,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.slots = false;
 			config.voidgloom = false;
 			config.revenant = false;
+			// Software rendering in this test is far below 45 frames per second, so the automatic film
+			// quality would leave the film look out. The screenshots show the full look; the frame rate
+			// governor gets a check of its own after the Voidgloom film.
+			config.filmQuality = "HIGH";
 		});
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -618,6 +623,17 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(36);
 			context.takeScreenshot("rngdropfx-55-voidgloom-great-reveal");
 			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed and switched itself off");
+			// The frame rate governor saw the slow frames and would leave costly parts out on automatic.
+			check(context.computeOnClient(client -> FilmStage.autoLevel()) > 0, "the frame rate governor did not notice the slow frames");
+			// The drop's price was asked for when the drop came in. It never waits for the internet: offline it
+			// is still loading or has none, online it is known. Switched off, there is none.
+			ItemPrices.Lookup price = context.computeOnClient(client -> ItemPrices.lookup("Judgement Core"));
+			System.out.println("RNG Drop FX test: Judgement Core price " + price);
+			check(price.state() != ItemPrices.State.OFF, "prices are off although they are switched on");
+			context.runOnClient(client -> RngConfig.get().showPrices = false);
+			check(context.computeOnClient(client -> ItemPrices.lookup("Judgement Core").state()) == ItemPrices.State.OFF,
+					"the price switch did not turn prices off");
+			context.runOnClient(client -> RngConfig.get().showPrices = true);
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
 
@@ -629,6 +645,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 					"Pocket Espresso Machine did not play the Voidgloom film");
+			// On automatic quality the film goes on at the level the governor chose.
+			context.runOnClient(client -> RngConfig.get().filmQuality = "AUTO");
 			boolean[] black = {false};
 			for (int i = 0; i < 400 && !"REVEAL".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())); i++) {
 				black[0] |= "BLACK".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()));
@@ -637,6 +655,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			check(!black[0], "an ordinary drop cut to black");
 			context.waitTicks(30);
 			context.takeScreenshot("rngdropfx-55b-voidgloom-short-reveal");
+			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed on automatic quality");
+			context.runOnClient(client -> RngConfig.get().filmQuality = "HIGH");
 			context.runOnClient(client -> {
 				AnimationManager.INSTANCE.clear();
 				RngConfig.get().durationMultiplier = 1.0F;

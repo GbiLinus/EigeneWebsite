@@ -98,6 +98,8 @@ final class SceneReveal {
 			footer = footer + "  ·  " + event.bonus();
 		}
 		fitted(graphics, font, footer, textX, y, 0.7F, FxMath.argb(textAlpha * 0.75F, 0xC8C0D8), false, left, right);
+		y += 9.0F;
+		PriceTag.draw(graphics, font, event, textX, y, big ? 0.85F : 0.75F, textAlpha * FxMath.clamp01((since - 0.6F) / 0.4F), left, right);
 	}
 
 	/**
@@ -110,7 +112,8 @@ final class SceneReveal {
 		float nameScale = big ? 1.7F : 1.15F;
 		float nameWidth = Math.min(right - left - 20.0F, DropAnimation.textWidth(font, event.itemName(), true) * nameScale);
 		float width = Math.min(right - left - 4.0F, Math.max(nameWidth, 150.0F) + 40.0F);
-		float height = (big ? 12.0F : 10.0F) + 9.0F * nameScale + 4.0F + (subtitle ? 11.0F : 0.0F) + 9.0F;
+		float height = (big ? 12.0F : 10.0F) + 9.0F * nameScale + 4.0F + (subtitle ? 11.0F : 0.0F) + 9.0F
+				+ (PriceTag.line(event) != null ? 9.0F * (big ? 0.85F : 0.75F) + 2.0F : 0.0F);
 		float center = Math.max(left + 2.0F + width / 2.0F, Math.min(right - 2.0F - width / 2.0F, textX));
 		for (int layer = 0; layer < 4; layer++) {
 			float inset = layer * 4.0F;

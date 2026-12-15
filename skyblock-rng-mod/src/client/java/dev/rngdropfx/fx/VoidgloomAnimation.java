@@ -1093,6 +1093,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(), dropNumber)
 				.getString();
 		SceneReveal.fitted(graphics, font, footer, 160.0F, 128.0F, 0.55F, FxMath.argb(0.6F * visible * FxMath.clamp01(since - 1.0F), 0xC8C0D8), false);
+		PriceTag.draw(graphics, font, event, 160.0F, 135.0F, 0.7F, visible * FxMath.clamp01((since - 1.1F) / 0.4F), 0.0F, SceneFrame.WIDTH);
 	}
 
 	/**
@@ -1149,16 +1150,17 @@ final class VoidgloomAnimation implements HudAnimation {
 		String headline = event.headline().isEmpty()
 				? Component.translatable(event.tier().translationKey()).getString().toUpperCase(Locale.ROOT) + "!"
 				: event.headline();
-		typed(graphics, font, headline, cx, 108.0F, 0.85F, since - 0.7F, 40.0F, event.tier().color(), visible, 0, t);
-		typed(graphics, font, event.itemName(), cx, 119.0F, 1.9F, since - 0.9F, 22.0F, accent, visible, 0, t);
+		typed(graphics, font, headline, cx, 106.0F, 0.85F, since - 0.7F, 40.0F, event.tier().color(), visible, 0, t);
+		typed(graphics, font, event.itemName(), cx, 116.0F, 1.9F, since - 0.9F, 22.0F, accent, visible, 0, t);
 		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(), dropNumber)
 				.getString();
 		if (!event.bonus().isEmpty()) {
 			footer = footer + "  ·  " + event.bonus();
 		}
-		SceneReveal.fitted(graphics, font, "VOIDGLOOM SERAPH", cx, 141.0F, 0.6F, FxMath.argb(0.8F * visible * FxMath.clamp01(since - 1.6F), VOID_LIGHT),
+		SceneReveal.fitted(graphics, font, "VOIDGLOOM SERAPH", cx, 137.0F, 0.6F, FxMath.argb(0.8F * visible * FxMath.clamp01(since - 1.6F), VOID_LIGHT),
 				false);
-		SceneReveal.fitted(graphics, font, footer, cx, 150.0F, 0.55F, FxMath.argb(0.6F * visible * FxMath.clamp01(since - 1.8F), 0xC8C0D8), false);
+		PriceTag.draw(graphics, font, event, cx, 145.0F, 0.75F, visible * FxMath.clamp01((since - 1.7F) / 0.4F), 0.0F, SceneFrame.WIDTH);
+		SceneReveal.fitted(graphics, font, footer, cx, 153.5F, 0.5F, FxMath.argb(0.6F * visible * FxMath.clamp01(since - 1.8F), 0xC8C0D8), false);
 	}
 
 	/** Wide-screen bars over and under the picture. */

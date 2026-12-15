@@ -72,6 +72,11 @@ public final class RngConfig {
 	public String itemImageSource = "AUTO";
 	/** Allows downloading the SkyBlock item list and item pictures. */
 	public boolean internetAccess = true;
+	/**
+	 * Shows what a drop is worth in its animation: the Bazaar price, or the lowest BIN on the
+	 * Auction House (from sky.coflnet.com). Needs {@link #internetAccess}.
+	 */
+	public boolean showPrices = true;
 
 	/** Short cinematic for the biggest drops instead of the banner. */
 	public boolean cutscenes = true;
@@ -125,6 +130,11 @@ public final class RngConfig {
 	 * Off draws them plainly, which costs less on slow computers.
 	 */
 	public boolean filmLook = true;
+	/**
+	 * How much of the film look the 3D scenes get: AUTO keeps them between 45 and 60 frames per
+	 * second by leaving out costly parts when frames get slow; HIGH, MEDIUM and LOW fix the amount.
+	 */
+	public String filmQuality = FilmQuality.AUTO.name();
 	/**
 	 * Plays the Tiki Tiki song from the player's resource pack: a few seconds when a Wiki Tiki is
 	 * fished up, and the intro when the Tiki tower begins.
@@ -234,6 +244,10 @@ public final class RngConfig {
 
 	public DropTier slotsMinTierValue() {
 		return DropTier.parse(slotsMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public FilmQuality filmQualityValue() {
+		return FilmQuality.parse(filmQuality, FilmQuality.AUTO);
 	}
 
 	public DropTier voidgloomMinTierValue() {
@@ -481,6 +495,9 @@ public final class RngConfig {
 		}
 		if (slotsMinTier == null) {
 			slotsMinTier = "PRAY_RNGESUS";
+		}
+		if (filmQuality == null) {
+			filmQuality = FilmQuality.AUTO.name();
 		}
 		if (voidgloomMinTier == null) {
 			voidgloomMinTier = "CRAZY_RARE";

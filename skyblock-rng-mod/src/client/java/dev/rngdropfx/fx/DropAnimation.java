@@ -241,6 +241,7 @@ final class DropAnimation implements HudAnimation {
 		String item = event.itemName();
 		String sub = event.bonus().isEmpty() ? categoryName : categoryName + "  •  " + event.bonus();
 		String footer = Component.translatable("rngdropfx.hud.footer", tierName, dropNumber).getString();
+		PriceTag.Line price = PriceTag.line(event);
 
 		float headerScale = tierLevel >= 3 ? 2.0F : 1.5F;
 		float itemScale = tierLevel >= 3 ? 1.5F : 1.25F;
@@ -252,11 +253,14 @@ final class DropAnimation implements HudAnimation {
 		float itemRowWidth = iconSize + 6.0F + itemTextWidth;
 		float subWidth = font.width(sub);
 		float footerWidth = font.width(footer);
+		float priceHeight = price == null ? 0.0F : lineHeight * 0.9F + 3.0F;
+		float priceWidth = price == null ? 0.0F : PriceTag.reservedWidth(font) * 0.9F;
 
-		float panelWidth = Math.max(170.0F, Math.max(Math.max(headerWidth, itemRowWidth), Math.max(subWidth, footerWidth)) + 28.0F);
+		float panelWidth = Math.max(170.0F, Math.max(Math.max(headerWidth, itemRowWidth), Math.max(Math.max(subWidth, footerWidth), priceWidth))
+				+ 28.0F);
 		float headerHeight = lineHeight * headerScale;
 		float itemRowHeight = Math.max(iconSize, lineHeight * itemScale);
-		float panelHeight = 8 + headerHeight + 6 + itemRowHeight + 5 + lineHeight + 3 + lineHeight + 6 + 2 + 6;
+		float panelHeight = 8 + headerHeight + 6 + itemRowHeight + 5 + lineHeight + 3 + lineHeight + priceHeight + 6 + 2 + 6;
 
 		int left = Math.round(-panelWidth / 2.0F);
 		int top = Math.round(-panelHeight / 2.0F);
@@ -321,7 +325,15 @@ final class DropAnimation implements HudAnimation {
 		int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), themed ? Theme.TEXT_MUTED : 0xFFFFFF,
 				themed ? 0.55F : 0.25F);
 		graphics.text(font, footer, Math.round(-footerWidth / 2.0F), Math.round(y), FxMath.argb(visible * 0.9F, footerColor), !themed);
-		y += lineHeight + 6;
+		y += lineHeight;
+
+		// What it is worth.
+		if (price != null) {
+			y += 3;
+			PriceTag.draw(graphics, price, font, 0.0F, y, 0.9F, visible, left + 6.0F, right - 6.0F);
+			y += lineHeight * 0.9F;
+		}
+		y += 6;
 
 		// Timer bar.
 		int barLeft = left + 8;

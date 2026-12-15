@@ -13,6 +13,7 @@ import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.ui.Theme;
@@ -605,7 +606,39 @@ final class PlinkoAnimation implements HudAnimation {
 			graphics.pose().scale(0.75F, 0.75F);
 			graphics.text(font, "…", 0, 0, FxMath.argb(visible * 0.6F, 0xAAAAAA), true);
 			graphics.pose().popMatrix();
+			return;
 		}
+		drawBestPrice(graphics, font, visible, themed);
+	}
+
+	/** Under the list: the most valuable reward so far and what it is worth. */
+	private void drawBestPrice(GuiGraphicsExtractor graphics, Font font, float visible, boolean themed) {
+		NucleusReward best = null;
+		long bestCoins = -1L;
+		for (Ball ball : landedOrder) {
+			ItemPrices.Lookup lookup = ItemPrices.lookup(ball.reward.name());
+			if (lookup.state() == ItemPrices.State.OFF) {
+				return;
+			}
+			long coins = lookup.known() ? lookup.coins() * ball.reward.count() : -1L;
+			// Without prices yet, the rarer ring counts: the jackpot before the commons.
+			boolean better = best == null || coins > bestCoins
+					|| coins == bestCoins && ball.reward.ring() < best.ring();
+			if (better) {
+				best = ball.reward;
+				bestCoins = coins;
+			}
+		}
+		if (best == null) {
+			return;
+		}
+		float centerX = LIST_LEFT + LIST_WIDTH / 2.0F - 4.0F;
+		float y = PANEL_HEIGHT - 26.0F;
+		String label = Component.translatable("rngdropfx.price.best", best.name()).getString();
+		SceneReveal.fitted(graphics, font, label, centerX, y, 0.65F, FxMath.argb(visible, themed ? Theme.TEXT_MUTED : 0xC8B8E0), false,
+				LIST_LEFT - 6.0F, LIST_LEFT + LIST_WIDTH);
+		String name = best.count() > 1 ? best.count() + "x " + best.name() : best.name();
+		PriceTag.draw(graphics, PriceTag.line(name), font, centerX, y + 8.0F, 0.75F, visible, LIST_LEFT - 6.0F, LIST_LEFT + LIST_WIDTH);
 	}
 
 	private void drawJackpotText(GuiGraphicsExtractor graphics, Font font, float since, float time) {

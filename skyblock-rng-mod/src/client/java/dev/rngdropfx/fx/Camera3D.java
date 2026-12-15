@@ -216,11 +216,11 @@ final class Camera3D {
 	}
 
 	/**
-	 * Fills a convex polygon given in stage units, row by row, so it is one even layer even where a
-	 * fan of triangles would overlap. Rows far off the stage are skipped.
+	 * Fills a convex polygon given in stage units as one even layer. Drawn by the graphics card as one
+	 * shape; row by row only if that is not possible (rows far off the stage are skipped then).
 	 */
 	static void fillPolygon(GuiGraphicsExtractor graphics, float[] xs, float[] ys, int n, int argb) {
-		if ((argb >>> 24) == 0 || n < 3) {
+		if ((argb >>> 24) == 0 || n < 3 || Polygons.polygon(graphics, xs, ys, n, argb)) {
 			return;
 		}
 		float minY = Float.MAX_VALUE;

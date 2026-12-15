@@ -1,0 +1,126 @@
+package dev.rngdropfx.fx;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.rngdropfx.config.FilmQuality;
+import org.junit.jupiter.api.Test;
+
+/** The frame rate governor of the film stage and the cheap shapes that keep the 3D scenes fast. */
+class FrameRateTest {
+	private static final long MS = 1_000_000L;
+
+	/** Feeds frames of the given length; returns the time after the last one. */
+	private static long run(FilmGovernor governor, long start, int frames, float ms, int limit) {
+		long now = start;
+		for (int i = 0; i < frames; i++) {
+			now += Math.round(ms * MS);
+			governor.frame(now, limit);
+		}
+		return now;
+	}
+
+	@Test
+	void fastFramesKeepTheFullLook() {
+		FilmGovernor governor = new FilmGovernor();
+		run(governor, 1L, 600, 8.0F, FilmGovernor.UNLIMITED);
+		assertEquals(0, governor.level());
+	}
+
+	@Test
+	void slowFramesStepTheQualityDown() {
+		FilmGovernor governor = new FilmGovernor();
+		run(governor, 1L, 11, 30.0F, FilmGovernor.UNLIMITED);
+		assertEquals(1, governor.level());
+		run(governor, 1L + 11 * 30 * MS, 10, 30.0F, FilmGovernor.UNLIMITED);
+		assertEquals(2, governor.level());
+	}
+
+	@Test
+	void farTooSlowFramesStepTwiceAndEndPlain() {
+		FilmGovernor governor = new FilmGovernor();
+		run(governor, 1L, 11, 120.0F, FilmGovernor.UNLIMITED);
+		assertEquals(2, governor.level());
+		run(governor, 1L + 11 * 120 * MS, 40, 120.0F, FilmGovernor.UNLIMITED);
+		assertEquals(FilmGovernor.PLAIN, governor.level());
+	}
+
+	@Test
+	void aSingleHitchChangesNothing() {
+		FilmGovernor governor = new FilmGovernor();
+		long now = run(governor, 1L, 30, 10.0F, FilmGovernor.UNLIMITED);
+		now = run(governor, now, 1, 200.0F, FilmGovernor.UNLIMITED);
+		now = run(governor, now, 2, 40.0F, FilmGovernor.UNLIMITED);
+		run(governor, now, 30, 10.0F, FilmGovernor.UNLIMITED);
+		assertEquals(0, governor.level());
+	}
+
+	@Test
+	void pausesBetweenScenesAreNoFrames() {
+		FilmGovernor governor = new FilmGovernor();
+		long now = 1L;
+		for (int i = 0; i < 20; i++) {
+			now += 2_000 * MS;
+			governor.frame(now, FilmGovernor.UNLIMITED);
+		}
+		assertEquals(0, governor.level());
+	}
+
+	@Test
+	void theQualityComesBackSlowerAfterEachFailure() {
+		FilmGovernor governor = new FilmGovernor();
+		long now = run(governor, 1L, 11, 30.0F, FilmGovernor.UNLIMITED);
+		assertEquals(1, governor.level());
+		// 12 good windows of 10 frames bring it back.
+		now = run(governor, now, 119, 10.0F, FilmGovernor.UNLIMITED);
+		assertEquals(1, governor.level());
+		now = run(governor, now, 2, 10.0F, FilmGovernor.UNLIMITED);
+		assertEquals(0, governor.level());
+		// Slow again at the full look: down again, and now it takes twice as long to come back.
+		now = run(governor, now, 10, 30.0F, FilmGovernor.UNLIMITED);
+		assertEquals(1, governor.level());
+		now = run(governor, now, 150, 10.0F, FilmGovernor.UNLIMITED);
+		assertEquals(1, governor.level());
+		run(governor, now, 100, 10.0F, FilmGovernor.UNLIMITED);
+		assertEquals(0, governor.level());
+	}
+
+	@Test
+	void aLowFrameRateLimitIsNotMistakenForSlowFrames() {
+		FilmGovernor governor = new FilmGovernor();
+		// The game is capped at 30 frames per second, e.g. while the player is away.
+		run(governor, 1L, 300, 1000.0F / 30.0F, 30);
+		assertEquals(0, governor.level());
+	}
+
+	@Test
+	void filmQualitySettings() {
+		assertEquals(FilmQuality.AUTO, FilmQuality.parse(null, FilmQuality.AUTO));
+		assertEquals(FilmQuality.LOW, FilmQuality.parse(" low ", FilmQuality.AUTO));
+		assertEquals(FilmQuality.AUTO, FilmQuality.parse("ULTRA", FilmQuality.AUTO));
+		assertEquals(-1, FilmQuality.AUTO.fixedLevel());
+		assertEquals(0, FilmQuality.HIGH.fixedLevel());
+		assertTrue(FilmQuality.LOW.fixedLevel() < FilmGovernor.PLAIN);
+	}
+
+	@Test
+	void polygonsSplitIntoFourCorneredPieces() {
+		float[] xs = {0, 1, 2, 3, 4};
+		float[] ys = {10, 11, 12, 13, 14};
+		// A triangle: one piece with its last corner twice.
+		assertArrayEquals(new float[] {0, 10, 1, 11, 2, 12, 2, 12}, Polygons.fan(xs, ys, 3));
+		// A four-cornered shape: one piece.
+		assertArrayEquals(new float[] {0, 10, 1, 11, 2, 12, 3, 13}, Polygons.fan(xs, ys, 4));
+		// Five corners: two pieces sharing the first corner.
+		assertArrayEquals(new float[] {0, 10, 1, 11, 2, 12, 3, 13, 0, 10, 3, 13, 4, 14, 4, 14}, Polygons.fan(xs, ys, 5));
+	}
+
+	@Test
+	void circlesGetMoreCornersWhenBigger() {
+		assertEquals(12, Shapes.circleCorners(0.0F));
+		assertTrue(Shapes.circleCorners(40.0F) > Shapes.circleCorners(4.0F));
+		assertEquals(96, Shapes.circleCorners(10_000.0F));
+		assertEquals(12, Shapes.circleCorners(Float.NaN));
+	}
+}

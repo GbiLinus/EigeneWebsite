@@ -48,7 +48,11 @@ final class MovieCutscene implements HudAnimation {
 	private static final int[] MELODY = {0, 4, 7, 12, 11, 7, 4, 2, 0, 4, 7, 9, 7, 4, 0};
 	private static final float NOTE_STEP = 0.42F;
 
-	private record Credit(String label, String value, int color, float scale, boolean bold, boolean item) {
+	/** One block of the credits; {@code price} marks the box office line, whose value is the drop's price as it is now. */
+	private record Credit(String label, String value, int color, float scale, boolean bold, boolean item, boolean price) {
+		Credit(String label, String value, int color, float scale, boolean bold, boolean item) {
+			this(label, value, color, scale, bold, item, false);
+		}
 	}
 
 	private final DropEvent event;
@@ -575,8 +579,15 @@ final class MovieCutscene implements HudAnimation {
 				drawSpaced(graphics, font, credit.label().toUpperCase(Locale.ROOT), cx, y, 1.0F, 2, false, FxMath.argb(alpha * 0.85F, CAPTION), width - 24);
 				y += font.lineHeight + labelGap;
 			}
-			drawSpaced(graphics, font, credit.value(), cx, y, credit.scale(), credit.scale() >= 1.5F ? 1 : 0, credit.bold(),
-					FxMath.argb(alpha, credit.color()), width - 24);
+			String value = credit.value();
+			int color = credit.color();
+			if (credit.price()) {
+				PriceTag.Line price = PriceTag.line(event);
+				value = price == null ? "" : price.text();
+				color = price == null ? color : price.color();
+			}
+			drawSpaced(graphics, font, value, cx, y, credit.scale(), credit.scale() >= 1.5F ? 1 : 0, credit.bold(),
+					FxMath.argb(alpha, color), width - 24);
 		}
 		float endY = originY + endOffset;
 		float endAlpha = edgeFade(endY + endHeight / 2.0F, top, bottom) * fadeIn;
@@ -622,6 +633,9 @@ final class MovieCutscene implements HudAnimation {
 		list.add(new Credit(tr("rngdropfx.movie.credit.director"), DIRECTOR, PAPER, 1.2F, true, false));
 		if (!event.bonus().isEmpty()) {
 			list.add(new Credit(tr("rngdropfx.movie.credit.bonus"), event.bonus(), 0x55FFFF, 1.0F, false, false));
+		}
+		if (PriceTag.line(event) != null) {
+			list.add(new Credit(tr("rngdropfx.movie.credit.box_office"), "", PriceTag.GOLD, 1.2F, true, false, true));
 		}
 		list.add(new Credit(tr("rngdropfx.movie.credit.drop"), "#" + dropNumber, PAPER, 1.2F, true, false));
 		list.add(new Credit(tr("rngdropfx.movie.credit.produced"), PRODUCER, Theme.palette().text(), 1.0F, false, false));

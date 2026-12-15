@@ -1,0 +1,102 @@
+package dev.rngdropfx.fx;
+
+/**
+ * Keeps the filmed scenes between 45 and 60 frames per second. It watches how long the frames take
+ * and steps the film's quality down when too many are slow, and back up after a long run of fast
+ * frames. Each step back up that failed before has to wait longer, so the quality does not flicker
+ * between two levels.
+ *
+ * <p>Levels: 0 is the full look; each higher level leaves out a costly part (see {@link FilmStage});
+ * {@link #PLAIN} draws the scene without the film stage.
+ */
+final class FilmGovernor {
+	/** The highest level: the scene is drawn plainly. */
+	static final int PLAIN = 4;
+	/** Slower than this (45 frames per second) counts as a slow frame. */
+	static final float SLOW_MS = 1000.0F / 45.0F;
+	/** Faster than this (58 frames per second) counts as a fast frame. */
+	static final float FAST_MS = 1000.0F / 58.0F;
+	/** A frame rate limit of this or more means no limit, as in the video settings. */
+	static final int UNLIMITED = 260;
+	/** A pause longer than this is not a frame: the scene was not shown in between. */
+	private static final float GAP_MS = 250.0F;
+	private static final int WINDOW = 10;
+	/** Of the frames in one window, this many slow ones step the quality down. */
+	private static final int SLOW_TO_DROP = 6;
+	/** Of the frames in one window, this many fast ones make it a good window. */
+	private static final int FAST_TO_COUNT = 9;
+	/** Good windows in a row before the quality steps up, doubled for every further failure at that level. */
+	private static final int GOOD_WINDOWS = 12;
+
+	private final int[] failures = new int[PLAIN + 1];
+	private int level;
+	private long last;
+	private int windowFrames;
+	private int slowFrames;
+	private int fastFrames;
+	private float windowMs;
+	private int goodWindows;
+
+	/** The level to film at now. */
+	int level() {
+		return level;
+	}
+
+	/**
+	 * Counts one shown frame.
+	 *
+	 * @param nanos          the time now, from {@link System#nanoTime()}
+	 * @param framerateLimit the game's current frame rate limit; a limit below 45 lowers what counts as slow
+	 * @return the level to film this frame at
+	 */
+	int frame(long nanos, int framerateLimit) {
+		long previous = last;
+		last = nanos;
+		if (previous == 0L) {
+			return level;
+		}
+		float ms = (nanos - previous) / 1.0E6F;
+		if (ms <= 0.0F || ms > GAP_MS) {
+			startWindow();
+			return level;
+		}
+		float limitMs = framerateLimit <= 0 || framerateLimit >= UNLIMITED ? 0.0F : 1000.0F / framerateLimit;
+		float slow = Math.max(SLOW_MS, limitMs * 1.15F);
+		float fast = Math.max(FAST_MS, limitMs * 1.05F);
+		windowFrames++;
+		windowMs += ms;
+		if (ms > slow) {
+			slowFrames++;
+		}
+		if (ms < fast) {
+			fastFrames++;
+		}
+		if (windowFrames < WINDOW) {
+			return level;
+		}
+		if (slowFrames >= SLOW_TO_DROP && level < PLAIN) {
+			failures[level]++;
+			// Far too slow: two steps at once.
+			int steps = windowMs / windowFrames > slow * 2.5F ? 2 : 1;
+			level = Math.min(PLAIN, level + steps);
+			goodWindows = 0;
+		} else if (fastFrames >= FAST_TO_COUNT) {
+			goodWindows++;
+			if (level > 0 && goodWindows >= GOOD_WINDOWS << Math.min(3, Math.max(0, failures[level - 1] - 1))) {
+				level--;
+				goodWindows = 0;
+			}
+		} else {
+			goodWindows = 0;
+		}
+		startWindow();
+		return level;
+	}
+
+	private void startWindow() {
+		windowFrames = 0;
+		slowFrames = 0;
+		fastFrames = 0;
+		windowMs = 0.0F;
+	}
+}

@@ -13,6 +13,7 @@ import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.AnimationKind;
+import dev.rngdropfx.config.FilmQuality;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
@@ -419,6 +420,7 @@ public final class RngMenuScreen extends Screen {
 								SkyblockItemIndex.start();
 							}
 						}),
+						toggle("prices", () -> c.showPrices, v -> c.showPrices = v),
 						new Rows.Buttons(tr("rngdropfx.menu.option.reload_images"), tr("rngdropfx.menu.option.reload_images.tip"),
 								List.of(new Button(tr("rngdropfx.menu.reload_short"), false, () -> {
 									IconTextures.clear();
@@ -508,6 +510,9 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("voidgloom"), List.of(
 						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
 						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.film_quality"), tr("rngdropfx.menu.option.film_quality.tip"),
+								Arrays.asList(FilmQuality.values()), c::filmQualityValue, v -> c.filmQuality = v.name(),
+								v -> tr(v.translationKey()), FilmQuality::color),
 						tierChoice("voidgloom_tier", c::voidgloomMinTierValue, v -> c.voidgloomMinTier = v.name()),
 						new Rows.Note(tr("rngdropfx.menu.voidgloom.note")),
 						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
