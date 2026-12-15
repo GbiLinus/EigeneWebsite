@@ -42,10 +42,10 @@ import net.minecraft.world.item.ItemStack;
  * becomes the drop.
  */
 final class VoidgloomAnimation implements HudAnimation {
-	private static final String[] SHORT_PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"};
-	private static final float[] SHORT_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.9F, 2.4F, 0.45F};
-	private static final String[] BIG_PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
-	private static final float[] BIG_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.7F, 0.6F, 3.4F, 0.55F};
+	private static final String[] SHORT_PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "DANCE", "OUTRO"};
+	private static final float[] SHORT_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.9F, 1.8F, 1.6F, 0.45F};
+	private static final String[] BIG_PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "DANCE", "OUTRO"};
+	private static final float[] BIG_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.7F, 0.6F, 2.5F, 1.6F, 0.5F};
 	private static final int IN = 0;
 	private static final int OTS = 1;
 	private static final int SPRINT = 2;
@@ -114,7 +114,11 @@ final class VoidgloomAnimation implements HudAnimation {
 	private final boolean fullscreen;
 	private final boolean great;
 	private final String[] parts;
+	/** The cut to black before a great drop, or -1. */
+	private final int black;
 	private final int reveal;
+	/** The victory dance after the drop. */
+	private final int dance;
 	private final SceneClock clock;
 	private final TimeWarp hitsWarp;
 	private final TimeWarp killWarp;
@@ -137,8 +141,11 @@ final class VoidgloomAnimation implements HudAnimation {
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.VOIDGLOOM);
 		this.great = isGreatDrop(event.itemName());
 		this.parts = great ? BIG_PARTS : SHORT_PARTS;
-		this.reveal = parts.length - 2;
-		this.clock = new SceneClock(parts, great ? BIG_LENGTHS : SHORT_LENGTHS, reveal, great ? 2.4F : 1.6F);
+		this.reveal = java.util.Arrays.asList(parts).indexOf("REVEAL");
+		this.dance = reveal + 1;
+		this.black = great ? reveal - 1 : -1;
+		// Hurried, the film still shows the drop and a moment of the dance.
+		this.clock = new SceneClock(parts, great ? BIG_LENGTHS : SHORT_LENGTHS, reveal, great ? 3.2F : 2.4F);
 		List<TimeWarp.Segment> holds = new ArrayList<>();
 		for (float contact : HIT_CONTACTS) {
 			holds.add(TimeWarp.Segment.hold(filmTimeBeforeHolds(contact, holds), HOLD));
@@ -210,6 +217,17 @@ final class VoidgloomAnimation implements HudAnimation {
 		} else {
 			cue(reveal, 0.05F, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.0F);
 			cue(reveal, 0.1F, SoundEvents.PLAYER_LEVELUP, 1.4F, 0.35F);
+		}
+		// The dance: an own little groove of note blocks, a beat on every kick.
+		cue(dance, 0.0F, SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.6F);
+		for (int i = 0; i < 5; i++) {
+			float kick = 0.05F + i * Dancer.KICK;
+			cue(dance, kick, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.8F, 0.9F);
+			cue(dance, kick + Dancer.KICK / 2.0F, SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.5F);
+			if (i % 2 == 1) {
+				cue(dance, kick, SoundEvents.NOTE_BLOCK_SNARE.value(), 1.0F, 0.6F);
+			}
+			cue(dance, kick, SoundEvents.NOTE_BLOCK_BASS.value(), TikiBeat.pitch(i % 2 == 0 ? 7 : 10), 0.7F);
 		}
 		cues.sort((a, b) -> Float.compare(a.at(), b.at()));
 	}
@@ -294,12 +312,12 @@ final class VoidgloomAnimation implements HudAnimation {
 		while (cuesPlayed < cues.size() && t >= cues.get(cuesPlayed).at()) {
 			Cue cue = cues.get(cuesPlayed++);
 			// A skip jumps over the rest of the film: those sounds stay quiet.
-			if (sound && t - cue.at() < 0.3F && clock.partAt(t) <= reveal) {
+			if (sound && t - cue.at() < 0.3F && clock.partAt(t) <= dance) {
 				SoundScheduler.playNow(minecraft, cue.sound(), cue.pitch(), cue.volume());
 			}
 		}
 		// The cut to black is silent: the explosion stops with the picture.
-		if (great && !silenced && clock.partAt(t) == reveal - 1) {
+		if (great && !silenced && clock.partAt(t) == black) {
 			silenced = true;
 			minecraft.getSoundManager().stop(SoundEvents.GENERIC_EXPLODE.value().location(), null);
 			minecraft.getSoundManager().stop(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST.location(), null);
@@ -541,6 +559,18 @@ final class VoidgloomAnimation implements HudAnimation {
 			pitch = radians(FilmRig.lerp(6.0F, 11.0F, e));
 			zoom = FilmRig.lerp(48.0F, 30.0F, e);
 			lens = 14.0F;
+		} else if (part >= dance) {
+			// The dance: in front of you, a slow push in.
+			float v = FilmRig.smooth(FxMath.clamp01(clock.since(dance, t) / clock.length(dance)));
+			tx = BEHIND_X;
+			ty = 1.1F;
+			yaw = radians(FilmRig.lerp(116.0F, 124.0F, v));
+			pitch = radians(4.0F);
+			zoom = FilmRig.lerp(44.0F, 50.0F, v);
+			centerX = 200.0F;
+			centerY = 98.0F;
+			lens = 14.0F;
+			hand = 1.3F;
 		} else {
 			float v = FilmRig.smooth(FxMath.clamp01(clock.sinceReveal(t) / clock.length(reveal)));
 			tx = BOSS_X;
@@ -566,9 +596,16 @@ final class VoidgloomAnimation implements HudAnimation {
 			case TELEPORT -> new FilmStage.Look(0.5F, 0.8F, 1.0F / 28.0F, 10, false);
 			case KILL -> new FilmStage.Look(0.6F, 0.8F, 1.0F / 48.0F, 2, false);
 			case EXPLODE -> new FilmStage.Look(0.4F, 0.6F, 1.0F / 40.0F, 4, false);
-			default -> great && part >= reveal - 1 ? new FilmStage.Look(0.0F, 1.0F, 0.0F, 1, false)
+			default -> {
+				if (great && (part == black || part == reveal)) {
+					yield new FilmStage.Look(0.0F, 1.0F, 0.0F, 1, false);
+				}
+				if (part == reveal) {
 					// A focus pull from the island to the drop.
-					: new FilmStage.Look(0.95F * FilmRig.smooth(clock.sinceReveal(t) / 0.45F), 0.9F, 0.0F, 1, false);
+					yield new FilmStage.Look(0.95F * FilmRig.smooth(clock.sinceReveal(t) / 0.45F), 0.9F, 0.0F, 1, false);
+				}
+				yield new FilmStage.Look(0.65F, 0.8F, 1.0F / 48.0F, 2, false);
+			}
 		};
 	}
 
@@ -630,15 +667,23 @@ final class VoidgloomAnimation implements HudAnimation {
 		int part = clock.partAt(t);
 		frame.push(graphics);
 		frame.clip(graphics);
-		if (great && part >= reveal - 1) {
+		if (great && (part == black || part == reveal)) {
 			if (layer == FilmStage.Layer.SCENE) {
 				drawGreatReveal(graphics, font, confetti, t, part, frame, width);
+			}
+		} else if (part >= dance) {
+			Camera3D camera = camera(t, part, player(t, part));
+			if (layer == FilmStage.Layer.BACKGROUND) {
+				VoidSepulture.drawSky(graphics, camera, t);
+				VoidSepulture.drawWorld(graphics, camera, t, VoidSepulture.Beams.NONE);
+			} else if (layer == FilmStage.Layer.SCENE) {
+				drawDance(graphics, font, camera, t);
 			}
 		} else {
 			Minecraft minecraft = Minecraft.getInstance();
 			Actor you = player(t, part);
 			Camera3D camera = camera(t, part, you);
-			boolean revealing = part >= reveal;
+			boolean revealing = part == reveal;
 			switch (layer) {
 				case BACKGROUND -> {
 					drawBackground(graphics, camera, t, part);
@@ -762,13 +807,7 @@ final class VoidgloomAnimation implements HudAnimation {
 				state.attackTime = Math.max(0.12F, swing(since));
 			}
 		}
-		Actor shown = you;
-		if (part >= reveal) {
-			// Turned towards the camera, the blade held high.
-			shown = new Actor(you.x(), you.y(), you.z(), camera.yaw + (float) Math.PI + 0.6F, 0.0F);
-			mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
-		}
-		model(graphics, frame, camera, state, shown, PLAYER_PIVOT, 2.2F);
+		model(graphics, frame, camera, state, you, PLAYER_PIVOT, 2.2F);
 	}
 
 	private void drawBoss(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you,
@@ -1159,11 +1198,39 @@ final class VoidgloomAnimation implements HudAnimation {
 		SceneReveal.fitted(graphics, font, footer, cx, 150.0F, 0.55F, FxMath.argb(0.6F * visible * FxMath.clamp01(since - 1.8F), 0xC8C0D8), false);
 	}
 
-	/** Wide-screen bars over and under the picture; they open for an ordinary reveal. */
+	/**
+	 * The victory dance: you dance in front of the camera on the island, the drop's name in the lower
+	 * left corner.
+	 */
+	private void drawDance(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t) {
+		float since = clock.since(dance, t);
+		float camX = camera.targetX + camera.distance * (float) Math.sin(camera.yaw) * (float) Math.cos(camera.pitch);
+		float camZ = camera.targetZ + camera.distance * (float) Math.cos(camera.yaw) * (float) Math.cos(camera.pitch);
+		camera.disc(graphics, BEHIND_X, 0.02F, 0.0F, 0.42F - 0.6F * Dancer.hop(since), 16, FxMath.argb(0.45F, 0x000000));
+		Dancer.draw(graphics, camera, BEHIND_X, 0.0F, Camera3D.facing(BEHIND_X, 0.0F, camX, camZ), since, 1.0F);
+		VoidSepulture.drawMotes(graphics, camera, t);
+		// The drop as a lower third, sliding in.
+		float in = FxMath.easeOutCubic(FxMath.clamp01((since - 0.15F) / 0.35F));
+		float visible = clock.revealVisibility(t) * in;
+		if (visible <= 0.02F) {
+			return;
+		}
+		float x = 20.0F - 14.0F * (1.0F - in);
+		float y = SceneFrame.HEIGHT - LETTERBOX - 36.0F;
+		int color = event.itemColor() == 0 ? 0xFFFFFF : event.itemColor();
+		graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 2, Math.round(y + 27.0F), FxMath.argb(visible, ACCENT));
+		dev.rngdropfx.items.ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, x + 15.0F, y + 13.5F, 20.0F * in);
+		float textX = x + 30.0F;
+		DropAnimation.drawChars(graphics, font, event.itemName(), textX, y + 3.0F, 1.1F, true, visible, 0.0F, t,
+				(index, center) -> FxMath.mix(0xFFFFFF, color, 0.25F));
+		String line = Component.translatable(event.tier().translationKey()).getString().toUpperCase(Locale.ROOT) + "  ·  VOIDGLOOM SERAPH";
+		SceneReveal.centered(graphics, font, line, textX + font.width(line) * 0.275F, y + 17.0F, 0.55F,
+				FxMath.argb(0.9F * visible, event.tier().color()), true);
+	}
+
+	/** Wide-screen bars over and under the picture. */
 	private void drawLetterbox(GuiGraphicsExtractor graphics, float t, float alpha) {
-		int part = clock.partAt(t);
-		float open = !great && part >= reveal ? FxMath.easeOutCubic(FxMath.clamp01(clock.since(reveal, t) / 0.6F)) * 0.6F : 0.0F;
-		int bar = Math.round(LETTERBOX * (1.0F - open));
+		int bar = Math.round(LETTERBOX);
 		if (bar <= 0) {
 			return;
 		}

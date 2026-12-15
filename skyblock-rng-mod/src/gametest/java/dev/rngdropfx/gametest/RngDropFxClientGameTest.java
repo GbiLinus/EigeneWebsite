@@ -594,7 +594,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 					"Judgement Core did not play the Voidgloom film");
 			// The film's shots are short and a screenshot can take longer than one: wait for a shot or any after it.
-			String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
+			String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "DANCE", "OUTRO"};
 			waitForShot(context, film, "OTS");
 			context.waitTicks(16);
 			context.takeScreenshot("rngdropfx-50-voidgloom-over-the-shoulder");
@@ -616,6 +616,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			waitForShot(context, film, "REVEAL");
 			context.waitTicks(36);
 			context.takeScreenshot("rngdropfx-55-voidgloom-great-reveal");
+			// The film ends with your victory dance.
+			waitForShot(context, film, "DANCE");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-55a-voidgloom-dance");
 			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed and switched itself off");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
@@ -806,7 +810,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				config.setFullscreen(AnimationKind.VOIDGLOOM, false);
 				client.player.connection.sendCommand("rngfx voidgloom");
 			});
-			waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"}, "HITS");
+			waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "DANCE", "OUTRO"}, "HITS");
 			context.waitTicks(6);
 			context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
 			context.runOnClient(client -> {
