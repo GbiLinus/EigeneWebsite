@@ -25,6 +25,7 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.detect.PhoenixPet;
 import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.SummoningEyes;
+import dev.rngdropfx.detect.WikiTiki;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
@@ -88,7 +89,8 @@ public final class RngCommands {
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
 				.then(revenantCommand())
-				.then(scathaCommand()));
+				.then(scathaCommand())
+				.then(tikiCommand()));
 
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
@@ -101,7 +103,8 @@ public final class RngCommands {
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(literal("voidgloom").executes(context -> voidgloom(context.getSource())))
 				.then(revenantCommand())
-				.then(scathaCommand()));
+				.then(scathaCommand())
+				.then(tikiCommand()));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> crashCommand() {
@@ -127,6 +130,15 @@ public final class RngCommands {
 				.then(literal("rare").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.RARE)))
 				.then(literal("epic").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.EPIC)))
 				.then(literal("legendary").executes(context -> scatha(context.getSource(), ScathaPet.Rarity.LEGENDARY)));
+	}
+
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> tikiCommand() {
+		return literal("tiki")
+				.executes(context -> tiki(context.getSource(), 4))
+				.then(literal("scriptures").executes(context -> tiki(context.getSource(), 1)))
+				.then(literal("bubble").executes(context -> tiki(context.getSource(), 2)))
+				.then(literal("mask").executes(context -> tiki(context.getSource(), 3)))
+				.then(literal("dye").executes(context -> tiki(context.getSource(), 4)));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> plinkoCommand() {
@@ -168,7 +180,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -432,6 +444,13 @@ public final class RngCommands {
 		return 1;
 	}
 
+	private static int tiki(FabricClientCommandSource source, int level) {
+		DropEvent event = tikiSample(level);
+		AnimationManager.INSTANCE.triggerTiki(event, DropStats.record(event));
+		send(source, tr("rngdropfx.cmd.tiki", event.itemName()));
+		return 1;
+	}
+
 	/** A random big dungeon drop, as the chest line of a Catacombs run shows it. */
 	public static DropEvent slotsSample() {
 		String[] names = {"Necron's Handle", "Implosion", "Shadow Warp", "Wither Shield", "Dark Claymore", "Giant's Sword"};
@@ -471,6 +490,20 @@ public final class RngCommands {
 		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
 		return new DropEvent(tier, DropCategory.PETS, "PET DROP!", ScathaPet.NAME, rarity.color(), bonus,
 				"PET DROP! " + ScathaPet.NAME + " (" + bonus + ")");
+	}
+
+	/**
+	 * A Wiki Tiki drop for a tower of this height: 1 Bobbin' Scriptures, 2 Troubled Bubble, 3 Tiki Mask,
+	 * 4 Aquamarine Dye.
+	 */
+	public static DropEvent tikiSample(int level) {
+		int row = Math.max(1, Math.min(WikiTiki.rows(), level)) - 1;
+		DropTier[] tiers = {DropTier.VERY_RARE, DropTier.VERY_RARE, DropTier.PRAY_RNGESUS, DropTier.RNGESUS_INCARNATE};
+		String[] headlines = {"RARE DROP!", "RARE DROP!", "CRAZY RARE DROP!", "RNGESUS INCARNATE DROP!"};
+		String name = WikiTiki.row(row);
+		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
+		return new DropEvent(tiers[row], DropCategory.FISHING, headlines[row], name, WikiTiki.rowColor(row), bonus,
+				headlines[row] + " " + name + " (" + bonus + ")");
 	}
 
 	public static DropEvent phoenixSample() {

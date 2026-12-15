@@ -4,6 +4,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.WikiTiki;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class AnimationPreview {
 	/** What the preview plays. */
 	public enum Kind {
-		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT, SCATHA
+		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT, SCATHA, TIKI
 	}
 
 	private final Confetti confetti = new Confetti();
@@ -70,6 +71,11 @@ public final class AnimationPreview {
 	/** Plays the Scatha gemstone wall for this drop; the pet's colour decides its rarity. */
 	public void playScatha(DropEvent event, int dropNumber) {
 		start(Kind.SCATHA, new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
+	}
+
+	/** Plays the Tiki tower for this drop; the drop decides how high it climbs. */
+	public void playTiki(DropEvent event, int dropNumber) {
+		start(Kind.TIKI, new TikiAnimation(event, dropNumber, WikiTiki.level(event.itemName()), RngConfig.get().durationMultiplierValue(), true));
 	}
 
 	private void start(Kind newKind, HudAnimation animation) {

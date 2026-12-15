@@ -89,7 +89,7 @@ public final class ItemDatabase {
 		add(DropCategory.DIANA, DropTier.PRAY_RNGESUS, "minos relic", "chimera");
 
 		// Fishing
-		add(DropCategory.FISHING, DropTier.VERY_RARE, "deep sea orb", "great white shark tooth");
+		add(DropCategory.FISHING, DropTier.VERY_RARE, "deep sea orb", "great white shark tooth", "bobbin' scriptures", "troubled bubble");
 		add(DropCategory.FISHING, DropTier.CRAZY_RARE, "lucky clover core", "lucky hoof");
 		add(DropCategory.FISHING, DropTier.PRAY_RNGESUS, "tiki mask", "titanoboa shed", "emperor's skull");
 		add(DropCategory.FISHING, DropTier.RNGESUS_INCARNATE, "radioactive vial");

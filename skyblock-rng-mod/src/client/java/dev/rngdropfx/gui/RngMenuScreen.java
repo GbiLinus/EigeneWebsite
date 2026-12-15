@@ -454,7 +454,9 @@ public final class RngMenuScreen extends Screen {
 										RngCommands.revenantSample(false), DropStats.sessionTotal() + 1, false)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.more"), tr("rngdropfx.menu.preview.more.tip"), List.of(
 								new Button(tr("rngdropfx.menu.preview.kind.scatha"), false, () -> preview.playScatha(
-										RngCommands.scathaSample(ScathaPet.Rarity.LEGENDARY), DropStats.sessionTotal() + 1)))),
+										RngCommands.scathaSample(ScathaPet.Rarity.LEGENDARY), DropStats.sessionTotal() + 1)),
+								new Button(tr("rngdropfx.menu.preview.kind.tiki"), false, () -> preview.playTiki(
+										RngCommands.tikiSample(3), DropStats.sessionTotal() + 1)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
 								new Button("100x", true, () -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
 								new Button("75x", false, () -> previewCrash(DragonLoot.Kind.POWER_VII)),
@@ -523,6 +525,14 @@ public final class RngMenuScreen extends Screen {
 								scathaButton(ScathaPet.Rarity.RARE, false),
 								scathaButton(ScathaPet.Rarity.EPIC, false),
 								scathaButton(ScathaPet.Rarity.LEGENDARY, true))))),
+				new Section(section("tiki"), List.of(
+						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
+						new Rows.Note(tr("rngdropfx.menu.tiki.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_tiki"), tr("rngdropfx.menu.test_tiki.tip"), List.of(
+								tikiButton(1, false),
+								tikiButton(2, false),
+								tikiButton(3, false),
+								tikiButton(4, true))))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
@@ -775,6 +785,12 @@ public final class RngMenuScreen extends Screen {
 	private Button scathaButton(ScathaPet.Rarity rarity, boolean primary) {
 		return new Button(rarity.label(), primary, () -> closeAndRun(() ->
 				AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(rarity), DropStats.sessionTotal() + 1)));
+	}
+
+	/** A test button for the Tiki tower up to row {@code level}, named after the row's drop. */
+	private Button tikiButton(int level, boolean primary) {
+		return new Button(tr("rngdropfx.menu.tiki_" + level), primary, () -> closeAndRun(() ->
+				AnimationManager.INSTANCE.triggerTiki(RngCommands.tikiSample(level), DropStats.sessionTotal() + 1)));
 	}
 
 	/** Closes the menu (so the animation is visible) and then runs the action. */

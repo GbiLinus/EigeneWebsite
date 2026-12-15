@@ -13,6 +13,7 @@ import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.PhoenixPet;
 import dev.rngdropfx.detect.ScathaPet;
+import dev.rngdropfx.detect.WikiTiki;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
@@ -46,7 +47,7 @@ public final class AnimationManager {
 	}
 
 	/**
-	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the gemstone wall for the Scatha pet, the Dragon Crash for
+	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the gemstone wall for the Scatha pet, the Tiki tower for Wiki Tiki drops, the Dragon Crash for
 	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom and Revenant scenes for
 	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 */
@@ -59,6 +60,11 @@ public final class AnimationManager {
 		if (settings.scatha && ScathaPet.isScatha(event.itemName()) && !settings.isAntiDowntime(event.category())
 				&& !settings.isAntiDowntime(DropCategory.MINING)) {
 			triggerScatha(event, dropNumber);
+			return;
+		}
+		if (settings.tiki && WikiTiki.level(event.itemName()) > 0 && !settings.isAntiDowntime(event.category())
+				&& !settings.isAntiDowntime(DropCategory.FISHING)) {
+			triggerTiki(event, dropNumber);
 			return;
 		}
 		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
@@ -163,6 +169,15 @@ public final class AnimationManager {
 	/** Queues the Scatha gemstone wall, whatever the settings say. Used for the Scatha pet, the test buttons and commands. */
 	public void triggerScatha(DropEvent event, int dropNumber) {
 		enqueue(AnimationKind.SCATHA, () -> new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+	}
+
+	/**
+	 * Queues the Tiki tower, whatever the settings say. Used for Wiki Tiki drops, the test buttons and commands.
+	 * The tower climbs as high as the drop: one row for Bobbin' Scriptures up to all four for the Aquamarine Dye.
+	 */
+	public void triggerTiki(DropEvent event, int dropNumber) {
+		int level = Math.max(1, WikiTiki.level(event.itemName()));
+		enqueue(AnimationKind.TIKI, () -> new TikiAnimation(event, dropNumber, level, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/**

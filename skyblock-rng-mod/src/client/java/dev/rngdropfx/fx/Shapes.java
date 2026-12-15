@@ -53,6 +53,17 @@ final class Shapes {
 		}
 	}
 
+	/** A thin circle outline, drawn as short bars around it. */
+	static void ring(GuiGraphicsExtractor graphics, float cx, float cy, float radius, float width, int argb) {
+		int segments = Math.max(12, Math.min(96, Math.round(radius * 0.8F)));
+		for (int i = 0; i < segments; i++) {
+			double a0 = Math.PI * 2.0 * i / segments;
+			double a1 = Math.PI * 2.0 * (i + 1) / segments;
+			Sprites.bar(graphics, cx + (float) Math.cos(a0) * radius, cy + (float) Math.sin(a0) * radius, cx + (float) Math.cos(a1) * radius,
+					cy + (float) Math.sin(a1) * radius, width, argb);
+		}
+	}
+
 	/** A fixed pseudo-random number in 0..1 for an index. */
 	static float hash(int index) {
 		double value = Math.sin(index * 12.9898 + 78.233) * 43758.5453;

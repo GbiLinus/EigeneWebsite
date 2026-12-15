@@ -26,7 +26,9 @@ public enum AnimationKind {
 	/** The guillotine for the Revenant Horror. */
 	REVENANT(true, true),
 	/** The gemstone wall the Scatha breaks through, for the Scatha pet. */
-	SCATHA(true, true);
+	SCATHA(true, true),
+	/** The Tiki tower for Wiki Tiki drops, a game board like the slot machine. */
+	TIKI(false, true);
 
 	private final boolean defaultFullscreen;
 	private final boolean defaultHideChat;

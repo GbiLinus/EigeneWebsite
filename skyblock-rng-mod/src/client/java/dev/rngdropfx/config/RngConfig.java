@@ -133,6 +133,9 @@ public final class RngConfig {
 	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
 	public boolean scatha = true;
 
+	/** Wiki Tiki drops: a tower of Tiki masks, played to a phonk beat; the drop decides how high you climb. */
+	public boolean tiki = true;
+
 	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
 	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
 	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */

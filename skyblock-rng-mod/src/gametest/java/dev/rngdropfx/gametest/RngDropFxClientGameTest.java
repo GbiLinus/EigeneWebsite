@@ -694,6 +694,38 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			context.waitTicks(10);
 
+			// A Wiki Tiki drop climbs the Tiki tower: a Tiki Mask gets three rows high and misses at the top.
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Tiki Mask\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+212% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("TikiAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"the Tiki Mask did not climb the Tiki tower");
+			waitForPhase(context, "ROW1");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-76-tiki-cursor");
+			waitForPhase(context, "ROW3");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-77-tiki-climb");
+			waitForPhase(context, "ROW4");
+			context.waitTicks(21);
+			context.takeScreenshot("rngdropfx-78-tiki-top-miss");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-79-tiki-reveal");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				client.player.connection.sendCommand("rngfx tiki dye");
+			});
+			context.waitTicks(3);
+			check("TikiAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx tiki dye did nothing");
+			waitForPhase(context, "ROW4");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-80-tiki-perfect");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
 			// Anti Downtime still wins: dungeon loot then only shows the banner.
 			context.runOnClient(client -> {
 				RngConfig.get().setCutsceneArea(DropCategory.DUNGEONS, RngConfig.AREA_ANTI_DOWNTIME);
@@ -763,6 +795,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			context.waitTicks(12);
 			context.takeScreenshot("rngdropfx-75-preview-scatha");
+			context.runOnClient(client -> menu(client).preview().playTiki(RngCommands.tikiSample(2), 7));
+			for (int i = 0; i < 300 && !"ROW3".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(22);
+			context.takeScreenshot("rngdropfx-81-preview-tiki");
 			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the scene preview played on the HUD");
 			check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a scene preview frame failed to render");
 			context.runOnClient(client -> menu(client).preview().stop());
