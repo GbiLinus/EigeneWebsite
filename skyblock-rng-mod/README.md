@@ -257,12 +257,12 @@ Abschalten: Menü → Bilder → **Preise anzeigen**. Mit „Downloads: AUS“ g
 
 ## Revenant Horror
 
-Bei Revenant-Drops (ab VERY RARE) spielt ein kurzer **3D-Film** nachts auf einem Friedhof. Der Revenant Horror liegt in Diamantrüstung auf der Bank einer **Guillotine**, den Kopf im Halsbrett, und starrt dich mit roten Augen an. Ein Trommelwirbel baut Spannung auf; die Kamera blickt hinauf zur zitternden Klinge, auf das Gesicht des Revenant und auf dich, wie du das Schwert am Seil hebst. Du durchtrennst das Seil, die Klinge fällt.
+Bei Revenant-Drops (ab VERY RARE) spielt ein kurzer **Film** nachts auf einem Friedhof, gefilmt wie der [Voidgloom-Film](#film-look) mit Handkamera, Tiefenunschärfe und Glühen. Der Revenant Horror liegt in Diamantrüstung auf der Bank einer **Guillotine**, den Kopf im Halsbrett, und starrt mit roten Augen in die Kamera. Ein kurzer Trommelwirbel, die Klinge zittert, und nach einer halben Sekunde reißt das Seil von selbst: Die Klinge saust herunter, mit Bewegungsunschärfe. Niemand muss dafür etwas tun.
 
 - **Guter Drop** (ab PRAY RNGESUS, z. B. **Warden Heart**, **Shard of the Shredded**, **Beheaded Horror**): Der Kopf fällt ab, prallt auf, rollt vom Gerüst auf die Kamera zu, und dein Drop rollt aus ihm heraus. Danach die große Enthüllung mit Lichtstrahlen und Konfetti.
 - **Kleiner Drop** (darunter, z. B. **Undead Catalyst** oder **Revenant Catalyst**): Die Klinge bleibt mit einem Klong im Hals stecken, „Steckt fest!“. Der Kopf bleibt dran, stattdessen läuft grüne Zombie-Soße die Guillotine herunter, und dein Drop rutscht mit ihr heraus. Die Enthüllung ist kleiner.
 
-Die Szene dauert etwa 9 Sekunden (grüne Soße: 8,5) und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Revenant Horror) stellst du ein, ab welcher Stufe die Guillotine läuft und ab welcher Stufe der Kopf abfällt, und wählst die Drops einzeln. Steht der Bereich Revenant auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation revenant` (Kopf ab) oder `/rngmation revenant poor` (grüne Soße).
+Die Szene dauert knapp 6 Sekunden (grüne Soße: 5,5) und läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Revenant Horror) stellst du ein, ab welcher Stufe die Guillotine läuft und ab welcher Stufe der Kopf abfällt, und wählst die Drops einzeln. Steht der Bereich Revenant auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation revenant` (Kopf ab) oder `/rngmation revenant poor` (grüne Soße).
 
 ## Scatha
 
@@ -371,7 +371,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.5.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.6.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -382,7 +382,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.5.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.6.jar`.
 
 ## Befehle
 

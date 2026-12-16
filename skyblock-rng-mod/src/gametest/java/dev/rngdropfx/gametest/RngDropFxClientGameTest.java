@@ -662,6 +662,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(10);
 
+			// The Revenant film runs at a third of its speed under software rendering, like the other films.
+			context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
+			String[] guillotine = {"INTRO", "DROP", "CUT", "ROLL", "SPILL", "REVEAL", "OUTRO"};
+			String[] stuck = {"INTRO", "DROP", "CLANG", "OOZE", "REVEAL", "OUTRO"};
 			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
 					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Warden Heart\",\"color\":\"gold\",\"bold\":false},"
 					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
@@ -669,20 +673,21 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 					"Warden Heart did not play the guillotine");
-			waitForPhase(context, "TENSION");
-			context.waitTicks(16);
-			context.takeScreenshot("rngdropfx-56-revenant-tension");
-			waitForPhase(context, "CUT");
-			context.waitTicks(4);
+			// Nobody pulls the rope: after half a second the blade falls by itself.
+			waitForShot(context, guillotine, "INTRO");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-56-revenant-intro");
+			waitForShot(context, guillotine, "CUT");
+			context.waitTicks(6);
 			context.takeScreenshot("rngdropfx-57-revenant-cut");
-			waitForPhase(context, "ROLL");
-			context.waitTicks(12);
-			context.takeScreenshot("rngdropfx-58-revenant-roll");
-			waitForPhase(context, "SPILL");
+			waitForShot(context, guillotine, "ROLL");
 			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-58-revenant-roll");
+			waitForShot(context, guillotine, "SPILL");
+			context.waitTicks(8);
 			context.takeScreenshot("rngdropfx-59-revenant-spill");
-			waitForPhase(context, "REVEAL");
-			context.waitTicks(30);
+			waitForShot(context, guillotine, "REVEAL");
+			context.waitTicks(20);
 			context.takeScreenshot("rngdropfx-60-revenant-reveal");
 			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
 			context.waitTicks(3);
@@ -698,16 +703,19 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 					"Undead Catalyst did not play the guillotine");
-			waitForPhase(context, "CLANG");
+			waitForShot(context, stuck, "CLANG");
 			context.waitTicks(4);
 			context.takeScreenshot("rngdropfx-61-revenant-clang");
-			waitForPhase(context, "OOZE");
-			context.waitTicks(24);
+			waitForShot(context, stuck, "OOZE");
+			context.waitTicks(18);
 			context.takeScreenshot("rngdropfx-62-revenant-ooze");
-			waitForPhase(context, "REVEAL");
-			context.waitTicks(20);
+			waitForShot(context, stuck, "REVEAL");
+			context.waitTicks(16);
 			context.takeScreenshot("rngdropfx-63-revenant-poor-reveal");
-			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().durationMultiplier = 1.0F;
+			});
 			context.waitTicks(10);
 
 			// Per-drop switches: the Revenant section lists its drops with pictures, and a drop switched off

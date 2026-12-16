@@ -12,29 +12,28 @@ import dev.rngdropfx.fx.Boxes3D.Skin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A Revenant Horror drop as a short 3D film on a graveyard at night. The Revenant, in diamond
- * armour, lies on the bench of a guillotine with its head through the lunette and glares at you
- * with red eyes. A drum roll; the camera looks up at the trembling blade, at the Revenant's face,
- * at you raising your sword at the rope. You cut the rope and the blade falls.
+ * A Revenant Horror drop as a short film on a graveyard at night, filmed on the {@link FilmStage}.
+ * The Revenant, in diamond armour, lies on the bench of a guillotine with its head through the
+ * lunette and glares with red eyes. A quick drum roll, the blade trembles, and after half a second
+ * the rope snaps by itself and the blade falls; nobody has to pull it.
  *
  * <p>A good drop: the head comes off, falls, bounces, rolls off the scaffold towards the camera and
  * the drop rolls out of it. A poor drop: the blade gets stuck in the neck with a clang, the head
  * stays on and green zombie sauce runs down the guillotine; the drop slides out with it.
  */
 final class RevenantAnimation implements HudAnimation {
-	private static final String[] GOOD_PARTS = {"INTRO", "SETUP", "TENSION", "DROP", "CUT", "ROLL", "SPILL", "REVEAL", "OUTRO"};
-	private static final float[] GOOD_LENGTHS = {0.6F, 1.0F, 1.3F, 0.3F, 0.7F, 0.9F, 0.7F, 3.0F, 0.5F};
-	private static final String[] POOR_PARTS = {"INTRO", "SETUP", "TENSION", "DROP", "CLANG", "OOZE", "REVEAL", "OUTRO"};
-	private static final float[] POOR_LENGTHS = {0.6F, 1.0F, 1.3F, 0.28F, 0.6F, 1.5F, 2.6F, 0.5F};
+	/** The blade falls by itself when INTRO ends, half a second in. */
+	private static final String[] GOOD_PARTS = {"INTRO", "DROP", "CUT", "ROLL", "SPILL", "REVEAL", "OUTRO"};
+	private static final float[] GOOD_LENGTHS = {0.5F, 0.3F, 0.6F, 0.75F, 0.5F, 2.6F, 0.5F};
+	private static final String[] POOR_PARTS = {"INTRO", "DROP", "CLANG", "OOZE", "REVEAL", "OUTRO"};
+	private static final float[] POOR_LENGTHS = {0.5F, 0.28F, 0.55F, 1.2F, 2.4F, 0.5F};
+	private static final int INTRO = 0;
 
 	// ----- Textures -----
 
@@ -75,12 +74,10 @@ final class RevenantAnimation implements HudAnimation {
 	private static final float BLADE_CUT = 0.52F;
 	private static final float BLADE_STUCK = 1.12F;
 	private static final float BLADE_Z = 0.1F;
-	/** Where the rope is tied on the right post, and where you stand to cut it. */
+	/** Where the rope is tied on the right post; it snaps there. */
 	private static final float CLEAT_X = 0.85F;
 	private static final float CLEAT_Y = 1.55F;
 	private static final float CLEAT_Z = 0.05F;
-	private static final float[] PLAYER_START = {1.7F, 1.15F};
-	private static final float[] PLAYER_ROPE = {1.32F, 0.3F};
 	/** The head's attached turn: looking out of the lunette, a little towards the left. */
 	private static final float HEAD_PITCH = (float) -Math.PI / 2.0F;
 	private static final float HEAD_TURN = 0.35F;
@@ -136,8 +133,8 @@ final class RevenantAnimation implements HudAnimation {
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.REVENANT);
 		this.clock = good
-				? new SceneClock(GOOD_PARTS, GOOD_LENGTHS, 7, 2.2F)
-				: new SceneClock(POOR_PARTS, POOR_LENGTHS, 6, 1.8F);
+				? new SceneClock(GOOD_PARTS, GOOD_LENGTHS, 5, 2.0F)
+				: new SceneClock(POOR_PARTS, POOR_LENGTHS, 4, 1.6F);
 		this.drop = clock.indexOf("DROP");
 		this.impact = clock.indexOf(good ? "CUT" : "CLANG");
 	}
@@ -181,27 +178,27 @@ final class RevenantAnimation implements HudAnimation {
 		if (!RngConfig.get().sounds || clock.partAt(t) > clock.indexOf("REVEAL")) {
 			return;
 		}
-		if (!groaned && since("SETUP", t) >= 0.3F) {
+		if (!groaned && t >= 0.05F) {
 			groaned = true;
 			SoundScheduler.playNow(minecraft, SoundEvents.ZOMBIE_AMBIENT, 0.6F, 0.8F);
 		}
-		float tension = since("TENSION", t);
-		if (tension >= 0.0F && clock.partAt(t) == clock.indexOf("TENSION")) {
-			// A drum roll that gets faster and louder.
-			float f = clock.local(clock.indexOf("TENSION"), t);
-			int beats = (int) (tension * (7.0F + 16.0F * f));
+		if (clock.partAt(t) == INTRO) {
+			// A short drum roll that gets faster and louder until the rope gives way.
+			float f = clock.local(INTRO, t);
+			int beats = (int) (t * (14.0F + 26.0F * f));
 			while (drums < beats) {
 				drums++;
-				SoundScheduler.playNow(minecraft, SoundEvents.NOTE_BLOCK_SNARE.value(), 1.0F, 0.25F + 0.5F * f);
+				SoundScheduler.playNow(minecraft, SoundEvents.NOTE_BLOCK_SNARE.value(), 1.0F, 0.3F + 0.5F * f);
 			}
 		}
-		if (!swung && clock.since(drop, t) >= 0.0F) {
-			swung = true;
-			SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.7F);
-		}
-		if (!released && clock.since(drop, t) >= 0.07F) {
+		if (!released && clock.since(drop, t) >= 0.0F) {
+			// The rope snaps by itself, the blade rushes down.
 			released = true;
 			SoundScheduler.playNow(minecraft, SoundEvents.ITEM_BREAK.value(), 0.7F, 0.7F);
+		}
+		if (!swung && clock.since(drop, t) >= 0.05F) {
+			swung = true;
+			SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 0.7F);
 		}
 		if (!hit && clock.since(impact, t) >= 0.0F) {
 			hit = true;
@@ -282,15 +279,14 @@ final class RevenantAnimation implements HudAnimation {
 
 	/** The lowest point of the blade's edge. */
 	private float bladeLow(float t) {
-		float sinceDrop = clock.since(drop, t) - 0.07F;
+		float sinceDrop = clock.since(drop, t);
 		if (sinceDrop < 0.0F) {
 			// It trembles more and more during the drum roll.
-			float tension = since("TENSION", t);
-			float tremble = tension >= 0.0F ? (float) Math.sin(t * 50.0F) * 0.03F * clock.local(clock.indexOf("TENSION"), t) : 0.0F;
+			float tremble = (float) Math.sin(t * 50.0F) * 0.03F * clock.local(INTRO, t);
 			return BLADE_UP + tremble;
 		}
 		float end = good ? BLADE_CUT : BLADE_STUCK;
-		float f = FxMath.clamp01(sinceDrop / (clock.length(drop) - 0.07F));
+		float f = FxMath.clamp01(sinceDrop / clock.length(drop));
 		float low = BLADE_UP + (end - BLADE_UP) * f * f;
 		float sinceImpact = clock.since(impact, t);
 		if (!good && sinceImpact >= 0.0F) {
@@ -298,34 +294,6 @@ final class RevenantAnimation implements HudAnimation {
 			low = end + 0.18F * (float) Math.sin(Math.PI * FxMath.clamp01(sinceImpact / 0.25F)) * (1.0F - FxMath.clamp01(sinceImpact / 0.5F));
 		}
 		return low;
-	}
-
-	/** You: x, z, facing. */
-	private float[] player(float t, Camera3D camera) {
-		float setup = clock.local(clock.indexOf("SETUP"), t);
-		int part = clock.partAt(t);
-		float walk = part < clock.indexOf("SETUP") ? 0.0F : easeInOut((setup - 0.15F) / 0.7F);
-		if (part > clock.indexOf("SETUP")) {
-			walk = 1.0F;
-		}
-		float x = lerp(PLAYER_START[0], PLAYER_ROPE[0], walk);
-		float z = lerp(PLAYER_START[1], PLAYER_ROPE[1], walk);
-		float facing = Camera3D.facing(x, z, CLEAT_X, CLEAT_Z);
-		if (clock.since(impact, t) >= 0.15F) {
-			// Turning to watch the head (or the sauce).
-			float[] look = good ? headCenter(t) : new float[] {0.0F, 0.6F, 0.5F};
-			float turn = FxMath.clamp01((clock.since(impact, t) - 0.15F) / 0.3F);
-			facing = lerpAngle(facing, Camera3D.facing(x, z, look[0], look[2]), turn);
-		}
-		if (clock.sinceReveal(t) >= 0.0F) {
-			facing = lerpAngle(facing, camera.yaw + (float) Math.PI + 0.45F, FxMath.clamp01(clock.sinceReveal(t) / 0.4F));
-		}
-		return new float[] {x, z, facing};
-	}
-
-	private static float lerpAngle(float a, float b, float f) {
-		float d = (float) Math.atan2(Math.sin(b - a), Math.cos(b - a));
-		return a + d * f;
 	}
 
 	/** The Revenant as it lies on the bench, feet away from the lunette, head through it. */
@@ -337,10 +305,9 @@ final class RevenantAnimation implements HudAnimation {
 		Boxes3D.Limbs limbs = new Boxes3D.Limbs();
 		float cut = good ? since("CUT", t) : -1.0F;
 		boolean dead = cut >= 0.0F;
-		// It turns its head to glare at you; the arms hang down beside the bench and sway.
-		float tension = clock.local(clock.indexOf("TENSION"), t);
-		float growl = clock.partAt(t) == clock.indexOf("TENSION") && tension > 0.35F && tension < 0.65F
-				? 0.06F * (float) Math.sin(t * 40.0F) : 0.0F;
+		// It turns its head to glare at the camera; the arms hang down beside the bench and sway.
+		float intro = clock.local(INTRO, t);
+		float growl = clock.partAt(t) == INTRO && intro > 0.3F && intro < 0.8F ? 0.06F * (float) Math.sin(t * 40.0F) : 0.0F;
 		limbs.head[0] = HEAD_PITCH + 0.06F * (float) Math.sin(t * 1.1F);
 		limbs.head[2] = HEAD_TURN + 0.1F * (float) Math.sin(t * 1.3F) + growl;
 		float twitch = dead ? 0.25F * (float) Math.sin(cut * 30.0F) * (1.0F - FxMath.clamp01(cut / 0.6F)) : 0.0F;
@@ -352,7 +319,7 @@ final class RevenantAnimation implements HudAnimation {
 		limbs.rightLeg[0] = twitch * 0.5F;
 		limbs.leftLeg[0] = -twitch * 0.5F;
 		if (!good && clock.since(impact, t) >= 0.0F) {
-			// Stuck: it thrashes, then tries to look up at you.
+			// Stuck: it thrashes, then tries to look up.
 			float s = clock.since(impact, t);
 			float thrash = 0.3F * (float) Math.sin(s * 26.0F) * (1.0F - FxMath.clamp01(s / 0.8F));
 			limbs.rightArm[0] += thrash;
@@ -438,32 +405,13 @@ final class RevenantAnimation implements HudAnimation {
 	}
 
 	private Camera3D camera(float t) {
-		int part = clock.partAt(t);
+		int part = Math.min(clock.partAt(t), clock.indexOf("OUTRO"));
 		String name = clock.phaseAt(t);
 		Camera3D camera;
-		float shake = 0.0F;
-		if (part == clock.indexOf("INTRO")) {
+		if (part == INTRO) {
+			// From low on the scaffold, up past the Revenant's glaring face to the trembling blade, pushing in.
 			float u = FxMath.easeOutCubic(clock.local(part, t));
-			camera = new Camera3D(0.0F, 1.6F, -0.3F, radians(-100.0F + 26.0F * u), radians(26.0F - 10.0F * u), 0.0F, 11.0F + 5.0F * u, 160.0F, 98.0F);
-		} else if (part == clock.indexOf("SETUP")) {
-			float u = easeInOut(clock.local(part, t));
-			camera = new Camera3D(0.2F, 1.3F, -0.5F, radians(-76.0F + 30.0F * u), radians(14.0F - 3.0F * u), 0.0F, 20.0F + 5.0F * u, 160.0F, 100.0F);
-		} else if (part == clock.indexOf("TENSION")) {
-			float s = clock.since(part, t);
-			if (s < 0.45F) {
-				// Up at the blade, trembling over the moon.
-				float u = s / 0.45F;
-				camera = new Camera3D(0.0F, BLADE_UP + 0.5F, 0.2F, radians(-12.0F + 8.0F * u), radians(-12.0F), radians(3.0F), 36.0F + 6.0F * u,
-						160.0F, 96.0F);
-			} else if (s < 0.85F) {
-				// Close on the Revenant's face.
-				float u = (s - 0.45F) / 0.4F;
-				camera = new Camera3D(0.0F, BODY_Y + 0.25F, NECK_Z, radians(-16.0F + 8.0F * u), radians(6.0F), 0.0F, 72.0F + 10.0F * u, 160.0F, 92.0F);
-			} else {
-				// You, sword raised at the rope.
-				float u = (s - 0.85F) / 0.45F;
-				camera = new Camera3D(1.05F, 1.5F, 0.3F, radians(8.0F + 8.0F * u), radians(6.0F), 0.0F, 40.0F + 4.0F * u, 150.0F, 96.0F);
-			}
+			camera = new Camera3D(0.0F, 2.1F, 0.25F, radians(-26.0F + 8.0F * u), radians(-6.0F + 2.0F * u), radians(2.0F), 25.0F + 4.0F * u, 160.0F, 94.0F);
 		} else if (part == drop) {
 			camera = new Camera3D(0.3F, 2.0F, 0.0F, radians(-40.0F), radians(8.0F), 0.0F, 22.0F, 160.0F, 96.0F);
 		} else if ("CUT".equals(name)) {
@@ -487,15 +435,36 @@ final class RevenantAnimation implements HudAnimation {
 			float v = FxMath.easeOutCubic(FxMath.clamp01(clock.since(clock.indexOf("REVEAL"), t) / 3.0F));
 			camera = new Camera3D(0.4F, 1.3F, 0.8F, radians(-8.0F - 10.0F * v), radians(12.0F), 0.0F, 24.0F, 160.0F, 106.0F);
 		}
-		float sinceImpact = clock.since(impact, t);
-		if (sinceImpact >= 0.0F && sinceImpact < 0.35F) {
-			shake = 3.0F * (1.0F - sinceImpact / 0.35F);
+		// Held by hand, and thrown about by the blade's hit.
+		float[] hand = FilmRig.handheld(t, 1.3F);
+		float[] shake = FilmRig.shake(t, FilmRig.trauma(clock.since(impact, t), 0.9F, 0.45F));
+		Camera3D held = new Camera3D(camera.targetX, camera.targetY, camera.targetZ, camera.yaw + hand[0], camera.pitch + hand[1],
+				camera.roll + hand[2] + shake[2], camera.zoom, camera.centerX, camera.centerY, camera.distance);
+		return held.shaken(shake[0], shake[1]);
+	}
+
+	/** How the film stage treats each shot. */
+	private FilmStage.Look look(float t) {
+		int part = clock.partAt(t);
+		String name = clock.phaseAt(t);
+		if (part == INTRO) {
+			return new FilmStage.Look(0.6F, 0.75F, 1.0F / 48.0F, 1, false);
 		}
-		if (shake <= 0.0F) {
-			return camera;
+		if (part == drop) {
+			// The falling blade smears.
+			return new FilmStage.Look(0.45F, 0.75F, 1.0F / 24.0F, 6, false);
 		}
-		int frame = (int) (t * 60.0F);
-		return camera.shaken(shake * (Shapes.hash(frame) - 0.5F) * 2.0F, shake * (Shapes.hash(frame + 5) - 0.5F));
+		if ("CUT".equals(name) || "CLANG".equals(name)) {
+			return new FilmStage.Look(0.45F, 0.85F, 1.0F / 40.0F, 3, false);
+		}
+		if ("ROLL".equals(name)) {
+			return new FilmStage.Look(0.6F, 0.75F, 1.0F / 40.0F, 3, false);
+		}
+		if ("SPILL".equals(name) || "OOZE".equals(name)) {
+			return new FilmStage.Look(0.6F, 0.8F, 0.0F, 1, false);
+		}
+		// A focus pull from the graveyard to the drop.
+		return new FilmStage.Look(0.95F * FilmRig.smooth(clock.sinceReveal(t) / 0.45F), 0.9F, 0.0F, 1, false);
 	}
 
 	// ----- Rendering -----
@@ -506,7 +475,6 @@ final class RevenantAnimation implements HudAnimation {
 		if (startNanos < 0L || clock.isDone(t)) {
 			return;
 		}
-		RngConfig config = RngConfig.get();
 		float cover = clock.cover(t);
 		if (cover <= 0.01F) {
 			return;
@@ -515,69 +483,105 @@ final class RevenantAnimation implements HudAnimation {
 		int height = graphics.guiHeight();
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
 		frame.drawBackdrop(graphics, cover, SAUCE);
-		Minecraft minecraft = Minecraft.getInstance();
-		Camera3D camera = camera(t);
-		float sinceImpact = clock.since(impact, t);
+		FilmStage.Scene scene = new FilmStage.Scene() {
+			@Override
+			public void draw(GuiGraphicsExtractor stage, float time, FilmStage.Layer layer) {
+				// Confetti starts once, from the picture at the real time.
+				drawLayer(stage, font, time == t ? confetti : null, time, frame, width, layer);
+			}
 
+			@Override
+			public FilmStage.Look look(float time) {
+				return RevenantAnimation.this.look(time);
+			}
+		};
+		int x0 = fullscreen ? 0 : Math.round(frame.left);
+		int y0 = fullscreen ? 0 : Math.round(frame.top);
+		int x1 = fullscreen ? width : Math.round(frame.left + SceneFrame.WIDTH * frame.scale);
+		int y1 = fullscreen ? height : Math.round(frame.top + SceneFrame.HEIGHT * frame.scale);
+		if (preview || !RngConfig.get().filmLook || !FilmStage.INSTANCE.render(graphics, scene, t, x0, y0, x1, y1)) {
+			for (FilmStage.Layer layer : FilmStage.Layer.values()) {
+				drawLayer(graphics, font, confetti, t, frame, width, layer);
+			}
+		}
+
+		// Over the film, sharp: the boss bar, the bars and the fades.
 		frame.push(graphics);
 		frame.clip(graphics);
-		drawSky(graphics, camera, t, cover);
-		drawGround(graphics, camera, t, cover);
+		drawNameplate(graphics, font, t, 1.0F);
+		drawLetterbox(graphics, t, 1.0F);
+		float fade = 1.0F - cover;
+		if (fade > 0.01F) {
+			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
+		}
+		frame.unclip(graphics);
+		frame.pop(graphics);
+		if (!preview && clock.partAt(t) < clock.indexOf("OUTRO")) {
+			SceneReveal.skipHint(graphics, font, cover);
+		}
+	}
 
-		// Gravestones behind the scaffold first, then the scaffold, then everything on and before it by depth.
+	/**
+	 * Draws one layer of the film as it looks at film time {@code t}: the sky, the ground and the far
+	 * gravestones behind; the scaffold, the guillotine, the Revenant and everything that happens in front.
+	 */
+	private void drawLayer(GuiGraphicsExtractor graphics, Font font, Confetti confetti, float t, SceneFrame frame, int width, FilmStage.Layer layer) {
+		if (layer == FilmStage.Layer.FOREGROUND) {
+			return;
+		}
+		RngConfig config = RngConfig.get();
+		Camera3D camera = camera(t);
+		frame.push(graphics);
+		frame.clip(graphics);
+		// Gravestones behind the scaffold belong to the set; the rest stands with the actors, by depth.
 		float platformDepth = camera.depth(0.0F, 0.25F, -0.6F);
 		List<Piece> back = new ArrayList<>();
 		List<Piece> pieces = new ArrayList<>();
 		for (float[] grave : GRAVES) {
 			float depth = camera.depth(grave[0], grave[2] / 2.0F, grave[1]);
-			(depth < platformDepth - 1.0F ? back : pieces).add(new Piece(depth, () -> drawGrave(graphics, camera, grave, cover)));
+			(depth < platformDepth - 1.0F ? back : pieces).add(new Piece(depth, () -> drawGrave(graphics, camera, grave, 1.0F)));
 		}
 		for (float[] bush : BUSHES) {
 			float depth = camera.depth(bush[0], 0.4F, bush[1]);
-			(depth < platformDepth - 1.0F ? back : pieces).add(new Piece(depth, () -> drawBush(graphics, camera, bush[0], bush[1], t, cover)));
+			(depth < platformDepth - 1.0F ? back : pieces).add(new Piece(depth, () -> drawBush(graphics, camera, bush[0], bush[1], t, 1.0F)));
 		}
-		back.sort((a, b) -> Float.compare(a.depth(), b.depth()));
-		for (Piece piece : back) {
-			piece.draw().run();
-		}
-		drawScaffold(graphics, camera, cover);
-
-		addGuillotine(pieces, graphics, camera, t, cover);
-		addRevenant(pieces, graphics, camera, t, cover);
-		// The sauce lies just in front of the lunette: behind the head, under the arms.
-		float sauceDepth = camera.depth(0.0F, 0.8F, 0.12F);
-		pieces.add(new Piece(sauceDepth, good ? () -> drawGoodSauce(graphics, camera, t, cover) : () -> drawPoorSauce(graphics, camera, t, cover)));
-		float[] you = player(t, camera);
-		pieces.add(new Piece(camera.depth(you[0], 1.4F, you[1]), () -> drawPlayer(graphics, frame, camera, minecraft, t, you)));
-		pieces.sort((a, b) -> Float.compare(a.depth(), b.depth()));
-		for (Piece piece : pieces) {
-			piece.draw().run();
-		}
-
-		drawLanternGlow(graphics, camera, t, cover);
-		if (good) {
-			drawGoodEffects(graphics, camera, t, cover, config, confetti, frame);
+		if (layer == FilmStage.Layer.BACKGROUND) {
+			drawSky(graphics, camera, t, 1.0F);
+			drawGround(graphics, camera, t, 1.0F);
+			back.sort((a, b) -> Float.compare(a.depth(), b.depth()));
+			for (Piece piece : back) {
+				piece.draw().run();
+			}
 		} else {
-			drawPoorEffects(graphics, camera, t, cover);
+			drawScaffold(graphics, camera, 1.0F);
+			addGuillotine(pieces, graphics, camera, t, 1.0F);
+			addRevenant(pieces, graphics, camera, t, 1.0F);
+			// The sauce lies just in front of the lunette: behind the head, under the arms.
+			float sauceDepth = camera.depth(0.0F, 0.8F, 0.12F);
+			pieces.add(new Piece(sauceDepth, good ? () -> drawGoodSauce(graphics, camera, t, 1.0F) : () -> drawPoorSauce(graphics, camera, t, 1.0F)));
+			pieces.sort((a, b) -> Float.compare(a.depth(), b.depth()));
+			for (Piece piece : pieces) {
+				piece.draw().run();
+			}
+			drawLanternGlow(graphics, camera, t, 1.0F);
+			if (good) {
+				drawGoodEffects(graphics, camera, t, 1.0F, config, confetti, frame);
+			} else {
+				drawPoorEffects(graphics, camera, t, 1.0F);
+			}
+			drawFog(graphics, camera, t, 1.0F, true);
+			float sinceImpact = clock.since(impact, t);
+			if (sinceImpact >= 0.0F && sinceImpact < 0.25F && config.screenFlash) {
+				float f = 1.0F - sinceImpact / 0.25F;
+				graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.3F * f, good ? 0xFFFFFF : 0xFFE6A0));
+			}
+			float sinceReveal = clock.sinceReveal(t);
+			if (sinceReveal >= 0.0F) {
+				drawReveal(graphics, font, camera, t, sinceReveal, 1.0F, config, confetti, frame, width);
+			}
 		}
-		drawFog(graphics, camera, t, cover, true);
-		if (sinceImpact >= 0.0F && sinceImpact < 0.25F && config.screenFlash) {
-			float f = 1.0F - sinceImpact / 0.25F;
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.3F * f * cover, good ? 0xFFFFFF : 0xFFE6A0));
-		}
-		drawNameplate(graphics, font, camera, t, cover);
-
-		float sinceReveal = clock.sinceReveal(t);
-		if (sinceReveal >= 0.0F) {
-			drawReveal(graphics, font, camera, t, sinceReveal, cover, config, confetti, frame, width);
-		}
-		drawLetterbox(graphics, t, cover);
 		frame.unclip(graphics);
 		frame.pop(graphics);
-
-		if (!preview && clock.partAt(t) < clock.indexOf("OUTRO")) {
-			SceneReveal.skipHint(graphics, font, cover);
-		}
 	}
 
 	private static int night(int rgb) {
@@ -788,12 +792,12 @@ final class RevenantAnimation implements HudAnimation {
 		}
 	}
 
-	/** The rope from the blade over the pulley down to the cleat on the right post; cut, it whips away. */
+	/** The rope from the blade over the pulley down to the cleat on the right post; when it snaps, it whips away. */
 	private void drawRope(GuiGraphicsExtractor graphics, Camera3D camera, float t, float low, float alpha) {
 		int rope = FxMath.argb(alpha, night(0xC8B080));
 		float top = low + 0.92F;
 		float pulley = POST_TOP - 0.08F;
-		float cut = clock.since(drop, t) - 0.07F;
+		float cut = clock.since(drop, t);
 		if (cut < 0.0F) {
 			camera.line(graphics, 0.0F, top, BLADE_Z - 0.02F, 0.0F, pulley, BLADE_Z - 0.02F, 0.5F, rope);
 			camera.line(graphics, 0.0F, pulley, BLADE_Z - 0.02F, CLEAT_X, pulley, CLEAT_Z, 0.5F, rope);
@@ -834,15 +838,15 @@ final class RevenantAnimation implements HudAnimation {
 		}
 	}
 
-	// ----- The Revenant and you -----
+	// ----- The Revenant -----
 
 	private void addRevenant(List<Piece> pieces, GuiGraphicsExtractor graphics, Camera3D camera, float t, float alpha) {
 		Basis root = revenantRoot();
 		Boxes3D.Limbs limbs = limbs(t);
 		boolean headOn = !good || since("CUT", t) < 0.0F;
 		int tint = 0xD8DEEA;
-		float tension = clock.partAt(t) == clock.indexOf("TENSION") ? clock.local(clock.indexOf("TENSION"), t) : 0.0F;
-		float brightness = glow(t) + (tension > 0.35F && tension < 0.65F ? 0.5F : 0.0F);
+		float intro = clock.partAt(t) == INTRO ? clock.local(INTRO, t) : 0.0F;
+		float brightness = glow(t) + (intro > 0.3F && intro < 0.8F ? 0.5F : 0.0F);
 		Boxes3D.humanoid(pieces, graphics, camera, root, limbs, ZOMBIE, DIAMOND, headOn, tint, alpha, eyes(brightness));
 		if (!headOn) {
 			// The cut neck: green flesh in the collar of the chestplate.
@@ -880,43 +884,6 @@ final class RevenantAnimation implements HudAnimation {
 		camera.face(graphics, corners, FxMath.argb(alpha, SAUCE));
 	}
 
-	private void drawPlayer(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, float[] you) {
-		HumanoidRenderState state = Models3D.player(minecraft);
-		if (state == null) {
-			return;
-		}
-		state.ageInTicks = t * 20.0F;
-		int part = clock.partAt(t);
-		if (part == clock.indexOf("SETUP")) {
-			float setup = clock.local(part, t);
-			if (setup > 0.15F && setup < 0.85F) {
-				state.walkAnimationSpeed = 0.8F;
-				state.walkAnimationPos = t * 9.0F;
-			}
-		}
-		float tension = clock.since(clock.indexOf("TENSION"), t);
-		float sinceDrop = clock.since(drop, t);
-		if (sinceDrop >= 0.0F && sinceDrop < 0.3F) {
-			state.attackTime = FxMath.clamp01(sinceDrop / 0.24F);
-		} else if (sinceDrop < 0.0F && tension >= 0.85F) {
-			mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
-		} else if (good && clock.sinceReveal(t) >= 0.0F) {
-			mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
-		}
-		float[] p = new float[3];
-		camera.project(you[0], PLATFORM_TOP + 0.9F, you[1], p);
-		Models3D.draw(graphics, state, frame.screenX(p[0]), frame.screenY(p[1]), camera.zoom * p[2] * frame.scale, camera.modelRotation(you[2], 0.0F),
-				0.9F, 2.2F);
-	}
-
-	private static void mainArmPose(HumanoidRenderState state, HumanoidModel.ArmPose pose) {
-		if (state.mainArm == HumanoidArm.LEFT) {
-			state.leftArmPose = pose;
-		} else {
-			state.rightArmPose = pose;
-		}
-	}
-
 	// ----- After the blade -----
 
 	private void drawGoodEffects(GuiGraphicsExtractor graphics, Camera3D camera, float t, float alpha, RngConfig config, Confetti confetti,
@@ -926,7 +893,7 @@ final class RevenantAnimation implements HudAnimation {
 			return;
 		}
 		float[] p = new float[3];
-		if (!impactBurst) {
+		if (!impactBurst && confetti != null) {
 			impactBurst = true;
 			if (config.confetti) {
 				camera.project(0.0F, BODY_Y, NECK_Z, p);
@@ -989,8 +956,8 @@ final class RevenantAnimation implements HudAnimation {
 		}
 		float ooze = since("OOZE", t);
 		// The drop slides down in the sauce.
-		if (ooze >= 0.6F && clock.sinceReveal(t) < 0.0F) {
-			float s = FxMath.clamp01((ooze - 0.6F) / 0.8F);
+		if (ooze >= 0.35F && clock.sinceReveal(t) < 0.0F) {
+			float s = FxMath.clamp01((ooze - 0.35F) / 0.75F);
 			float[] item = slidDrop(s);
 			camera.project(item[0], item[1], item[2], p);
 			dev.rngdropfx.items.ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, p[0], p[1], (0.2F + 0.15F * s) * camera.zoom * p[2]);
@@ -1059,19 +1026,17 @@ final class RevenantAnimation implements HudAnimation {
 
 	/**
 	 * The boss bar at the top of the picture, like Hypixel's: the name, and a health bar that empties
-	 * when the blade hits. It stays out of the 3D picture, where you stand right next to the head.
+	 * when the blade hits.
 	 */
-	private void drawNameplate(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, float alpha) {
-		int part = clock.partAt(t);
+	private void drawNameplate(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
 		float sinceImpact = clock.since(impact, t);
 		if (!good && sinceImpact >= 0.4F && clock.sinceReveal(t) < 0.0F) {
 			drawStuck(graphics, font, t, alpha);
 		}
-		if (part < clock.indexOf("SETUP") || sinceImpact > 0.45F) {
+		if (sinceImpact > 0.45F) {
 			return;
 		}
-		float fade = alpha * FxMath.clamp01(clock.since(clock.indexOf("SETUP"), t) / 0.3F)
-				* (1.0F - FxMath.clamp01((sinceImpact - 0.2F) / 0.25F));
+		float fade = alpha * FxMath.clamp01(t / 0.25F) * (1.0F - FxMath.clamp01((sinceImpact - 0.2F) / 0.25F));
 		float y = LETTERBOX + 5.0F;
 		SceneReveal.centered(graphics, font, "☠ Revenant Horror", 160.0F, y, 0.75F, FxMath.argb(fade, 0xFF5555), true);
 		// The bar drains in a blink when the blade hits.
@@ -1094,7 +1059,7 @@ final class RevenantAnimation implements HudAnimation {
 		float alpha = clock.revealVisibility(t) * cover;
 		graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
 				FxMath.argb((good ? 0.55F : 0.45F) * FxMath.clamp01(sinceReveal / 0.5F) * alpha, 0x030805));
-		if (!revealBurst && config.confetti && good) {
+		if (!revealBurst && confetti != null && config.confetti && good) {
 			revealBurst = true;
 			int[] palette = {SAUCE, SAUCE_LIGHT, 0xFFFFFF, 0xFFD700};
 			confetti.burst(frame.screenX(160.0F), frame.screenY(60.0F), 130, palette, 1.3F);
