@@ -78,6 +78,12 @@ public final class DropDetector {
 	 * @return the event, or {@code null} if the line is no RNG event or is filtered out by the config
 	 */
 	public static DropEvent detect(StyledText styled) {
+		DropEvent event = detectUnfiltered(styled);
+		return event != null && passesFilters(event, RngConfig.get()) ? event : null;
+	}
+
+	/** Like {@link #detect}, without the settings that leave drops out (tier, areas, ignored items). */
+	public static DropEvent detectUnfiltered(StyledText styled) {
 		String text = styled.text();
 		if (text.isEmpty() || text.length() > 300) {
 			return null;
@@ -94,10 +100,7 @@ public final class DropDetector {
 		if (event == null && config.spawnEvents) {
 			event = matchSpawn(styled);
 		}
-		if (event == null) {
-			return null;
-		}
-		return passesFilters(event, config) ? event : null;
+		return event;
 	}
 
 	/** True if the settings let this event through: minimum tier, area switches and ignored items. */

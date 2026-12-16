@@ -57,6 +57,15 @@ public final class RngConfig {
 	public boolean sounds = true;
 	/** 0.0 to 2.0, on top of the game's own volume settings. */
 	public float soundVolume = 1.0F;
+	/** Volume of the totem sound at every scene's reveal, 0 to 2 (times the master volume). */
+	public float totemSoundVolume = 1.0F;
+	/** Volume of the challenge fanfare at every scene's reveal, 0 to 2 (times the master volume). */
+	public float fanfareVolume = 1.0F;
+	/**
+	 * Writes chat lines that look like drops into {@code .minecraft/rngdropfx/chat-log.txt}, those the mod
+	 * did not recognise and those it did, so a missed line can be added. Off by default.
+	 */
+	public boolean chatLog = false;
 	public boolean worldParticles = true;
 	public boolean confetti = true;
 	public boolean screenFlash = true;
@@ -441,6 +450,14 @@ public final class RngConfig {
 
 	public float durationMultiplierValue() {
 		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
+	}
+
+	public float totemSoundVolumeValue() {
+		return clamp(totemSoundVolume, 0.0F, 2.0F, 1.0F);
+	}
+
+	public float fanfareVolumeValue() {
+		return clamp(fanfareVolume, 0.0F, 2.0F, 1.0F);
 	}
 
 	public float clipMicVolumeValue() {

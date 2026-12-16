@@ -83,6 +83,7 @@ public final class RngCommands {
 				.then(literal("menu").executes(context -> menu(context.getSource())))
 				.then(literal("trophies").executes(context -> trophies(context.getSource())))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
+				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
 				.then(movieCommand())
@@ -192,7 +193,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "clip", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "clip", "chatlog", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -367,6 +368,15 @@ public final class RngCommands {
 
 	private static int trophies(FabricClientCommandSource source) {
 		RngDropFxClient.openMenuNextTick("trophies");
+		return 1;
+	}
+
+	private static int chatLog(FabricClientCommandSource source) {
+		RngConfig config = RngConfig.get();
+		config.chatLog = !config.chatLog;
+		RngConfig.save();
+		send(source, tr(config.chatLog ? "rngdropfx.cmd.chatlog.on" : "rngdropfx.cmd.chatlog.off",
+				dev.rngdropfx.detect.ChatLog.file().toString()));
 		return 1;
 	}
 

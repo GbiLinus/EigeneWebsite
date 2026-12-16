@@ -209,12 +209,12 @@ final class VoidgloomAnimation implements HudAnimation {
 		// The reveal sounds like a totem going off, with the fanfare of the hardest advancements under it.
 		if (great) {
 			cue(reveal, 0.0F, SoundEvents.BEACON_ACTIVATE, 1.5F, 0.9F);
-			cue(reveal, 0.3F, SoundEvents.TOTEM_USE, 1.0F, 0.55F);
-			cue(reveal, 0.3F, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
+			cue(reveal, 0.3F, SoundEvents.TOTEM_USE, 1.0F, 0.55F * RngConfig.get().totemSoundVolumeValue());
+			cue(reveal, 0.3F, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, RngConfig.get().fanfareVolumeValue());
 			cue(reveal, 0.3F, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 0.8F);
 		} else {
-			cue(reveal, 0.0F, SoundEvents.TOTEM_USE, 1.0F, 0.55F);
-			cue(reveal, 0.0F, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
+			cue(reveal, 0.0F, SoundEvents.TOTEM_USE, 1.0F, 0.55F * RngConfig.get().totemSoundVolumeValue());
+			cue(reveal, 0.0F, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, RngConfig.get().fanfareVolumeValue());
 		}
 		cues.sort((a, b) -> Float.compare(a.at(), b.at()));
 	}

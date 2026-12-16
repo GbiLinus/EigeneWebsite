@@ -1,6 +1,7 @@
 package dev.rngdropfx.items;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -95,5 +96,35 @@ class ItemPricesTest {
 		assertEquals(82_500_000L, ItemPrices.parseLowestBin("{\"lowest\":82500000,\"uuid\":\"x\",\"secondLowest\":82500000}"));
 		assertEquals(0L, ItemPrices.parseLowestBin("{\"lowest\":0,\"uuid\":null,\"secondLowest\":0}"));
 		assertEquals(0L, ItemPrices.parseLowestBin("{\"slug\":\"item_not_found\"}"));
+	}
+
+	@Test
+	void runesAreFoundByNameAndLevel() {
+		assertEquals(new ItemPrices.Rune("Pestilence Rune", 1), ItemPrices.rune("Pestilence Rune I"));
+		assertEquals(new ItemPrices.Rune("Snake Rune", 3), ItemPrices.rune("◆ Snake Rune III"));
+		assertEquals(new ItemPrices.Rune("Bite Rune", 2), ItemPrices.rune("§9Bite Rune II"));
+		assertNull(ItemPrices.rune("Runebook"));
+		assertNull(ItemPrices.rune("Pestilence Rune"));
+		assertNull(ItemPrices.rune("Ender Slayer VII"));
+	}
+
+	@Test
+	void runeTagFromSkyCoflSearch() {
+		String search = "[{\"name\":\"Pestilence Rune\",\"id\":\"RUNE_ZOMBIE_SLAYER\",\"type\":\"item\"}]";
+		assertEquals("RUNE_ZOMBIE_SLAYER", ItemPrices.parseRuneTag(search, "Pestilence Rune"));
+		String grand = "[{\"name\":\"◆ Grand Searing Rune\",\"id\":\"RUNE_GRAND_SEARING\"},{\"name\":\"Searing\",\"id\":\"SEARING\"}]";
+		assertEquals("RUNE_GRAND_SEARING", ItemPrices.parseRuneTag(grand, "Grand Searing Rune"));
+		// Something with the same name that is no rune, and other answers.
+		assertNull(ItemPrices.parseRuneTag("[{\"name\":\"Jerry Rune\",\"id\":\"ENCHANTED_BOOK\"}]", "Jerry Rune"));
+		assertNull(ItemPrices.parseRuneTag("[]", "Pestilence Rune"));
+		assertNull(ItemPrices.parseRuneTag("{\"slug\":\"error\"}", "Pestilence Rune"));
+	}
+
+	@Test
+	void runeLevelFilterFromSkyCoflOptions() {
+		String options = "[{\"name\":\"Clean\",\"options\":[\"yes\"]},{\"name\":\"PestilenceRune\",\"options\":[\"0\",\"3\"]}]";
+		assertEquals("PestilenceRune", ItemPrices.parseRuneFilter(options));
+		assertNull(ItemPrices.parseRuneFilter("[{\"name\":\"Clean\"}]"));
+		assertNull(ItemPrices.parseRuneFilter("{}"));
 	}
 }

@@ -61,8 +61,9 @@ final class SoundScheduler {
 	 * advancements, the challenges.
 	 */
 	static void playTotemReveal(Minecraft minecraft) {
-		play(minecraft, SoundEvents.TOTEM_USE, 1.0F, 0.55F);
-		play(minecraft, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
+		RngConfig config = RngConfig.get();
+		play(minecraft, SoundEvents.TOTEM_USE, 1.0F, 0.55F * config.totemSoundVolumeValue());
+		play(minecraft, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, config.fanfareVolumeValue());
 	}
 
 	/** The fanfare when a ball lands in the jackpot slot of the Plinko board. */

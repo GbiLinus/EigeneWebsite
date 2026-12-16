@@ -249,7 +249,7 @@ Alle Animationen zeichnen schräge Kanten, Kreise und Dreiecke als je eine Form,
 
 In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems. Erst danach erscheinen Name und Preis.
 
-Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
+Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Unter Allgemein → Sound haben Totem-Sound und Fanfare je einen eigenen Regler (0 bis 200 %, 0 % schaltet aus). Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
 
 ## Trophäenschrank und Clips
 
@@ -272,6 +272,7 @@ Jede Animation zeigt, was der Drop wert ist, z. B. „≈ 82,5M Coins · Niedrig
 
 - Items aus dem **Bazaar** (z. B. Verzauberungsbücher, Null Atom) bekommen den Sofort-Kaufpreis aus der öffentlichen Hypixel-API (`api.hypixel.net/v2/skyblock/bazaar`, ohne API-Key), höchstens alle 10 Minuten neu geladen.
 - Alles andere bekommt den **niedrigsten BIN** im Auktionshaus von [sky.coflnet.com](https://sky.coflnet.com). Pets werden nach ihrer Seltenheit gesucht, die aus der Farbe des Namens im Chat kommt.
+- **Runen** (z. B. „Pestilence Rune I“) haben bei SkyCofl eigene Namen (`RUNE_ZOMBIE_SLAYER`) und einen Filter für die Stufe. Die Mod sucht beides über die SkyCofl-Suche und nimmt den niedrigsten BIN genau dieser Stufe.
 - Gesendet werden nur Item-IDs, nichts über dich. Der Preis wird geladen, sobald der Drop im Chat steht, und ist meist da, bevor die Animation ihn zeigt; bis dahin steht dort „Preis wird geladen …“, ohne Marktpreis „Kein Marktpreis“.
 
 Abschalten: Menü → Bilder → **Preise anzeigen**. Mit „Downloads: AUS“ gibt es ebenfalls keine Preise.
@@ -392,7 +393,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.8.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.9.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -403,7 +404,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.8.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.9.jar`.
 
 ## Befehle
 
@@ -412,6 +413,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation` | Einstellungsmenü öffnen (auch `/rngfx menu`) |
 | `/rngfx trophies` | Trophäenschrank öffnen (auch `/rngmation trophies`) |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
+| `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
@@ -494,6 +496,9 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `menuBlur` | `true` | Spiel hinter dem Menü weichzeichnen |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
+| `totemSoundVolume` | `1.0` | Lautstärke des Totem-Sounds beim Reveal (0 bis 2) |
+| `fanfareVolume` | `1.0` | Lautstärke der Herausforderungs-Fanfare beim Reveal (0 bis 2) |
+| `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |
 | `clipItems` | leer | Clip pro Item, z. B. `"warden heart": false`; fehlt ein Item, gilt `clipMinTier` |
@@ -526,6 +531,20 @@ Hypixel ändert Meldungen manchmal. Mit `/rngfx simulate` prüfst du, ob eine Ze
 Mögliche Werte für `tier`: `RARE`, `VERY_RARE`, `CRAZY_RARE`, `PRAY_RNGESUS`, `RNGESUS_INCARNATE`.
 
 Mögliche Werte für `category`: `slayer_revenant`, `slayer_tarantula`, `slayer_sven`, `slayer_voidgloom`, `slayer_inferno`, `slayer_riftstalker`, `dungeons`, `kuudra`, `diana`, `fishing`, `trophy_fishing`, `mining`, `garden`, `pets`, `end`, `crimson_isle`, `rift`, `general`.
+
+## Fehlersuche: Chat-Mitschnitt
+
+Verpasst die Mod einen Drop, hilft der **Chat-Mitschnitt** (Menü → Allgemein → Fehlersuche, oder `/rngfx chatlog`; aus ab Werk). Er schreibt Chatzeilen vom Server, die nach Drops aussehen, nach `.minecraft/rngdropfx/chat-log.txt`. Jeder Eintrag hat Uhrzeit, was die Mod daraus gemacht hat und eine Zeile zum Nachspielen:
+
+```
+2026-12-16 12:01:33  detected  CRAZY_RARE SLAYER_VOIDGLOOM "Judgement Core"
+    CRAZY RARE DROP! Judgement Core (+245% ✯ Magic Find)
+    /rngfx simulate &d&lCRAZY RARE DROP! &6Judgement Core&b (+245% ✯ Magic Find)
+```
+
+- `detected`: erkannt und gefeiert. `filtered`: erkannt, aber durch deine Einstellungen ausgelassen (Stufe, Bereich, ignorierte Items). `not detected`: verpasst. Diese Zeilen kannst du mir schicken, damit sie dazukommen.
+- Geschrieben werden nur Zeilen mit Wörtern wie DROP, CATCH, REWARD, LOOT, SPAWN oder „found a“. Spieler-Chat (mit Doppelpunkt vor dem Text) wird nie geschrieben.
+- Die Datei bleibt auf deinem Computer. Ab 512 KB wird sie zu `chat-log.old.txt` und eine neue beginnt.
 
 ## Wie die Erkennung arbeitet
 

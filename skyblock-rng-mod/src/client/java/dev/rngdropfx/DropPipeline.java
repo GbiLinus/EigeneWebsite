@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.ChatLog;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.PhoenixPet;
@@ -45,20 +46,36 @@ public final class DropPipeline {
 			return;
 		}
 		StyledText styled = StyledText.of(message);
+		boolean log = config.chatLog;
 		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
+			if (log) {
+				ChatLog.record(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
+			}
 			return;
 		}
 		DropEvent phoenix = PhoenixPet.found(styled, playerName());
 		if (phoenix != null) {
-			if (DropDetector.accepts(phoenix)) {
+			boolean accepted = DropDetector.accepts(phoenix);
+			if (log) {
+				ChatLog.record(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, message, styled.text(), phoenix);
+			}
+			if (accepted) {
 				play(phoenix);
 			}
 			return;
 		}
 		if (config.plinko && NucleusLoot.onMessage(styled)) {
+			if (log) {
+				ChatLog.record(ChatLog.Outcome.NUCLEUS, message, styled.text(), null);
+			}
 			return;
 		}
 		DropEvent event = DropDetector.detect(styled);
+		if (log) {
+			DropEvent seen = event != null ? event : DropDetector.detectUnfiltered(styled);
+			ChatLog.Outcome outcome = event != null ? ChatLog.Outcome.DETECTED : seen != null ? ChatLog.Outcome.FILTERED : ChatLog.Outcome.NOT_DETECTED;
+			ChatLog.record(outcome, message, styled.text(), seen);
+		}
 		if (event == null) {
 			return;
 		}

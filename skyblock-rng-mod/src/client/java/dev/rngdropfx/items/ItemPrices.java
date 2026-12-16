@@ -38,6 +38,12 @@ import dev.rngdropfx.config.RngConfig;
 public final class ItemPrices {
 	static final String BAZAAR_URL = "https://api.hypixel.net/v2/skyblock/bazaar";
 	private static final String BIN_URL = "https://sky.coflnet.com/api/item/price/%s/bin";
+	/** SkyCofl's search, to find a rune's tag: runes have their own, e.g. RUNE_ZOMBIE_SLAYER for the Pestilence Rune. */
+	private static final String SEARCH_URL = "https://sky.coflnet.com/api/search/%s";
+	/** The filters an item has on SkyCofl; a rune's level is one, e.g. "PestilenceRune". */
+	private static final String FILTER_URL = "https://sky.coflnet.com/api/filter/options?itemTag=%s";
+	/** "Pestilence Rune I", "◆ Snake Rune III". */
+	private static final Pattern RUNE = Pattern.compile("^(?:◆\\s*)?(.+? Rune) ([IVX]+)$", Pattern.CASE_INSENSITIVE);
 	/** Prices older than this are loaded again. */
 	private static final long MAX_AGE_MS = 10L * 60L * 1000L;
 	/** After a failed download, wait this long before trying again. */
@@ -127,7 +133,8 @@ public final class ItemPrices {
 			if (entry == null ? BY_NAME.putIfAbsent(key, loading) == null : BY_NAME.replace(key, entry, loading)) {
 				List<String> ids = candidateIds(displayName);
 				String entryKey = key;
-				EXECUTOR.execute(() -> load(entryKey, ids, filter));
+				Rune rune = rune(displayName);
+				EXECUTOR.execute(() -> load(entryKey, ids, filter, rune));
 			}
 			entry = BY_NAME.get(key);
 		}
@@ -144,10 +151,17 @@ public final class ItemPrices {
 
 	// ----- Loading (on the download thread) -----
 
-	private static void load(String key, List<String> ids, String rarity) {
+	private static void load(String key, List<String> ids, String rarity, Rune rune) {
 		long each = 0L;
 		Market market = null;
 		try {
+			if (rune != null) {
+				long lowest = runePrice(rune);
+				if (lowest > 0L) {
+					BY_NAME.put(key, new Entry(lowest, Market.AUCTION, System.currentTimeMillis(), false));
+					return;
+				}
+			}
 			Map<String, Double> products = bazaar();
 			for (String id : ids) {
 				Double price = products.get(id);
@@ -230,6 +244,92 @@ public final class ItemPrices {
 			}
 			throw e;
 		}
+	}
+
+	// ----- Runes -----
+
+	/** A rune and its level, e.g. Pestilence Rune and 1. */
+	record Rune(String name, int level) {
+	}
+
+	/** The rune a chat name stands for, or null if it is no rune. */
+	static Rune rune(String displayName) {
+		if (displayName == null) {
+			return null;
+		}
+		Matcher matcher = RUNE.matcher(ItemNames.clean(displayName).trim());
+		if (!matcher.matches()) {
+			return null;
+		}
+		int level = roman(matcher.group(2).toUpperCase(Locale.ROOT));
+		return level > 0 ? new Rune(matcher.group(1).trim(), level) : null;
+	}
+
+	/** The lowest BIN of a rune at its level: its SkyCofl tag from the search, its level filter from the filter list. */
+	private static long runePrice(Rune rune) throws IOException {
+		String search = new String(Net.get(String.format(Locale.ROOT, SEARCH_URL,
+				URLEncoder.encode(rune.name(), StandardCharsets.UTF_8).replace("+", "%20"))), StandardCharsets.UTF_8);
+		String tag = parseRuneTag(search, rune.name());
+		if (tag == null) {
+			return 0L;
+		}
+		String options = new String(Net.get(String.format(Locale.ROOT, FILTER_URL, URLEncoder.encode(tag, StandardCharsets.UTF_8))),
+				StandardCharsets.UTF_8);
+		String filter = parseRuneFilter(options);
+		String url = String.format(Locale.ROOT, BIN_URL, URLEncoder.encode(tag, StandardCharsets.UTF_8));
+		if (filter != null) {
+			url = url + "?" + URLEncoder.encode(filter, StandardCharsets.UTF_8) + "=" + rune.level();
+		}
+		try {
+			return parseLowestBin(new String(Net.get(url), StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			if (e.getMessage() != null && e.getMessage().startsWith("HTTP 404")) {
+				return 0L;
+			}
+			throw e;
+		}
+	}
+
+	/** The tag of the rune with this name in SkyCofl's search answer ("Pestilence Rune" is RUNE_ZOMBIE_SLAYER), or null. */
+	static String parseRuneTag(String json, String runeName) {
+		JsonElement root = JsonParser.parseString(json);
+		if (!root.isJsonArray()) {
+			return null;
+		}
+		for (JsonElement element : root.getAsJsonArray()) {
+			if (!element.isJsonObject()) {
+				continue;
+			}
+			JsonObject result = element.getAsJsonObject();
+			JsonElement name = result.get("name");
+			JsonElement id = result.get("id");
+			if (name == null || id == null || name.isJsonNull() || id.isJsonNull()) {
+				continue;
+			}
+			String shown = name.getAsString().replace("◆", "").trim();
+			String tag = id.getAsString();
+			if (shown.equalsIgnoreCase(runeName) && tag.startsWith("RUNE_")) {
+				return tag;
+			}
+		}
+		return null;
+	}
+
+	/** The name of the level filter in SkyCofl's filter list of a rune, e.g. "PestilenceRune", or null. */
+	static String parseRuneFilter(String json) {
+		JsonElement root = JsonParser.parseString(json);
+		if (!root.isJsonArray()) {
+			return null;
+		}
+		for (JsonElement element : root.getAsJsonArray()) {
+			if (element.isJsonObject() && element.getAsJsonObject().has("name")) {
+				String name = element.getAsJsonObject().get("name").getAsString();
+				if (name.endsWith("Rune")) {
+					return name;
+				}
+			}
+		}
+		return null;
 	}
 
 	/** The lowest BIN from SkyCofl's answer, 0 if there is none. */

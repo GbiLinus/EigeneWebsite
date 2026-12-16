@@ -394,7 +394,18 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("animations"), animationSwitches(c)),
 				new Section(section("sound"), List.of(
 						toggle("sounds", () -> c.sounds, v -> c.sounds = v),
-						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%")))));
+						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%"),
+						slider("totem_volume", 0.0, 2.0, 0.05, c::totemSoundVolumeValue, v -> c.totemSoundVolume = (float) v,
+								v -> Math.round(v * 100) + "%"),
+						slider("fanfare_volume", 0.0, 2.0, 0.05, c::fanfareVolumeValue, v -> c.fanfareVolume = (float) v,
+								v -> Math.round(v * 100) + "%"))),
+				new Section(section("diagnostics"), List.of(
+						toggle("chat_log", () -> c.chatLog, v -> c.chatLog = v),
+						new Rows.StatusList(tr("rngdropfx.menu.chat_log_status"), RngMenuScreen::chatLogStatus),
+						new Rows.Buttons(tr("rngdropfx.menu.chat_log_file"), tr("rngdropfx.menu.chat_log_file.tip"), List.of(
+								new Button(tr("rngdropfx.menu.clip_folder"), false, RngMenuScreen::openChatLogFolder),
+								new Button(tr("rngdropfx.menu.chat_log_clear"), false, dev.rngdropfx.detect.ChatLog::clear))),
+						new Rows.Note(tr("rngdropfx.menu.chat_log.note"))))));
 
 		pages.put(Tab.TROPHIES, trophyPage(c));
 
@@ -933,6 +944,24 @@ public final class RngMenuScreen extends Screen {
 			lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.clip_status.saving")));
 		}
 		return lines;
+	}
+
+	private static List<Status> chatLogStatus() {
+		if (!RngConfig.get().chatLog) {
+			return List.of(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.chat_log_status.off")));
+		}
+		return List.of(new Status(Theme.SUCCESS, tr("rngdropfx.menu.chat_log_status.on", dev.rngdropfx.detect.ChatLog.written())),
+				new Status(Theme.INFO, dev.rngdropfx.detect.ChatLog.file().toString()));
+	}
+
+	private static void openChatLogFolder() {
+		try {
+			java.nio.file.Path folder = dev.rngdropfx.detect.ChatLog.file().getParent();
+			java.nio.file.Files.createDirectories(folder);
+			net.minecraft.util.Util.getPlatform().openPath(folder);
+		} catch (java.io.IOException | RuntimeException e) {
+			RngDropFxClient.LOGGER.warn("Could not open the chat log folder", e);
+		}
 	}
 
 	private static List<Status> ffmpegStatus() {

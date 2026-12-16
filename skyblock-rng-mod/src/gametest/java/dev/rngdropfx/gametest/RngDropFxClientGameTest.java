@@ -1023,6 +1023,43 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().recording()), "recording went on with clips off");
 
+			// 31. The chat log writes drop-like lines down with what the mod made of them, never player chat.
+			// A rune drop also gets its price: runes have their own tags and level filters on SkyCofl.
+			context.runOnClient(client -> {
+				RngConfig.get().chatLog = true;
+				RngConfig.get().showPrices = true;
+				dev.rngdropfx.detect.ChatLog.clear();
+			});
+			context.waitTicks(5);
+			world.getServer().runCommand("tellraw @a [{\"text\":\"You found a \",\"color\":\"green\"},{\"text\":\"Mystery Widget\",\"color\":\"gold\"},"
+					+ "{\"text\":\" in the chest!\",\"color\":\"green\"}]");
+			world.getServer().runCommand("tellraw @a \"[MVP+] Steve: RARE DROP! Necron's Handle\"");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Pestilence Rune I \",\"color\":\"blue\",\"bold\":false},{\"text\":\"(+120% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			for (int i = 0; i < 300 && context.computeOnClient(client -> ItemPrices.lookup("Pestilence Rune I").state()) == ItemPrices.State.LOADING; i++) {
+				context.waitTick();
+			}
+			ItemPrices.Lookup runePrice = context.computeOnClient(client -> ItemPrices.lookup("Pestilence Rune I"));
+			System.out.println("RNG Drop FX test: Pestilence Rune I price " + runePrice);
+			check(runePrice.state() != ItemPrices.State.OFF, "the rune has no price lookup");
+			context.waitTicks(10);
+			String log;
+			try {
+				log = java.nio.file.Files.readString(dev.rngdropfx.detect.ChatLog.file());
+			} catch (java.io.IOException e) {
+				throw new AssertionError("the chat log was not written", e);
+			}
+			System.out.println("RNG Drop FX test: chat log\n" + log);
+			check(log.contains("not detected\n    You found a Mystery Widget in the chest!"), "the missed line is not in the chat log");
+			check(log.matches("(?s).*\\d  detected  [A-Z_]+ [A-Z_]+ \"Pestilence Rune I\".*"), "the detected rune drop is not in the chat log");
+			check(log.contains("/rngfx simulate &6&lRARE DROP! &9Pestilence Rune I"), "the chat log has no replay line with colours");
+			check(!log.contains("Steve"), "player chat was written into the chat log");
+			context.runOnClient(client -> {
+				RngConfig.get().chatLog = false;
+				AnimationManager.INSTANCE.clear();
+			});
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}
