@@ -229,10 +229,7 @@ final class RevenantAnimation implements HudAnimation {
 		}
 		if (!revealed && clock.sinceReveal(t) >= 0.0F) {
 			revealed = true;
-			SoundScheduler.playNow(minecraft, good ? SoundEvents.TOTEM_USE : SoundEvents.EXPERIENCE_ORB_PICKUP, good ? 1.1F : 0.8F, good ? 0.4F : 0.6F);
-			if (good && sounds != null) {
-				sounds.playJackpot();
-			}
+			SoundScheduler.playTotemReveal(minecraft);
 		}
 	}
 

@@ -270,8 +270,7 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		if (!revealed && clock.sinceReveal(t) >= 0.0F) {
 			revealed = true;
-			SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_LEVELUP, 1.2F, 0.6F);
-			SoundScheduler.playNow(minecraft, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 0.6F);
+			SoundScheduler.playTotemReveal(minecraft);
 		}
 	}
 

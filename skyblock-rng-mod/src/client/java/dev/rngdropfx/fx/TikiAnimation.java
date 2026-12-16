@@ -229,17 +229,7 @@ final class TikiAnimation implements HudAnimation {
 		}
 		if (!revealed && clock.sinceReveal(t) >= 0.0F) {
 			revealed = true;
-			if (level == TikiTower.ROWS) {
-				SoundScheduler.playNow(minecraft, SoundEvents.TOTEM_USE, 1.1F, 0.4F);
-				if (sounds != null) {
-					sounds.playJackpot();
-				}
-			} else if (level == TikiTower.ROWS - 1) {
-				SoundScheduler.playNow(minecraft, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 0.7F);
-				SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_LEVELUP, 1.0F, 0.6F);
-			} else {
-				SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_LEVELUP, 1.2F, 0.6F);
-			}
+			SoundScheduler.playTotemReveal(minecraft);
 		}
 	}
 

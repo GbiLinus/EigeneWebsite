@@ -56,6 +56,15 @@ final class SoundScheduler {
 		play(minecraft, sound, pitch, volume);
 	}
 
+	/**
+	 * The sound of every scene's reveal: a totem going off, and under it the fanfare of the hardest
+	 * advancements, the challenges.
+	 */
+	static void playTotemReveal(Minecraft minecraft) {
+		play(minecraft, SoundEvents.TOTEM_USE, 1.0F, 0.55F);
+		play(minecraft, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
+	}
+
 	/** The fanfare when a ball lands in the jackpot slot of the Plinko board. */
 	void playJackpot() {
 		SoundEvent chime = SoundEvents.NOTE_BLOCK_CHIME.value();

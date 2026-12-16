@@ -56,14 +56,15 @@ final class SceneReveal {
 			Shapes.softDisc(graphics, itemX, itemY, itemSize * 0.8F * in, FxMath.argb(0.06F * alpha, accent), 2);
 		}
 
-		float pop = FxMath.easeOutBack(FxMath.clamp01((since - 0.05F) / 0.5F));
-		float bob = (float) Math.sin(t * 2.2F) * itemSize * 0.03F;
-		float size = itemSize * pop;
-		if (size > 0.5F) {
-			ItemImages.draw(graphics, imageName(event), fallback, itemX, itemY + bob, size);
+		if (since < TotemReveal.FLIGHT) {
+			// Like a totem: it rushes at you spinning and settles in its place.
+			TotemReveal.draw(graphics, imageName(event), fallback, itemX, itemY, itemSize, since, TotemReveal.FLIGHT, alpha);
+		} else {
+			float bob = (float) Math.sin(t * 2.2F) * itemSize * 0.03F;
+			ItemImages.draw(graphics, imageName(event), fallback, itemX, itemY + bob, itemSize);
 		}
 
-		float textAlpha = alpha * FxMath.clamp01((since - 0.3F) / 0.4F);
+		float textAlpha = alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F);
 		if (textAlpha <= 0.02F) {
 			return;
 		}
@@ -99,7 +100,8 @@ final class SceneReveal {
 		}
 		fitted(graphics, font, footer, textX, y, 0.7F, FxMath.argb(textAlpha * 0.75F, 0xC8C0D8), false, left, right);
 		y += 9.0F;
-		PriceTag.draw(graphics, font, event, textX, y, big ? 0.85F : 0.75F, textAlpha * FxMath.clamp01((since - 0.6F) / 0.4F), left, right);
+		PriceTag.draw(graphics, font, event, textX, y, big ? 0.85F : 0.75F, textAlpha * FxMath.clamp01((since - TotemReveal.TEXT - 0.3F) / 0.4F), left,
+				right);
 	}
 
 	/**

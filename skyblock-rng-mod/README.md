@@ -245,6 +245,12 @@ Laufen die Bilder danach eine Weile schneller als 58 FPS, holt sie die Teile zur
 
 Alle Animationen zeichnen schräge Kanten, Kreise und Dreiecke als je eine Form, die die Grafikkarte füllt, statt sie aus Hunderten Rechteck-Zeilen zusammenzusetzen. Das spart vor allem im Voidgloom-Film viel Zeit pro Bild.
 
+## Der Drop erscheint wie ein Totem
+
+In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems. Erst danach erscheinen Name und Preis.
+
+Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
+
 ## Preise
 
 Jede Animation zeigt, was der Drop wert ist, z. B. „≈ 82,5M Coins · Niedrigster BIN“ in Münzgold unter dem Namen. Gibt es mehrere Drops auf einmal, ist es der beste: beim Dragon Crash der Drop mit dem höchsten Multiplikator auf der Leiter, beim Plinko die Belohnung mit dem höchsten Preis (mit Anzahl), unten unter der Liste. Im Movie Mode steht der Preis im Abspann als „Einspielergebnis“.
@@ -371,7 +377,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.6.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.7.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -382,7 +388,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.6.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.7.jar`.
 
 ## Befehle
 

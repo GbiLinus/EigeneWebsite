@@ -116,11 +116,8 @@ final class PhoenixAnimation implements HudAnimation {
 			revealed = true;
 			burstPending = true;
 			if (sound) {
-				SoundScheduler.playNow(minecraft, SoundEvents.TOTEM_USE, 1.1F, 0.45F);
+				SoundScheduler.playTotemReveal(minecraft);
 				SoundScheduler.playNow(minecraft, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.8F, 0.6F);
-				if (sounds != null) {
-					sounds.playJackpot();
-				}
 			}
 		}
 	}
@@ -504,15 +501,16 @@ final class PhoenixAnimation implements HudAnimation {
 		}
 
 		// The pet itself, rising from the flames.
-		float pop = FxMath.easeOutBack(FxMath.clamp01((since - 0.05F) / 0.5F));
-		float bob = (float) Math.sin(t * 2.2F) * unit * 0.008F;
-		float imageSize = unit * 0.16F * pop;
-		if (imageSize > 0.5F) {
-			ItemImages.draw(graphics, event.itemName() + " Pet", fallback(), cx, cy + bob + (1.0F - in) * unit * 0.1F, imageSize);
+		if (since < TotemReveal.FLIGHT) {
+			// Like a totem: it rushes out of the fire at you, spinning, and settles.
+			TotemReveal.draw(graphics, event.itemName() + " Pet", fallback(), cx, cy, unit * 0.16F, since, TotemReveal.FLIGHT, alpha);
+		} else {
+			float bob = (float) Math.sin(t * 2.2F) * unit * 0.008F;
+			ItemImages.draw(graphics, event.itemName() + " Pet", fallback(), cx, cy + bob, unit * 0.16F);
 		}
 
 		// Texts.
-		float textAlpha = alpha * FxMath.clamp01((since - 0.3F) / 0.4F);
+		float textAlpha = alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F);
 		float y = cy + unit * 0.1F + 8.0F;
 		String headline = event.headline().isEmpty() ? "PET DROP!" : event.headline();
 		drawCentered(graphics, font, headline, cx, y, 1.0F, FxMath.argb(textAlpha, FIRE[1]), true);
@@ -533,7 +531,7 @@ final class PhoenixAnimation implements HudAnimation {
 		}
 		drawCentered(graphics, font, footer, cx, y, 0.8F, FxMath.argb(textAlpha * 0.75F, 0xD8B8A0), false);
 		y += 10.0F;
-		PriceTag.draw(graphics, font, event, cx, y, 0.9F, textAlpha * FxMath.clamp01((since - 0.7F) / 0.4F), cx - 200.0F, cx + 200.0F);
+		PriceTag.draw(graphics, font, event, cx, y, 0.9F, textAlpha * FxMath.clamp01((since - TotemReveal.TEXT - 0.4F) / 0.4F), cx - 200.0F, cx + 200.0F);
 	}
 
 	private ItemStack fallback() {

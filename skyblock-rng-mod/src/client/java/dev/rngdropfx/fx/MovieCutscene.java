@@ -282,7 +282,8 @@ final class MovieCutscene implements HudAnimation {
 				impactCue = true;
 				play(minecraft, SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 0.3F);
 				if (sounds != null) {
-					sounds.playFor(event);
+					// The totem and the fanfare of the hardest advancements.
+					SoundScheduler.playTotemReveal(minecraft);
 				}
 			}
 		}

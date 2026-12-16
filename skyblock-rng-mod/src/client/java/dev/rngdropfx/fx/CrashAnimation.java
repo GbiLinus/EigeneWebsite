@@ -212,12 +212,8 @@ final class CrashAnimation implements HudAnimation {
 		if (!revealed && timeline.sinceReveal(t) >= 0.0F) {
 			revealed = true;
 			burstPending = true;
-			if (sound && sounds != null) {
-				if (timeline.target() >= 50.0F) {
-					sounds.playJackpot();
-				} else {
-					sounds.playFor(best.event());
-				}
+			if (sound) {
+				SoundScheduler.playTotemReveal(minecraft);
 			}
 			if (sound && timeline.target() >= 75.0F) {
 				SoundScheduler.playNow(minecraft, SoundEvents.ENDER_DRAGON_DEATH, 1.3F, 0.25F);
@@ -1332,8 +1328,11 @@ final class CrashAnimation implements HudAnimation {
 		UiDraw.roundBorder(graphics, bx1, by1, bx2, by1 + 13, 6, FxMath.argb(0.8F * alpha, badgeColor));
 		centered(graphics, font, badge, centerX, by1 + 3.0F, 1.0F, FxMath.argb(alpha, badgeColor), true);
 
-		float itemPop = FxMath.easeOutBack(FxMath.clamp01((since - 0.1F) / 0.45F));
-		if (itemPop > 0.01F) {
+		float itemPop = 1.0F;
+		if (since < TotemReveal.FLIGHT) {
+			// Like a totem: the best drop rushes at you spinning and settles.
+			TotemReveal.draw(graphics, imageName(best), fallbackStack(best.kind()), centerX, itemY, 30.0F, since, TotemReveal.FLIGHT, visible);
+		} else {
 			float bob = (float) Math.sin(t * 2.4F) * 1.5F * in;
 			ItemImages.draw(graphics, imageName(best), fallbackStack(best.kind()), centerX, itemY + bob, 30.0F * itemPop);
 		}
@@ -1342,7 +1341,7 @@ final class CrashAnimation implements HudAnimation {
 		String name = UiDraw.ellipsize(font, best.event().itemName(), round(maxWidth / 1.1F));
 		float nameScale = 1.1F;
 		float nameWidth = DropAnimation.textWidth(font, name, true) * nameScale;
-		float nameAlpha = FxMath.clamp01((since - 0.25F) / 0.3F) * visible;
+		float nameAlpha = FxMath.clamp01((since - TotemReveal.TEXT) / 0.3F) * visible;
 		DropAnimation.drawChars(graphics, font, name, centerX - nameWidth / 2.0F, centerY + 12.0F, nameScale, true, nameAlpha, jackpot ? 1.0F : 0.0F,
 				t, (index, charCenter) -> jackpot
 						? FxMath.hsv(t * 0.5F + index * 0.06F, 0.55F, 1.0F)
@@ -1353,7 +1352,7 @@ final class CrashAnimation implements HudAnimation {
 				FxMath.argb(nameAlpha, Theme.TEXT_SUB), false);
 		// What the best drop is worth.
 		float priceHeight = PriceTag.draw(graphics, font, best.event(), centerX, centerY + 34.0F, 0.8F,
-				FxMath.clamp01((since - 0.5F) / 0.3F) * visible, GRAPH_LEFT, GRAPH_RIGHT);
+				FxMath.clamp01((since - TotemReveal.TEXT - 0.25F) / 0.3F) * visible, GRAPH_LEFT, GRAPH_RIGHT);
 
 		if (loot.size() > 1) {
 			StringBuilder others = new StringBuilder("+ ");

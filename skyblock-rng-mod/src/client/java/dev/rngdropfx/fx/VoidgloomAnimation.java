@@ -206,13 +206,15 @@ final class VoidgloomAnimation implements HudAnimation {
 		cue(EXPLODE, 0.0F, SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 0.9F);
 		cue(EXPLODE, 0.0F, SoundEvents.ENDERMAN_DEATH, 0.7F, 0.7F);
 		cue(EXPLODE, 0.05F, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7F, 0.7F);
+		// The reveal sounds like a totem going off, with the fanfare of the hardest advancements under it.
 		if (great) {
 			cue(reveal, 0.0F, SoundEvents.BEACON_ACTIVATE, 1.5F, 0.9F);
-			cue(reveal, 0.3F, SoundEvents.TOTEM_USE, 1.1F, 0.45F);
-			cue(reveal, 0.3F, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.0F);
+			cue(reveal, 0.3F, SoundEvents.TOTEM_USE, 1.0F, 0.55F);
+			cue(reveal, 0.3F, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
+			cue(reveal, 0.3F, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 0.8F);
 		} else {
-			cue(reveal, 0.05F, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.0F);
-			cue(reveal, 0.1F, SoundEvents.PLAYER_LEVELUP, 1.4F, 0.35F);
+			cue(reveal, 0.0F, SoundEvents.TOTEM_USE, 1.0F, 0.55F);
+			cue(reveal, 0.0F, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 1.0F);
 		}
 		cues.sort((a, b) -> Float.compare(a.at(), b.at()));
 	}
@@ -310,9 +312,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		}
 		if (!jackpot && clock.sinceReveal(t) >= (great ? 0.3F : 0.0F)) {
 			jackpot = true;
-			if (great && sound && sounds != null && clock.partAt(t) == reveal) {
-				sounds.playJackpot();
-			}
+			// The challenge fanfare is the reveal's sound now; no jingle over it.
 		}
 	}
 
@@ -1083,17 +1083,17 @@ final class VoidgloomAnimation implements HudAnimation {
 		float jump = FxMath.easeOutCubic(FxMath.clamp01(since / 0.55F));
 		camera.project(BOSS_X, 0.8F + 1.6F * jump, 0.0F, p);
 		float itemX = FilmRig.lerp(p[0], 160.0F, jump);
-		float itemY = FilmRig.lerp(p[1], 68.0F, jump) + (float) Math.sin(t * 2.4F) * 1.2F;
-		float size = 10.0F + 26.0F * FxMath.easeOutBack(FxMath.clamp01(since / 0.5F));
-		dev.rngdropfx.items.ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, itemX, itemY, size);
+		float itemY = FilmRig.lerp(p[1], 68.0F, jump) + (since >= TotemReveal.FLIGHT ? (float) Math.sin(t * 2.4F) * 1.2F : 0.0F);
+		TotemReveal.draw(graphics, SceneReveal.imageName(event), fallback, itemX, itemY, 36.0F, since, TotemReveal.FLIGHT, visible);
 		int color = event.itemColor() == 0 ? 0xFFFFFF : event.itemColor();
-		typed(graphics, font, event.itemName(), 160.0F, 98.0F, 1.5F, since - 0.35F, 30.0F, color, visible, 0, t);
+		float text = since - TotemReveal.TEXT;
+		typed(graphics, font, event.itemName(), 160.0F, 98.0F, 1.5F, text, 30.0F, color, visible, 0, t);
 		String line = Component.translatable(event.tier().translationKey()).getString().toUpperCase(Locale.ROOT) + "  ·  VOIDGLOOM SERAPH";
-		typed(graphics, font, line, 160.0F, 117.0F, 0.6F, since - 0.75F, 55.0F, event.tier().color(), 0.85F * visible, 0, t);
+		typed(graphics, font, line, 160.0F, 117.0F, 0.6F, text - 0.4F, 55.0F, event.tier().color(), 0.85F * visible, 0, t);
 		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(), dropNumber)
 				.getString();
-		SceneReveal.fitted(graphics, font, footer, 160.0F, 128.0F, 0.55F, FxMath.argb(0.6F * visible * FxMath.clamp01(since - 1.0F), 0xC8C0D8), false);
-		PriceTag.draw(graphics, font, event, 160.0F, 135.0F, 0.7F, visible * FxMath.clamp01((since - 1.1F) / 0.4F), 0.0F, SceneFrame.WIDTH);
+		SceneReveal.fitted(graphics, font, footer, 160.0F, 128.0F, 0.55F, FxMath.argb(0.6F * visible * FxMath.clamp01(text - 0.65F), 0xC8C0D8), false);
+		PriceTag.draw(graphics, font, event, 160.0F, 135.0F, 0.7F, visible * FxMath.clamp01((text - 0.75F) / 0.4F), 0.0F, SceneFrame.WIDTH);
 	}
 
 	/**
@@ -1145,22 +1145,25 @@ final class VoidgloomAnimation implements HudAnimation {
 			DropAnimation.drawRays(graphics, cx, cy, t, visible * FxMath.clamp01((since - 0.3F) / 0.4F), 5, 1.3F, accent);
 		}
 		Shapes.softDisc(graphics, cx, cy, 44.0F * pop, FxMath.argb(0.08F * visible, accent), 2);
-		float bob = (float) Math.sin(t * 2.2F) * 1.4F;
-		dev.rngdropfx.items.ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, cx, cy + bob, 52.0F * pop);
+		// The light becomes the drop, and it rushes at you like a totem.
+		float flight = since - 0.3F;
+		float bob = flight >= TotemReveal.FLIGHT ? (float) Math.sin(t * 2.2F) * 1.4F : 0.0F;
+		TotemReveal.draw(graphics, SceneReveal.imageName(event), fallback, cx, cy + bob, 52.0F, flight, TotemReveal.FLIGHT, visible);
 		String headline = event.headline().isEmpty()
 				? Component.translatable(event.tier().translationKey()).getString().toUpperCase(Locale.ROOT) + "!"
 				: event.headline();
-		typed(graphics, font, headline, cx, 106.0F, 0.85F, since - 0.7F, 40.0F, event.tier().color(), visible, 0, t);
-		typed(graphics, font, event.itemName(), cx, 116.0F, 1.9F, since - 0.9F, 22.0F, accent, visible, 0, t);
+		typed(graphics, font, headline, cx, 106.0F, 0.85F, since - 0.3F - TotemReveal.TEXT, 40.0F, event.tier().color(), visible, 0, t);
+		typed(graphics, font, event.itemName(), cx, 116.0F, 1.9F, since - 0.5F - TotemReveal.TEXT, 22.0F, accent, visible, 0, t);
 		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(), dropNumber)
 				.getString();
 		if (!event.bonus().isEmpty()) {
 			footer = footer + "  ·  " + event.bonus();
 		}
-		SceneReveal.fitted(graphics, font, "VOIDGLOOM SERAPH", cx, 137.0F, 0.6F, FxMath.argb(0.8F * visible * FxMath.clamp01(since - 1.6F), VOID_LIGHT),
+		float late = since - TotemReveal.TEXT + 0.2F;
+		SceneReveal.fitted(graphics, font, "VOIDGLOOM SERAPH", cx, 137.0F, 0.6F, FxMath.argb(0.8F * visible * FxMath.clamp01(late - 1.6F), VOID_LIGHT),
 				false);
-		PriceTag.draw(graphics, font, event, cx, 145.0F, 0.75F, visible * FxMath.clamp01((since - 1.7F) / 0.4F), 0.0F, SceneFrame.WIDTH);
-		SceneReveal.fitted(graphics, font, footer, cx, 153.5F, 0.5F, FxMath.argb(0.6F * visible * FxMath.clamp01(since - 1.8F), 0xC8C0D8), false);
+		PriceTag.draw(graphics, font, event, cx, 145.0F, 0.75F, visible * FxMath.clamp01((late - 1.7F) / 0.4F), 0.0F, SceneFrame.WIDTH);
+		SceneReveal.fitted(graphics, font, footer, cx, 153.5F, 0.5F, FxMath.argb(0.6F * visible * FxMath.clamp01(late - 1.8F), 0xC8C0D8), false);
 	}
 
 	/** Wide-screen bars over and under the picture. */

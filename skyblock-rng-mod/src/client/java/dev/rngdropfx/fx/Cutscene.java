@@ -36,6 +36,7 @@ final class Cutscene implements HudAnimation {
 	private final float durationSeconds;
 	private int ticks;
 	private boolean impactDone;
+	private boolean totemSounded;
 	private long lastRenderNanos;
 	private float rainBudget;
 	private CameraType previousCamera;
@@ -98,6 +99,13 @@ final class Cutscene implements HudAnimation {
 			WorldEffects.tick(minecraft, event, ticks);
 		}
 		ticks++;
+		// At the impact: the totem and the fanfare of the hardest advancements.
+		if (!totemSounded && elapsed() >= IMPACT) {
+			totemSounded = true;
+			if (RngConfig.get().sounds) {
+				SoundScheduler.playTotemReveal(minecraft);
+			}
+		}
 	}
 
 	@Override
@@ -304,32 +312,24 @@ final class Cutscene implements HudAnimation {
 	}
 
 	private void drawItem(GuiGraphicsExtractor graphics, float centerX, float centerY, float itemSize, float time, int height, float outro) {
-		float rise = FxMath.clamp01((time - RISE_START) / (IMPACT - RISE_START));
-		if (rise <= 0.0F) {
+		float since = time - RISE_START;
+		if (since < 0.0F) {
 			return;
 		}
-		float eased = FxMath.easeOutBack(rise);
-		float startY = height + itemSize;
-		float y = startY + (centerY - startY) * eased;
-		float size = itemSize * (0.35F + 0.65F * FxMath.easeOutCubic(rise));
-		// A coin-like spin while rising, then a slow sway.
-		float spin;
-		float tilt;
-		if (rise < 1.0F) {
-			spin = (float) Math.abs(Math.cos((1.0F - rise) * Math.PI * 3.0));
-			tilt = 0.0F;
-		} else {
-			spin = 1.0F;
-			tilt = (float) Math.sin((time - IMPACT) * 1.6F) * 0.08F;
-			y += (float) Math.sin((time - IMPACT) * 2.2F) * 3.0F;
+		if (time < IMPACT) {
+			// Like a totem: it rushes at you spinning, and settles in its place at the impact.
+			TotemReveal.draw(graphics, event.itemName(), event.category().icon(), centerX, centerY, itemSize, since, IMPACT - RISE_START, outro);
+			return;
 		}
+		// Then a slow sway.
+		float tilt = (float) Math.sin((time - IMPACT) * 1.6F) * 0.08F;
+		float y = centerY + (float) Math.sin((time - IMPACT) * 2.2F) * 3.0F;
 		float leave = 1.0F - outro;
-		size *= 1.0F + leave * 0.3F;
+		float size = itemSize * (1.0F + leave * 0.3F);
 		y -= leave * 25.0F;
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(centerX, y);
 		graphics.pose().rotate(tilt);
-		graphics.pose().scale(Math.max(0.08F, spin), 1.0F);
 		ItemImages.draw(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, size);
 		graphics.pose().popMatrix();
 	}

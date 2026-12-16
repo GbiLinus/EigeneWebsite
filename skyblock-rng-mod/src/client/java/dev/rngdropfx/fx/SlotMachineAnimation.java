@@ -196,7 +196,7 @@ final class SlotMachineAnimation implements HudAnimation {
 			revealed = true;
 			burstPending = true;
 			if (sound) {
-				SoundScheduler.playNow(minecraft, SoundEvents.TOTEM_USE, 1.2F, 0.4F);
+				SoundScheduler.playTotemReveal(minecraft);
 			}
 		}
 	}
