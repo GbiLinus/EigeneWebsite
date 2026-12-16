@@ -81,6 +81,8 @@ public final class RngCommands {
 				.then(literal("area").executes(context -> area(context.getSource())))
 				.then(literal("stop").executes(context -> stop(context.getSource())))
 				.then(literal("menu").executes(context -> menu(context.getSource())))
+				.then(literal("trophies").executes(context -> trophies(context.getSource())))
+				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
 				.then(movieCommand())
@@ -95,6 +97,8 @@ public final class RngCommands {
 		// The settings menu, plus shortcuts to try the bigger animations.
 		dispatcher.register(literal("rngmation")
 				.executes(context -> menu(context.getSource()))
+				.then(literal("trophies").executes(context -> trophies(context.getSource())))
+				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
 				.then(movieCommand())
@@ -188,7 +192,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "clip", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -358,6 +362,16 @@ public final class RngCommands {
 
 	private static int menu(FabricClientCommandSource source) {
 		RngDropFxClient.openMenuNextTick();
+		return 1;
+	}
+
+	private static int trophies(FabricClientCommandSource source) {
+		RngDropFxClient.openMenuNextTick("trophies");
+		return 1;
+	}
+
+	private static int clip(FabricClientCommandSource source) {
+		RngDropFxClient.saveClip(net.minecraft.client.Minecraft.getInstance());
 		return 1;
 	}
 

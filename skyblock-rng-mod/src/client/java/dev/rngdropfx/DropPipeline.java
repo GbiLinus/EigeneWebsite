@@ -130,7 +130,11 @@ public final class DropPipeline {
 			dev.rngdropfx.fx.TikiSong.onCatch(Minecraft.getInstance());
 		}
 		int number = DropStats.record(event);
+		boolean item = dev.rngdropfx.fx.PriceTag.isItem(event);
+		dev.rngdropfx.stats.Trophies.Trophy trophy = dev.rngdropfx.stats.Trophies.record(event, number,
+				item ? dev.rngdropfx.fx.PriceTag.priceName(event) : null, item ? dev.rngdropfx.fx.PriceTag.petRarity(event) : null);
 		AnimationManager.INSTANCE.trigger(event, number);
+		dev.rngdropfx.clips.ClipRecorder.INSTANCE.onDrop(event, trophy);
 	}
 
 	/** Your own name, to tell your Summoning Eyes from the others'. */

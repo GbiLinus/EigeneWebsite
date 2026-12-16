@@ -190,6 +190,35 @@ public final class RngConfig {
 	/** Rare spawns: Minos Inquisitor, Vanquisher, special Zealot, legendary sea creatures, goblins. */
 	public boolean spawnEvents = true;
 
+	/**
+	 * Clips for the trophy cabinet: the screen is recorded all the time and only the last seconds are
+	 * kept in memory; a celebrated drop saves them with the animation that follows. Off by default.
+	 */
+	public boolean clips = false;
+	/** Records the microphone into the clips. Off by default; only used while clips are on. */
+	public boolean clipMic = false;
+	/** Name of the microphone; empty for the system's default one. */
+	public String clipMicDevice = "";
+	/** Microphone volume in the clips, 0 to 3. */
+	public float clipMicVolume = 1.0F;
+	/** Seconds before the drop that a clip starts with, 3 to 30. */
+	public int clipSecondsBefore = 10;
+	/** Height of the clip pictures: 480, 720 or 1080. */
+	public int clipHeight = 720;
+	/** Pictures per second in the clips: 20, 30 or 60. */
+	public int clipFps = 30;
+	/** Lowest tier that gets a clip. */
+	public String clipMinTier = "CRAZY_RARE";
+	/**
+	 * Clips per item: {@code true} always records a clip of this item, {@code false} never. Items not listed
+	 * follow {@link #clipMinTier}. Keys are item names, e.g. {@code "warden heart"}.
+	 */
+	public Map<String, Boolean> clipItems = new LinkedHashMap<>();
+	/** The clip folder may use this many gigabytes; beyond it the oldest clips are deleted. */
+	public float clipMaxGb = 3.0F;
+	/** Path to ffmpeg for the MP4 export; empty to look for it in the system PATH. */
+	public String ffmpegPath = "";
+
 	/** Per category on/off switch. Missing categories are added as enabled. */
 	public Map<String, Boolean> categories = new LinkedHashMap<>();
 	/** Items whose name contains one of these texts never trigger an animation. */
@@ -412,6 +441,62 @@ public final class RngConfig {
 
 	public float durationMultiplierValue() {
 		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
+	}
+
+	public float clipMicVolumeValue() {
+		return clamp(clipMicVolume, 0.0F, 3.0F, 1.0F);
+	}
+
+	public int clipSecondsBeforeValue() {
+		return clipSecondsBefore < 3 || clipSecondsBefore > 30 ? 10 : clipSecondsBefore;
+	}
+
+	public int clipHeightValue() {
+		return clipHeight == 480 || clipHeight == 720 || clipHeight == 1080 ? clipHeight : 720;
+	}
+
+	public int clipFpsValue() {
+		return clipFps == 20 || clipFps == 30 || clipFps == 60 ? clipFps : 30;
+	}
+
+	public DropTier clipMinTierValue() {
+		return DropTier.parse(clipMinTier, DropTier.CRAZY_RARE);
+	}
+
+	/** The player's own choice for this item: true, false, or null if the tier rule decides. */
+	public Boolean clipItemChoice(String itemName) {
+		if (clipItems == null || itemName == null) {
+			return null;
+		}
+		String key = dev.rngdropfx.items.ItemNames.key(itemName);
+		for (Map.Entry<String, Boolean> entry : clipItems.entrySet()) {
+			if (entry.getValue() != null && entry.getKey() != null && dev.rngdropfx.items.ItemNames.key(entry.getKey()).equals(key)) {
+				return entry.getValue();
+			}
+		}
+		return null;
+	}
+
+	/** Whether a drop of this item and tier gets a clip: the item's own switch, else {@link #clipMinTier}. */
+	public boolean clipFor(String itemName, DropTier tier) {
+		Boolean choice = clipItemChoice(itemName);
+		return choice != null ? choice : tier.atLeast(clipMinTierValue());
+	}
+
+	/** Sets the switch of one item; {@code null} hands it back to the tier rule. */
+	public void setClipItem(String itemName, Boolean on) {
+		if (clipItems == null) {
+			clipItems = new LinkedHashMap<>();
+		}
+		String key = dev.rngdropfx.items.ItemNames.key(itemName);
+		clipItems.keySet().removeIf(name -> name == null || dev.rngdropfx.items.ItemNames.key(name).equals(key));
+		if (on != null) {
+			clipItems.put(itemName.trim().toLowerCase(Locale.ROOT), on);
+		}
+	}
+
+	public float clipMaxGbValue() {
+		return clamp(clipMaxGb, 0.5F, 50.0F, 3.0F);
 	}
 
 	public float soundVolumeValue() {

@@ -33,7 +33,9 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static boolean tickErrorLogged;
 	private static boolean chatErrorLogged;
 	private static boolean openMenu;
+	private static String openMenuTab;
 	private static KeyMapping skipKey;
+	private static KeyMapping clipKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -41,6 +43,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			LOGGER.warn(problem);
 		}
 		DropStats.load();
+		dev.rngdropfx.stats.Trophies.load();
 		// Item list for the item pictures; loads from the cache or downloads in the background.
 		SkyblockItemIndex.start();
 
@@ -66,6 +69,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 		skipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.skip", GLFW.GLFW_KEY_BACKSPACE, category));
+		// Saves the last seconds as a clip in the trophy cabinet; not bound until the player picks a key.
+		clipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.save_clip", GLFW.GLFW_KEY_UNKNOWN, category));
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> RngCommands.register(dispatcher));
 
@@ -84,7 +89,13 @@ public final class RngDropFxClient implements ClientModInitializer {
 	 * work: the chat screen closes itself after the command ran.
 	 */
 	public static void openMenuNextTick() {
+		openMenuNextTick(null);
+	}
+
+	/** Like {@link #openMenuNextTick()}, on a given tab, e.g. "trophies". */
+	public static void openMenuNextTick(String tab) {
 		openMenu = true;
+		openMenuTab = tab;
 	}
 
 	/** Name of the key that skips an animation, e.g. "Backspace"; empty if it is not bound. */
@@ -95,15 +106,33 @@ public final class RngDropFxClient implements ClientModInitializer {
 		return skipKey.getTranslatedKeyMessage().getString();
 	}
 
+	/** Saves the last seconds as a clip and says so in the action bar. */
+	public static void saveClip(Minecraft minecraft) {
+		boolean saved = dev.rngdropfx.clips.ClipRecorder.INSTANCE.saveNow(minecraft,
+				net.minecraft.network.chat.Component.translatable("rngdropfx.clips.manual").getString());
+		if (!saved) {
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable("rngdropfx.clips.off"), false);
+		}
+	}
+
 	private static void onTick(Minecraft minecraft) {
 		if (openMenu) {
 			openMenu = false;
-			minecraft.gui.setScreen(new RngMenuScreen(minecraft.gui.screen()));
+			RngMenuScreen menu = new RngMenuScreen(minecraft.gui.screen());
+			if (openMenuTab != null) {
+				menu.openTab(openMenuTab);
+				openMenuTab = null;
+			}
+			minecraft.gui.setScreen(menu);
 		}
 		try {
 			while (skipKey != null && skipKey.consumeClick()) {
 				AnimationManager.INSTANCE.skipCurrent();
 			}
+			while (clipKey != null && clipKey.consumeClick()) {
+				saveClip(minecraft);
+			}
+			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
 			DropPipeline.tick();
 			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
 				AreaDetector.tick(minecraft);

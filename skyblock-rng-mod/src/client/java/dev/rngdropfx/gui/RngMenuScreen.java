@@ -58,6 +58,7 @@ import org.lwjgl.glfw.GLFW;
 public final class RngMenuScreen extends Screen {
 	private enum Tab {
 		GENERAL(Items.COMPARATOR),
+		TROPHIES(Items.TOTEM_OF_UNDYING),
 		EFFECTS(Items.FIREWORK_ROCKET),
 		IMAGES(Items.ITEM_FRAME),
 		CUTSCENES(Items.ENDER_EYE),
@@ -394,6 +395,8 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("sound"), List.of(
 						toggle("sounds", () -> c.sounds, v -> c.sounds = v),
 						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%")))));
+
+		pages.put(Tab.TROPHIES, trophyPage(c));
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
 		int[] rankColors = {0xC98A55, 0xC9D1DC, 0xF2C94C, 0x6FE3F2};
@@ -825,6 +828,133 @@ public final class RngMenuScreen extends Screen {
 	private Button tikiButton(int level, boolean primary) {
 		return new Button(tr("rngdropfx.menu.tiki_" + level), primary, () -> closeAndRun(() ->
 				AnimationManager.INSTANCE.triggerTiki(RngCommands.tikiSample(level), DropStats.sessionTotal() + 1)));
+	}
+
+	/** The trophy cabinet: the shelves, then how clips are recorded, the microphone and the MP4 export. */
+	private List<Section> trophyPage(RngConfig c) {
+		List<String> microphones = new ArrayList<>();
+		microphones.add("");
+		microphones.addAll(dev.rngdropfx.clips.ClipRecorder.microphones());
+		if (c.clipMicDevice != null && !c.clipMicDevice.isEmpty() && !microphones.contains(c.clipMicDevice)) {
+			microphones.add(c.clipMicDevice);
+		}
+		List<Integer> seconds = List.of(3, 5, 10, 15, 20, 30);
+		List<Integer> heights = List.of(480, 720, 1080);
+		List<Integer> rates = List.of(20, 30, 60);
+		ClipItemGrid clipItems = new ClipItemGrid(section("clip_items"));
+		return List.of(
+				new Section(section("cabinet"), List.of(new TrophyShelf(section("cabinet")))),
+				new Section(section("clips"), List.of(
+						toggle("clips", () -> c.clips, v -> c.clips = v),
+						tierChoice("clip_tier", c::clipMinTierValue, v -> c.clipMinTier = v.name()),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.clip_before"), tr("rngdropfx.menu.option.clip_before.tip"), seconds,
+								c::clipSecondsBeforeValue, v -> c.clipSecondsBefore = v, v -> tr("rngdropfx.menu.seconds", v), v -> Theme.TEXT_SUB),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.clip_height"), tr("rngdropfx.menu.option.clip_height.tip"), heights,
+								c::clipHeightValue, v -> c.clipHeight = v, v -> v + "p", v -> v >= 1080 ? Theme.WARNING : Theme.TEXT_SUB),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.clip_fps"), tr("rngdropfx.menu.option.clip_fps.tip"), rates,
+								c::clipFpsValue, v -> c.clipFps = v, v -> v + " FPS", v -> v >= 60 ? Theme.WARNING : Theme.TEXT_SUB),
+						slider("clip_space", 0.5, 20.0, 0.5, c::clipMaxGbValue, v -> c.clipMaxGb = (float) v,
+								v -> String.format(Locale.ROOT, "%.1f GB", v)),
+						new Rows.StatusList(tr("rngdropfx.menu.clip_status"), RngMenuScreen::clipStatus),
+						new Rows.Buttons(tr("rngdropfx.menu.clip_actions"), tr("rngdropfx.menu.clip_actions.tip"), List.of(
+								new Button(tr("rngdropfx.menu.clip_folder"), false, RngMenuScreen::openClipFolder),
+								new Button(tr("rngdropfx.menu.clip_save"), true, () -> closeAndRun(() ->
+										RngDropFxClient.saveClip(net.minecraft.client.Minecraft.getInstance()))))))),
+				new Section(section("clip_items"), List.of(
+						new Rows.Note(tr("rngdropfx.menu.clip_items.note")),
+						clipItems,
+						new Rows.Buttons(tr("rngdropfx.menu.clip_items.all"), tr("rngdropfx.menu.clip_items.all.tip"), List.of(
+								new Button(tr("rngdropfx.menu.all_on"), false, () -> {
+									clipItems.setAllShown(true);
+									changed();
+								}),
+								new Button(tr("rngdropfx.menu.all_off"), false, () -> {
+									clipItems.setAllShown(false);
+									changed();
+								}),
+								new Button(tr("rngdropfx.menu.clip_items.reset"), false, () -> {
+									if (c.clipItems != null) {
+										c.clipItems.clear();
+									}
+									changed();
+								}))))),
+				new Section(section("microphone"), List.of(
+						toggle("clip_mic", () -> c.clipMic, v -> c.clipMic = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.clip_mic_device"), tr("rngdropfx.menu.option.clip_mic_device.tip"), microphones,
+								() -> c.clipMicDevice == null ? "" : c.clipMicDevice, v -> c.clipMicDevice = v,
+								v -> v.isEmpty() ? tr("rngdropfx.menu.mic_default") : v, v -> Theme.TEXT_SUB),
+						slider("clip_mic_volume", 0.0, 3.0, 0.05, c::clipMicVolumeValue, v -> c.clipMicVolume = (float) v,
+								v -> Math.round(v * 100) + "%"),
+						new MicMeter(tr("rngdropfx.menu.option.mic_level"), tr("rngdropfx.menu.option.mic_level.tip")),
+						new Rows.Note(tr("rngdropfx.menu.mic.note")))),
+				new Section(section("export"), List.of(
+						new Rows.StatusList(tr("rngdropfx.menu.ffmpeg_status"), RngMenuScreen::ffmpegStatus),
+						new Rows.Note(tr("rngdropfx.menu.export.note")))));
+	}
+
+	private static List<Status> clipStatus() {
+		RngConfig c = RngConfig.get();
+		dev.rngdropfx.clips.ClipRecorder.Status status = dev.rngdropfx.clips.ClipRecorder.INSTANCE.status();
+		List<Status> lines = new ArrayList<>();
+		if (!c.clips) {
+			lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.clip_status.off")));
+		} else if (status.failed()) {
+			lines.add(new Status(Theme.DANGER, tr("rngdropfx.menu.clip_status.failed")));
+		} else if (!status.recording()) {
+			lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.clip_status.starting")));
+		} else {
+			lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.menu.clip_status.recording", Math.round(status.seconds()),
+					Math.round(status.bytes() / 1048576.0F), c.clipHeightValue(), c.clipFpsValue())));
+			if (status.skippedPerSecond() > 0) {
+				lines.add(new Status(Theme.WARNING, tr("rngdropfx.menu.clip_status.skipped", status.skippedPerSecond())));
+			}
+		}
+		if (c.clips) {
+			String mic = switch (status.mic()) {
+				case OFF -> "off";
+				case STARTING -> "starting";
+				case RECORDING -> "recording";
+				case NO_DEVICE -> "no_device";
+				case FAILED -> "failed";
+			};
+			int color = switch (status.mic()) {
+				case RECORDING -> Theme.SUCCESS;
+				case NO_DEVICE -> Theme.WARNING;
+				case FAILED -> Theme.DANGER;
+				case STARTING -> Theme.INFO;
+				case OFF -> Theme.TEXT_FAINT;
+			};
+			lines.add(new Status(color, tr("rngdropfx.menu.mic_status." + mic)));
+		}
+		if (status.pending()) {
+			lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.clip_status.pending")));
+		}
+		if (status.saving() > 0) {
+			lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.clip_status.saving")));
+		}
+		return lines;
+	}
+
+	private static List<Status> ffmpegStatus() {
+		java.nio.file.Path ffmpeg = dev.rngdropfx.clips.Ffmpeg.find(RngConfig.get().ffmpegPath);
+		if (ffmpeg == null) {
+			return List.of(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.ffmpeg_status.none")));
+		}
+		return List.of(new Status(Theme.SUCCESS, tr("rngdropfx.menu.ffmpeg_status.found", ffmpeg.toString())));
+	}
+
+	private static void openClipFolder() {
+		try {
+			java.nio.file.Files.createDirectories(dev.rngdropfx.clips.ClipRecorder.folder());
+			net.minecraft.util.Util.getPlatform().openPath(dev.rngdropfx.clips.ClipRecorder.folder());
+		} catch (java.io.IOException | RuntimeException e) {
+			RngDropFxClient.LOGGER.warn("Could not open the clip folder", e);
+		}
+	}
+
+	/** Opens the player for a trophy's clip; back from there returns to this menu. */
+	void openClip(dev.rngdropfx.stats.Trophies.Trophy trophy) {
+		minecraft.gui.setScreen(new ClipPlayerScreen(this, trophy));
 	}
 
 	/** Closes the menu (so the animation is visible) and then runs the action. */

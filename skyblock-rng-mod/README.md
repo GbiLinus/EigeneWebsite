@@ -251,6 +251,21 @@ In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Void
 
 Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
 
+## Trophäenschrank und Clips
+
+Im Menü gibt es den Tab **Trophäen** (auch `/rngfx trophies`). Jeder gefeierte Drop landet dort als Karte: Bild, Name in Seltenheitsfarbe, Stufe, Datum und der Preis zum Zeitpunkt des Drops. Oben steht der Gesamtwert aller Trophäen. Mit „Alle“ und „Mit Clip“ wird gefiltert.
+
+**Clips** (Schalter „Clips aufnehmen“, aus ab Werk): Die Mod nimmt den Bildschirm laufend auf, behält aber nur die letzten Sekunden im Arbeitsspeicher. Kommt ein Drop ab der eingestellten Stufe („Clip ab Stufe“, Standard Extrem selten), speichert sie diese Sekunden und alles bis zum Ende der Animation als Clip. Die Karte zeigt dann ein Bild aus dem Clip und die Länge. Ein Klick öffnet den Player: Pause mit Leertaste oder Klick ins Bild, Spulen mit der Leiste oder den Pfeiltasten (5 s), Lautstärke, Ordner öffnen, Löschen.
+
+- **Clips pro Item**: Im Abschnitt „Clips pro Item“ hat jedes Item einen eigenen Schalter. Oben wählst du die Liste: deine eigenen Drops oder die bekannten RNG-Drops eines Bereichs. An heißt immer clippen, aus heißt nie. Ein blasser Schalter folgt „Clip ab Stufe“; Rechtsklick auf den Schalter gibt ihn dorthin zurück. Auch ein Rechtsklick auf eine Trophäe schaltet ihr Item um. „Alle an“, „Alle aus“ und „Alle zurücksetzen“ wirken auf die gezeigte Liste beziehungsweise auf alle Items.
+- Einstellbar: Sekunden vor dem Drop (3 bis 30), Bildgröße (480p, 720p, 1080p), Bildrate (20, 30, 60 FPS) und Platz für Clips (Standard 3 GB). Darüber werden die ältesten Clips gelöscht; ihre Trophäen bleiben.
+- Das Bild wird wie bei einem Screenshot von der Grafikkarte gelesen, ohne auf sie zu warten. Verkleinert und als JPEG gepackt wird es auf zwei Hintergrund-Threads. Kommt der Rechner nicht mit, werden Bilder übersprungen statt das Spiel zu bremsen. Das Menü zeigt dann, wie viele.
+- **Mikrofon** (eigener Schalter, aus ab Werk): Deine Stimme kommt mit in den Clip. Gerät und Lautstärke sind wählbar, ein Pegel zeigt, ob das Mikrofon dich hört. Das Mikrofon läuft nur, solange Clips und dieser Schalter an sind. Gespeichert werden nur die Sekunden um einen Drop.
+- Den Spielsound nimmt die Mod nicht auf; Minecraft gibt ihn an keiner Stelle heraus. Ohne Kopfhörer hört das Mikrofon ihn über die Lautsprecher mit.
+- Clips sind AVI-Dateien (Motion JPEG, Ton als PCM) in `.minecraft/rngdropfx/clips`. VLC und der Windows-Filmplayer spielen sie ab. Ist **ffmpeg** installiert (im PATH oder über `ffmpegPath`), speichert der Player mit „Als MP4“ eine Kopie für Discord und andere Seiten in `clips/mp4`. Die Mod bringt kein ffmpeg mit.
+- Eine Taste „Clip speichern“ (unter Steuerung, ab Werk ohne Taste) und `/rngfx clip` speichern die letzten Sekunden sofort, auch ohne Drop.
+- Nichts davon verlässt den Computer.
+
 ## Preise
 
 Jede Animation zeigt, was der Drop wert ist, z. B. „≈ 82,5M Coins · Niedrigster BIN“ in Münzgold unter dem Namen. Gibt es mehrere Drops auf einmal, ist es der beste: beim Dragon Crash der Drop mit dem höchsten Multiplikator auf der Leiter, beim Plinko die Belohnung mit dem höchsten Preis (mit Anzahl), unten unter der Liste. Im Movie Mode steht der Preis im Abspann als „Einspielergebnis“.
@@ -377,7 +392,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.7.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-2.8.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -388,13 +403,15 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.7.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.8.jar`.
 
 ## Befehle
 
 | Befehl | Wirkung |
 |---|---|
 | `/rngmation` | Einstellungsmenü öffnen (auch `/rngfx menu`) |
+| `/rngfx trophies` | Trophäenschrank öffnen (auch `/rngmation trophies`) |
+| `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
@@ -477,6 +494,17 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `menuBlur` | `true` | Spiel hinter dem Menü weichzeichnen |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
+| `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
+| `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |
+| `clipItems` | leer | Clip pro Item, z. B. `"warden heart": false`; fehlt ein Item, gilt `clipMinTier` |
+| `clipSecondsBefore` | `10` | so viele Sekunden vor dem Drop beginnt der Clip (3 bis 30) |
+| `clipHeight` | `720` | Bildhöhe der Clips: `480`, `720` oder `1080` |
+| `clipFps` | `30` | Bilder pro Sekunde: `20`, `30` oder `60` |
+| `clipMaxGb` | `3.0` | Platz für Clips in GB; darüber werden die ältesten gelöscht |
+| `clipMic` | `false` | Mikrofon in die Clips aufnehmen |
+| `clipMicDevice` | leer | Name des Mikrofons; leer für das Standardgerät |
+| `clipMicVolume` | `1.0` | Lautstärke des Mikrofons in den Clips (0 bis 3) |
+| `ffmpegPath` | leer | Pfad zu ffmpeg für den MP4-Export; leer sucht im PATH |
 | `customTriggers` | leer | eigene Chat-Muster, siehe unten |
 
 ### Eigene Chat-Muster
@@ -515,3 +543,5 @@ Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTes
 ## Statistik
 
 Datei: `.minecraft/config/rngdropfx-stats.json`. Sie zählt Drops pro Bereich und Stufe und merkt sich die letzten 50.
+
+Der Trophäenschrank steht in `.minecraft/config/rngdropfx-trophies.json` (bis zu 500 Trophäen; die ältesten ohne Clip gehen zuerst), die Clips in `.minecraft/rngdropfx/clips`.

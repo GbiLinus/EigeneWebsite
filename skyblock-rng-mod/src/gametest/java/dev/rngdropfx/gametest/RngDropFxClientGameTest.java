@@ -1,6 +1,8 @@
 package dev.rngdropfx.gametest;
 
 import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.clips.AviReader;
+import dev.rngdropfx.clips.ClipRecorder;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
@@ -14,10 +16,12 @@ import dev.rngdropfx.fx.FilmStage;
 import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.gui.ClipPlayerScreen;
 import dev.rngdropfx.gui.RngMenuScreen;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.stats.DropStats;
+import dev.rngdropfx.stats.Trophies;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -153,7 +157,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.options.guiScale().set(2));
 			context.getInput().resizeWindow(1280, 720);
 			context.waitTicks(6);
-			for (String tab : new String[] {"general", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
+			for (String tab : new String[] {"general", "trophies", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
 				context.runOnClient(client -> menu(client).openTab(tab));
 				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
@@ -923,6 +927,101 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				}
 			});
 			context.waitTicks(3);
+
+			// 30. Clips for the trophy cabinet: the screen is recorded, a drop saves a clip with its animation,
+			// the cabinet shows it and the player plays it. There is no microphone here: that must not stop it.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.clips = true;
+				config.clipMic = true;
+				config.clipSecondsBefore = 3;
+				config.clipHeight = 480;
+				config.clipFps = 20;
+				// The tier rule says no to a RARE Foul Flesh; the item's own switch says yes.
+				config.clipMinTier = "RNGESUS_INCARNATE";
+				config.clipItems.clear();
+				config.setClipItem("Foul Flesh", true);
+				config.setClipItem("Shard of the Shredded", false);
+			});
+			for (int i = 0; i < 600 && context.computeOnClient(client -> ClipRecorder.INSTANCE.status().seconds()) <= 1.0F; i++) {
+				context.waitTick();
+			}
+			check(context.computeOnClient(client -> ClipRecorder.INSTANCE.status().recording()), "clip recording did not start");
+			check(context.computeOnClient(client -> ClipRecorder.INSTANCE.status().seconds()) > 1.0F,
+					"the clip buffer holds no pictures: " + context.computeOnClient(client -> ClipRecorder.INSTANCE.status()));
+			System.out.println("RNG Drop FX test: microphone " + context.computeOnClient(client -> ClipRecorder.INSTANCE.status().mic()));
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Foul Flesh \",\"color\":\"blue\",\"bold\":false},{\"text\":\"(+57% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			Trophies.Trophy clipped = null;
+			for (int i = 0; i < 1200 && clipped == null; i++) {
+				context.waitTick();
+				clipped = context.computeOnClient(client -> {
+					Trophies.Trophy newest = Trophies.all().isEmpty() ? null : Trophies.all().get(0);
+					return newest != null && newest.hasClip() && "Foul Flesh".equals(newest.item) ? newest : null;
+				});
+			}
+			check(clipped != null, "the drop switched on by item got no clip");
+			java.nio.file.Path clipFile = ClipRecorder.folder().resolve(clipped.clip);
+			check(java.nio.file.Files.isRegularFile(clipFile), "the clip file is missing: " + clipFile);
+			check(java.nio.file.Files.isRegularFile(ClipRecorder.folder().resolve(ClipRecorder.thumbnailName(clipped.clip))), "the clip has no card picture");
+			try (AviReader reader = AviReader.open(clipFile)) {
+				check(reader.fps() == 20, "the clip has " + reader.fps() + " FPS instead of 20");
+				check(reader.height() <= 480 && reader.width() > reader.height(), "the clip is " + reader.width() + "x" + reader.height());
+				check(reader.seconds() >= 4.0F && reader.seconds() < 60.0F, "the clip is " + reader.seconds() + " s long");
+				check((reader.sampleRate() > 0) == clipped.clipMic, "the clip's sound track does not match its trophy");
+				System.out.println("RNG Drop FX test: clip " + clipped.clip + " " + reader.width() + "x" + reader.height() + ", "
+						+ reader.frameCount() + " frames, sound " + reader.sampleRate());
+			} catch (java.io.IOException e) {
+				throw new AssertionError("the clip cannot be read", e);
+			}
+
+			// An item switched off gets no clip, whatever its tier.
+			context.runOnClient(client -> RngConfig.get().clipMinTier = "RARE");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"VERY RARE DROP! \",\"color\":\"dark_purple\",\"bold\":true},"
+					+ "{\"text\":\"Shard of the Shredded \",\"color\":\"gold\",\"bold\":false},{\"text\":\"(+180% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("Shard of the Shredded".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Shard drop is not in the cabinet");
+			check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().pending()), "an item switched off still started a clip");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// The cabinet with the clip's card, and the player.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx trophies"));
+			context.waitTicks(40);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "/rngfx trophies did not open the menu");
+			context.takeScreenshot("rngdropfx-82-trophies");
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-14);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-83-trophies-recording");
+			context.getInput().scroll(-14);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-83b-trophies-items");
+			Trophies.Trophy shown = clipped;
+			context.runOnClient(client -> client.gui.setScreen(new ClipPlayerScreen(client.gui.screen(), shown)));
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-84-clip-player");
+			context.getInput().pressKey(GLFW.GLFW_KEY_SPACE);
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-85-clip-paused");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "the player did not go back to the menu");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(4);
+
+			// A clip saved by hand, then clips off: recording stops.
+			int clipsBefore = context.computeOnClient(client -> Trophies.clipFiles().size());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx clip"));
+			for (int i = 0; i < 400 && context.computeOnClient(client -> Trophies.clipFiles().size()) == clipsBefore; i++) {
+				context.waitTick();
+			}
+			check(context.computeOnClient(client -> Trophies.clipFiles().size()) == clipsBefore + 1, "/rngfx clip saved nothing");
+			check(context.computeOnClient(client -> Trophies.all().get(0).manual), "the hand-saved clip is not marked as such");
+			context.runOnClient(client -> RngConfig.get().clips = false);
+			context.waitTicks(5);
+			check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().recording()), "recording went on with clips off");
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}

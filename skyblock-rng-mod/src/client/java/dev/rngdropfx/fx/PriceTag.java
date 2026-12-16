@@ -55,7 +55,7 @@ public final class PriceTag {
 	}
 
 	/** The name to look the price up by: a pet drop ("PET DROP! Phoenix") is the pet, not an item called Phoenix. */
-	static String priceName(DropEvent event) {
+	public static String priceName(DropEvent event) {
 		String name = event.itemName();
 		if (isPet(event) && !name.toLowerCase(Locale.ROOT).endsWith(" pet")) {
 			return name + " Pet";
@@ -64,7 +64,7 @@ public final class PriceTag {
 	}
 
 	/** A pet's rarity from the colour its name has in chat, or null for an item. */
-	static String petRarity(DropEvent event) {
+	public static String petRarity(DropEvent event) {
 		if (!isPet(event)) {
 			return null;
 		}
@@ -118,6 +118,11 @@ public final class PriceTag {
 					Component.translatable(market).getString()).getString()));
 		}
 		return width;
+	}
+
+	/** Coins written short in the player's language, e.g. 82.5M or 82,5M. */
+	public static String coins(long coins) {
+		return ItemPrices.format(coins, decimalComma());
 	}
 
 	/** German and many other languages write 82,5 instead of 82.5. */
