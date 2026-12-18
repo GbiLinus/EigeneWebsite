@@ -157,11 +157,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.options.guiScale().set(2));
 			context.getInput().resizeWindow(1280, 720);
 			context.waitTicks(6);
-			for (String tab : new String[] {"general", "trophies", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
+			for (String tab : new String[] {"general", "trophies", "tools", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
 				context.runOnClient(client -> menu(client).openTab(tab));
 				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
-				if (tab.equals("general") || tab.equals("design") || tab.equals("images") || tab.equals("cutscenes")) {
+				if (tab.equals("general") || tab.equals("design") || tab.equals("images") || tab.equals("cutscenes") || tab.equals("tools")) {
 					context.getInput().setCursorPos(760, 420);
 					context.getInput().scroll(-12);
 					context.waitTicks(12);
@@ -1059,6 +1059,79 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				RngConfig.get().chatLog = false;
 				AnimationManager.INSTANCE.clear();
 			});
+
+			// 32. Tools. Don Expresso: the event's chat lines drive the countdown and the warnings.
+			world.getServer().runCommand("tellraw @a {\"text\":\"MITHRIL GOURMAND STARTED!\",\"color\":\"gold\",\"bold\":true}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			long left = context.computeOnClient(client -> dev.rngdropfx.tools.DonExpresso.INSTANCE.remaining(System.currentTimeMillis()));
+			check(left > 590_000L && left <= 600_000L, "the Mithril Gourmand event did not start the ten minute countdown: " + left);
+			world.getServer().runCommand("tellraw @a \"[MVP+] Steve: Don Expresso is leaving in 1 minute!\"");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"Don Expresso is leaving in 1 minute! \",\"color\":\"yellow\"},"
+					+ "{\"text\":\"Make sure to feed him everything you have before he leaves!\",\"color\":\"yellow\"}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(10);
+			left = context.computeOnClient(client -> dev.rngdropfx.tools.DonExpresso.INSTANCE.remaining(System.currentTimeMillis()));
+			check(left > 40_000L && left <= 60_000L, "the one minute line did not set the countdown: " + left);
+			context.takeScreenshot("rngdropfx-86-don-banner");
+			world.getServer().runCommand("tellraw @a {\"text\":\"MITHRIL GOURMAND ENDED!\",\"color\":\"gold\",\"bold\":true}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(!context.computeOnClient(client -> dev.rngdropfx.tools.DonExpresso.INSTANCE.running(System.currentTimeMillis())),
+					"the countdown went on after the event ended");
+
+			// The Bazaar guard: a chest titled like the Bazaar with "Sell Sacks Now". The first real click is held
+			// back and asks again; the second goes through.
+			context.runOnClient(client -> {
+				net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(27);
+				net.minecraft.world.item.ItemStack sell = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CAULDRON);
+				sell.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Sell Sacks Now"));
+				chest.setItem(13, sell);
+				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(77, client.player.getInventory(), chest);
+				client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, client.player.getInventory(),
+						Component.literal("Bazaar ➜ Mining")));
+			});
+			context.waitTicks(5);
+			double[] sellPoint = context.computeOnClient(client -> {
+				var screen = (net.minecraft.client.gui.screens.inventory.ContainerScreen) client.gui.screen();
+				var position = (dev.rngdropfx.mixin.AbstractContainerScreenAccessor) screen;
+				var slot = screen.getMenu().getSlot(13);
+				double scale = client.getWindow().getGuiScale();
+				return new double[] {(position.rngdropfx$leftPos() + slot.x + 8) * scale, (position.rngdropfx$topPos() + slot.y + 8) * scale};
+			});
+			context.getInput().setCursorPos(sellPoint[0], sellPoint[1]);
+			context.waitTicks(2);
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> dev.rngdropfx.tools.BazaarGuard.armed()), "the first click on Sell Sacks Now was not held back");
+			check(context.computeOnClient(client -> ((net.minecraft.client.gui.screens.inventory.ContainerScreen) client.gui.screen()).getMenu()
+					.getCarried().isEmpty()), "the first click on Sell Sacks Now went through");
+			context.takeScreenshot("rngdropfx-87-bazaar-confirm");
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			check(!context.computeOnClient(client -> dev.rngdropfx.tools.BazaarGuard.armed()), "the second click on Sell Sacks Now was held back too");
+			context.runOnClient(client -> client.gui.setScreen(null));
+			context.waitTicks(3);
+
+			// Checklists and the enchantment lookup on the tools page.
+			context.runOnClient(client -> dev.rngdropfx.tools.Checklists.create(dev.rngdropfx.tools.Checklists.Template.NUCLEUS,
+					key -> Component.translatable(key).getString()));
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("tools"));
+			context.waitTicks(8);
+			int enchantCount = context.computeOnClient(client -> menu(client).lookUpEnchants("Hyperion"));
+			System.out.println("RNG Drop FX test: Hyperion enchantments " + enchantCount);
+			check(enchantCount > 20, "the enchantment lookup found too little for the Hyperion: " + enchantCount);
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-16);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-88-tools-checklist");
+			context.getInput().scroll(-40);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-89-tools-enchants");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}

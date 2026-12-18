@@ -228,6 +228,19 @@ public final class RngConfig {
 	/** Path to ffmpeg for the MP4 export; empty to look for it in the system PATH. */
 	public String ffmpegPath = "";
 
+	/** Tools: warns before Don Expresso leaves at the end of the Mithril Gourmand event. */
+	public boolean donTimer = true;
+	/** Seconds before Don Expresso leaves that the first warning shows; 0 for none. */
+	public int donFirstWarning = 105;
+	/** Seconds before Don Expresso leaves that the second warning shows; 0 for none. */
+	public int donSecondWarning = 30;
+	/** A small countdown in the corner while the event runs. */
+	public boolean donCountdown = true;
+	/** Tools: in the Bazaar, "Sell Sacks Now" needs a second click. */
+	public boolean bazaarConfirmSacks = true;
+	/** Tools: in the Bazaar, "Sell Inventory Now" needs a second click. */
+	public boolean bazaarConfirmInventory = true;
+
 	/** Per category on/off switch. Missing categories are added as enabled. */
 	public Map<String, Boolean> categories = new LinkedHashMap<>();
 	/** Items whose name contains one of these texts never trigger an animation. */
@@ -450,6 +463,14 @@ public final class RngConfig {
 
 	public float durationMultiplierValue() {
 		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
+	}
+
+	public int donFirstWarningValue() {
+		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
+	}
+
+	public int donSecondWarningValue() {
+		return donSecondWarning < 0 || donSecondWarning > 600 ? 30 : donSecondWarning;
 	}
 
 	public float totemSoundVolumeValue() {

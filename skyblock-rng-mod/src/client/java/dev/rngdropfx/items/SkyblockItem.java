@@ -12,9 +12,11 @@ package dev.rngdropfx.items;
  * @param signature   signature of the skin texture, or empty
  * @param glowing     whether the item has the enchantment glint
  * @param color       leather armour colour as RGB, or -1
+ * @param category    Hypixel's item category, e.g. {@code SWORD}, {@code DRILL}, or empty
+ * @param tier        the item's rarity, e.g. {@code LEGENDARY}, or empty
  */
 public record SkyblockItem(String id, String name, String material, int durability, String itemModel, String skin,
-		String signature, boolean glowing, int color) {
+		String signature, boolean glowing, int color, String category, String tier) {
 
 	public SkyblockItem {
 		id = id == null ? "" : id;
@@ -23,5 +25,7 @@ public record SkyblockItem(String id, String name, String material, int durabili
 		itemModel = itemModel == null ? "" : itemModel;
 		skin = skin == null ? "" : skin;
 		signature = signature == null ? "" : signature;
+		category = category == null ? "" : category;
+		tier = tier == null ? "" : tier;
 	}
 }

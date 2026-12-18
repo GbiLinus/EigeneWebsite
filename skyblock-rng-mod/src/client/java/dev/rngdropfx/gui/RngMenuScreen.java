@@ -59,6 +59,7 @@ public final class RngMenuScreen extends Screen {
 	private enum Tab {
 		GENERAL(Items.COMPARATOR),
 		TROPHIES(Items.TOTEM_OF_UNDYING),
+		TOOLS(Items.SPYGLASS),
 		EFFECTS(Items.FIREWORK_ROCKET),
 		IMAGES(Items.ITEM_FRAME),
 		CUTSCENES(Items.ENDER_EYE),
@@ -408,6 +409,7 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Note(tr("rngdropfx.menu.chat_log.note"))))));
 
 		pages.put(Tab.TROPHIES, trophyPage(c));
+		pages.put(Tab.TOOLS, toolsPage(c));
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
 		int[] rankColors = {0xC98A55, 0xC9D1DC, 0xF2C94C, 0x6FE3F2};
@@ -841,6 +843,53 @@ public final class RngMenuScreen extends Screen {
 				AnimationManager.INSTANCE.triggerTiki(RngCommands.tikiSample(level), DropStats.sessionTotal() + 1)));
 	}
 
+	/** Useful things that are no animations: Don Expresso, the Bazaar guard, upgrade checklists, enchantments. */
+	private List<Section> toolsPage(RngConfig c) {
+		java.util.function.DoubleFunction<String> seconds = v -> {
+			int whole = (int) Math.round(v);
+			return whole <= 0 ? tr("rngdropfx.menu.off") : String.format(Locale.ROOT, "%d:%02d", whole / 60, whole % 60);
+		};
+		String donKey = RngDropFxClient.donKeyName();
+		return List.of(
+				new Section(section("don"), List.of(
+						toggle("don_timer", () -> c.donTimer, v -> c.donTimer = v),
+						slider("don_first", 0, 300, 5, c::donFirstWarningValue, v -> c.donFirstWarning = (int) Math.round(v), seconds),
+						slider("don_second", 0, 120, 5, c::donSecondWarningValue, v -> c.donSecondWarning = (int) Math.round(v), seconds),
+						toggle("don_countdown", () -> c.donCountdown, v -> c.donCountdown = v),
+						new Rows.Buttons(tr("rngdropfx.menu.don_test"), tr("rngdropfx.menu.don_test.tip"), List.of(
+								new Button(tr("rngdropfx.menu.don_test_first"), false, () -> closeAndRun(() ->
+										dev.rngdropfx.tools.DonExpresso.INSTANCE.preview(c.donFirstWarningValue() > 0 ? c.donFirstWarningValue() : 105))),
+								new Button(tr("rngdropfx.menu.don_test_second"), true, () -> closeAndRun(() ->
+										dev.rngdropfx.tools.DonExpresso.INSTANCE.preview(c.donSecondWarningValue() > 0 ? c.donSecondWarningValue() : 30))))),
+						new Rows.Note(donKey.isEmpty() ? tr("rngdropfx.menu.don.note_unbound") : tr("rngdropfx.menu.don.note_key", donKey)))),
+				new Section(section("bazaar"), List.of(
+						toggle("bazaar_sacks", () -> c.bazaarConfirmSacks, v -> c.bazaarConfirmSacks = v),
+						toggle("bazaar_inventory", () -> c.bazaarConfirmInventory, v -> c.bazaarConfirmInventory = v))),
+				new Section(section("checklists"), List.of(checklists)),
+				new Section(section("enchants"), List.of(enchantLookup)));
+	}
+
+	private final ChecklistBoard checklists = new ChecklistBoard(section("checklists"));
+	private final EnchantLookup enchantLookup = new EnchantLookup(section("enchants"));
+
+	/**
+	 * Looks an item up in the enchantment lookup of the tools page.
+	 *
+	 * @return how many enchantments are shown; used by the automated client test
+	 */
+	public int lookUpEnchants(String itemName) {
+		enchantLookup.lookUp(itemName);
+		dev.rngdropfx.tools.Enchants.Sheet sheet = enchantLookup.sheet();
+		if (sheet == null) {
+			return 0;
+		}
+		int count = sheet.single().size() + sheet.ultimates().size();
+		for (List<dev.rngdropfx.tools.Enchants.Enchant> choice : sheet.choices()) {
+			count += choice.size();
+		}
+		return count;
+	}
+
 	/** The trophy cabinet: the shelves, then how clips are recorded, the microphone and the MP4 export. */
 	private List<Section> trophyPage(RngConfig c) {
 		List<String> microphones = new ArrayList<>();
@@ -1157,7 +1206,11 @@ public final class RngMenuScreen extends Screen {
 				return true;
 			}
 			if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_TAB) {
+				TextInput submitted = focused;
 				focus(null);
+				if (submitted.onSubmit != null && key != GLFW.GLFW_KEY_TAB) {
+					submitted.onSubmit.run();
+				}
 				return true;
 			}
 			focused.keyPressed(event, minecraft);

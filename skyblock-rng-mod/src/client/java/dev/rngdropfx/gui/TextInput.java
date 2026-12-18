@@ -29,6 +29,9 @@ final class TextInput {
 	int width;
 	int height;
 
+	/** Runs when Enter is pressed while typing, before the field loses focus; null for nothing. */
+	Runnable onSubmit;
+
 	TextInput(int maxLength, IntPredicate allowed, Consumer<String> onChange) {
 		this.maxLength = maxLength;
 		this.allowed = allowed;

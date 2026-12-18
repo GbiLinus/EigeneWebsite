@@ -4,6 +4,8 @@
 	"package": "dev.rngdropfx.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractContainerScreenAccessor",
+		"AbstractContainerScreenMixin",
 		"CameraMixin",
 		"GameRendererMixin",
 		"MinecraftMixin"

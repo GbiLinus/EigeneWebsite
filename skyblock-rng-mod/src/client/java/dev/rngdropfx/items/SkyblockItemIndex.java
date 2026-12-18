@@ -70,6 +70,8 @@ public final class SkyblockItemIndex {
 					haveCache = true;
 					FileTime modified = Files.getLastModifiedTime(file);
 					fresh = System.currentTimeMillis() - modified.toMillis() < MAX_AGE.toMillis();
+					// Lists cached before categories were kept are loaded again.
+					fresh &= cached.values().stream().anyMatch(item -> !item.category().isEmpty());
 				}
 			}
 		} catch (IOException | RuntimeException e) {
@@ -161,7 +163,8 @@ public final class SkyblockItemIndex {
 			}
 		}
 		return new SkyblockItem(id, ItemNames.clean(name), string(json, "material"), integer(json, "durability"),
-				string(json, "item_model"), skin, signature, json.has("glowing") && bool(json, "glowing"), color);
+				string(json, "item_model"), skin, signature, json.has("glowing") && bool(json, "glowing"), color, string(json, "category"),
+				string(json, "tier"));
 	}
 
 	private static JsonObject toJson(SkyblockItem item) {
@@ -187,6 +190,12 @@ public final class SkyblockItemIndex {
 		if (item.color() >= 0) {
 			json.addProperty("color", item.color());
 		}
+		if (!item.category().isEmpty()) {
+			json.addProperty("category", item.category());
+		}
+		if (!item.tier().isEmpty()) {
+			json.addProperty("tier", item.tier());
+		}
 		return json;
 	}
 
@@ -198,7 +207,7 @@ public final class SkyblockItemIndex {
 				int color = json.has("color") ? json.get("color").getAsInt() : -1;
 				SkyblockItem item = new SkyblockItem(string(json, "id"), string(json, "name"), string(json, "material"),
 						integer(json, "durability"), string(json, "item_model"), string(json, "skin"), string(json, "signature"),
-						json.has("glowing") && bool(json, "glowing"), color);
+						json.has("glowing") && bool(json, "glowing"), color, string(json, "category"), string(json, "tier"));
 				if (!item.id().isEmpty()) {
 					add(items, item);
 				}
@@ -235,6 +244,50 @@ public final class SkyblockItemIndex {
 	}
 
 	// ----- Lookup -----
+
+	/**
+	 * Items whose name contains every word of the query, those starting with it first, at most {@code limit};
+	 * only items the filter accepts.
+	 */
+	public static java.util.List<SkyblockItem> search(String query, int limit, java.util.function.Predicate<SkyblockItem> filter) {
+		java.util.List<SkyblockItem> result = new java.util.ArrayList<>();
+		String lower = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+		if (lower.isEmpty()) {
+			return result;
+		}
+		String[] words = lower.split("\\s+");
+		java.util.List<SkyblockItem> starting = new java.util.ArrayList<>();
+		java.util.List<SkyblockItem> containing = new java.util.ArrayList<>();
+		for (SkyblockItem item : byName.values()) {
+			String name = item.name().toLowerCase(java.util.Locale.ROOT);
+			boolean all = true;
+			for (String word : words) {
+				if (!name.contains(word)) {
+					all = false;
+					break;
+				}
+			}
+			if (!all || !filter.test(item)) {
+				continue;
+			}
+			(name.startsWith(lower) ? starting : containing).add(item);
+		}
+		java.util.Comparator<SkyblockItem> byLength = java.util.Comparator.comparingInt((SkyblockItem item) -> item.name().length())
+				.thenComparing(SkyblockItem::name);
+		starting.sort(byLength);
+		containing.sort(byLength);
+		for (SkyblockItem item : starting) {
+			if (result.size() < limit) {
+				result.add(item);
+			}
+		}
+		for (SkyblockItem item : containing) {
+			if (result.size() < limit) {
+				result.add(item);
+			}
+		}
+		return result;
+	}
 
 	/** The item with this display name, or {@code null} if it is unknown or the list is not loaded yet. */
 	public static SkyblockItem find(String displayName) {

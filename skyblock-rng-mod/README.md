@@ -266,6 +266,26 @@ Im Menü gibt es den Tab **Trophäen** (auch `/rngfx trophies`). Jeder gefeierte
 - Eine Taste „Clip speichern“ (unter Steuerung, ab Werk ohne Taste) und `/rngfx clip` speichern die letzten Sekunden sofort, auch ohne Drop.
 - Nichts davon verlässt den Computer.
 
+## Werkzeuge
+
+Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
+
+**Don Expresso (Mithril Gourmand).** Das Event in den Dwarven Mines dauert zehn Minuten. Bringt die Lobby genug Tasty Mithril, geht Don schon eine Minute später. Die Mod folgt Hypixels Chatzeilen („MITHRIL GOURMAND STARTED!“, „Don Expresso is leaving in 1 minute!“, „… in 20 seconds!“, „MITHRIL GOURMAND ENDED!“). Sie zeigt zu zwei einstellbaren Zeitpunkten vor dem Ende ein Banner mit Ton (Standard 1:45 und 0:30, 0 schaltet eins aus). Oben rechts läuft ein kleiner Countdown.
+- Die Taste „Zu Don Expresso teleportieren“ (unter Steuerung, ab Werk ohne Taste) sendet pro Druck einmal `/tptodonexpresso`.
+- Automatisch warpt die Mod nicht: Hypixel erlaubt keinen Mods, ohne Tastendruck für dich zu handeln. Das Banner sagt dir rechtzeitig Bescheid.
+
+**Bazaar-Schutz.** „Sell Sacks Now“ und „Sell Inventory Now“ brauchen einen zweiten Klick. Der erste Klick wird nicht an den Server geschickt; der Knopf bekommt einen roten Rahmen, über der Truhe steht „Nochmal klicken“. Ein zweiter Klick auf denselben Knopf innerhalb von drei Sekunden verkauft. Beide Schutzschalter sind ab Werk an.
+
+**Upgrade-Checklisten.** Neue Listen aus Vorlagen: Bohrer (Engine, Tank, Modul, Verzauberungen, Edelsteine, Reforge, Recombobulator, Divan's Powder Coating), Nucleus-Run (die fünf Kristalle und wo es sie gibt), Waffe und Rüstung (Potato Books, Recombobulator, Art of War/Peace, Reforge, Verzauberungen, Edelsteine, Sterne). Es gibt auch eine leere Liste.
+- Schritte abhaken, eigene hinzufügen (Enter), mit „×“ entfernen.
+- Den Titel umbenennen per Klick, die Liste per Pfeil zuklappen.
+- Mit „↺“ alle Haken entfernen, etwa für den nächsten Nucleus-Run. Mit „✕“ löschen (zweimal klicken).
+- Gespeichert in `.minecraft/config/rngdropfx-checklists.json`.
+
+**Max-Verzauberungen.** Item oder Typ eintippen (z. B. „Hyperion“, „Divan's Drill“, „Bohrer“) und auswählen. Die Liste zeigt jede Verzauberung, die das Item haben kann, mit ihrer höchsten Stufe. Gruppen, von denen nur eine passt, stehen als „Nur eins von“. Die Ultimate-Verzauberungen stehen extra. Ein `*` erklärt Besonderheiten, z. B. Efficiency VI bis X mit Sil Ex oder Verzauberungen wie Compact und Champion, die beim Benutzen steigen.
+- Die Daten stammen aus dem öffentlichen [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT-Lizenz, Copyright (c) 2020 Moulberry). Grundlage sind die Verzauberungen pro Item-Typ und das höchste Verzauberungsbuch jeder Verzauberung, mitgeliefert als `assets/rngdropfx/enchants.json`.
+- Der Item-Typ kommt aus Hypixels Itemliste.
+
 ## Preise
 
 Jede Animation zeigt, was der Drop wert ist, z. B. „≈ 82,5M Coins · Niedrigster BIN“ in Münzgold unter dem Namen. Gibt es mehrere Drops auf einmal, ist es der beste: beim Dragon Crash der Drop mit dem höchsten Multiplikator auf der Leiter, beim Plinko die Belohnung mit dem höchsten Preis (mit Anzahl), unten unter der Liste. Im Movie Mode steht der Preis im Abspann als „Einspielergebnis“.
@@ -393,7 +413,7 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-2.9.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -404,7 +424,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-2.9.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.0.jar`.
 
 ## Befehle
 
@@ -498,6 +518,12 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
 | `totemSoundVolume` | `1.0` | Lautstärke des Totem-Sounds beim Reveal (0 bis 2) |
 | `fanfareVolume` | `1.0` | Lautstärke der Herausforderungs-Fanfare beim Reveal (0 bis 2) |
+| `donTimer` | `true` | Warnungen vor Don Expressos Abgang beim Mithril Gourmand |
+| `donFirstWarning` | `105` | Sekunden vor dem Ende für das erste Banner; `0` = aus |
+| `donSecondWarning` | `30` | Sekunden vor dem Ende für das zweite Banner; `0` = aus |
+| `donCountdown` | `true` | kleiner Countdown oben rechts während des Events |
+| `bazaarConfirmSacks` | `true` | „Sell Sacks Now“ braucht einen zweiten Klick |
+| `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |

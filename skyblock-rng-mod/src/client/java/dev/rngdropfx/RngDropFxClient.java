@@ -36,6 +36,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static String openMenuTab;
 	private static KeyMapping skipKey;
 	private static KeyMapping clipKey;
+	private static KeyMapping donKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -52,6 +53,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 				return;
 			}
 			try {
+				dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis());
 				DropPipeline.onGameMessage(message);
 			} catch (RuntimeException e) {
 				if (!chatErrorLogged) {
@@ -71,6 +73,17 @@ public final class RngDropFxClient implements ClientModInitializer {
 		skipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.skip", GLFW.GLFW_KEY_BACKSPACE, category));
 		// Saves the last seconds as a clip in the trophy cabinet; not bound until the player picks a key.
 		clipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.save_clip", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Sends /tptodonexpresso once per press; never by itself.
+		donKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.don_teleport", GLFW.GLFW_KEY_UNKNOWN, category));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"), dev.rngdropfx.tools.DonExpresso.INSTANCE::render);
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container) {
+				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> {
+					dev.rngdropfx.mixin.AbstractContainerScreenAccessor position = (dev.rngdropfx.mixin.AbstractContainerScreenAccessor) container;
+					dev.rngdropfx.tools.BazaarGuard.render(shown, graphics, position.rngdropfx$leftPos(), position.rngdropfx$topPos());
+				});
+			}
+		});
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> RngCommands.register(dispatcher));
 
@@ -79,6 +92,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			AreaDetector.reset();
 			NucleusLoot.reset();
 			SummoningEyes.INSTANCE.reset();
+			dev.rngdropfx.tools.DonExpresso.INSTANCE.reset();
 		});
 
 		LOGGER.info("RNG Drop FX ready");
@@ -96,6 +110,14 @@ public final class RngDropFxClient implements ClientModInitializer {
 	public static void openMenuNextTick(String tab) {
 		openMenu = true;
 		openMenuTab = tab;
+	}
+
+	/** Name of the key that teleports to Don Expresso; empty if it is not bound. */
+	public static String donKeyName() {
+		if (donKey == null || donKey.isUnbound()) {
+			return "";
+		}
+		return donKey.getTranslatedKeyMessage().getString();
 	}
 
 	/** Name of the key that skips an animation, e.g. "Backspace"; empty if it is not bound. */
@@ -132,6 +154,12 @@ public final class RngDropFxClient implements ClientModInitializer {
 			while (clipKey != null && clipKey.consumeClick()) {
 				saveClip(minecraft);
 			}
+			while (donKey != null && donKey.consumeClick()) {
+				if (minecraft.player != null) {
+					minecraft.player.connection.sendCommand("tptodonexpresso");
+				}
+			}
+			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
 			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
 			DropPipeline.tick();
 			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
