@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "rngdropfx-gametest",
+	"version": "1.0.0",
+	"name": "RNG Drop FX Game Test",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"dev.rngdropfx.gametest.RngDropFxClientGameTest"
+		]
+	},
+	"depends": {
+		"rngdropfx": "*"
+	}
+}

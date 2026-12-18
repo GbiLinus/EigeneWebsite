@@ -1,0 +1,466 @@
+package dev.rngdropfx.items;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.RngConfig;
+
+/**
+ * What a drop is worth, from public price lists that need no API key:
+ *
+ * <ul>
+ *   <li>Items sold on the Bazaar: the price to buy one instantly, from Hypixel's Bazaar list
+ *       ({@value #BAZAAR_URL}). The whole list is loaded at most every ten minutes.</li>
+ *   <li>Everything else: the lowest Buy It Now offer on the Auction House, from SkyCofl
+ *       ({@code sky.coflnet.com}).</li>
+ * </ul>
+ *
+ * <p>Nothing here waits for the internet: {@link #lookup} answers at once from what is known and
+ * starts loading what is missing in the background. Only item IDs are sent, never anything about
+ * the player.
+ */
+public final class ItemPrices {
+	static final String BAZAAR_URL = "https://api.hypixel.net/v2/skyblock/bazaar";
+	private static final String BIN_URL = "https://sky.coflnet.com/api/item/price/%s/bin";
+	/** SkyCofl's search, to find a rune's tag: runes have their own, e.g. RUNE_ZOMBIE_SLAYER for the Pestilence Rune. */
+	private static final String SEARCH_URL = "https://sky.coflnet.com/api/search/%s";
+	/** The filters an item has on SkyCofl; a rune's level is one, e.g. "PestilenceRune". */
+	private static final String FILTER_URL = "https://sky.coflnet.com/api/filter/options?itemTag=%s";
+	/** "Pestilence Rune I", "◆ Snake Rune III". */
+	private static final Pattern RUNE = Pattern.compile("^(?:◆\\s*)?(.+? Rune) ([IVX]+)$", Pattern.CASE_INSENSITIVE);
+	/** Prices older than this are loaded again. */
+	private static final long MAX_AGE_MS = 10L * 60L * 1000L;
+	/** After a failed download, wait this long before trying again. */
+	private static final long RETRY_MS = 2L * 60L * 1000L;
+
+	private static final Pattern ROMAN = Pattern.compile("^(.+?) ([IVX]+)$");
+	private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+)\\)$", Pattern.CASE_INSENSITIVE);
+	private static final Pattern LEADING_COUNT = Pattern.compile("^\\+?([\\d,]+) ?x\\s+", Pattern.CASE_INSENSITIVE);
+	private static final Pattern TRAILING_COUNT = Pattern.compile("\\s+(?:x ?([\\d,]+)|\\(x?([\\d,]+)\\))$", Pattern.CASE_INSENSITIVE);
+
+	/** Where the price comes from. */
+	public enum Market {
+		BAZAAR, AUCTION
+	}
+
+	/** What is known about a price. */
+	public enum State {
+		/** Prices are switched off, or the mod may not use the internet. */
+		OFF,
+		/** Not known yet; it is being loaded. */
+		LOADING,
+		/** Known: see the coins. */
+		KNOWN,
+		/** Neither market has it. */
+		NONE
+	}
+
+	/**
+	 * @param coins  what the whole drop is worth (the price of one times the count), if {@link State#KNOWN}
+	 * @param market where the price comes from, if known
+	 */
+	public record Lookup(State state, long coins, Market market) {
+		static final Lookup OFF = new Lookup(State.OFF, 0L, null);
+		static final Lookup LOADING = new Lookup(State.LOADING, 0L, null);
+		static final Lookup NONE = new Lookup(State.NONE, 0L, null);
+
+		public boolean known() {
+			return state == State.KNOWN;
+		}
+	}
+
+	/** A price of one item, or none, and when it was found out. */
+	private record Entry(long each, Market market, long at, boolean loading) {
+	}
+
+	/** A thread of its own, so prices do not wait behind picture downloads. */
+	private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+		Thread thread = new Thread(runnable, "RNG Drop FX prices");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private static final Map<String, Entry> BY_NAME = new ConcurrentHashMap<>();
+	/** Bazaar product ID → price to buy one; replaced as a whole. */
+	private static volatile Map<String, Double> bazaar = Map.of();
+	private static volatile long bazaarAt;
+	private static volatile long bazaarFailedAt;
+
+	private ItemPrices() {
+	}
+
+	/** The price of a drop with this name as it appears in chat ("2x Null Atom" counts twice). Never waits. */
+	public static Lookup lookup(String displayName) {
+		return lookup(displayName, null);
+	}
+
+	/**
+	 * Like {@link #lookup(String)}, for a pet of the given rarity ("LEGENDARY"): pets of one kind
+	 * cost very different amounts per rarity. Null for any rarity.
+	 */
+	public static Lookup lookup(String displayName, String rarity) {
+		RngConfig config = RngConfig.get();
+		if (!config.showPrices || !config.internetAccess) {
+			return Lookup.OFF;
+		}
+		String key = ItemNames.key(displayName);
+		if (key.isEmpty()) {
+			return Lookup.NONE;
+		}
+		String filter = rarity == null || rarity.isBlank() ? "" : rarity.trim().toUpperCase(Locale.ROOT);
+		if (!filter.isEmpty()) {
+			key = key + "@" + filter;
+		}
+		long now = System.currentTimeMillis();
+		Entry entry = BY_NAME.get(key);
+		if (entry == null || !entry.loading() && now - entry.at() > (entry.market() == null ? RETRY_MS : MAX_AGE_MS)) {
+			Entry loading = new Entry(entry == null ? 0L : entry.each(), entry == null ? null : entry.market(), now, true);
+			if (entry == null ? BY_NAME.putIfAbsent(key, loading) == null : BY_NAME.replace(key, entry, loading)) {
+				List<String> ids = candidateIds(displayName);
+				String entryKey = key;
+				Rune rune = rune(displayName);
+				EXECUTOR.execute(() -> load(entryKey, ids, filter, rune));
+			}
+			entry = BY_NAME.get(key);
+		}
+		if (entry == null || entry.market() == null) {
+			return entry != null && !entry.loading() ? Lookup.NONE : Lookup.LOADING;
+		}
+		return new Lookup(State.KNOWN, entry.each() * count(displayName), entry.market());
+	}
+
+	/** Starts loading the price now, so it is there when the animation shows it. */
+	public static void prefetch(String displayName, String rarity) {
+		lookup(displayName, rarity);
+	}
+
+	// ----- Loading (on the download thread) -----
+
+	private static void load(String key, List<String> ids, String rarity, Rune rune) {
+		long each = 0L;
+		Market market = null;
+		try {
+			if (rune != null) {
+				long lowest = runePrice(rune);
+				if (lowest > 0L) {
+					BY_NAME.put(key, new Entry(lowest, Market.AUCTION, System.currentTimeMillis(), false));
+					return;
+				}
+			}
+			Map<String, Double> products = bazaar();
+			for (String id : ids) {
+				Double price = products.get(id);
+				if (price != null && price > 0.0) {
+					each = Math.round(price);
+					market = Market.BAZAAR;
+					break;
+				}
+			}
+			if (market == null) {
+				for (String id : ids) {
+					if (id.startsWith("ENCHANTMENT_")) {
+						// Enchanted books are only sold on the Bazaar.
+						continue;
+					}
+					long lowest = lowestBin(id, rarity);
+					if (lowest > 0L) {
+						each = lowest;
+						market = Market.AUCTION;
+						break;
+					}
+				}
+			}
+		} catch (IOException | RuntimeException e) {
+			RngDropFxClient.LOGGER.debug("No price for {}: {}", ids, e.toString());
+		}
+		BY_NAME.put(key, new Entry(each, market, System.currentTimeMillis(), false));
+	}
+
+	/** The Bazaar's instant buy prices, loaded again when older than ten minutes. */
+	private static Map<String, Double> bazaar() throws IOException {
+		long now = System.currentTimeMillis();
+		if (now - bazaarAt < MAX_AGE_MS || now - bazaarFailedAt < RETRY_MS) {
+			return bazaar;
+		}
+		try {
+			byte[] body = Net.get(BAZAAR_URL);
+			bazaar = parseBazaar(new String(body, StandardCharsets.UTF_8));
+			bazaarAt = now;
+		} catch (IOException | RuntimeException e) {
+			bazaarFailedAt = now;
+			throw e;
+		}
+		return bazaar;
+	}
+
+	/** Bazaar product ID → price to buy one instantly (or, without sell offers, to sell one). */
+	static Map<String, Double> parseBazaar(String json) {
+		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		if (!root.has("success") || !root.get("success").getAsBoolean() || !root.has("products")) {
+			throw new IllegalStateException("The Bazaar answered without products");
+		}
+		Map<String, Double> prices = new HashMap<>();
+		for (Map.Entry<String, JsonElement> product : root.getAsJsonObject("products").entrySet()) {
+			JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
+			if (status == null) {
+				continue;
+			}
+			double buy = status.has("buyPrice") ? status.get("buyPrice").getAsDouble() : 0.0;
+			double sell = status.has("sellPrice") ? status.get("sellPrice").getAsDouble() : 0.0;
+			double price = buy > 0.0 ? buy : sell;
+			if (price > 0.0) {
+				prices.put(product.getKey(), price);
+			}
+		}
+		return prices;
+	}
+
+	private static long lowestBin(String id, String rarity) throws IOException {
+		String url = String.format(Locale.ROOT, BIN_URL, URLEncoder.encode(id, StandardCharsets.UTF_8));
+		if (!rarity.isEmpty()) {
+			url = url + "?Rarity=" + URLEncoder.encode(rarity, StandardCharsets.UTF_8);
+		}
+		try {
+			return parseLowestBin(new String(Net.get(url), StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			// SkyCofl answers 404 for items it does not know.
+			if (e.getMessage() != null && e.getMessage().startsWith("HTTP 404")) {
+				return 0L;
+			}
+			throw e;
+		}
+	}
+
+	// ----- Runes -----
+
+	/** A rune and its level, e.g. Pestilence Rune and 1. */
+	record Rune(String name, int level) {
+	}
+
+	/** The rune a chat name stands for, or null if it is no rune. */
+	static Rune rune(String displayName) {
+		if (displayName == null) {
+			return null;
+		}
+		Matcher matcher = RUNE.matcher(ItemNames.clean(displayName).trim());
+		if (!matcher.matches()) {
+			return null;
+		}
+		int level = roman(matcher.group(2).toUpperCase(Locale.ROOT));
+		return level > 0 ? new Rune(matcher.group(1).trim(), level) : null;
+	}
+
+	/** The lowest BIN of a rune at its level: its SkyCofl tag from the search, its level filter from the filter list. */
+	private static long runePrice(Rune rune) throws IOException {
+		String search = new String(Net.get(String.format(Locale.ROOT, SEARCH_URL,
+				URLEncoder.encode(rune.name(), StandardCharsets.UTF_8).replace("+", "%20"))), StandardCharsets.UTF_8);
+		String tag = parseRuneTag(search, rune.name());
+		if (tag == null) {
+			return 0L;
+		}
+		String options = new String(Net.get(String.format(Locale.ROOT, FILTER_URL, URLEncoder.encode(tag, StandardCharsets.UTF_8))),
+				StandardCharsets.UTF_8);
+		String filter = parseRuneFilter(options);
+		String url = String.format(Locale.ROOT, BIN_URL, URLEncoder.encode(tag, StandardCharsets.UTF_8));
+		if (filter != null) {
+			url = url + "?" + URLEncoder.encode(filter, StandardCharsets.UTF_8) + "=" + rune.level();
+		}
+		try {
+			return parseLowestBin(new String(Net.get(url), StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			if (e.getMessage() != null && e.getMessage().startsWith("HTTP 404")) {
+				return 0L;
+			}
+			throw e;
+		}
+	}
+
+	/** The tag of the rune with this name in SkyCofl's search answer ("Pestilence Rune" is RUNE_ZOMBIE_SLAYER), or null. */
+	static String parseRuneTag(String json, String runeName) {
+		JsonElement root = JsonParser.parseString(json);
+		if (!root.isJsonArray()) {
+			return null;
+		}
+		for (JsonElement element : root.getAsJsonArray()) {
+			if (!element.isJsonObject()) {
+				continue;
+			}
+			JsonObject result = element.getAsJsonObject();
+			JsonElement name = result.get("name");
+			JsonElement id = result.get("id");
+			if (name == null || id == null || name.isJsonNull() || id.isJsonNull()) {
+				continue;
+			}
+			String shown = name.getAsString().replace("◆", "").trim();
+			String tag = id.getAsString();
+			if (shown.equalsIgnoreCase(runeName) && tag.startsWith("RUNE_")) {
+				return tag;
+			}
+		}
+		return null;
+	}
+
+	/** The name of the level filter in SkyCofl's filter list of a rune, e.g. "PestilenceRune", or null. */
+	static String parseRuneFilter(String json) {
+		JsonElement root = JsonParser.parseString(json);
+		if (!root.isJsonArray()) {
+			return null;
+		}
+		for (JsonElement element : root.getAsJsonArray()) {
+			if (element.isJsonObject() && element.getAsJsonObject().has("name")) {
+				String name = element.getAsJsonObject().get("name").getAsString();
+				if (name.endsWith("Rune")) {
+					return name;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The lowest BIN from SkyCofl's answer, 0 if there is none. */
+	static long parseLowestBin(String json) {
+		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		JsonElement lowest = root.get("lowest");
+		return lowest == null || lowest.isJsonNull() ? 0L : Math.max(0L, lowest.getAsLong());
+	}
+
+	// ----- Names to IDs -----
+
+	/**
+	 * The item IDs a name may have, most likely first: from Hypixel's item list, as an enchanted
+	 * book ("Ender Slayer VII" is {@code ENCHANTMENT_ENDER_SLAYER_7}, ultimate enchantments have
+	 * {@code ULTIMATE_} in front), and guessed from the name.
+	 */
+	static List<String> candidateIds(String displayName) {
+		List<String> ids = new ArrayList<>();
+		SkyblockItem item = SkyblockItemIndex.find(displayName);
+		if (item != null && !item.id().isEmpty() && !item.id().equals("ENCHANTED_BOOK")) {
+			ids.add(item.id());
+		}
+		String cleaned = ItemNames.clean(displayName);
+		Matcher book = BOOK.matcher(cleaned);
+		String enchantment = book.matches() ? book.group(1).trim() : cleaned;
+		Matcher roman = ROMAN.matcher(enchantment);
+		if (roman.matches()) {
+			int level = roman(roman.group(2));
+			if (level > 0) {
+				String name = ItemNames.guessId(roman.group(1));
+				if (name.startsWith("ULTIMATE_")) {
+					ids.add("ENCHANTMENT_" + name + "_" + level);
+				} else {
+					ids.add("ENCHANTMENT_" + name + "_" + level);
+					ids.add("ENCHANTMENT_ULTIMATE_" + name + "_" + level);
+				}
+			}
+		}
+		String guess = ItemNames.guessId(displayName);
+		if (!guess.isEmpty() && !ids.contains(guess)) {
+			ids.add(guess);
+		}
+		return ids;
+	}
+
+	/** I to X; 0 for anything else. */
+	static int roman(String numeral) {
+		return switch (numeral) {
+			case "I" -> 1;
+			case "II" -> 2;
+			case "III" -> 3;
+			case "IV" -> 4;
+			case "V" -> 5;
+			case "VI" -> 6;
+			case "VII" -> 7;
+			case "VIII" -> 8;
+			case "IX" -> 9;
+			case "X" -> 10;
+			default -> 0;
+		};
+	}
+
+	/** How many items a chat name stands for: "2x Null Atom", "Null Atom x2" and "Null Atom (2)" are two. */
+	static int count(String displayName) {
+		if (displayName == null) {
+			return 1;
+		}
+		String name = displayName.replaceAll("§.", "").trim();
+		Matcher leading = LEADING_COUNT.matcher(name);
+		String digits = null;
+		if (leading.find()) {
+			digits = leading.group(1);
+		} else {
+			Matcher trailing = TRAILING_COUNT.matcher(name);
+			if (trailing.find()) {
+				digits = trailing.group(1) != null ? trailing.group(1) : trailing.group(2);
+			}
+		}
+		if (digits == null) {
+			return 1;
+		}
+		try {
+			return Math.max(1, Math.min(1_000_000, Integer.parseInt(digits.replace(",", ""))));
+		} catch (NumberFormatException e) {
+			return 1;
+		}
+	}
+
+	// ----- Showing -----
+
+	/**
+	 * Coins the way SkyBlock players write them: 950, 12.5k, 540k, 4.6M, 82.5M, 280M, 1.25B. The
+	 * decimal mark is a comma for languages that use one.
+	 */
+	public static String format(long coins, boolean decimalComma) {
+		String[] units = {"", "k", "M", "B"};
+		double value = Math.max(0L, coins);
+		int unit = 0;
+		while (value >= 1_000.0 && unit < units.length - 1) {
+			value /= 1_000.0;
+			unit++;
+		}
+		String text = shorten(value, decimals(value, unit));
+		if (unit < units.length - 1 && Double.parseDouble(text) >= 1_000.0) {
+			// 999,999 rounds up to the next unit.
+			value /= 1_000.0;
+			unit++;
+			text = shorten(value, decimals(value, unit));
+		}
+		text += units[unit];
+		return decimalComma ? text.replace('.', ',') : text;
+	}
+
+	private static int decimals(double value, int unit) {
+		if (unit == 0) {
+			return 0;
+		}
+		if (value < 10.0) {
+			return unit == 1 ? 1 : 2;
+		}
+		return value < 100.0 ? 1 : 0;
+	}
+
+	private static String shorten(double value, int decimals) {
+		String text = String.format(Locale.ROOT, "%." + decimals + "f", value);
+		if (text.indexOf('.') >= 0) {
+			text = text.replaceAll("0+$", "");
+			if (text.endsWith(".")) {
+				text = text.substring(0, text.length() - 1);
+			}
+		}
+		return text;
+	}
+}

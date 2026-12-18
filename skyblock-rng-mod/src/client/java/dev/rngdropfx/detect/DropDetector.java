@@ -1,0 +1,362 @@
+package dev.rngdropfx.detect;
+
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import dev.rngdropfx.config.RngConfig;
+
+/**
+ * Turns a Hypixel chat line into a {@link DropEvent}, or {@code null} if the line is no RNG event.
+ *
+ * <p>The patterns are deliberately loose: Hypixel changes wording now and then, so instead of
+ * exact strings the detector looks for an announcement at the very start of a server line
+ * ("RARE DROP!", "CRAZY RARE DROP!", "PET DROP!", "GREAT CATCH!", "RARE CROP!", ...),
+ * reads the rarity from the words of that announcement and the item from the rest.
+ * Player chat can never match, because it always starts with a name, a rank or a channel.
+ */
+public final class DropDetector {
+	/** Up to four words, then DROP, REWARD, CATCH or CROP, then "!". */
+	private static final Pattern ANNOUNCEMENT = Pattern.compile(
+			"^(?<prefix>(?:[A-Za-z']+ ){0,4}(?:DROP|REWARD|CATCH|CROP))! *(?<rest>.*)$",
+			Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern TROPHY_FISH = Pattern.compile(
+			"^TROPHY FISH! *You caught (?:an? )?(?<fish>.+?) (?<rank>BRONZE|SILVER|GOLD|DIAMOND)\\.?$",
+			Pattern.CASE_INSENSITIVE);
+
+	/** Bonus text in brackets at the end, e.g. "(+245% ✯ Magic Find)". */
+	private static final Pattern BONUS = Pattern.compile(
+			"\\s*\\((?<bonus>[^()]*(?:Magic Find|Pet Luck|Fortune|Luck|Bonus)[^()]*)\\)\\s*$",
+			Pattern.CASE_INSENSITIVE);
+
+	/** "You found a ...", "You dug out a ..." and similar. */
+	private static final Pattern YOU_GOT = Pattern.compile(
+			"^you\\s+(?:found|dug out|caught|got|received|fished up|uncovered|looted|obtained|discovered)\\s+(?:an?\\s+|the\\s+|some\\s+)?(?<item>.+?)[.!]*$",
+			Pattern.CASE_INSENSITIVE);
+
+	/** A dungeon chest: "RARE REWARD! [MVP+] Steve found a Necron's Handle in their Bedrock Chest!". */
+	private static final Pattern FOUND_IN_CHEST = Pattern.compile(
+			"^(?:.+?\\s+)?found\\s+(?:an?\\s+|the\\s+)?(?<item>.+?)\\s+in\\s+(?:their|your|his|her|the)\\s+.*?Chest[.!]*$",
+			Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern SPECIAL_ZEALOT = Pattern.compile(
+			"\\bA special Zealot has spawned nearby\\b", Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern INQUISITOR = Pattern.compile(
+			"\\bdug out an? (?<item>(?:[A-Za-z]+ )?Minos Inquisitor)\\b", Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern VANQUISHER = Pattern.compile(
+			"\\bVanquisher\\b.*\\b(?:spawning|spawned|spawns|appeared|appears)\\b", Pattern.CASE_INSENSITIVE);
+
+	private static final String SEA_CREATURES = "Lord Jawbus|Thunder|Plhlegblast|Ragnarok|Fiery Scuttler|Great White Shark|"
+			+ "Phantom Fisher|Grim Reaper|Water Hydra|Sea Emperor|The Loch Emperor|Abyssal Miner|Reindrake|Titanoboa|Wiki Tiki|Yeti";
+
+	private static final Pattern SEA_CREATURE = Pattern.compile(
+			"\\b(?<item>" + SEA_CREATURES + ")\\b.*\\b(?:arrived|appeared|appears|emerged|emerges|surfaced|surfaces|rises|risen|spawned|has come|from the depths)\\b",
+			Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern SEA_CREATURE_REVERSED = Pattern.compile(
+			"\\b(?:You have angered|You hooked|You fished up|You reeled in|you have disturbed)\\b.*\\b(?<item>" + SEA_CREATURES + ")\\b",
+			Pattern.CASE_INSENSITIVE);
+
+	private static final Set<String> TOP_SEA_CREATURES = Set.of(
+			"lord jawbus", "thunder", "plhlegblast", "ragnarok", "titanoboa", "wiki tiki", "the loch emperor");
+
+	private static final Pattern GOBLIN = Pattern.compile(
+			"\\b(?<item>Golden Goblin|Diamond Goblin)\\b.*\\b(?:spawned|appeared|appears|is nearby|has spawned)\\b",
+			Pattern.CASE_INSENSITIVE);
+
+	private DropDetector() {
+	}
+
+	/**
+	 * Checks one chat line.
+	 *
+	 * @param styled the line with colours
+	 * @return the event, or {@code null} if the line is no RNG event or is filtered out by the config
+	 */
+	public static DropEvent detect(StyledText styled) {
+		DropEvent event = detectUnfiltered(styled);
+		return event != null && passesFilters(event, RngConfig.get()) ? event : null;
+	}
+
+	/** Like {@link #detect}, without the settings that leave drops out (tier, areas, ignored items). */
+	public static DropEvent detectUnfiltered(StyledText styled) {
+		String text = styled.text();
+		if (text.isEmpty() || text.length() > 300) {
+			return null;
+		}
+		RngConfig config = RngConfig.get();
+
+		DropEvent event = matchCustom(styled, config);
+		if (event == null) {
+			event = matchTrophyFish(styled, config);
+		}
+		if (event == null) {
+			event = matchAnnouncement(styled, config);
+		}
+		if (event == null && config.spawnEvents) {
+			event = matchSpawn(styled);
+		}
+		return event;
+	}
+
+	/** True if the settings let this event through: minimum tier, area switches and ignored items. */
+	public static boolean accepts(DropEvent event) {
+		return passesFilters(event, RngConfig.get());
+	}
+
+	private static boolean passesFilters(DropEvent event, RngConfig config) {
+		if (!event.tier().atLeast(config.minTierValue())) {
+			return false;
+		}
+		if (!config.isCategoryEnabled(event.category())) {
+			return false;
+		}
+		String lowerItem = event.itemName().toLowerCase(Locale.ROOT);
+		for (String ignored : config.ignoredItems) {
+			if (!ignored.isBlank() && lowerItem.contains(ignored.toLowerCase(Locale.ROOT).trim())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// ----- Custom triggers from the config -----
+
+	private static DropEvent matchCustom(StyledText styled, RngConfig config) {
+		String text = styled.text();
+		for (RngConfig.CompiledTrigger trigger : RngConfig.customTriggers()) {
+			Matcher matcher = trigger.pattern().matcher(text);
+			if (!matcher.find()) {
+				continue;
+			}
+			String item = trigger.label();
+			int itemStart = matcher.start();
+			if (item.isEmpty()) {
+				String group = namedGroup(matcher, "item");
+				if (group != null && !group.isBlank()) {
+					item = group.trim();
+					itemStart = matcher.start("item");
+				} else {
+					item = matcher.group().trim();
+				}
+			}
+			String headline = trigger.headline().isEmpty() ? null : trigger.headline();
+			return new DropEvent(trigger.tier(), trigger.category(), headline, item, styled.colorAt(itemStart), "", text);
+		}
+		return null;
+	}
+
+	private static String namedGroup(Matcher matcher, String name) {
+		try {
+			return matcher.group(name);
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	// ----- Trophy Fish -----
+
+	private static DropEvent matchTrophyFish(StyledText styled, RngConfig config) {
+		Matcher matcher = TROPHY_FISH.matcher(styled.text());
+		if (!matcher.matches()) {
+			return null;
+		}
+		String rankName = matcher.group("rank").toUpperCase(Locale.ROOT);
+		int rank = RngConfig.trophyRank(rankName);
+		if (rank < config.trophyFishMinRankValue()) {
+			return null;
+		}
+		DropTier tier = switch (rank) {
+			case 3 -> DropTier.PRAY_RNGESUS;
+			case 2 -> DropTier.VERY_RARE;
+			default -> DropTier.RARE;
+		};
+		String fish = matcher.group("fish").trim();
+		return new DropEvent(tier, DropCategory.TROPHY_FISHING, "TROPHY FISH!", fish + " " + rankName,
+				styled.colorAt(matcher.start("fish")), "", styled.text());
+	}
+
+	// ----- "XYZ DROP!" style announcements -----
+
+	private static DropEvent matchAnnouncement(StyledText styled, RngConfig config) {
+		String text = styled.text();
+		Matcher matcher = ANNOUNCEMENT.matcher(text);
+		if (!matcher.matches()) {
+			return null;
+		}
+		String prefix = matcher.group("prefix");
+		if (!isAnnouncementCase(prefix)) {
+			return null;
+		}
+		String upper = prefix.toUpperCase(Locale.ROOT);
+
+		// Item name and bonus text from the rest of the line.
+		String rest = matcher.group("rest");
+		int offset = matcher.start("rest");
+		String bonus = "";
+		Matcher bonusMatcher = BONUS.matcher(rest);
+		if (bonusMatcher.find()) {
+			bonus = bonusMatcher.group("bonus").trim();
+			rest = rest.substring(0, bonusMatcher.start());
+		}
+		String item = rest.strip();
+		offset += rest.indexOf(item.isEmpty() ? rest : item);
+		if (item.length() >= 2 && item.startsWith("(") && item.endsWith(")")) {
+			item = item.substring(1, item.length() - 1).strip();
+			offset += 1;
+		}
+		Matcher youGot = YOU_GOT.matcher(item);
+		Matcher inChest = FOUND_IN_CHEST.matcher(item);
+		if (youGot.matches()) {
+			offset += youGot.start("item");
+			item = youGot.group("item").strip();
+		} else if (inChest.matches()) {
+			offset += inChest.start("item");
+			item = inChest.group("item").strip();
+		}
+		item = stripTrailingPunctuation(item);
+		int itemColor = styled.colorAt(offset);
+
+		// Tier from the words of the announcement.
+		DropTier tier = tierFromPrefix(upper);
+		DropCategory category = null;
+
+		if (upper.endsWith("CATCH")) {
+			if (upper.startsWith("GOOD") && !config.showGoodCatch) {
+				return null;
+			}
+			category = DropCategory.FISHING;
+		} else if (upper.endsWith("CROP")) {
+			category = DropCategory.GARDEN;
+		} else if (upper.startsWith("PET ")) {
+			category = DropCategory.PETS;
+			tier = DropTier.max(tier, tierFromRarityColor(itemColor));
+		}
+
+		// Famous items raise the tier and tell the category.
+		ItemDatabase.Entry known = ItemDatabase.find(item);
+		if (known != null) {
+			tier = DropTier.max(tier, known.minTier());
+			if (category == null && known.category() != null) {
+				category = known.category();
+			}
+		}
+		if (category == null) {
+			category = categoryFromSurroundings();
+		}
+
+		if (item.isEmpty()) {
+			item = "???";
+		}
+		return new DropEvent(tier, category, upper + "!", item, itemColor, bonus, text);
+	}
+
+	/** Hypixel writes announcements in capitals; the wiki also shows "Rare Drop!". Anything else is ignored. */
+	private static boolean isAnnouncementCase(String prefix) {
+		if (prefix.equals(prefix.toUpperCase(Locale.ROOT))) {
+			return true;
+		}
+		for (String word : prefix.split(" ")) {
+			if (word.isEmpty() || !Character.isUpperCase(word.charAt(0))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static DropTier tierFromPrefix(String upper) {
+		if (upper.contains("INCARNATE") || upper.contains("INSANE")) {
+			return DropTier.RNGESUS_INCARNATE;
+		}
+		if (upper.contains("RNGESUS") || upper.contains("PRAY") || upper.contains("INCREDIBL") || upper.contains("LEGENDARY")) {
+			return DropTier.PRAY_RNGESUS;
+		}
+		if (upper.contains("CRAZY") || upper.contains("EXTRAORDINARY") || upper.contains("OUTSTANDING")) {
+			return DropTier.CRAZY_RARE;
+		}
+		if (upper.contains("VERY") || upper.contains("GREAT") || upper.contains("EPIC")) {
+			return DropTier.VERY_RARE;
+		}
+		return DropTier.RARE;
+	}
+
+	/** Rarity colours of SkyBlock: mythic and legendary pets are a big deal, epic a medium one. */
+	private static DropTier tierFromRarityColor(int rgb) {
+		return switch (rgb & 0xFFFFFF) {
+			case 0xFF55FF, 0xFFAA00, 0x55FFFF -> DropTier.PRAY_RNGESUS;
+			case 0xAA00AA -> DropTier.CRAZY_RARE;
+			case 0x5555FF -> DropTier.VERY_RARE;
+			default -> DropTier.RARE;
+		};
+	}
+
+	private static DropCategory categoryFromSurroundings() {
+		DropCategory slayer = AreaDetector.slayer();
+		if (slayer != null) {
+			return slayer;
+		}
+		DropCategory area = AreaDetector.area();
+		return area != null ? area : DropCategory.GENERAL;
+	}
+
+	private static String stripTrailingPunctuation(String item) {
+		int end = item.length();
+		while (end > 0 && (item.charAt(end - 1) == '!' || item.charAt(end - 1) == '.' || Character.isWhitespace(item.charAt(end - 1)))) {
+			end--;
+		}
+		return item.substring(0, end);
+	}
+
+	// ----- Rare spawns -----
+
+	private static DropEvent matchSpawn(StyledText styled) {
+		String text = styled.text();
+		// Player chat ("Name: text", "Party > Name: text") always has a colon before the message.
+		int colon = text.indexOf(':');
+
+		Matcher matcher = SPECIAL_ZEALOT.matcher(text);
+		if (matcher.find() && before(colon, matcher.start())) {
+			return spawn(styled, DropTier.CRAZY_RARE, DropCategory.END, "Special Zealot", matcher.start());
+		}
+		matcher = INQUISITOR.matcher(text);
+		if (matcher.find() && before(colon, matcher.start())) {
+			return spawn(styled, DropTier.PRAY_RNGESUS, DropCategory.DIANA, matcher.group("item"), matcher.start("item"));
+		}
+		matcher = VANQUISHER.matcher(text);
+		if (matcher.find() && before(colon, matcher.start())) {
+			return spawn(styled, DropTier.CRAZY_RARE, DropCategory.CRIMSON_ISLE, "Vanquisher", matcher.start());
+		}
+		matcher = SEA_CREATURE.matcher(text);
+		if (!matcher.find() || !before(colon, matcher.start())) {
+			matcher = SEA_CREATURE_REVERSED.matcher(text);
+			if (!matcher.find() || !before(colon, matcher.start())) {
+				matcher = null;
+			}
+		}
+		if (matcher != null) {
+			String creature = matcher.group("item");
+			DropTier tier = TOP_SEA_CREATURES.contains(creature.toLowerCase(Locale.ROOT)) ? DropTier.PRAY_RNGESUS : DropTier.CRAZY_RARE;
+			return spawn(styled, tier, DropCategory.FISHING, creature, matcher.start("item"));
+		}
+		matcher = GOBLIN.matcher(text);
+		if (matcher.find() && before(colon, matcher.start())) {
+			String goblin = matcher.group("item");
+			DropTier tier = goblin.toLowerCase(Locale.ROOT).startsWith("diamond") ? DropTier.CRAZY_RARE : DropTier.VERY_RARE;
+			return spawn(styled, tier, DropCategory.MINING, goblin, matcher.start("item"));
+		}
+		return null;
+	}
+
+	/** True if there is no colon, or the match comes before it. */
+	private static boolean before(int colon, int matchStart) {
+		return colon < 0 || matchStart < colon;
+	}
+
+	private static DropEvent spawn(StyledText styled, DropTier tier, DropCategory category, String name, int nameStart) {
+		return new DropEvent(tier, category, "RARE SPAWN!", name.trim(), styled.colorAt(nameStart), "", styled.text());
+	}
+}

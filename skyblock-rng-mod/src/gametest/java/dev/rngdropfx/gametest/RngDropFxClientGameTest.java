@@ -1,0 +1,1237 @@
+package dev.rngdropfx.gametest;
+
+import dev.rngdropfx.DropPipeline;
+import dev.rngdropfx.clips.AviReader;
+import dev.rngdropfx.clips.ClipRecorder;
+import dev.rngdropfx.command.RngCommands;
+import dev.rngdropfx.config.AnimationKind;
+import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.DragonLoot;
+import dev.rngdropfx.detect.DropCategory;
+import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.SummoningEyes;
+import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.FilmStage;
+import dev.rngdropfx.fx.TikiSong;
+import dev.rngdropfx.fx.MovieCamera;
+import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.gui.ClipPlayerScreen;
+import dev.rngdropfx.gui.RngMenuScreen;
+import dev.rngdropfx.items.ItemPrices;
+import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.stats.DropStats;
+import dev.rngdropfx.stats.Trophies;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
+ * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
+ * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, the dungeon slot
+ * machine, the Voidgloom film, the Revenant guillotine, client commands,
+ * the settings menu and its preview. Screenshots land in the run folder under "screenshots".
+ *
+ * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
+ */
+public class RngDropFxClientGameTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		// Outside Hypixel the mod ignores chat; let it listen in the test world.
+		context.runOnClient(client -> RngConfig.get().onlyOnHypixel = false);
+		// The area scenes get their own step (19); until then the classic cutscene and film tests run as before.
+		context.runOnClient(client -> {
+			RngConfig config = RngConfig.get();
+			config.slots = false;
+			config.voidgloom = false;
+			config.revenant = false;
+			// Software rendering in this test is far below 45 frames per second, so the automatic film
+			// quality would leave the film look out. The screenshots show the full look; the frame rate
+			// governor gets a check of its own after the Voidgloom film.
+			config.filmQuality = "HIGH";
+		});
+
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksRender();
+
+			// The item list for the pictures loads in the background; give it a moment (it may be offline).
+			for (int i = 0; i < 60 && context.computeOnClient(client -> SkyblockItemIndex.state() == SkyblockItemIndex.State.LOADING); i++) {
+				context.waitTicks(10);
+			}
+			int before = context.computeOnClient(client -> DropStats.sessionTotal());
+
+			// 1. A real server chat line, coloured like Hypixel's. Judgement Core is a PRAY RNGESUS drop: a cutscene.
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(16);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 1, "chat line was not detected as a drop");
+			check("Cutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no cutscene for a PRAY RNGESUS drop");
+			context.takeScreenshot("rngdropfx-01-cutscene-rise");
+			context.waitTicks(34);
+			context.takeScreenshot("rngdropfx-02-cutscene-impact");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-03-cutscene-title");
+			context.waitTicks(80);
+
+			// 2. Player chat must never trigger.
+			world.getServer().runCommand("tellraw @a \"[MVP+] Steve: RARE DROP! Necron's Handle\"");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 1, "player chat was counted as a drop");
+
+			// 3. A small drop: the banner.
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Foul Flesh \",\"color\":\"blue\",\"bold\":false},{\"text\":\"(+57% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(15);
+			context.takeScreenshot("rngdropfx-04-banner-rare");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 2, "RARE DROP line was not detected");
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no banner for a RARE drop");
+			context.waitTicks(80);
+
+			// 4. A banner with an item picture, started directly.
+			context.runOnClient(client -> DropPipeline.play(new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_SVEN,
+					"", "Overflux Capacitor", 0xAA00AA, "+180% ✯ Magic Find", "Test")));
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-05-banner-crazy-rare");
+			context.waitTicks(100);
+
+			// 5. A Crystal Nucleus run, as chat lines: the Plinko board, with Divan's Alloy in the middle.
+			String bar = "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬";
+			world.getServer().runCommand("tellraw @a {\"text\":\"" + bar + "\",\"color\":\"dark_purple\"}");
+			world.getServer().runCommand("tellraw @a {\"text\":\"  CRYSTAL NUCLEUS LOOT BUNDLE\",\"color\":\"dark_purple\",\"bold\":true}");
+			world.getServer().runCommand("tellraw @a {\"text\":\"  REWARDS\",\"color\":\"green\",\"bold\":true}");
+			String[][] loot = {
+					{"Fine Ruby Gemstone", "blue"}, {"Fine Topaz Gemstone", "blue"}, {"Flawed Amber Gemstone x40", "green"},
+					{"Bob-omb x20", "blue"}, {"Jaderald", "dark_purple"}, {"Helix Fossil", "gold"}, {"Treasurite x10", "dark_purple"},
+					{"Flawless Sapphire Gemstone", "dark_purple"}, {"Divan's Alloy", "gold"}, {"Gemstone Powder 4,325", "light_purple"}
+			};
+			for (String[] line : loot) {
+				world.getServer().runCommand("tellraw @a {\"text\":\"    " + line[0] + "\",\"color\":\"" + line[1] + "\"}");
+			}
+			world.getServer().runCommand("tellraw @a {\"text\":\"" + bar + "\",\"color\":\"dark_purple\"}");
+			world.getServer().runCommand("tellraw @a {\"text\":\"  Pick it up near the Nucleus Vault!\",\"color\":\"yellow\"}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			check("PlinkoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no Plinko board after a Nucleus run");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 3, "Nucleus loot lines were counted as drops");
+			context.waitTicks(45);
+			context.takeScreenshot("rngdropfx-06-plinko-falling");
+			context.waitTicks(60);
+			context.takeScreenshot("rngdropfx-07-plinko-more");
+			// 10 balls: the jackpot is the last one, released at about 4.8 s, landing at about 6.6 s.
+			context.waitTicks(36);
+			context.takeScreenshot("rngdropfx-08-plinko-jackpot");
+			// When the board is done, the jackpot plays as a drop (cutscene for Divan's Alloy).
+			for (int i = 0; i < 300 && context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind().equals("PlinkoAnimation")); i++) {
+				context.waitTicks(2);
+			}
+			context.waitTicks(40);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 4, "the Plinko jackpot did not play as a drop");
+			context.takeScreenshot("rngdropfx-09-plinko-jackpot-cutscene");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// 6. The client command.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test very_rare garden"));
+			context.waitTicks(15);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 5, "/rngfx test did not play a drop");
+			context.waitTicks(100);
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// 7. The menu, opened with /rngmation. First in the small default window (compact sidebar)...
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(8);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "/rngmation did not open the menu");
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-10-menu-compact");
+
+			// ... then like a 1280x720 window with GUI scale 2: the full layout, every tab, top and scrolled down.
+			context.runOnClient(client -> client.options.guiScale().set(2));
+			context.getInput().resizeWindow(1280, 720);
+			context.waitTicks(6);
+			for (String tab : new String[] {"general", "trophies", "tools", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
+				context.runOnClient(client -> menu(client).openTab(tab));
+				context.waitTicks(tab.equals("images") ? 40 : 8);
+				context.takeScreenshot("rngdropfx-11-menu-" + tab);
+				if (tab.equals("general") || tab.equals("design") || tab.equals("images") || tab.equals("cutscenes") || tab.equals("tools")) {
+					context.getInput().setCursorPos(760, 420);
+					context.getInput().scroll(-12);
+					context.waitTicks(12);
+					context.takeScreenshot("rngdropfx-11-menu-" + tab + "-scrolled");
+				}
+			}
+
+			// 8. Typing starts a search; clicking a result switches it, like a player would.
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(4);
+			context.getInput().typeChars("confetti");
+			context.waitTicks(6);
+			check("confetti".equals(context.computeOnClient(client -> menu(client).searchText())), "typing did not start a search");
+			context.takeScreenshot("rngdropfx-12-menu-search");
+			boolean confettiBefore = context.computeOnClient(client -> RngConfig.get().confetti);
+			clickRow(context, Component.translatable("rngdropfx.menu.option.confetti").getString());
+			check(context.computeOnClient(client -> RngConfig.get().confetti) != confettiBefore, "clicking the switch did not change the setting");
+			clickRow(context, Component.translatable("rngdropfx.menu.option.confetti").getString());
+			check(context.computeOnClient(client -> RngConfig.get().confetti) == confettiBefore, "clicking the switch again did not change it back");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> menu(client).searchText().isEmpty()), "escape did not clear the search");
+
+			// 9. Another accent colour: the menu and the HUD follow it.
+			context.runOnClient(client -> {
+				RngConfig.get().themeAccent = "#E07A9B";
+				menu(client).openTab("design");
+			});
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-13-menu-design-rose");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> client.gui.screen() == null), "the menu did not close");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test crazy_rare dungeons"));
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-14-banner-rose");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx plinko alloy"));
+			context.waitTicks(70);
+			context.takeScreenshot("rngdropfx-15-plinko-rose");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().themeAccent = "#6482D2";
+			});
+
+			// 10. MovieMode: a real drop plays as a short film with titles, countdown, camera move and credits.
+			context.runOnClient(client -> RngConfig.get().movieMode = true);
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("MovieCutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no film although Movie Mode is on");
+			check(context.computeOnClient(client -> MovieHud.isHidden()), "the HUD is not hidden during the film");
+			waitForPhase(context, "TITLE");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-16-movie-title");
+			context.waitTicks(28);
+			context.takeScreenshot("rngdropfx-17-movie-title-2");
+			waitForPhase(context, "COUNTDOWN");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-18-movie-countdown");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.THIRD_PERSON_BACK), "the film did not switch to the third-person view");
+			check(context.computeOnClient(client -> MovieCamera.isActive()), "the film camera does not move");
+			context.waitTicks(46);
+			context.takeScreenshot("rngdropfx-19-movie-reveal");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-20-movie-orbit");
+			waitForPhase(context, "CREDITS");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-21-movie-credits");
+			waitForPhase(context, "FINALE");
+			context.takeScreenshot("rngdropfx-22-movie-the-end");
+			for (int i = 0; i < 100 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the film did not end");
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.FIRST_PERSON), "the camera view was not restored");
+			check(!context.computeOnClient(client -> MovieCamera.isActive()), "the film camera is still active");
+			check(!context.computeOnClient(client -> MovieHud.isHidden()), "the HUD stayed hidden");
+
+			// 11. The skip key ends a film with its short fade; damage ends it as well.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx movie rngesus_incarnate"));
+			waitForPhase(context, "TITLE");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("FINALE".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not skip the film");
+			for (int i = 0; i < 60 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped film did not end");
+			context.runOnClient(client -> {
+				RngConfig.get().movieIntro = false;
+				client.player.connection.sendCommand("rngfx movie");
+			});
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(10);
+			world.getServer().runCommand("damage @p 1 minecraft:out_of_world");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("FINALE".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "damage did not end the film");
+			for (int i = 0; i < 60 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.FIRST_PERSON), "the camera view was not restored after damage");
+			context.runOnClient(client -> {
+				RngConfig.get().movieMode = false;
+				RngConfig.get().movieIntro = true;
+			});
+
+			// 12. Dragon Crash: a Legendary Ender Dragon pet climbs to 100x. Loot of the same fight joins the round.
+			// Without an own Summoning Eye the drop is counted, but nothing plays.
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				SummoningEyes.INSTANCE.reset();
+			});
+			int noEyeBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "a dragon drop without an own Summoning Eye played an animation");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == noEyeBefore + 1, "a dragon drop without an own Summoning Eye was not counted");
+			context.runOnClient(client -> RngConfig.get().dragonNeedsEye = false);
+			context.waitTicks(10); // the same line again within 0.4 s counts as a Hypixel duplicate
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("BETTING".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "with the eye rule off the Crash did not start at the betting");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().dragonNeedsEye = true;
+			});
+
+			// Three own eyes, the rest of the altar is filled by others.
+			String self = context.computeOnClient(client -> client.player.getName().getString());
+			String[] placers = {self, "Dragon_Tamer", self, "[MVP+] " + self, "Dragon_Tamer", "Eye_Guy", "Eye_Guy", "[VIP] Eye_Guy"};
+			for (int i = 0; i < placers.length; i++) {
+				String brace = i == 7 ? " Brace yourselves!" : "";
+				world.getServer().runCommand("tellraw @a {\"text\":\"☬ " + placers[i] + " placed a Summoning Eye!" + brace + " (" + (i + 1) + "/8)\",\"color\":\"dark_purple\"}");
+			}
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> SummoningEyes.INSTANCE.eyes(System.currentTimeMillis())) == 3, "the own Summoning Eyes were not counted as 3");
+			check(context.computeOnClient(client -> SummoningEyes.INSTANCE.altarEyes()) == 8, "the full altar was not seen");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "an eye line played an animation");
+
+			int crashBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			context.waitTicks(10);
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("CrashAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no Dragon Crash for the Ender Dragon pet");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentCrashTarget()) == 100.0F, "the Legendary Ender Dragon does not crash at 100x");
+			check("EYES".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the Crash did not open with the Summoning Eyes");
+			context.waitTicks(36);
+			context.takeScreenshot("rngdropfx-23a-crash-eyes");
+			waitForPhase(context, "BETTING");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-23-crash-betting");
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(90);
+			context.takeScreenshot("rngdropfx-24-crash-flight");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden during the Crash");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"CRAZY RARE DROP! \",\"color\":\"light_purple\",\"bold\":true},"
+					+ "{\"text\":\"(Dragon Claw)\",\"color\":\"dark_purple\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == crashBefore + 2, "the Dragon Claw was not counted");
+			check("CrashAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the Dragon Claw broke the running Crash");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentCrashTarget()) == 100.0F, "the Dragon Claw lowered the crash point");
+			context.waitTicks(120);
+			context.takeScreenshot("rngdropfx-25-crash-high");
+			waitForPhase(context, "CRASH");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-26-crash-crashed");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-27-crash-reveal");
+			for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the Crash did not end, or the Dragon Claw played on its own");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Crash");
+
+			// 13. Power VII crashes at 75x; the skip key jumps to the crash, then to the end.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation crash power_vii 2"));
+			waitForPhase(context, "FLIGHT");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentCrashTarget()) == 75.0F, "Power VII does not crash at 75x");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("CRASH".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not crash the line");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-28-crash-reveal-power");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the reveal");
+			for (int i = 0; i < 40 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped Crash did not end");
+
+			// 14. Per area: Anti Downtime shows only the banner, a lower tier in one area plays a cutscene there.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.setCutsceneArea(DropCategory.END, RngConfig.AREA_ANTI_DOWNTIME);
+				config.setCutsceneArea(DropCategory.DUNGEONS, RngConfig.AREA_ANTI_DOWNTIME);
+				config.setCutsceneArea(DropCategory.FISHING, "RARE");
+				client.player.connection.sendCommand("rngmation crash pet_legendary");
+			});
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).equals("CrashAnimation"), "the test command must play a Crash in any case");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			world.getServer().runCommand(DRAGON_PET_DROP);
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Anti Downtime in The End still played more than the banner");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test rngesus_incarnate dungeons"));
+			context.waitTicks(3);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Anti Downtime in Dungeons still played a cutscene");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test rare fishing"));
+			context.waitTicks(3);
+			check("Cutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a RARE fishing drop did not play the cutscene set for Fishing");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().cutsceneAreas.clear();
+			});
+
+			// 15. The preview in the menu: plays inside the page, leaves the game alone.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(6);
+			context.runOnClient(client -> menu(client).openTab("cutscenes"));
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-29-preview-idle");
+			context.runOnClient(client -> menu(client).preview().playCrash(RngCommands.dragonSample(DragonLoot.Kind.PET_LEGENDARY), 1));
+			context.waitTicks(150);
+			check(context.computeOnClient(client -> menu(client).preview().isPlaying()), "the preview does not play");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the preview played on the HUD");
+			context.takeScreenshot("rngdropfx-30-preview-crash");
+			context.runOnClient(client -> {
+				RngConfig.get().movieIntro = true;
+				menu(client).preview().playMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), 2);
+			});
+			for (int i = 0; i < 200 && !"TITLE".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-31-preview-movie");
+			check(!context.computeOnClient(client -> MovieHud.isHidden()), "the movie preview hid the HUD");
+			check(!context.computeOnClient(client -> MovieCamera.isActive()), "the movie preview moved the camera");
+			context.runOnClient(client -> menu(client).preview().playCutscene(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), 3));
+			context.waitTicks(50);
+			context.takeScreenshot("rngdropfx-32-preview-cutscene");
+			context.runOnClient(client -> menu(client).preview().stop());
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-60);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-32b-menu-phoenix");
+			context.getInput().typeChars("summoning");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-32c-menu-eye-rule");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> menu(client).searchText().isEmpty()), "escape did not clear the eye search");
+			check(context.computeOnClient(client -> client.options.getCameraType() == CameraType.FIRST_PERSON), "the cutscene preview changed the camera view");
+			check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a preview frame failed to render");
+			context.runOnClient(client -> menu(client).openTab("categories"));
+			context.waitTicks(6);
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-30);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-33-menu-area-cutscenes");
+
+			// 16. Fullscreen and hide chat per animation: real clicks on the two switches of the Dragon Crash row.
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(4);
+			context.getInput().typeChars("fullscreen");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-34-menu-animation-switches");
+			String crashRow = context.computeOnClient(client -> Component.translatable(AnimationKind.CRASH.translationKey()).getString());
+			clickSwitch(context, crashRow, 0);
+			check(context.computeOnClient(client -> RngConfig.get().isFullscreen(AnimationKind.CRASH)), "the fullscreen switch did not turn on");
+			check(context.computeOnClient(client -> RngConfig.get().hidesChat(AnimationKind.CRASH)), "the fullscreen switch changed hide chat");
+			clickSwitch(context, crashRow, 1);
+			check(!context.computeOnClient(client -> RngConfig.get().hidesChat(AnimationKind.CRASH)), "the hide chat switch did not turn off");
+			context.takeScreenshot("rngdropfx-35-menu-animation-switches-clicked");
+			clickSwitch(context, crashRow, 1);
+			clickSwitch(context, crashRow, 0);
+			check(!context.computeOnClient(client -> RngConfig.get().isFullscreen(AnimationKind.CRASH)), "the fullscreen switch did not turn off again");
+			check(context.computeOnClient(client -> RngConfig.get().hidesChat(AnimationKind.CRASH)), "the hide chat switch did not turn on again");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
+			// 17. The Phoenix pet: another player's find plays nothing, your own blacks out the screen for the flight.
+			int phoenixBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand(phoenixLine("Eye_Guy"));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "another player's Phoenix played the animation");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == phoenixBefore, "another player's Phoenix was counted");
+			context.waitTicks(10);
+			world.getServer().runCommand(phoenixLine(self));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("PhoenixAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "your Phoenix did not play the Phoenix animation");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == phoenixBefore + 1, "your Phoenix was not counted");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Phoenix");
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(28);
+			context.takeScreenshot("rngdropfx-36-phoenix-flight");
+			context.waitTicks(22);
+			context.takeScreenshot("rngdropfx-37-phoenix-flight-2");
+			waitForPhase(context, "IGNITE");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-38-phoenix-ignite");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-39-phoenix-reveal");
+			for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the Phoenix animation did not end");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Phoenix");
+			// The pet drop line itself also plays the Phoenix.
+			world.getServer().runCommand("tellraw @a [{\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Phoenix\",\"color\":\"red\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("PhoenixAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "PET DROP! Phoenix did not play the Phoenix animation");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			// Without fullscreen the world stays faintly visible behind the phoenix.
+			context.runOnClient(client -> {
+				RngConfig.get().setFullscreen(AnimationKind.PHOENIX, false);
+				client.player.connection.sendCommand("rngmation phoenix");
+			});
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(34);
+			context.takeScreenshot("rngdropfx-40-phoenix-windowed");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the Phoenix");
+			for (int i = 0; i < 40 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped Phoenix did not end");
+
+			// 18. Fullscreen: the Crash, the banner and the cutscene on their own dark stage.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.PHOENIX, true);
+				config.setFullscreen(AnimationKind.CRASH, true);
+				client.player.connection.sendCommand("rngmation crash power_vii 2");
+			});
+			waitForPhase(context, "FLIGHT");
+			context.waitTicks(70);
+			context.takeScreenshot("rngdropfx-41-crash-fullscreen");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-42-crash-fullscreen-crashed");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-43-crash-fullscreen-reveal");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.CRASH, false);
+				config.setFullscreen(AnimationKind.BANNER, true);
+				client.player.connection.sendCommand("rngfx test crazy_rare garden");
+			});
+			context.waitTicks(24);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no banner for the fullscreen test");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the banner hid the chat although its switch is off");
+			context.takeScreenshot("rngdropfx-44-banner-fullscreen");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.BANNER, false);
+				config.setFullscreen(AnimationKind.CUTSCENE, true);
+				client.player.connection.sendCommand("rngfx test pray_rngesus dungeons");
+			});
+			context.waitTicks(40);
+			check("Cutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no cutscene for the fullscreen test");
+			context.takeScreenshot("rngdropfx-45-cutscene-fullscreen");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().setFullscreen(AnimationKind.CUTSCENE, false);
+			});
+
+			// 19. Area scenes, from real chat lines: dungeon loot spins the slot machine, a Voidgloom drop kills the boss,
+			// Revenant drops meet the guillotine (head off for a great drop, green sauce for a small one).
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.slots = true;
+				config.voidgloom = true;
+				config.revenant = true;
+				config.movieMode = false;
+			});
+			int scenesBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE REWARD! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"" + self + " found a \",\"color\":\"aqua\",\"bold\":false},"
+					+ "{\"text\":\"Necron's Handle\",\"color\":\"dark_purple\",\"bold\":false},"
+					+ "{\"text\":\" in their Bedrock Chest!\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == scenesBefore + 1, "the dungeon reward was not counted");
+			check("SlotMachineAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Necron's Handle did not spin the slot machine");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the slots");
+			waitForPhase(context, "SPIN");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-46-slots-spin");
+			context.waitTicks(44);
+			context.takeScreenshot("rngdropfx-47-slots-two-stopped");
+			waitForPhase(context, "WIN");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-48-slots-win");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-49-slots-reveal");
+			for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the slot machine did not end");
+
+			// The film's shots are short; under software rendering a tick can take longer than a shot, so
+			// the film runs at a third of its speed here.
+			context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Judgement Core did not play the Voidgloom film");
+			// The film's shots are short and a screenshot can take longer than one: wait for a shot or any after it.
+			String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
+			waitForShot(context, film, "OTS");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-50-voidgloom-over-the-shoulder");
+			waitForShot(context, film, "SPRINT");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-51-voidgloom-sprint");
+			waitForShot(context, film, "HITS");
+			context.waitTicks(9);
+			context.takeScreenshot("rngdropfx-52-voidgloom-ferocity");
+			waitForShot(context, film, "TELEPORT");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-53-voidgloom-teleport");
+			waitForShot(context, film, "KILL");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-54-voidgloom-kill");
+			waitForShot(context, film, "EXPLODE");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-54b-voidgloom-explode");
+			waitForShot(context, film, "REVEAL");
+			context.waitTicks(36);
+			context.takeScreenshot("rngdropfx-55-voidgloom-great-reveal");
+			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed and switched itself off");
+			// The frame rate governor saw the slow frames and would leave costly parts out on automatic.
+			check(context.computeOnClient(client -> FilmStage.autoLevel()) > 0, "the frame rate governor did not notice the slow frames");
+			// The drop's price was asked for when the drop came in. It never waits for the internet: offline it
+			// is still loading or has none, online it is known. Switched off, there is none.
+			ItemPrices.Lookup price = context.computeOnClient(client -> ItemPrices.lookup("Judgement Core"));
+			System.out.println("RNG Drop FX test: Judgement Core price " + price);
+			check(price.state() != ItemPrices.State.OFF, "prices are off although they are switched on");
+			context.runOnClient(client -> RngConfig.get().showPrices = false);
+			check(context.computeOnClient(client -> ItemPrices.lookup("Judgement Core").state()) == ItemPrices.State.OFF,
+					"the price switch did not turn prices off");
+			context.runOnClient(client -> RngConfig.get().showPrices = true);
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			// An ordinary Voidgloom drop: no cut to black, the drop jumps out of the explosion.
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Pocket Espresso Machine\",\"color\":\"blue\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Pocket Espresso Machine did not play the Voidgloom film");
+			// On automatic quality the film goes on at the level the governor chose.
+			context.runOnClient(client -> RngConfig.get().filmQuality = "AUTO");
+			boolean[] black = {false};
+			for (int i = 0; i < 400 && !"REVEAL".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())); i++) {
+				black[0] |= "BLACK".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()));
+				context.waitTick();
+			}
+			check(!black[0], "an ordinary drop cut to black");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-55b-voidgloom-short-reveal");
+			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed on automatic quality");
+			context.runOnClient(client -> RngConfig.get().filmQuality = "HIGH");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().durationMultiplier = 1.0F;
+			});
+			context.waitTicks(10);
+
+			// The Revenant film runs at a third of its speed under software rendering, like the other films.
+			context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
+			String[] guillotine = {"INTRO", "DROP", "CUT", "ROLL", "SPILL", "REVEAL", "OUTRO"};
+			String[] stuck = {"INTRO", "DROP", "CLANG", "OOZE", "REVEAL", "OUTRO"};
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Warden Heart\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Warden Heart did not play the guillotine");
+			// Nobody pulls the rope: after half a second the blade falls by itself.
+			waitForShot(context, guillotine, "INTRO");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-56-revenant-intro");
+			waitForShot(context, guillotine, "CUT");
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-57-revenant-cut");
+			waitForShot(context, guillotine, "ROLL");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-58-revenant-roll");
+			waitForShot(context, guillotine, "SPILL");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-59-revenant-spill");
+			waitForShot(context, guillotine, "REVEAL");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-60-revenant-reveal");
+			context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+			context.waitTicks(3);
+			check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the guillotine");
+			for (int i = 0; i < 60 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+				context.waitTicks(2);
+			}
+
+			world.getServer().runCommand("tellraw @a {\"text\":\"VERY RARE DROP!  \",\"color\":\"blue\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Undead Catalyst\",\"color\":\"blue\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+120% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Undead Catalyst did not play the guillotine");
+			waitForShot(context, stuck, "CLANG");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-61-revenant-clang");
+			waitForShot(context, stuck, "OOZE");
+			context.waitTicks(18);
+			context.takeScreenshot("rngdropfx-62-revenant-ooze");
+			waitForShot(context, stuck, "REVEAL");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-63-revenant-poor-reveal");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().durationMultiplier = 1.0F;
+			});
+			context.waitTicks(10);
+
+			// Per-drop switches: the Revenant section lists its drops with pictures, and a drop switched off
+			// there gets the banner instead of the guillotine.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(8);
+			context.runOnClient(client -> menu(client).openTab("cutscenes"));
+			context.waitTicks(4);
+			context.getInput().typeChars("warden");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-63b-menu-scene-drops");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			context.runOnClient(client -> {
+				client.gui.screen().onClose();
+				RngConfig.get().setSceneDrop(AnimationKind.REVENANT, "warden heart", false);
+			});
+			context.waitTicks(3);
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Warden Heart\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			String kind = context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind());
+			check(!"RevenantAnimation".equals(kind), "a switched-off drop still played the guillotine");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().sceneDrops.clear();
+			});
+			context.waitTicks(10);
+
+			// The Scatha pet, from the real chat line (white: the Common pet, the only one the Scatha drops), is sniped part by part
+			// and ends in a headshot. Like the Voidgloom film it runs at a third of its speed under software rendering.
+			context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
+			world.getServer().runCommand("tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"Scatha\",\"color\":\"white\",\"bold\":false},"
+					+ "{\"text\":\" (+284% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"the Scatha pet did not play the sniper shot");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Scatha");
+			String[] sniper = {"IN", "INTRO", "SCOPE", "SHOT1", "SHOT2", "SHOT3", "SHOT4", "AIM", "BULLET", "HEADSHOT", "REVEAL", "OUTRO"};
+			waitForShot(context, sniper, "INTRO");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-69-scatha-approach");
+			waitForShot(context, sniper, "SHOT2");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-70-scatha-shot");
+			waitForShot(context, sniper, "AIM");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-71-scatha-aim");
+			waitForShot(context, sniper, "BULLET");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-72-scatha-bullet");
+			waitForShot(context, sniper, "HEADSHOT");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-72b-scatha-headshot");
+			waitForShot(context, sniper, "REVEAL");
+			context.waitTicks(18);
+			context.takeScreenshot("rngdropfx-73-scatha-reveal");
+			check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed in the Scatha scene");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				client.player.connection.sendCommand("rngfx scatha");
+			});
+			context.waitTicks(3);
+			check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx scatha did nothing");
+			waitForShot(context, sniper, "SHOT4");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-74-scatha-command-shot");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().durationMultiplier = 1.0F;
+			});
+			context.waitTicks(10);
+
+			// A Wiki Tiki drop climbs the Tiki tower: a Tiki Mask gets three rows high and misses at the top.
+			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Tiki Mask\",\"color\":\"gold\",\"bold\":false},"
+					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+212% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("TikiAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"the Tiki Mask did not climb the Tiki tower");
+			waitForPhase(context, "ROW1");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-76-tiki-cursor");
+			waitForPhase(context, "ROW3");
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-77-tiki-climb");
+			waitForPhase(context, "ROW4");
+			context.waitTicks(21);
+			context.takeScreenshot("rngdropfx-78-tiki-top-miss");
+			waitForPhase(context, "REVEAL");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-79-tiki-reveal");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				client.player.connection.sendCommand("rngfx tiki dye");
+			});
+			context.waitTicks(3);
+			check("TikiAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx tiki dye did nothing");
+			waitForPhase(context, "ROW4");
+			context.waitTicks(24);
+			context.takeScreenshot("rngdropfx-80-tiki-perfect");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			// Fishing up a Wiki Tiki: the catch line counts as a rare spawn and asks for the Tiki Tiki
+			// song. Without a resource pack that brings it, nothing plays, and nothing may fail.
+			int beforeCatch = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand("tellraw @a {\"text\":\"The water bubbles and froths. A massive form emerges- you have disturbed the Wiki Tiki! "
+					+ "You shall pay the price.\",\"color\":\"green\"}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforeCatch + 1, "the Wiki Tiki catch line was not detected");
+			check(!context.computeOnClient(client -> TikiSong.available(client)), "a Tiki Tiki song was found although no pack brings one");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+
+			// Anti Downtime still wins: dungeon loot then only shows the banner.
+			context.runOnClient(client -> {
+				RngConfig.get().setCutsceneArea(DropCategory.DUNGEONS, RngConfig.AREA_ANTI_DOWNTIME);
+				DropPipeline.play(RngCommands.slotsSample());
+			});
+			context.waitTicks(3);
+			check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"Anti Downtime on Dungeons still spun the slot machine");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().cutsceneAreas.clear();
+			});
+
+			// The other way round: the slayer scenes windowed over the world, the slots on a dark stage.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.VOIDGLOOM, false);
+				client.player.connection.sendCommand("rngfx voidgloom");
+			});
+			waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"}, "HITS");
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig config = RngConfig.get();
+				config.setFullscreen(AnimationKind.VOIDGLOOM, true);
+				config.setFullscreen(AnimationKind.SLOTS, true);
+				client.player.connection.sendCommand("rngmation slots");
+			});
+			waitForPhase(context, "WIN");
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-65-slots-fullscreen");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().setFullscreen(AnimationKind.SLOTS, false);
+				client.player.connection.sendCommand("rngfx revenant poor");
+			});
+			context.waitTicks(3);
+			check("RevenantAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx revenant poor did nothing");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// The menu: the new sections and their preview.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(6);
+			context.runOnClient(client -> menu(client).openTab("cutscenes"));
+			context.waitTicks(6);
+			context.getInput().typeChars("revenant");
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-66-menu-revenant");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(3);
+			context.runOnClient(client -> menu(client).preview().playSlots(RngCommands.slotsSample(), 4));
+			for (int i = 0; i < 200 && !"WIN".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-67-preview-slots");
+			context.runOnClient(client -> menu(client).preview().playRevenant(RngCommands.revenantSample(false), 5, false));
+			for (int i = 0; i < 200 && !"OOZE".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-68-preview-revenant");
+			context.runOnClient(client -> menu(client).preview().playScatha(RngCommands.scathaSample(), 6));
+			for (int i = 0; i < 300 && !"SHOT2".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-75-preview-scatha");
+			context.runOnClient(client -> menu(client).preview().playTiki(RngCommands.tikiSample(2), 7));
+			for (int i = 0; i < 300 && !"ROW3".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+				context.waitTick();
+			}
+			context.waitTicks(22);
+			context.takeScreenshot("rngdropfx-81-preview-tiki");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the scene preview played on the HUD");
+			check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a scene preview frame failed to render");
+			context.runOnClient(client -> menu(client).preview().stop());
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(2);
+			context.runOnClient(client -> {
+				if (client.gui.screen() != null) {
+					client.gui.screen().onClose();
+				}
+			});
+			context.waitTicks(3);
+
+			// 30. Clips for the trophy cabinet: the screen is recorded, a drop saves a clip with its animation,
+			// the cabinet shows it and the player plays it. There is no microphone here: that must not stop it.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.clips = true;
+				config.clipMic = true;
+				config.clipSecondsBefore = 3;
+				config.clipHeight = 480;
+				config.clipFps = 20;
+				// The tier rule says no to a RARE Foul Flesh; the item's own switch says yes.
+				config.clipMinTier = "RNGESUS_INCARNATE";
+				config.clipItems.clear();
+				config.setClipItem("Foul Flesh", true);
+				config.setClipItem("Shard of the Shredded", false);
+			});
+			for (int i = 0; i < 600 && context.computeOnClient(client -> ClipRecorder.INSTANCE.status().seconds()) <= 1.0F; i++) {
+				context.waitTick();
+			}
+			check(context.computeOnClient(client -> ClipRecorder.INSTANCE.status().recording()), "clip recording did not start");
+			check(context.computeOnClient(client -> ClipRecorder.INSTANCE.status().seconds()) > 1.0F,
+					"the clip buffer holds no pictures: " + context.computeOnClient(client -> ClipRecorder.INSTANCE.status()));
+			System.out.println("RNG Drop FX test: microphone " + context.computeOnClient(client -> ClipRecorder.INSTANCE.status().mic()));
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Foul Flesh \",\"color\":\"blue\",\"bold\":false},{\"text\":\"(+57% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			Trophies.Trophy clipped = null;
+			for (int i = 0; i < 1200 && clipped == null; i++) {
+				context.waitTick();
+				clipped = context.computeOnClient(client -> {
+					Trophies.Trophy newest = Trophies.all().isEmpty() ? null : Trophies.all().get(0);
+					return newest != null && newest.hasClip() && "Foul Flesh".equals(newest.item) ? newest : null;
+				});
+			}
+			check(clipped != null, "the drop switched on by item got no clip");
+			java.nio.file.Path clipFile = ClipRecorder.folder().resolve(clipped.clip);
+			check(java.nio.file.Files.isRegularFile(clipFile), "the clip file is missing: " + clipFile);
+			check(java.nio.file.Files.isRegularFile(ClipRecorder.folder().resolve(ClipRecorder.thumbnailName(clipped.clip))), "the clip has no card picture");
+			try (AviReader reader = AviReader.open(clipFile)) {
+				check(reader.fps() == 20, "the clip has " + reader.fps() + " FPS instead of 20");
+				check(reader.height() <= 480 && reader.width() > reader.height(), "the clip is " + reader.width() + "x" + reader.height());
+				check(reader.seconds() >= 4.0F && reader.seconds() < 60.0F, "the clip is " + reader.seconds() + " s long");
+				check((reader.sampleRate() > 0) == clipped.clipMic, "the clip's sound track does not match its trophy");
+				System.out.println("RNG Drop FX test: clip " + clipped.clip + " " + reader.width() + "x" + reader.height() + ", "
+						+ reader.frameCount() + " frames, sound " + reader.sampleRate());
+			} catch (java.io.IOException e) {
+				throw new AssertionError("the clip cannot be read", e);
+			}
+
+			// An item switched off gets no clip, whatever its tier.
+			context.runOnClient(client -> RngConfig.get().clipMinTier = "RARE");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"VERY RARE DROP! \",\"color\":\"dark_purple\",\"bold\":true},"
+					+ "{\"text\":\"Shard of the Shredded \",\"color\":\"gold\",\"bold\":false},{\"text\":\"(+180% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("Shard of the Shredded".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Shard drop is not in the cabinet");
+			check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().pending()), "an item switched off still started a clip");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// The cabinet with the clip's card, and the player.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx trophies"));
+			context.waitTicks(40);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "/rngfx trophies did not open the menu");
+			context.takeScreenshot("rngdropfx-82-trophies");
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-14);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-83-trophies-recording");
+			context.getInput().scroll(-14);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-83b-trophies-items");
+			Trophies.Trophy shown = clipped;
+			context.runOnClient(client -> client.gui.setScreen(new ClipPlayerScreen(client.gui.screen(), shown)));
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-84-clip-player");
+			context.getInput().pressKey(GLFW.GLFW_KEY_SPACE);
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-85-clip-paused");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "the player did not go back to the menu");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(4);
+
+			// A clip saved by hand, then clips off: recording stops.
+			int clipsBefore = context.computeOnClient(client -> Trophies.clipFiles().size());
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx clip"));
+			for (int i = 0; i < 400 && context.computeOnClient(client -> Trophies.clipFiles().size()) == clipsBefore; i++) {
+				context.waitTick();
+			}
+			check(context.computeOnClient(client -> Trophies.clipFiles().size()) == clipsBefore + 1, "/rngfx clip saved nothing");
+			check(context.computeOnClient(client -> Trophies.all().get(0).manual), "the hand-saved clip is not marked as such");
+			context.runOnClient(client -> RngConfig.get().clips = false);
+			context.waitTicks(5);
+			check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().recording()), "recording went on with clips off");
+
+			// 31. The chat log writes drop-like lines down with what the mod made of them, never player chat.
+			// A rune drop also gets its price: runes have their own tags and level filters on SkyCofl.
+			context.runOnClient(client -> {
+				RngConfig.get().chatLog = true;
+				RngConfig.get().showPrices = true;
+				dev.rngdropfx.detect.ChatLog.clear();
+			});
+			context.waitTicks(5);
+			world.getServer().runCommand("tellraw @a [{\"text\":\"You found a \",\"color\":\"green\"},{\"text\":\"Mystery Widget\",\"color\":\"gold\"},"
+					+ "{\"text\":\" in the chest!\",\"color\":\"green\"}]");
+			world.getServer().runCommand("tellraw @a \"[MVP+] Steve: RARE DROP! Necron's Handle\"");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE DROP! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Pestilence Rune I \",\"color\":\"blue\",\"bold\":false},{\"text\":\"(+120% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			for (int i = 0; i < 300 && context.computeOnClient(client -> ItemPrices.lookup("Pestilence Rune I").state()) == ItemPrices.State.LOADING; i++) {
+				context.waitTick();
+			}
+			ItemPrices.Lookup runePrice = context.computeOnClient(client -> ItemPrices.lookup("Pestilence Rune I"));
+			System.out.println("RNG Drop FX test: Pestilence Rune I price " + runePrice);
+			check(runePrice.state() != ItemPrices.State.OFF, "the rune has no price lookup");
+			context.waitTicks(10);
+			String log;
+			try {
+				log = java.nio.file.Files.readString(dev.rngdropfx.detect.ChatLog.file());
+			} catch (java.io.IOException e) {
+				throw new AssertionError("the chat log was not written", e);
+			}
+			System.out.println("RNG Drop FX test: chat log\n" + log);
+			check(log.contains("not detected\n    You found a Mystery Widget in the chest!"), "the missed line is not in the chat log");
+			check(log.matches("(?s).*\\d  detected  [A-Z_]+ [A-Z_]+ \"Pestilence Rune I\".*"), "the detected rune drop is not in the chat log");
+			check(log.contains("/rngfx simulate &6&lRARE DROP! &9Pestilence Rune I"), "the chat log has no replay line with colours");
+			check(!log.contains("Steve"), "player chat was written into the chat log");
+			context.runOnClient(client -> {
+				RngConfig.get().chatLog = false;
+				AnimationManager.INSTANCE.clear();
+			});
+
+			// 32. Tools. Don Expresso: the event's chat lines drive the countdown and the warnings.
+			world.getServer().runCommand("tellraw @a {\"text\":\"MITHRIL GOURMAND STARTED!\",\"color\":\"gold\",\"bold\":true}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			long left = context.computeOnClient(client -> dev.rngdropfx.tools.DonExpresso.INSTANCE.remaining(System.currentTimeMillis()));
+			check(left > 590_000L && left <= 600_000L, "the Mithril Gourmand event did not start the ten minute countdown: " + left);
+			world.getServer().runCommand("tellraw @a \"[MVP+] Steve: Don Expresso is leaving in 1 minute!\"");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"Don Expresso is leaving in 1 minute! \",\"color\":\"yellow\"},"
+					+ "{\"text\":\"Make sure to feed him everything you have before he leaves!\",\"color\":\"yellow\"}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(10);
+			left = context.computeOnClient(client -> dev.rngdropfx.tools.DonExpresso.INSTANCE.remaining(System.currentTimeMillis()));
+			check(left > 40_000L && left <= 60_000L, "the one minute line did not set the countdown: " + left);
+			context.takeScreenshot("rngdropfx-86-don-banner");
+			world.getServer().runCommand("tellraw @a {\"text\":\"MITHRIL GOURMAND ENDED!\",\"color\":\"gold\",\"bold\":true}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check(!context.computeOnClient(client -> dev.rngdropfx.tools.DonExpresso.INSTANCE.running(System.currentTimeMillis())),
+					"the countdown went on after the event ended");
+
+			// The Bazaar guard: a chest titled like the Bazaar with "Sell Sacks Now". The first real click is held
+			// back and asks again; the second goes through.
+			context.runOnClient(client -> {
+				net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(27);
+				net.minecraft.world.item.ItemStack sell = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CAULDRON);
+				sell.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Sell Sacks Now"));
+				chest.setItem(13, sell);
+				net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(77, client.player.getInventory(), chest);
+				client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, client.player.getInventory(),
+						Component.literal("Bazaar ➜ Mining")));
+			});
+			context.waitTicks(5);
+			double[] sellPoint = context.computeOnClient(client -> {
+				var screen = (net.minecraft.client.gui.screens.inventory.ContainerScreen) client.gui.screen();
+				var position = (dev.rngdropfx.mixin.AbstractContainerScreenAccessor) screen;
+				var slot = screen.getMenu().getSlot(13);
+				double scale = client.getWindow().getGuiScale();
+				return new double[] {(position.rngdropfx$leftPos() + slot.x + 8) * scale, (position.rngdropfx$topPos() + slot.y + 8) * scale};
+			});
+			context.getInput().setCursorPos(sellPoint[0], sellPoint[1]);
+			context.waitTicks(2);
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> dev.rngdropfx.tools.BazaarGuard.armed()), "the first click on Sell Sacks Now was not held back");
+			check(context.computeOnClient(client -> ((net.minecraft.client.gui.screens.inventory.ContainerScreen) client.gui.screen()).getMenu()
+					.getCarried().isEmpty()), "the first click on Sell Sacks Now went through");
+			context.takeScreenshot("rngdropfx-87-bazaar-confirm");
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			check(!context.computeOnClient(client -> dev.rngdropfx.tools.BazaarGuard.armed()), "the second click on Sell Sacks Now was held back too");
+			context.runOnClient(client -> client.gui.setScreen(null));
+			context.waitTicks(3);
+
+			// Checklists and the enchantment lookup on the tools page.
+			context.runOnClient(client -> dev.rngdropfx.tools.Checklists.create(dev.rngdropfx.tools.Checklists.Template.NUCLEUS,
+					key -> Component.translatable(key).getString()));
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("tools"));
+			context.waitTicks(8);
+			int enchantCount = context.computeOnClient(client -> menu(client).lookUpEnchants("Hyperion"));
+			System.out.println("RNG Drop FX test: Hyperion enchantments " + enchantCount);
+			check(enchantCount > 20, "the enchantment lookup found too little for the Hyperion: " + enchantCount);
+			context.getInput().setCursorPos(760, 420);
+			context.getInput().scroll(-16);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-88-tools-checklist");
+			context.getInput().scroll(-40);
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-89-tools-enchants");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
+			// 33. Rare spawns are creatures, not items: a Golden Goblin shows its own head, not the area's icon.
+			check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("Golden Goblin", net.minecraft.world.item.ItemStack.EMPTY)
+					.is(net.minecraft.world.item.Items.PLAYER_HEAD)), "the Golden Goblin has no head");
+			check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("Vanquisher", net.minecraft.world.item.ItemStack.EMPTY)
+					.is(net.minecraft.world.item.Items.WITHER_SKELETON_SKULL)), "the Vanquisher has no skull");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			world.getServer().runCommand("tellraw @a [{\"text\":\"A \",\"color\":\"gold\"},{\"text\":\"Golden Goblin\",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\" has spawned!\",\"color\":\"gold\"}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(30);
+			check("Golden Goblin".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Golden Goblin spawn was not detected");
+			context.takeScreenshot("rngdropfx-90-goblin-banner");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
+		}
+	}
+
+	private static final String DRAGON_PET_DROP = "tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"
+			+ "\"extra\":[{\"text\":\"Ender Dragon\",\"color\":\"gold\",\"bold\":false},"
+			+ "{\"text\":\" (+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
+
+	/** The server's line for a Phoenix pet find, coloured roughly like Hypixel's. */
+	private static String phoenixLine(String name) {
+		return "tellraw @a [{\"text\":\"Wow! \",\"color\":\"light_purple\",\"bold\":true},"
+				+ "{\"text\":\"" + name + "\",\"color\":\"aqua\",\"bold\":false},"
+				+ "{\"text\":\" found a \",\"color\":\"light_purple\",\"bold\":false},"
+				+ "{\"text\":\"Phoenix\",\"color\":\"red\",\"bold\":false},"
+				+ "{\"text\":\" pet!\",\"color\":\"light_purple\",\"bold\":false}]";
+	}
+
+	/** Moves the real mouse to one switch of a row with two switches and clicks it. */
+	private static void clickSwitch(ClientGameTestContext context, String title, int index) {
+		double[] point = context.computeOnClient(client -> {
+			int[] gui = menu(client).locateSwitch(title, index);
+			if (gui == null) {
+				return null;
+			}
+			double scale = client.getWindow().getGuiScale();
+			return new double[] {(gui[0] + 0.5) * scale, (gui[1] + 0.5) * scale};
+		});
+		check(point != null, "switch not visible: " + title);
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+	}
+
+	/** Waits until the running film reaches this shot or any later one of {@code order}. */
+	private static void waitForShot(ClientGameTestContext context, String[] order, String shot) {
+		int target = java.util.Arrays.asList(order).indexOf(shot);
+		for (int i = 0; i < 400; i++) {
+			String phase = context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase());
+			if (java.util.Arrays.asList(order).indexOf(phase) >= target) {
+				return;
+			}
+			context.waitTick();
+		}
+		throw new AssertionError("the film never reached " + shot + " (it is at \"" + context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()) + "\")");
+	}
+
+	/** Waits until the running animation reaches this part (e.g. "COUNTDOWN" in a film). */
+	private static void waitForPhase(ClientGameTestContext context, String phase) {
+		for (int i = 0; i < 400; i++) {
+			if (phase.equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()))) {
+				return;
+			}
+			context.waitTick();
+		}
+		throw new AssertionError("the film never reached " + phase);
+	}
+
+	private static RngMenuScreen menu(Minecraft client) {
+		if (client.gui.screen() instanceof RngMenuScreen menu) {
+			return menu;
+		}
+		throw new AssertionError("the menu is not open");
+	}
+
+	/** Moves the real mouse to the row with this title and clicks it. */
+	private static void clickRow(ClientGameTestContext context, String title) {
+		double[] point = context.computeOnClient(client -> {
+			int[] gui = menu(client).locateRow(title);
+			if (gui == null) {
+				return null;
+			}
+			double scale = client.getWindow().getGuiScale();
+			return new double[] {(gui[0] + 0.5) * scale, (gui[1] + 0.5) * scale};
+		});
+		check(point != null, "row not visible: " + title);
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+	}
+
+	private static void check(boolean condition, String message) {
+		if (!condition) {
+			throw new AssertionError(message);
+		}
+	}
+}

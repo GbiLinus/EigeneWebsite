@@ -1,0 +1,82 @@
+package dev.rngdropfx.detect;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class SummoningEyesTest {
+	private static final String ME = "Steve";
+	private static final long MINUTE = 60_000L;
+
+	private static String placed(String name, int count) {
+		return "☬ " + name + " placed a Summoning Eye!" + (count == 8 ? " Brace yourselves!" : "") + " (" + count + "/8)";
+	}
+
+	@Test
+	void countsOnlyYourOwnEyes() {
+		SummoningEyes eyes = new SummoningEyes();
+		assertTrue(eyes.onMessage(placed(ME, 1), ME, 0L));
+		assertTrue(eyes.onMessage(placed("Alex", 2), ME, 1000L));
+		assertTrue(eyes.onMessage(placed(ME, 3), ME, 2000L));
+		assertTrue(eyes.onMessage(placed("steve", 4), ME, 3000L));
+		assertEquals(3, eyes.eyes(4000L));
+		assertEquals(4, eyes.altarEyes());
+	}
+
+	@Test
+	void readsTheFullAltarAndRankTags() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage(placed("[MVP+] " + ME, 7), ME, 0L);
+		assertTrue(eyes.onMessage(placed("[VIP] Alex", 8), ME, 1000L));
+		assertEquals(1, eyes.eyes(2000L));
+		assertEquals(8, eyes.altarEyes());
+	}
+
+	@Test
+	void ignoresOtherLines() {
+		SummoningEyes eyes = new SummoningEyes();
+		assertFalse(eyes.onMessage("☬ The Dragon's Gate is weakening!", ME, 0L));
+		assertFalse(eyes.onMessage("[MVP+] Steve: ☬ Steve placed a Summoning Eye! (1/8)", ME, 0L));
+		assertFalse(eyes.onMessage("RARE DROP! Summoning Eye", ME, 0L));
+		assertFalse(eyes.onMessage(null, ME, 0L));
+		assertEquals(0, eyes.eyes(0L));
+	}
+
+	@Test
+	void aNewRoundStartsFromZero() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage(placed(ME, 6), ME, 0L);
+		eyes.onMessage(placed(ME, 7), ME, 1000L);
+		eyes.onMessage(placed("Alex", 8), ME, 2000L);
+		assertEquals(2, eyes.eyes(3000L));
+		// The next fight: someone else starts it, you place nothing.
+		eyes.onMessage(placed("Alex", 1), ME, 5 * MINUTE);
+		assertEquals(0, eyes.eyes(5 * MINUTE + 1000L));
+		// Missing the 1/8 line does not keep the old eyes either.
+		eyes.onMessage(placed(ME, 5), ME, 6 * MINUTE);
+		eyes.onMessage(placed("Alex", 8), ME, 7 * MINUTE);
+		eyes.onMessage(placed("Alex", 3), ME, 20 * MINUTE);
+		assertEquals(0, eyes.eyes(20 * MINUTE + 1000L));
+	}
+
+	@Test
+	void eyesRunOutAfterTheFight() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage(placed(ME, 8), ME, 0L);
+		assertEquals(1, eyes.eyes(SummoningEyes.FIGHT_WINDOW_MILLIS));
+		assertEquals(0, eyes.eyes(SummoningEyes.FIGHT_WINDOW_MILLIS + 1L));
+	}
+
+	@Test
+	void eyesStayWhileTheAltarFills() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage(placed(ME, 2), ME, 0L);
+		assertEquals(1, eyes.eyes(SummoningEyes.WAIT_WINDOW_MILLIS));
+		assertEquals(0, eyes.eyes(SummoningEyes.WAIT_WINDOW_MILLIS + 1L));
+		eyes.reset();
+		assertEquals(0, eyes.eyes(0L));
+		assertEquals(0, eyes.altarEyes());
+	}
+}

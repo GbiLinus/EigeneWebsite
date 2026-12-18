@@ -1,0 +1,694 @@
+package dev.rngdropfx.config;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.detect.DropCategory;
+import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.ui.Theme;
+import net.fabricmc.loader.api.FabricLoader;
+
+/**
+ * Settings, stored as {@code config/rngdropfx.json}. Unknown or broken values fall back
+ * to their defaults, so a typo in the file never crashes the game.
+ */
+public final class RngConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	private static final String FILE_NAME = "rngdropfx.json";
+
+	private static RngConfig instance = new RngConfig();
+	private static List<CompiledTrigger> compiledTriggers = List.of();
+
+	// ----- Settings (field names are the JSON keys) -----
+
+	/** Master switch. */
+	public boolean enabled = true;
+	/** Only react to chat on Hypixel. The test commands work everywhere. */
+	public boolean onlyOnHypixel = true;
+	/** Drops below this tier are ignored: RARE, VERY_RARE, CRAZY_RARE, PRAY_RNGESUS, RNGESUS_INCARNATE. */
+	public String minTier = "RARE";
+	/** From this tier on the totem-style item animation plays in the middle of the screen. */
+	public String totemMinTier = "PRAY_RNGESUS";
+
+	/** Size of the on-screen banner (0.5 to 2.0). */
+	public float hudScale = 1.0F;
+	/** Moves the banner up (negative) or down (positive), in GUI pixels. */
+	public int hudYOffset = 0;
+	/** Makes every animation shorter (below 1) or longer (above 1), 0.3 to 3.0. */
+	public float durationMultiplier = 1.0F;
+
+	public boolean sounds = true;
+	/** 0.0 to 2.0, on top of the game's own volume settings. */
+	public float soundVolume = 1.0F;
+	/** Volume of the totem sound at every scene's reveal, 0 to 2 (times the master volume). */
+	public float totemSoundVolume = 1.0F;
+	/** Volume of the challenge fanfare at every scene's reveal, 0 to 2 (times the master volume). */
+	public float fanfareVolume = 1.0F;
+	/**
+	 * Writes chat lines that look like drops into {@code .minecraft/rngdropfx/chat-log.txt}, those the mod
+	 * did not recognise and those it did, so a missed line can be added. Off by default.
+	 */
+	public boolean chatLog = false;
+	public boolean worldParticles = true;
+	public boolean confetti = true;
+	public boolean screenFlash = true;
+	public boolean lightRays = true;
+	public boolean screenShake = true;
+	public boolean totemAnimation = true;
+	/** The banner with headline, item and category at the top of the screen. */
+	public boolean banner = true;
+	/** Coloured glow along the screen edges. */
+	public boolean edgeGlow = true;
+
+	/** Where item pictures come from: AUTO, RESOURCE_PACK, INTERNET or OFF. See README. */
+	public String itemImageSource = "AUTO";
+	/** Allows downloading the SkyBlock item list and item pictures. */
+	public boolean internetAccess = true;
+	/**
+	 * Shows what a drop is worth in its animation: the Bazaar price, or the lowest BIN on the
+	 * Auction House (from sky.coflnet.com). Needs {@link #internetAccess}.
+	 */
+	public boolean showPrices = true;
+
+	/** Short cinematic for the biggest drops instead of the banner. */
+	public boolean cutscenes = true;
+	/** Cutscenes play from this tier on. */
+	public String cutsceneMinTier = "PRAY_RNGESUS";
+	/**
+	 * Per area: from which tier a cutscene plays there. {@link #AREA_DEFAULT} follows
+	 * {@link #cutsceneMinTier}; {@link #AREA_ANTI_DOWNTIME} never plays one there (banner only).
+	 * Missing areas are added as {@link #AREA_DEFAULT}.
+	 */
+	public Map<String, String> cutsceneAreas = new LinkedHashMap<>();
+	/** Black bars at the top and bottom during a cutscene. */
+	public boolean cutsceneLetterbox = true;
+	/** Turns the camera to the front view during a cutscene. Off by default: risky in a fight. */
+	public boolean cutsceneCamera = false;
+
+	/** MovieMode: cutscenes play as a short film with titles, countdown, camera move and end credits. */
+	public boolean movieMode = false;
+	/** Opening titles and the 3-2-1 film leader before the drop is shown. */
+	public boolean movieIntro = true;
+	/** End credits after the drop. */
+	public boolean movieCredits = true;
+	/** The camera circles around you (third-person view) during the film. */
+	public boolean movieCamera = true;
+	/** Hides hotbar, hearts, scoreboard, chat and the rest of the game's HUD during the film. */
+	public boolean movieHideHud = true;
+	/** Film grain, vignette and a warm colour grade. */
+	public boolean movieFilmLook = true;
+	/** Taking damage ends the film at once. */
+	public boolean movieSkipOnDamage = true;
+
+	/** Ender Dragon loot plays the Crash gamble: the multiplier climbs higher the rarer the item. */
+	public boolean dragonCrash = true;
+	/** The Crash only plays from this multiplier on (1 = every piece of dragon loot). */
+	public float dragonCrashMin = 1.0F;
+	/** Dragon loot only gets an animation if you placed at least one Summoning Eye in that fight. */
+	public boolean dragonNeedsEye = true;
+
+	/** The Phoenix pet drop: the screen goes black and a phoenix flies across it. */
+	public boolean phoenix = true;
+
+	/** Dungeon loot spins a slot machine: three reels with dungeon items stop one by one on the drop. */
+	public boolean slots = true;
+	/** The slot machine plays from this tier on. */
+	public String slotsMinTier = "PRAY_RNGESUS";
+
+	/** Voidgloom Seraph drops: you kill the boss, and Ferocity makes it explode. */
+	public boolean voidgloom = true;
+	/**
+	 * Films the 3D scenes like a camera would: depth of field, motion blur, glow and a colour grade.
+	 * Off draws them plainly, which costs less on slow computers.
+	 */
+	public boolean filmLook = true;
+	/**
+	 * How much of the film look the 3D scenes get: AUTO keeps them between 45 and 60 frames per
+	 * second by leaving out costly parts when frames get slow; HIGH, MEDIUM and LOW fix the amount.
+	 */
+	public String filmQuality = FilmQuality.AUTO.name();
+	/**
+	 * Plays the Tiki Tiki song from the player's resource pack: a few seconds when a Wiki Tiki is
+	 * fished up, and the intro when the Tiki tower begins.
+	 */
+	public boolean tikiSong = true;
+	/** The Voidgloom scene plays from this tier on. */
+	public String voidgloomMinTier = "CRAZY_RARE";
+
+	/** Revenant Horror drops: a guillotine falls, and the drop rolls out of the boss's head. */
+	public boolean revenant = true;
+	/** The guillotine plays from this tier on. */
+	public String revenantMinTier = "VERY_RARE";
+	/** From this tier on the head falls off; below it the blade gets stuck and green sauce runs down. */
+	public String revenantGoodTier = "PRAY_RNGESUS";
+
+	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
+	public boolean scatha = true;
+
+	/** Wiki Tiki drops: a tower of Tiki masks, played to a phonk beat; the drop decides how high you climb. */
+	public boolean tiki = true;
+
+	/**
+	 * Per scene and known drop ("REVENANT:warden heart"): true plays the scene for that drop, false
+	 * does not. A drop without an entry follows the scene's tier rule; see {@link SceneDrops}.
+	 */
+	public Map<String, Boolean> sceneDrops = new LinkedHashMap<>();
+
+	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
+	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
+	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */
+	public Map<String, Boolean> hideChat = new LinkedHashMap<>();
+
+	/** Plinko board for the loot of a Crystal Nucleus run. */
+	public boolean plinko = true;
+	/** A Divan's Alloy or Jade Dye in the middle slot also plays a drop animation afterwards. */
+	public boolean plinkoJackpotDrop = true;
+	/** Clicks of the balls on the pins. */
+	public boolean plinkoSounds = true;
+
+	/** Accent colour of the menu and the HUD panels, as "#RRGGBB". */
+	public String themeAccent = "#6482D2";
+	/** Lets the accent colour slowly cycle through all hues. */
+	public boolean themeRainbow = false;
+	/** Banner, Plinko board and cutscene bars use the dark menu style and the accent colour. */
+	public boolean hudThemed = true;
+	/** Blurs the game behind the menu (uses the game's own blur setting). */
+	public boolean menuBlur = true;
+
+	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
+	public boolean showGoodCatch = false;
+	/** Lowest Trophy Fish rank that is celebrated: BRONZE, SILVER, GOLD or DIAMOND. */
+	public String trophyFishMinRank = "GOLD";
+	/** Rare spawns: Minos Inquisitor, Vanquisher, special Zealot, legendary sea creatures, goblins. */
+	public boolean spawnEvents = true;
+
+	/**
+	 * Clips for the trophy cabinet: the screen is recorded all the time and only the last seconds are
+	 * kept in memory; a celebrated drop saves them with the animation that follows. Off by default.
+	 */
+	public boolean clips = false;
+	/** Records the microphone into the clips. Off by default; only used while clips are on. */
+	public boolean clipMic = false;
+	/** Name of the microphone; empty for the system's default one. */
+	public String clipMicDevice = "";
+	/** Microphone volume in the clips, 0 to 3. */
+	public float clipMicVolume = 1.0F;
+	/** Seconds before the drop that a clip starts with, 3 to 30. */
+	public int clipSecondsBefore = 10;
+	/** Height of the clip pictures: 480, 720 or 1080. */
+	public int clipHeight = 720;
+	/** Pictures per second in the clips: 20, 30 or 60. */
+	public int clipFps = 30;
+	/** Lowest tier that gets a clip. */
+	public String clipMinTier = "CRAZY_RARE";
+	/**
+	 * Clips per item: {@code true} always records a clip of this item, {@code false} never. Items not listed
+	 * follow {@link #clipMinTier}. Keys are item names, e.g. {@code "warden heart"}.
+	 */
+	public Map<String, Boolean> clipItems = new LinkedHashMap<>();
+	/** The clip folder may use this many gigabytes; beyond it the oldest clips are deleted. */
+	public float clipMaxGb = 3.0F;
+	/** Path to ffmpeg for the MP4 export; empty to look for it in the system PATH. */
+	public String ffmpegPath = "";
+
+	/** Tools: warns before Don Expresso leaves at the end of the Mithril Gourmand event. */
+	public boolean donTimer = true;
+	/** Seconds before Don Expresso leaves that the first warning shows; 0 for none. */
+	public int donFirstWarning = 105;
+	/** Seconds before Don Expresso leaves that the second warning shows; 0 for none. */
+	public int donSecondWarning = 30;
+	/** A small countdown in the corner while the event runs. */
+	public boolean donCountdown = true;
+	/** Tools: in the Bazaar, "Sell Sacks Now" needs a second click. */
+	public boolean bazaarConfirmSacks = true;
+	/** Tools: in the Bazaar, "Sell Inventory Now" needs a second click. */
+	public boolean bazaarConfirmInventory = true;
+
+	/** Per category on/off switch. Missing categories are added as enabled. */
+	public Map<String, Boolean> categories = new LinkedHashMap<>();
+	/** Items whose name contains one of these texts never trigger an animation. */
+	public List<String> ignoredItems = new ArrayList<>();
+	/** Your own chat patterns. See README. */
+	public List<CustomTrigger> customTriggers = new ArrayList<>();
+
+	/** A chat pattern written by the player. */
+	public static final class CustomTrigger {
+		/** Java regular expression, searched in the chat line without colour codes. A group named "item" becomes the item name. */
+		public String regex = "";
+		public String tier = "CRAZY_RARE";
+		public String category = "GENERAL";
+		/** Headline shown above the item, e.g. "RARE SPAWN!". Empty: the tier name. */
+		public String headline = "";
+		/** Item name shown. Empty: the "item" group, or the matched text. */
+		public String label = "";
+	}
+
+	/** A custom trigger with its pattern compiled and its values checked. */
+	public record CompiledTrigger(Pattern pattern, DropTier tier, DropCategory category, String headline, String label) {
+	}
+
+	/** Value of {@link #cutsceneAreas}: follow the general cutscene tier. */
+	public static final String AREA_DEFAULT = "DEFAULT";
+	/** Value of {@link #cutsceneAreas}: never a cutscene in this area, so it costs no time. */
+	public static final String AREA_ANTI_DOWNTIME = "ANTI_DOWNTIME";
+	/** Choices for {@link #dragonCrashMin}. */
+	public static final float[] CRASH_MIN_STEPS = {1.0F, 5.0F, 10.0F, 25.0F, 50.0F, 75.0F, 100.0F};
+
+	// ----- Access -----
+
+	public static RngConfig get() {
+		return instance;
+	}
+
+	public static List<CompiledTrigger> customTriggers() {
+		return compiledTriggers;
+	}
+
+	public DropTier minTierValue() {
+		return DropTier.parse(minTier, DropTier.RARE);
+	}
+
+	public DropTier totemMinTierValue() {
+		return DropTier.parse(totemMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropTier cutsceneMinTierValue() {
+		return DropTier.parse(cutsceneMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropTier slotsMinTierValue() {
+		return DropTier.parse(slotsMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public FilmQuality filmQualityValue() {
+		return FilmQuality.parse(filmQuality, FilmQuality.AUTO);
+	}
+
+	public DropTier voidgloomMinTierValue() {
+		return DropTier.parse(voidgloomMinTier, DropTier.CRAZY_RARE);
+	}
+
+	/** True if the scene plays for this known drop: its switch, or the scene's tier rule while it has none. */
+	public boolean sceneDropOn(AnimationKind kind, SceneDrops.Drop drop) {
+		Boolean choice = sceneDrops == null ? null : sceneDrops.get(sceneDropKey(kind, drop.key()));
+		return choice != null ? choice : sceneDropByTier(kind, drop);
+	}
+
+	/** Turns a scene on or off for one known drop. */
+	public void setSceneDrop(AnimationKind kind, String key, boolean on) {
+		if (sceneDrops == null) {
+			sceneDrops = new LinkedHashMap<>();
+		}
+		sceneDrops.put(sceneDropKey(kind, key), on);
+	}
+
+	/** What the tier rule says for a known drop, before you flip its switch. */
+	public boolean sceneDropByTier(AnimationKind kind, SceneDrops.Drop drop) {
+		return switch (kind) {
+			case CRASH -> drop.multiplier() >= dragonCrashMinValue();
+			case SLOTS -> drop.tier().atLeast(slotsMinTierValue());
+			case VOIDGLOOM -> drop.tier().atLeast(voidgloomMinTierValue());
+			case REVENANT -> drop.tier().atLeast(revenantMinTierValue());
+			default -> true;
+		};
+	}
+
+	private static String sceneDropKey(AnimationKind kind, String key) {
+		return kind.id() + ":" + key;
+	}
+
+	public DropTier revenantMinTierValue() {
+		return DropTier.parse(revenantMinTier, DropTier.VERY_RARE);
+	}
+
+	public DropTier revenantGoodTierValue() {
+		return DropTier.parse(revenantGoodTier, DropTier.PRAY_RNGESUS);
+	}
+
+	/** The raw per-area setting: {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or a tier name. */
+	public String cutsceneAreaValue(DropCategory category) {
+		String value = cutsceneAreas == null ? null : cutsceneAreas.get(category.id());
+		return normalizeArea(value);
+	}
+
+	public void setCutsceneArea(DropCategory category, String value) {
+		if (cutsceneAreas == null) {
+			cutsceneAreas = new LinkedHashMap<>();
+		}
+		cutsceneAreas.put(category.id(), normalizeArea(value));
+	}
+
+	/**
+	 * From which tier a cutscene plays in this area.
+	 *
+	 * @return empty for Anti Downtime: never a cutscene there
+	 */
+	public Optional<DropTier> cutsceneTierFor(DropCategory category) {
+		String value = cutsceneAreaValue(category);
+		if (value.equals(AREA_ANTI_DOWNTIME)) {
+			return Optional.empty();
+		}
+		if (value.equals(AREA_DEFAULT)) {
+			return Optional.of(cutsceneMinTierValue());
+		}
+		return Optional.of(DropTier.parse(value, cutsceneMinTierValue()));
+	}
+
+	/** True if a drop of this tier in this area plays a cutscene instead of the banner. */
+	public boolean wantsCutscene(DropTier tier, DropCategory category) {
+		return cutscenes && cutsceneTierFor(category).map(tier::atLeast).orElse(false);
+	}
+
+	/** True if this area is set to Anti Downtime. */
+	public boolean isAntiDowntime(DropCategory category) {
+		return cutsceneAreaValue(category).equals(AREA_ANTI_DOWNTIME);
+	}
+
+	/** {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or the name of a tier; anything else becomes {@link #AREA_DEFAULT}. */
+	static String normalizeArea(String value) {
+		if (value == null || value.isBlank()) {
+			return AREA_DEFAULT;
+		}
+		String upper = value.trim().toUpperCase(Locale.ROOT).replace(' ', '_').replace('-', '_');
+		if (upper.equals(AREA_ANTI_DOWNTIME) || upper.equals("ANTIDOWNTIME") || upper.equals("OFF")) {
+			return AREA_ANTI_DOWNTIME;
+		}
+		DropTier tier = DropTier.parse(upper, null);
+		return tier == null ? AREA_DEFAULT : tier.name();
+	}
+
+	/** True if this animation plays in fullscreen. */
+	public boolean isFullscreen(AnimationKind kind) {
+		Boolean value = fullscreen == null ? null : fullscreen.get(kind.id());
+		return value == null ? kind.defaultFullscreen() : value;
+	}
+
+	public void setFullscreen(AnimationKind kind, boolean value) {
+		if (fullscreen == null) {
+			fullscreen = new LinkedHashMap<>();
+		}
+		fullscreen.put(kind.id(), value);
+	}
+
+	/** True if the chat is hidden while this animation plays. */
+	public boolean hidesChat(AnimationKind kind) {
+		Boolean value = hideChat == null ? null : hideChat.get(kind.id());
+		return value == null ? kind.defaultHideChat() : value;
+	}
+
+	public void setHideChat(AnimationKind kind, boolean value) {
+		if (hideChat == null) {
+			hideChat = new LinkedHashMap<>();
+		}
+		hideChat.put(kind.id(), value);
+	}
+
+	/** The smallest Crash multiplier that still plays, one of {@link #CRASH_MIN_STEPS}. */
+	public float dragonCrashMinValue() {
+		float value = clamp(dragonCrashMin, 1.0F, 100.0F, 1.0F);
+		float best = CRASH_MIN_STEPS[0];
+		for (float step : CRASH_MIN_STEPS) {
+			if (step <= value + 1.0E-3F) {
+				best = step;
+			}
+		}
+		return best;
+	}
+
+	/** 0 = BRONZE, 1 = SILVER, 2 = GOLD, 3 = DIAMOND. */
+	public int trophyFishMinRankValue() {
+		int rank = trophyRank(trophyFishMinRank);
+		return rank < 0 ? 2 : rank;
+	}
+
+	/** 0 = BRONZE, 1 = SILVER, 2 = GOLD, 3 = DIAMOND, -1 = unknown. */
+	public static int trophyRank(String name) {
+		if (name == null) {
+			return -1;
+		}
+		return switch (name.trim().toUpperCase(Locale.ROOT)) {
+			case "BRONZE" -> 0;
+			case "SILVER" -> 1;
+			case "GOLD" -> 2;
+			case "DIAMOND" -> 3;
+			default -> -1;
+		};
+	}
+
+	public boolean isCategoryEnabled(DropCategory category) {
+		Boolean value = categories.get(category.id());
+		return value == null || value;
+	}
+
+	public float hudScaleValue() {
+		return clamp(hudScale, 0.5F, 2.0F, 1.0F);
+	}
+
+	public float durationMultiplierValue() {
+		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
+	}
+
+	public int donFirstWarningValue() {
+		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
+	}
+
+	public int donSecondWarningValue() {
+		return donSecondWarning < 0 || donSecondWarning > 600 ? 30 : donSecondWarning;
+	}
+
+	public float totemSoundVolumeValue() {
+		return clamp(totemSoundVolume, 0.0F, 2.0F, 1.0F);
+	}
+
+	public float fanfareVolumeValue() {
+		return clamp(fanfareVolume, 0.0F, 2.0F, 1.0F);
+	}
+
+	public float clipMicVolumeValue() {
+		return clamp(clipMicVolume, 0.0F, 3.0F, 1.0F);
+	}
+
+	public int clipSecondsBeforeValue() {
+		return clipSecondsBefore < 3 || clipSecondsBefore > 30 ? 10 : clipSecondsBefore;
+	}
+
+	public int clipHeightValue() {
+		return clipHeight == 480 || clipHeight == 720 || clipHeight == 1080 ? clipHeight : 720;
+	}
+
+	public int clipFpsValue() {
+		return clipFps == 20 || clipFps == 30 || clipFps == 60 ? clipFps : 30;
+	}
+
+	public DropTier clipMinTierValue() {
+		return DropTier.parse(clipMinTier, DropTier.CRAZY_RARE);
+	}
+
+	/** The player's own choice for this item: true, false, or null if the tier rule decides. */
+	public Boolean clipItemChoice(String itemName) {
+		if (clipItems == null || itemName == null) {
+			return null;
+		}
+		String key = dev.rngdropfx.items.ItemNames.key(itemName);
+		for (Map.Entry<String, Boolean> entry : clipItems.entrySet()) {
+			if (entry.getValue() != null && entry.getKey() != null && dev.rngdropfx.items.ItemNames.key(entry.getKey()).equals(key)) {
+				return entry.getValue();
+			}
+		}
+		return null;
+	}
+
+	/** Whether a drop of this item and tier gets a clip: the item's own switch, else {@link #clipMinTier}. */
+	public boolean clipFor(String itemName, DropTier tier) {
+		Boolean choice = clipItemChoice(itemName);
+		return choice != null ? choice : tier.atLeast(clipMinTierValue());
+	}
+
+	/** Sets the switch of one item; {@code null} hands it back to the tier rule. */
+	public void setClipItem(String itemName, Boolean on) {
+		if (clipItems == null) {
+			clipItems = new LinkedHashMap<>();
+		}
+		String key = dev.rngdropfx.items.ItemNames.key(itemName);
+		clipItems.keySet().removeIf(name -> name == null || dev.rngdropfx.items.ItemNames.key(name).equals(key));
+		if (on != null) {
+			clipItems.put(itemName.trim().toLowerCase(Locale.ROOT), on);
+		}
+	}
+
+	public float clipMaxGbValue() {
+		return clamp(clipMaxGb, 0.5F, 50.0F, 3.0F);
+	}
+
+	public float soundVolumeValue() {
+		return clamp(soundVolume, 0.0F, 2.0F, 1.0F);
+	}
+
+	private static float clamp(float value, float min, float max, float fallback) {
+		if (Float.isNaN(value) || Float.isInfinite(value)) {
+			return fallback;
+		}
+		return Math.max(min, Math.min(max, value));
+	}
+
+	// ----- Loading and saving -----
+
+	private static Path path() {
+		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+	}
+
+	/**
+	 * Loads the config file, or writes the defaults if there is none.
+	 *
+	 * @return problems found while loading; empty if everything was fine
+	 */
+	public static List<String> load() {
+		List<String> problems = new ArrayList<>();
+		Path path = path();
+		RngConfig loaded = null;
+		boolean writeBack = true;
+
+		if (Files.exists(path)) {
+			try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+				loaded = GSON.fromJson(reader, RngConfig.class);
+			} catch (IOException | JsonParseException e) {
+				problems.add("Config file could not be read: " + e.getMessage());
+				RngDropFxClient.LOGGER.error("Could not read {}, using defaults", path, e);
+				// Keep the broken file so the player can fix it; do not overwrite it.
+				writeBack = false;
+			}
+		}
+
+		RngConfig config = loaded == null ? new RngConfig() : loaded;
+		config.repair();
+		compiledTriggers = compile(config, problems);
+		instance = config;
+
+		if (writeBack) {
+			save();
+		}
+		return problems;
+	}
+
+	public static void save() {
+		Path path = path();
+		try {
+			Files.createDirectories(path.getParent());
+			try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+				GSON.toJson(instance, writer);
+			}
+		} catch (IOException e) {
+			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
+		}
+	}
+
+	/** Replaces nulls left by a hand-edited file and adds new categories. */
+	private void repair() {
+		if (minTier == null) {
+			minTier = "RARE";
+		}
+		if (totemMinTier == null) {
+			totemMinTier = "PRAY_RNGESUS";
+		}
+		if (trophyFishMinRank == null) {
+			trophyFishMinRank = "GOLD";
+		}
+		if (itemImageSource == null) {
+			itemImageSource = "AUTO";
+		}
+		if (cutsceneMinTier == null) {
+			cutsceneMinTier = "PRAY_RNGESUS";
+		}
+		if (slotsMinTier == null) {
+			slotsMinTier = "PRAY_RNGESUS";
+		}
+		if (filmQuality == null) {
+			filmQuality = FilmQuality.AUTO.name();
+		}
+		if (voidgloomMinTier == null) {
+			voidgloomMinTier = "CRAZY_RARE";
+		}
+		if (revenantMinTier == null) {
+			revenantMinTier = "VERY_RARE";
+		}
+		if (revenantGoodTier == null) {
+			revenantGoodTier = "PRAY_RNGESUS";
+		}
+		if (sceneDrops == null) {
+			sceneDrops = new LinkedHashMap<>();
+		}
+		sceneDrops.values().removeIf(java.util.Objects::isNull);
+		if (themeAccent == null || Theme.parseHex(themeAccent).isEmpty()) {
+			themeAccent = Theme.toHex(Theme.DEFAULT_ACCENT);
+		}
+		Map<String, Boolean> repaired = new LinkedHashMap<>();
+		for (DropCategory category : DropCategory.values()) {
+			Boolean value = categories == null ? null : categories.get(category.id());
+			repaired.put(category.id(), value == null || value);
+		}
+		categories = repaired;
+		Map<String, String> areas = new LinkedHashMap<>();
+		for (DropCategory category : DropCategory.values()) {
+			String value = cutsceneAreas == null ? null : cutsceneAreas.get(category.id());
+			areas.put(category.id(), normalizeArea(value));
+		}
+		cutsceneAreas = areas;
+		fullscreen = repairSwitches(fullscreen, true);
+		hideChat = repairSwitches(hideChat, false);
+		ignoredItems = ignoredItems == null ? new ArrayList<>() : new ArrayList<>(ignoredItems);
+		ignoredItems.removeIf(item -> item == null || item.isBlank());
+		customTriggers = customTriggers == null ? new ArrayList<>() : new ArrayList<>(customTriggers);
+		customTriggers.removeIf(trigger -> trigger == null);
+	}
+
+	/** One entry per animation, in a fixed order; missing or broken entries get the default. */
+	static Map<String, Boolean> repairSwitches(Map<String, Boolean> values, boolean fullscreenSwitch) {
+		Map<String, Boolean> repaired = new LinkedHashMap<>();
+		for (AnimationKind kind : AnimationKind.values()) {
+			Boolean value = values == null ? null : values.get(kind.id());
+			boolean fallback = fullscreenSwitch ? kind.defaultFullscreen() : kind.defaultHideChat();
+			repaired.put(kind.id(), value == null ? fallback : value);
+		}
+		return repaired;
+	}
+
+	private static List<CompiledTrigger> compile(RngConfig config, List<String> problems) {
+		List<CompiledTrigger> result = new ArrayList<>();
+		for (int i = 0; i < config.customTriggers.size(); i++) {
+			CustomTrigger trigger = config.customTriggers.get(i);
+			if (trigger.regex == null || trigger.regex.isBlank()) {
+				problems.add("customTriggers[" + i + "]: regex is empty");
+				continue;
+			}
+			try {
+				Pattern pattern = Pattern.compile(trigger.regex);
+				DropTier tier = DropTier.parse(trigger.tier, DropTier.CRAZY_RARE);
+				DropCategory category = DropCategory.parse(trigger.category, DropCategory.GENERAL);
+				result.add(new CompiledTrigger(pattern, tier, category,
+						trigger.headline == null ? "" : trigger.headline,
+						trigger.label == null ? "" : trigger.label));
+			} catch (PatternSyntaxException e) {
+				problems.add("customTriggers[" + i + "]: invalid regex: " + e.getDescription());
+				RngDropFxClient.LOGGER.warn("Invalid custom trigger regex {}", trigger.regex, e);
+			}
+		}
+		return List.copyOf(result);
+	}
+}
