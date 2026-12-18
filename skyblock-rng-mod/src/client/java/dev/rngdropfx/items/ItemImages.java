@@ -131,9 +131,13 @@ public final class ItemImages {
 		if (SkyblockItemIndex.state() == SkyblockItemIndex.State.NOT_LOADED) {
 			SkyblockItemIndex.start();
 		}
-		SkyblockItem item = SkyblockItemIndex.find(itemName);
+		// Rare spawns are creatures, not items: their own head or block, without asking the picture service.
+		SkyblockItem creature = CreatureIcons.find(itemName);
+		SkyblockItem item = creature != null ? creature : SkyblockItemIndex.find(itemName);
 		String iconId;
-		if (item != null) {
+		if (creature != null) {
+			iconId = "";
+		} else if (item != null) {
 			iconId = item.id();
 		} else if (SkyblockItemIndex.state() == SkyblockItemIndex.State.LOADING) {
 			// Wait for the list instead of guessing; an empty ID draws the fallback for now.

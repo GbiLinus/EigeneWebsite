@@ -409,11 +409,13 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 - **Internet:** Die Itemliste kommt von der öffentlichen Hypixel-API (`api.hypixel.net/v2/resources/skyblock/items`, ohne API-Key), die Bilder vom Icon-Dienst von [sky.coflnet.com](https://sky.coflnet.com). Beides wird unter `.minecraft/config/rngdropfx/` gespeichert, die Itemliste alle 3 Tage erneuert. Es werden keine persönlichen Daten gesendet. Mit „Downloads: AUS“ lädt die Mod nichts.
 - **Minecraft-Item:** Ohne bessere Quelle zeigt die Mod das Grundmaterial (z. B. den Kopf mit Skin) oder das Bereichssymbol.
 
+Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der Itemliste. Golden Goblin, Diamond Goblin und Minos Inquisitor bekommen ihren eigenen Kopf (Texturen aus dem NotEnoughUpdates-REPO). Der Vanquisher bekommt einen Wither-Skelett-Schädel, der Special Zealot eine Ender-Truhe.
+
 ## Installation
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.0.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -424,7 +426,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.0.1.jar`.
 
 ## Befehle
 

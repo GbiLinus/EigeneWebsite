@@ -1133,6 +1133,20 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
 
+			// 33. Rare spawns are creatures, not items: a Golden Goblin shows its own head, not the area's icon.
+			check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("Golden Goblin", net.minecraft.world.item.ItemStack.EMPTY)
+					.is(net.minecraft.world.item.Items.PLAYER_HEAD)), "the Golden Goblin has no head");
+			check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("Vanquisher", net.minecraft.world.item.ItemStack.EMPTY)
+					.is(net.minecraft.world.item.Items.WITHER_SKELETON_SKULL)), "the Vanquisher has no skull");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			world.getServer().runCommand("tellraw @a [{\"text\":\"A \",\"color\":\"gold\"},{\"text\":\"Golden Goblin\",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\" has spawned!\",\"color\":\"gold\"}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(30);
+			check("Golden Goblin".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Golden Goblin spawn was not detected");
+			context.takeScreenshot("rngdropfx-90-goblin-banner");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}
