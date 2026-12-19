@@ -244,21 +244,20 @@ public final class RngConfig {
 	public boolean bazaarConfirmInventory = true;
 	/** HUD: the 27 slots of the main inventory, always on screen. */
 	public boolean inventoryHud = true;
-	/** Corner of the inventory HUD: TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT or BOTTOM_RIGHT. */
-	public String inventoryHudCorner = "BOTTOM_RIGHT";
-	/** Size of the inventory HUD, 0.5 to 1.5. */
-	public float inventoryHudScale = 1.0F;
 	/** HUD: frames per second, ping and server ticks per second in a small bar. */
 	public boolean statsHud = true;
 	public boolean statsFps = true;
 	public boolean statsPing = true;
 	public boolean statsTps = true;
-	/** Corner of the stats bar. */
-	public String statsHudCorner = "TOP_LEFT";
 	/** HUD: this mod's own hotbar in place of the game's. */
 	public boolean customHotbar = true;
 	/** The hotbar's selection slides to the new slot and the item pops up; off: it jumps. */
 	public boolean hotbarAnimation = true;
+	/**
+	 * Where each HUD part sits, set in the HUD editor ("inventory", "stats", "hotbar", "don_timer",
+	 * "banner"). A part that is missing sits at its default place.
+	 */
+	public Map<String, HudPlacement> hudLayout = new LinkedHashMap<>();
 
 	/** Per category on/off switch. Missing categories are added as enabled. */
 	public Map<String, Boolean> categories = new LinkedHashMap<>();
@@ -268,6 +267,38 @@ public final class RngConfig {
 	public List<CustomTrigger> customTriggers = new ArrayList<>();
 
 	/** A chat pattern written by the player. */
+	/**
+	 * The place of a HUD part, kept so it stays right when the window changes size: the part is pinned
+	 * at its left edge, centre or right edge ({@code anchorX} 0, 0.5 or 1, whichever third of the screen
+	 * it is in), and {@code x} is where that point is, as a share of the screen width. The same for y.
+	 */
+	public static final class HudPlacement {
+		public float x;
+		public float y;
+		public float anchorX;
+		public float anchorY;
+		public float scale = 1.0F;
+
+		public HudPlacement() {
+		}
+
+		public HudPlacement(float x, float y, float anchorX, float anchorY, float scale) {
+			this.x = x;
+			this.y = y;
+			this.anchorX = anchorX;
+			this.anchorY = anchorY;
+			this.scale = scale;
+		}
+
+		void repair() {
+			x = clamp(x, 0.0F, 1.0F, 0.5F);
+			y = clamp(y, 0.0F, 1.0F, 0.5F);
+			anchorX = anchorX < 0.25F ? 0.0F : anchorX > 0.75F ? 1.0F : 0.5F;
+			anchorY = anchorY < 0.25F ? 0.0F : anchorY > 0.75F ? 1.0F : 0.5F;
+			scale = clamp(scale, 0.5F, 2.0F, 1.0F);
+		}
+	}
+
 	public static final class CustomTrigger {
 		/** Java regular expression, searched in the chat line without colour codes. A group named "item" becomes the item name. */
 		public String regex = "";
@@ -484,18 +515,6 @@ public final class RngConfig {
 		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
 	}
 
-	public float inventoryHudScaleValue() {
-		return clamp(inventoryHudScale, 0.5F, 1.5F, 1.0F);
-	}
-
-	public dev.rngdropfx.hud.HudCorner inventoryHudCornerValue() {
-		return dev.rngdropfx.hud.HudCorner.parse(inventoryHudCorner, dev.rngdropfx.hud.HudCorner.BOTTOM_RIGHT);
-	}
-
-	public dev.rngdropfx.hud.HudCorner statsHudCornerValue() {
-		return dev.rngdropfx.hud.HudCorner.parse(statsHudCorner, dev.rngdropfx.hud.HudCorner.TOP_LEFT);
-	}
-
 	public int donFirstWarningValue() {
 		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
 	}
@@ -672,9 +691,13 @@ public final class RngConfig {
 		if (itemImageSource == null) {
 			itemImageSource = "AUTO";
 		}
-		inventoryHudCorner = inventoryHudCornerValue().name();
-		statsHudCorner = statsHudCornerValue().name();
-		inventoryHudScale = inventoryHudScaleValue();
+		if (hudLayout == null) {
+			hudLayout = new LinkedHashMap<>();
+		}
+		hudLayout.values().removeIf(placement -> placement == null);
+		for (HudPlacement placement : hudLayout.values()) {
+			placement.repair();
+		}
 		if (cutsceneMinTier == null) {
 			cutsceneMinTier = "PRAY_RNGESUS";
 		}

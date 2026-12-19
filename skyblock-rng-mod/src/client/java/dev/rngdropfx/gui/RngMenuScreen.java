@@ -895,23 +895,23 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("enchants"), List.of(enchantLookup)));
 	}
 
-	/** Inventory on screen, the stats bar and the own hotbar. */
-	private static List<Section> hudPage(RngConfig c) {
-		List<dev.rngdropfx.hud.HudCorner> corners = Arrays.asList(dev.rngdropfx.hud.HudCorner.values());
+	/** The HUD editor, inventory on screen, the stats bar and the own hotbar. */
+	private List<Section> hudPage(RngConfig c) {
+		String key = RngDropFxClient.hudEditorKeyName();
 		return List.of(
+				new Section(section("hud_layout"), List.of(
+						new Rows.Buttons(tr("rngdropfx.menu.hud_editor"), tr("rngdropfx.menu.hud_editor.tip"), List.of(
+								new Button(tr("rngdropfx.menu.hud_editor.open"), true,
+										() -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(this))),
+								new Button(tr("rngdropfx.menu.hud_editor.reset"), false, dev.rngdropfx.hud.HudLayout::resetAll))),
+						new Rows.Note(key.isEmpty() ? tr("rngdropfx.menu.hud_editor.note") : tr("rngdropfx.menu.hud_editor.note_key", key)))),
 				new Section(section("hud_inventory"), List.of(
-						toggle("inventory_hud", () -> c.inventoryHud, v -> c.inventoryHud = v),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.inventory_hud_corner"), tr("rngdropfx.menu.option.inventory_hud_corner.tip"), corners,
-								c::inventoryHudCornerValue, v -> c.inventoryHudCorner = v.name(), v -> tr(v.translationKey()), v -> Theme.TEXT),
-						slider("inventory_hud_scale", 0.5, 1.5, 0.05, c::inventoryHudScaleValue, v -> c.inventoryHudScale = (float) v,
-								v -> String.format(Locale.ROOT, "%.2f×", v)))),
+						toggle("inventory_hud", () -> c.inventoryHud, v -> c.inventoryHud = v))),
 				new Section(section("hud_stats"), List.of(
 						toggle("stats_hud", () -> c.statsHud, v -> c.statsHud = v),
 						toggle("stats_fps", () -> c.statsFps, v -> c.statsFps = v),
 						toggle("stats_ping", () -> c.statsPing, v -> c.statsPing = v),
 						toggle("stats_tps", () -> c.statsTps, v -> c.statsTps = v),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.stats_hud_corner"), tr("rngdropfx.menu.option.stats_hud_corner.tip"), corners,
-								c::statsHudCornerValue, v -> c.statsHudCorner = v.name(), v -> tr(v.translationKey()), v -> Theme.TEXT),
 						new Rows.Note(tr("rngdropfx.menu.stats.note")))),
 				new Section(section("hud_hotbar"), List.of(
 						toggle("custom_hotbar", () -> c.customHotbar, v -> c.customHotbar = v),

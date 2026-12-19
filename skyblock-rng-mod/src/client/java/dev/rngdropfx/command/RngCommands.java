@@ -82,6 +82,7 @@ public final class RngCommands {
 				.then(literal("stop").executes(context -> stop(context.getSource())))
 				.then(literal("menu").executes(context -> menu(context.getSource())))
 				.then(literal("trophies").executes(context -> trophies(context.getSource())))
+				.then(literal("hud").executes(context -> hudEditor(context.getSource())))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
 				.then(literal("profile")
@@ -198,7 +199,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "clip", "chatlog", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "hud", "clip", "chatlog", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -368,6 +369,11 @@ public final class RngCommands {
 
 	private static int menu(FabricClientCommandSource source) {
 		RngDropFxClient.openMenuNextTick();
+		return 1;
+	}
+
+	private static int hudEditor(FabricClientCommandSource source) {
+		RngDropFxClient.openHudEditorNextTick();
 		return 1;
 	}
 

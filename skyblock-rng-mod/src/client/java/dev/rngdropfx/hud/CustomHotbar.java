@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * This mod's own hotbar, in the colours of its menu: a dark rounded bar with soft slots and a frame in
+ * This mod's own hotbar, in the colours of its menu: a bar like the menu window with slots like its cards and a frame in
  * the accent colour that slides to the selected slot on a spring (it shoots a little past and settles),
  * glows while it moves and makes the newly selected item pop up. It takes exactly the place of the
  * game's hotbar (182 × 22 at the bottom), so the hearts, food and experience bar stay where they are.
@@ -60,19 +60,18 @@ public final class CustomHotbar {
 		int accent = Theme.accent();
 		Theme.Palette palette = Theme.palette();
 
-		// The bar and its slots.
-		UiDraw.roundRect(graphics, x0, y0, x0 + WIDTH, y0 + HEIGHT, 6, Theme.argb(0.84F, Theme.PANEL));
-		UiDraw.roundBorder(graphics, x0, y0, x0 + WIDTH, y0 + HEIGHT, 6, Theme.argb(0.7F, Theme.mix(Theme.LINE_STRONG, accent, 0.35F)));
+		// The bar and its slots, like the menu window and its cards.
+		HudStyle.panel(graphics, x0, y0, x0 + WIDTH, y0 + HEIGHT, 6);
 		for (int i = 0; i < 9; i++) {
 			int sx = x0 + 2 + i * SLOT;
-			UiDraw.roundRect(graphics, sx, y0 + 2, sx + 18, y0 + 20, 3, Theme.argb(0.6F, Theme.TILE));
+			HudStyle.slot(graphics, sx, y0 + 2, sx + 18, y0 + 20);
 		}
 
 		// The selection: glow, frame and a light line under the slot, between two slots while it slides.
 		float glow = MOTION.glow();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x0 + 1 + position * SLOT, y0);
-		UiDraw.roundRect(graphics, 0, 1, 20, 21, 4, Theme.argb(0.30F * glow, palette.deep()));
+		UiDraw.roundRect(graphics, 0, 1, 20, 21, 4, Theme.argb(0.55F + 0.35F * glow, palette.deep()));
 		UiDraw.roundRect(graphics, 2, 2, 18, 20, 3, Theme.argb(0.22F * glow, accent));
 		UiDraw.roundBorder(graphics, 0, 0, 20, 22, 5, Theme.argb(0.95F, accent));
 		UiDraw.roundBorder(graphics, 1, 1, 19, 21, 4, Theme.argb(0.35F * glow, palette.text()));
@@ -97,8 +96,8 @@ public final class CustomHotbar {
 		HumanoidArm offhandArm = player.getMainArm().getOpposite();
 		if (!offhand.isEmpty()) {
 			int ox = offhandArm == HumanoidArm.LEFT ? x0 - 26 : x0 + WIDTH + 4;
-			UiDraw.roundRect(graphics, ox, y0, ox + 22, y0 + HEIGHT, 6, Theme.argb(0.84F, Theme.PANEL));
-			UiDraw.roundBorder(graphics, ox, y0, ox + 22, y0 + HEIGHT, 6, Theme.argb(0.7F, Theme.mix(Theme.LINE_STRONG, accent, 0.35F)));
+			HudStyle.panel(graphics, ox, y0, ox + 22, y0 + HEIGHT, 6);
+			HudStyle.slot(graphics, ox + 2, y0 + 2, ox + 20, y0 + 20);
 			drawItem(graphics, font, player, offhand, ox + 3, y0 + 3, 1.0F, partial, seed);
 		}
 
@@ -107,7 +106,7 @@ public final class CustomHotbar {
 			float strength = player.getAttackStrengthScale(0.0F);
 			if (strength < 1.0F) {
 				int ax = offhandArm == HumanoidArm.RIGHT ? x0 - 10 : x0 + WIDTH + 6;
-				UiDraw.roundRect(graphics, ax, y0 + 2, ax + 4, y0 + 20, 2, Theme.argb(0.8F, Theme.TILE));
+				UiDraw.panel(graphics, ax, y0 + 2, ax + 4, y0 + 20, 2, Theme.argb(1.0F, Theme.TILE), Theme.argb(1.0F, Theme.LINE));
 				int filled = Math.round(18 * strength);
 				UiDraw.roundRect(graphics, ax, y0 + 20 - filled, ax + 4, y0 + 20, 2, Theme.argb(1.0F, accent));
 			}

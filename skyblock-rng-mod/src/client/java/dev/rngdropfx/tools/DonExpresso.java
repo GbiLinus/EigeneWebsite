@@ -172,18 +172,33 @@ public final class DonExpresso {
 		Font font = minecraft.font;
 		long remaining = remaining(now);
 		int width = graphics.guiWidth();
-		if (config.donCountdown && remaining > 0L) {
-			String text = Component.translatable("rngdropfx.don.countdown", clock(remaining)).getString();
-			int w = font.width(text) + 14;
-			int x = width - w - 6;
-			int y = 6;
-			UiDraw.roundRect(graphics, x, y, x + w, y + 14, 7, Theme.argb(0.78F, Theme.PANEL));
-			UiDraw.circle(graphics, x + 7.0F, y + 7.0F, 2.5F, Theme.argb(1.0F, remaining < 30_000L ? Theme.DANGER : 0xF2C94C));
-			UiDraw.text(graphics, font, text, x + 12, y + 3, Theme.argb(1.0F, Theme.TEXT));
+		if (config.donCountdown && remaining > 0L && !dev.rngdropfx.hud.HudEditorScreen.isOpen()) {
+			drawCountdown(graphics, minecraft, remaining);
 		}
 		if (now < bannerUntil) {
 			drawBanner(graphics, font, width, remaining, now);
 		}
+	}
+
+	/** The small countdown, where the HUD editor put it, in the menu's colours. The editor draws it as a preview too. */
+	public static void drawCountdown(GuiGraphicsExtractor graphics, Minecraft minecraft, long remaining) {
+		Font font = minecraft.font;
+		String text = Component.translatable("rngdropfx.don.countdown", clock(remaining)).getString();
+		int w = font.width(text) + 16;
+		dev.rngdropfx.hud.HudLayout.Box box = dev.rngdropfx.hud.HudLayout.box(dev.rngdropfx.hud.HudPart.DON_TIMER, minecraft,
+				graphics.guiWidth(), graphics.guiHeight());
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(box.x(), box.y());
+		graphics.pose().scale(box.scale(), box.scale());
+		dev.rngdropfx.hud.HudStyle.panel(graphics, 0, 0, w, 14, 7);
+		UiDraw.circle(graphics, 8.0F, 7.0F, 2.5F, Theme.argb(1.0F, remaining < 30_000L ? Theme.DANGER : 0xF2C94C));
+		UiDraw.text(graphics, font, text, 13, 3, Theme.argb(1.0F, Theme.TEXT));
+		graphics.pose().popMatrix();
+	}
+
+	/** Width of the countdown before scaling, with a typical time. */
+	public static int countdownWidth(Font font) {
+		return font.width(Component.translatable("rngdropfx.don.countdown", "10:00").getString()) + 16;
 	}
 
 	private void drawBanner(GuiGraphicsExtractor graphics, Font font, int width, long remaining, long now) {

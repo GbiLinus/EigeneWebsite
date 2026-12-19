@@ -119,8 +119,11 @@ final class DropAnimation implements HudAnimation {
 		float outro = FxMath.clamp01((durationSeconds - time) / OUTRO_SECONDS);
 		float visible = Math.min(FxMath.clamp01(time / 0.15F), outro);
 
-		float centerX = width / 2.0F;
-		float centerY = fullscreen ? height * 0.5F : height * 0.27F + config.hudYOffset;
+		// Where the HUD editor put the banner (by default the top middle, moved by the banner height setting).
+		dev.rngdropfx.hud.HudLayout.Box place = dev.rngdropfx.hud.HudLayout.box(dev.rngdropfx.hud.HudPart.BANNER, Minecraft.getInstance(), width,
+				height);
+		float centerX = fullscreen ? width / 2.0F : place.centerX();
+		float centerY = fullscreen ? height * 0.5F : place.centerY();
 		float baseScale = fullscreen ? FullscreenStage.fit(width, height, 330.0F, 130.0F, 12.0F) : config.hudScaleValue();
 		float bannerScale = baseScale * Math.max(0.01F, intro < 1.0F ? FxMath.easeOutBack(intro) : 1.0F);
 		if (fullscreen) {

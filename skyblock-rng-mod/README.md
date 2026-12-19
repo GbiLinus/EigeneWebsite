@@ -63,7 +63,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
 | Trophäen | Trophäenschrank mit Gesamtwert und Clips, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
-| HUD | ganzes Inventar auf dem Bildschirm (Ecke, Größe), Statusleiste mit FPS, Ping und TPS (einzeln, Ecke), eigene Hotbar mit Animation |
+| HUD | HUD-Editor (alles verschieben und vergrößern), ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
@@ -294,9 +294,17 @@ Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
 
 ## HUD
 
-Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln abschaltbar.
+Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln abschaltbar und in den Farben des Menüs gezeichnet: dasselbe dunkle Fenster mit Rahmen, weichem Schatten und Leuchtlinie in der Akzentfarbe oben, Plätze wie die Karten im Menü, Beschriftungen wie die Abschnittstitel. Die Akzentfarbe ist die aus dem Tab Design, auch der Regenbogen.
 
-- **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Ecke und Größe (0,5× bis 1,5×) sind einstellbar, Standard ist unten rechts. In einem schmalen Fenster rückt es in den unteren Ecken über Hotbar und Herzen. Bei offenem Inventar, mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es).
+**HUD-Editor** („HUD bearbeiten“ im Tab HUD, `/rngfx hud` oder eine eigene Taste unter Steuerung, ab Werk ohne Taste): Jeder Teil zeigt seinen Platz mit Rahmen und Namen.
+- **Ziehen** verschiebt ihn frei. Er rastet an den Bildschirmrändern, an den Mittellinien und an den Kanten und Mitten der anderen Teile ein; eine Linie zeigt, woran. Mit gedrückter Shift-Taste rastet nichts ein.
+- **Mausrad** über einem Teil macht ihn größer oder kleiner (0,5× bis 2×). **Rechtsklick** setzt ihn auf seinen Platz zurück, „Alles zurücksetzen“ alle.
+- **Pfeiltasten** schieben den zuletzt angefassten Teil um 1 Pixel, mit Shift um 10. `R` setzt ihn zurück. **Esc** oder „Fertig“ speichert.
+- Liegen Teile übereinander, packt die Maus den kleineren. Das Drop-Banner zeigt der Editor nur als durchsichtigen Umriss. Die Werkzeugleiste sucht sich den freiesten Platz und lässt sich selbst wegziehen.
+- Verschiebbar: die Hotbar samt Herzen, Hunger, Rüstung, Luft, Erfahrungsleiste und Itemname (als eine Gruppe, auch die normale Hotbar von Minecraft), das Inventar, die Statusleiste, der Don-Expresso-Countdown und das Drop-Banner. Die Größe des Banners ist die Banner-Größe unter Allgemein. Ausgeschaltete Teile zeigt der Editor blass.
+- Ein Teil merkt sich, in welchem Drittel des Bildschirms er sitzt, und hängt dort am Rand oder an der Mitte. So bleibt er bei einem anderen Fenster oder einer anderen GUI-Größe an seiner Stelle und nie außerhalb des Bildschirms. Gespeichert in `hudLayout`.
+
+- **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Standard ist unten rechts; in einem schmalen Fenster sitzt es dort über Hotbar und Herzen. Bei offenem Inventar, mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es).
 - **Statusleiste:** FPS, Ping und TPS in einer kleinen Leiste, jeder Wert mit einem Punkt: grün gut, gelb mittel, rot schlecht. FPS ab 60 grün, ab 30 gelb. Ping bis 80 ms grün, bis 180 ms gelb. TPS ab 18,5 grün, ab 14 gelb. Standard oben links; solange F3 offen ist oder eine Drop-Szene läuft, verschwindet sie.
   - **Ping:** Alle 2 Sekunden schickt die Mod die Ping-Anfrage des Spiels an den Server, dieselbe, die das F3-Netzwerkdiagramm nutzt. Die Zeit bis zur Antwort ist der Ping, leicht geglättet. Antwortet der Server nicht, nimmt die Mod die Latenz aus der Spielerliste. Ohne Ping-Anzeige wird nichts gesendet.
   - **TPS:** Der Server schickt etwa jede Sekunde seine Spielzeit. Aus den letzten 12 Zeit-Updates rechnet die Mod, wie viele Ticks pro Echtzeit-Sekunde vergangen sind, höchstens 20. Bleiben die Updates aus, zählt die Stille mit, die Zahl fällt also bei einem hängenden Server. Nach einem Welt- oder Serverwechsel beginnt die Messung neu.
@@ -447,7 +455,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.4.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.5.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -458,7 +466,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.4.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.5.jar`.
 
 ## Befehle
 
@@ -466,6 +474,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 |---|---|
 | `/rngmation` | Einstellungsmenü öffnen (auch `/rngfx menu`) |
 | `/rngfx trophies` | Trophäenschrank öffnen (auch `/rngmation trophies`) |
+| `/rngfx hud` | HUD-Editor öffnen: HUD verschieben und vergrößern |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
 | `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
@@ -560,13 +569,11 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `bazaarConfirmSacks` | `true` | „Sell Sacks Now“ braucht einen zweiten Klick |
 | `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
 | `inventoryHud` | `true` | die 27 Inventarplätze immer auf dem Bildschirm |
-| `inventoryHudCorner` | `"BOTTOM_RIGHT"` | Ecke des Inventars: `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT` |
-| `inventoryHudScale` | `1.0` | Größe des Inventars (0,5 bis 1,5) |
 | `statsHud` | `true` | Statusleiste mit FPS, Ping und TPS |
 | `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
-| `statsHudCorner` | `"TOP_LEFT"` | Ecke der Statusleiste |
 | `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
 | `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
+| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `don_timer`, `banner`); fehlt ein Teil, sitzt er an seinem Standardplatz |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |

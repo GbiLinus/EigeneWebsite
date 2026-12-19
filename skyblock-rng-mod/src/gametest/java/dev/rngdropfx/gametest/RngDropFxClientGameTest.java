@@ -1264,16 +1264,48 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			check(ping >= 0 && ping < 5000, "no ping from the server's answers: " + ping);
 			check(tps > 0.5F && tps <= 20.0F, "no tick rate from the server's time updates: " + tps);
 			context.takeScreenshot("rngdropfx-93-hud");
-			context.runOnClient(client -> RngConfig.get().inventoryHudCorner = "TOP_RIGHT");
-			context.waitTicks(2);
-			context.takeScreenshot("rngdropfx-94-hud-inventory-top-right");
-			context.runOnClient(client -> {
-				RngConfig config = RngConfig.get();
-				config.inventoryHudCorner = "BOTTOM_RIGHT";
-				config.customHotbar = false;
-			});
+			context.runOnClient(client -> RngConfig.get().customHotbar = false);
 			context.waitTicks(2);
 			context.takeScreenshot("rngdropfx-95-hud-vanilla-hotbar");
+			context.runOnClient(client -> RngConfig.get().customHotbar = true);
+
+			// 35b. The HUD editor: /rngfx hud opens it, a real mouse drags the inventory and the hotbar group (the
+			// hearts and food come along), the mouse wheel makes the stats bar bigger, Esc saves and closes.
+			context.runOnClient(client -> {
+				dev.rngdropfx.hud.HudLayout.resetAll();
+				client.player.connection.sendCommand("rngfx hud");
+			});
+			context.waitTicks(10);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof dev.rngdropfx.hud.HudEditorScreen), "/rngfx hud did not open the HUD editor");
+			context.takeScreenshot("rngdropfx-94-hud-editor");
+			// The hotbar group to the top middle, then the inventory into its old place at the bottom middle.
+			float[] hotbarBefore = editorBox(context, dev.rngdropfx.hud.HudPart.HOTBAR);
+			dragInEditor(context, dev.rngdropfx.hud.HudPart.HOTBAR, 0.0, -322.0);
+			float[] hotbarAfter = editorBox(context, dev.rngdropfx.hud.HudPart.HOTBAR);
+			check(hotbarAfter[1] < hotbarBefore[1] - 60.0F, "the hotbar did not follow the mouse");
+			float[] inventoryBefore = editorBox(context, dev.rngdropfx.hud.HudPart.INVENTORY);
+			dragInEditor(context, dev.rngdropfx.hud.HudPart.INVENTORY, -248.0, 86.0);
+			float[] inventoryAfter = editorBox(context, dev.rngdropfx.hud.HudPart.INVENTORY);
+			System.out.println("RNG Drop FX test: inventory dragged from " + inventoryBefore[0] + "," + inventoryBefore[1] + " to "
+					+ inventoryAfter[0] + "," + inventoryAfter[1] + ", hotbar from " + hotbarBefore[1] + " to " + hotbarAfter[1]);
+			check(inventoryAfter[0] < inventoryBefore[0] - 40.0F && inventoryAfter[1] > inventoryBefore[1] + 10.0F, "the inventory did not follow the mouse");
+			check(context.computeOnClient(client -> dev.rngdropfx.hud.HudLayout.isMoved(dev.rngdropfx.hud.HudPart.INVENTORY)), "the inventory place was not kept");
+			float[] stats = editorBox(context, dev.rngdropfx.hud.HudPart.STATS);
+			double guiScale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+			context.getInput().setCursorPos((stats[0] + 10) * guiScale, (stats[1] + 5) * guiScale);
+			context.waitTicks(2);
+			context.getInput().scroll(1.0);
+			context.getInput().scroll(1.0);
+			context.waitTicks(2);
+			float statsScale = editorBox(context, dev.rngdropfx.hud.HudPart.STATS)[4];
+			check(statsScale > 1.05F, "the mouse wheel did not make the stats bar bigger: " + statsScale);
+			context.takeScreenshot("rngdropfx-94b-hud-editor-moved");
+			context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> client.gui.screen() == null), "Esc did not close the HUD editor");
+			context.takeScreenshot("rngdropfx-94c-hud-moved");
+			context.runOnClient(client -> dev.rngdropfx.hud.HudLayout.resetAll());
+			check(!context.computeOnClient(client -> dev.rngdropfx.hud.HudLayout.isMoved(dev.rngdropfx.hud.HudPart.HOTBAR)), "reset left the hotbar moved");
 			context.runOnClient(client -> RngConfig.get().customHotbar = true);
 			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 			context.waitTicks(10);
@@ -1326,6 +1358,33 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				+ "{\"text\":\" found a \",\"color\":\"light_purple\",\"bold\":false},"
 				+ "{\"text\":\"Phoenix\",\"color\":\"red\",\"bold\":false},"
 				+ "{\"text\":\" pet!\",\"color\":\"light_purple\",\"bold\":false}]";
+	}
+
+	/** Place of a HUD part in the open HUD editor: x, y, width, height, scale (GUI pixels). */
+	private static float[] editorBox(ClientGameTestContext context, dev.rngdropfx.hud.HudPart part) {
+		return context.computeOnClient(client -> {
+			if (!(client.gui.screen() instanceof dev.rngdropfx.hud.HudEditorScreen editor)) {
+				throw new AssertionError("the HUD editor is not open");
+			}
+			dev.rngdropfx.hud.HudLayout.Box box = editor.box(part);
+			return new float[] {box.x(), box.y(), box.width(), box.height(), box.scale()};
+		});
+	}
+
+	/** Drags a HUD part in the editor with the real mouse, by (dx, dy) window pixels, in a few steps. */
+	private static void dragInEditor(ClientGameTestContext context, dev.rngdropfx.hud.HudPart part, double dx, double dy) {
+		float[] box = editorBox(context, part);
+		double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+		context.getInput().setCursorPos((box[0] + box[2] / 2.0) * scale, (box[1] + box[3] / 2.0) * scale);
+		context.waitTicks(2);
+		context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(1);
+		for (int step = 0; step < 6; step++) {
+			context.getInput().moveCursor(dx / 6.0, dy / 6.0);
+			context.waitTicks(1);
+		}
+		context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
 	}
 
 	/** Moves the real mouse to one switch of a row with two switches and clicks it. */

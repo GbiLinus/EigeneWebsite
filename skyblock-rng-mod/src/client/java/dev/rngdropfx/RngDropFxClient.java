@@ -33,6 +33,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static boolean tickErrorLogged;
 	private static boolean chatErrorLogged;
 	private static boolean openMenu;
+	private static boolean openHudEditor;
+	private static KeyMapping hudEditorKey;
 	private static String openMenuTab;
 	private static KeyMapping skipKey;
 	private static KeyMapping clipKey;
@@ -73,6 +75,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		MovieHud.install();
 		// After MovieMode's wrapper, so a film hides this hotbar too.
 		dev.rngdropfx.hud.CustomHotbar.install();
+		// Outermost: moves the hotbar and the bars above it where the HUD editor put them.
+		dev.rngdropfx.hud.HudLayout.install();
 
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -83,6 +87,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.open_menu", GLFW.GLFW_KEY_RIGHT_SHIFT, category));
 		// Sends /tptodonexpresso once per press; never by itself.
 		donKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.don_teleport", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Opens the HUD editor; not bound until the player picks a key.
+		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_editor", GLFW.GLFW_KEY_UNKNOWN, category));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"), dev.rngdropfx.tools.DonExpresso.INSTANCE::render);
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
@@ -120,6 +126,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 		openMenuNextTick(null);
 	}
 
+	/** Opens the HUD editor on the next tick (from a chat command, like the menu). */
+	public static void openHudEditorNextTick() {
+		openHudEditor = true;
+	}
+
 	/** Like {@link #openMenuNextTick()}, on a given tab, e.g. "trophies". */
 	public static void openMenuNextTick(String tab) {
 		openMenu = true;
@@ -155,6 +166,14 @@ public final class RngDropFxClient implements ClientModInitializer {
 		return donKey.getTranslatedKeyMessage().getString();
 	}
 
+	/** Name of the key that opens the HUD editor; empty if it is not bound. */
+	public static String hudEditorKeyName() {
+		if (hudEditorKey == null || hudEditorKey.isUnbound()) {
+			return "";
+		}
+		return hudEditorKey.getTranslatedKeyMessage().getString();
+	}
+
 	/** Name of the key that skips an animation, e.g. "Backspace"; empty if it is not bound. */
 	public static String skipKeyName() {
 		if (skipKey == null || skipKey.isUnbound()) {
@@ -173,6 +192,10 @@ public final class RngDropFxClient implements ClientModInitializer {
 	}
 
 	private static void onTick(Minecraft minecraft) {
+		if (openHudEditor) {
+			openHudEditor = false;
+			minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(minecraft.gui.screen()));
+		}
 		if (openMenu) {
 			openMenu = false;
 			RngMenuScreen menu = new RngMenuScreen(minecraft.gui.screen());
@@ -192,6 +215,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 			while (menuKey != null && menuKey.consumeClick()) {
 				if (minecraft.gui.screen() == null) {
 					minecraft.gui.setScreen(new RngMenuScreen(null));
+				}
+			}
+			while (hudEditorKey != null && hudEditorKey.consumeClick()) {
+				if (minecraft.gui.screen() == null) {
+					minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(null));
 				}
 			}
 			while (donKey != null && donKey.consumeClick()) {
