@@ -1280,15 +1280,19 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("rngdropfx-94-hud-editor");
 			// The hotbar group to the top middle, then the inventory into its old place at the bottom middle.
 			float[] hotbarBefore = editorBox(context, dev.rngdropfx.hud.HudPart.HOTBAR);
-			dragInEditor(context, dev.rngdropfx.hud.HudPart.HOTBAR, 0.0, -322.0);
+			int[] editorSize = context.computeOnClient(client -> new int[] {client.gui.screen().width, client.gui.screen().height});
+			dragInEditorTo(context, dev.rngdropfx.hud.HudPart.HOTBAR, hotbarBefore[0], 30.0F);
 			float[] hotbarAfter = editorBox(context, dev.rngdropfx.hud.HudPart.HOTBAR);
 			check(hotbarAfter[1] < hotbarBefore[1] - 60.0F, "the hotbar did not follow the mouse");
 			float[] inventoryBefore = editorBox(context, dev.rngdropfx.hud.HudPart.INVENTORY);
-			dragInEditor(context, dev.rngdropfx.hud.HudPart.INVENTORY, -248.0, 86.0);
+			dragInEditorTo(context, dev.rngdropfx.hud.HudPart.INVENTORY, (editorSize[0] - inventoryBefore[2]) / 2.0F,
+					editorSize[1] - inventoryBefore[3] - 4.0F);
 			float[] inventoryAfter = editorBox(context, dev.rngdropfx.hud.HudPart.INVENTORY);
 			System.out.println("RNG Drop FX test: inventory dragged from " + inventoryBefore[0] + "," + inventoryBefore[1] + " to "
 					+ inventoryAfter[0] + "," + inventoryAfter[1] + ", hotbar from " + hotbarBefore[1] + " to " + hotbarAfter[1]);
-			check(inventoryAfter[0] < inventoryBefore[0] - 40.0F && inventoryAfter[1] > inventoryBefore[1] + 10.0F, "the inventory did not follow the mouse");
+			float inventoryTargetX = (editorSize[0] - inventoryBefore[2]) / 2.0F;
+			check(Math.abs(inventoryAfter[0] - inventoryTargetX) < 8.0F && inventoryAfter[1] > inventoryBefore[1] + 10.0F,
+					"the inventory did not follow the mouse");
 			check(context.computeOnClient(client -> dev.rngdropfx.hud.HudLayout.isMoved(dev.rngdropfx.hud.HudPart.INVENTORY)), "the inventory place was not kept");
 			float[] stats = editorBox(context, dev.rngdropfx.hud.HudPart.STATS);
 			double guiScale = context.computeOnClient(client -> client.getWindow().getGuiScale());
@@ -1369,6 +1373,13 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			dev.rngdropfx.hud.HudLayout.Box box = editor.box(part);
 			return new float[] {box.x(), box.y(), box.width(), box.height(), box.scale()};
 		});
+	}
+
+	/** Drags a HUD part in the editor with the real mouse so its top left corner goes to (x, y) in GUI pixels. */
+	private static void dragInEditorTo(ClientGameTestContext context, dev.rngdropfx.hud.HudPart part, float x, float y) {
+		float[] box = editorBox(context, part);
+		double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+		dragInEditor(context, part, (x - box[0]) * scale, (y - box[1]) * scale);
 	}
 
 	/** Drags a HUD part in the editor with the real mouse, by (dx, dy) window pixels, in a few steps. */
