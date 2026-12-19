@@ -1348,6 +1348,57 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("rngdropfx-99-totem-block");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 
+			// 37. Drop pools of December 2026: the Spirit Sceptre is crafted and never plays; a Plasma Nucleus is a
+			// Tier V Wolf Slayer drop. Shards: a CHARM! line plays in the shards area, filters leave shards out.
+			int beforePools = context.computeOnClient(client -> DropStats.sessionTotal());
+			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE REWARD! \",\"color\":\"gold\",\"bold\":true},"
+					+ "{\"text\":\"Spirit Sceptre\",\"color\":\"gold\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools, "the Spirit Sceptre played as a drop");
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.shardMinRarity = "COMMON";
+				config.shardFilters.clear();
+			});
+			world.getServer().runCommand("tellraw @a [{\"text\":\"CHARM!\",\"color\":\"aqua\",\"bold\":true},"
+					+ "{\"text\":\" You charmed the \",\"color\":\"gray\",\"bold\":false},{\"text\":\"Grove\",\"color\":\"red\",\"bold\":false},"
+					+ "{\"text\":\" and received \",\"color\":\"gray\",\"bold\":false},{\"text\":\"1 Grove Shard\",\"color\":\"white\",\"bold\":false},"
+					+ "{\"text\":\"!\",\"color\":\"gray\",\"bold\":false}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(20);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools + 1, "the CHARM! line was not detected as a shard");
+			check("Grove Shard".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the shard is not the latest trophy");
+			context.takeScreenshot("rngdropfx-99b-shard-charm");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> RngConfig.get().setShardFilter(dev.rngdropfx.items.Shards.Filter.MAGIC_FIND, true));
+			world.getServer().runCommand("tellraw @a \"CHARM! You charmed the Grove and received 1 Grove Shard!\"");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools + 1, "the Magic Find filter let a Health shard through");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("shards"));
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-99c-menu-shards");
+			// Scroll down to the filter chips and the list of shards they let through (Magic Find is on).
+			double[] content = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
+					client.getWindow().getScreenHeight() * 0.6});
+			context.getInput().setCursorPos(content[0], content[1]);
+			for (int i = 0; i < 19; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99d-menu-shard-filters");
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.shardFilters.clear();
+				config.shardMinRarity = "RARE";
+				client.gui.screen().onClose();
+			});
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}

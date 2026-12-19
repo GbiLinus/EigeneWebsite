@@ -10,24 +10,42 @@ Jeder Bereich hat eigene Farbe, eigenes Icon, eigene Partikel und einen eigenen 
 
 | Bereich | Beispiele |
 |---|---|
-| Slayer: Revenant Horror | Scythe Blade, Shard of the Shredded, Warden Heart |
+| Slayer: Revenant Horror | Scythe Blade, Shredded Sinew, Warden Heart |
 | Slayer: Tarantula Broodfather | Digested Mosquito, Primordial Eye |
-| Slayer: Sven Packmaster | Red Claw Egg, Overflux Capacitor |
-| Slayer: Voidgloom Seraph | Judgement Core, Ender Slayer VII |
-| Slayer: Inferno Demonlord | High Class Archfiend Dice, Lavatears Rune |
+| Slayer: Sven Packmaster | Overflux Capacitor, Soul of the Omega, Plasma Nucleus (Tier V) |
+| Slayer: Voidgloom Seraph | Judgement Core, Big Brain III |
+| Slayer: Inferno Demonlord | High Class Archfiend Dice, Sharpness VII |
 | Slayer: Riftstalker Bloodfiend | McGrubber's Burger, Bubba Blister |
-| Dungeons | Necron's Handle, Dark Claymore, Master Stars |
-| Kuudra | Wheel of Fate, Tentacle Dye |
-| Diana | Minos Relic, Chimera, Minos Inquisitor (Spawn) |
+| Dungeons | Necron's Handle, Dark Claymore, Master Stars, Giant Killer VII |
+| Kuudra | Wheel of Fate, Hellstorm Wand, Tentacle Dye |
+| Diana | Minos Relic, Chimera, Crown of Greed, Minos Inquisitor (Spawn) |
 | Angeln | Radioactive Vial, OUTSTANDING CATCH, Lord Jawbus (Spawn) |
 | Trophäenfische | GOLD und DIAMOND |
 | Mining | Divan's Alloy, Perfect Gemstones, Golden Goblin (Spawn) |
-| Garden | Fermento, Burrowing Spores, RARE CROP |
+| Garden | Fermento, Burrowing Spores, RARE CROP, Pest-Drops |
 | Haustiere | PET DROP (Stufe nach Seltenheitsfarbe) |
-| Das End | Summoning Eye, Special Zealot (Spawn), Drachen-Drops |
-| Crimson Isle | Vanquisher (Spawn) |
+| Das End | Summoning Eye, Protection VII, Special Zealot (Spawn), Drachen-Drops |
+| Crimson Isle | Vicious III, Counter-Strike V, Vanquisher (Spawn) |
 | The Rift | Drops in der Rift |
+| Shards | Attribut-Shards aus Charm, Jagd, Bossen und Truhen (eigener Reiter) |
 | SkyBlock | alles andere, z. B. Dyes und Recombobulator |
+
+### Drop-Pools (Stand Dezember 2026, SkyBlock 0.28)
+
+Die bekannten Items kommen aus den Drop-Tabellen des offiziellen [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki): alle sechs Slayer (mit dem neuen Tier-V-Wolf), die Belohnungstruhen von Floor I bis VII und Master Mode, Kuudras bezahlte Truhe, Diana, alle Seekreaturen, der Crystal Nucleus, Pests, End, Crimson-Isle-Minibosse und die Rift. Ein bekanntes Item hebt die Stufe der Animation mindestens auf diesen Wert:
+
+| Chance | Stufe |
+|---|---|
+| 2 % und mehr | Selten |
+| ab 0,5 % | Sehr selten |
+| ab 0,15 % | Extrem selten |
+| ab 0,025 % | Pray RNGesus |
+| darunter und jede Dye | RNGesus Incarnate |
+
+- Slayer zählen pro Boss (höchste Stufe, die das Item droppt), Dungeons pro Run mit der halben Chance der besten Truhe, Kuudra pro bezahlter Truhe, der Nucleus pro Bündel. Bei Diana und beim Angeln zählt zusätzlich, wie oft das Monster kommt (Chance × Anteil × 5). Der Necron's Handle bleibt RNGesus Incarnate, wie Hypixels eigene Meldung.
+- **Trial of Scorpius:** Die Bücher der Darker Auctions droppen jetzt woanders und gehören zu diesem Bereich: Big Brain III (Voidgloom Tier III und IV), Sharpness VII (Inferno Demonlord Tier IV), Giant Killer VII (Master Mode Floor VI, Bedrock-Truhe), Vicious III (Barbarian Duke X) und Counter-Strike V (Mage Outlaw) auf der Crimson Isle, Protection VII (End Stone Protector), Power VII (Superior Dragon). Growth VII gibt es im Safari-Essenz-Shop, Midas Staff und Hegemony Artifact in der normalen Dark Auction; das sind keine Drops. Die Plasma Nucleus droppt jetzt vom Wolf Slayer Tier V.
+- **Nie ein Drop:** Das Spirit Sceptre wird aus Spirit Wings gecraftet; keine Truhe und kein Mob droppt es. Eine Zeile mit dem Spirit Sceptre spielt deshalb nie eine Animation. Dasselbe gilt für den Enrager (nicht mehr erhältlich) und die Dwarven Handwarmers (geschmiedet).
+- Umbenannt: Shard of the Shredded heißt jetzt Shredded Sinew, Grizzly Bait ist bei Sven die Grizzly Salmon, Guardian Lucky Claw ist ein Guardian Lucky Block.
 
 Den Bereich erkennt die Mod in dieser Reihenfolge:
 
@@ -68,7 +86,8 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
-| Bereiche | jeden der 18 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
+| Shards | Shards an/aus, ab Seltenheit, zehn Bereiche (Kampf, Mining, Angeln …), Filter wie Magic Find oder Attack Speed, Liste der passenden Shards |
+| Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
 | Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
 | Profile | Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
 
@@ -313,6 +332,16 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
   - Im Zuschauermodus und bei ausgeschalteter eigener Hotbar zeigt sich die normale Hotbar.
   - Das Design ist ein eigenes, im Stil dieser Mod. Es kopiert keinen anderen Client.
 
+## Shards
+
+Der Reiter **Shards** (auch Bereich „Shards“) spielt Animationen für Attribut-Shards. Die Liste der 327 Shards mit Seltenheit, Bereich, Attribut und Werten stammt aus dem Hypixel SkyBlock Wiki (Attributes/List, Dezember 2026), die Kopf-Texturen aus dem NotEnoughUpdates-REPO (MIT-Lizenz, Copyright (c) 2020 Moulberry), mitgeliefert als `assets/rngdropfx/shards.json`. In Animationen und im Menü erscheinen Shards als ihr Kopf, in der Totem-Animation als 3D-Würfel.
+
+- **Erkannt** werden die CHARM!-Zeile („You charmed the Grove and received 1 Grove Shard!“, so steht sie im Wiki), Shard-Drops von Bossen und Minibossen („RARE DROP! Revenant Shard“) und Zeilen wie „You caught a Grove Shard!“, aber nur mit Namen von der Shard-Liste. Huntraps und Truhen nennen im Chat keinen Shard und spielen deshalb nichts.
+- **Ab Seltenheit** (Standard Selten): Gewöhnliche Shards kommen beim Jagen sehr oft. Die Stufe der Animation folgt der Seltenheit: Gewöhnlich und Ungewöhnlich wie ein Selten-Drop, Selten Sehr selten, Episch Extrem selten, Legendär Pray RNGesus.
+- **Bereiche:** Kampf, Mining, Angeln, Holzfällen, Farming, Jagd, Zähmen, Verzaubern, Alchemie und Überall, wie das Wiki die Attribute einteilt, jeder mit eigenem Schalter und der Zahl seiner Shards.
+- **Filter:** Magic Find, Attack Speed, Stärke, Schaden, Verteidigung & Leben, Tempo, Intelligenz, Fortune, Wisdom, Angel-, Mining- und Jagd-Werte und „Andere Effekte“ (Attribute ohne einen dieser Werte, z. B. Cooldowns). Ein Klick schaltet einen Filter an oder aus, die Zahl zeigt, wie viele Shards er hat. Mit mehreren Filtern reicht einer. Ohne Filter zählt jeder Shard der eingeschalteten Bereiche.
+- Darunter steht, wie viele Shards gerade eine Animation spielen, und die Liste dieser Shards mit Bild, Seltenheitsfarbe, Bereich und Attribut.
+
 ## Profile und Profil-Codes
 
 Im Tab **Profile** werden deine Einstellungen zu einem Code, den du aufheben oder Freunden schicken kannst (auch `/rngfx profile`).
@@ -455,7 +484,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.5.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.6.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -466,7 +495,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.5.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.6.jar`.
 
 ## Befehle
 
@@ -573,6 +602,9 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
 | `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
 | `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
+| `shardSkills` | `{}` | Shards: Bereiche (`COMBAT`, `MINING`, …) an/aus; fehlt einer, ist er an |
+| `shardFilters` | `[]` | Shards: gewählte Filter (`MAGIC_FIND`, `ATTACK_SPEED`, …); leer für alle |
+| `shardMinRarity` | `"RARE"` | Shards: ab dieser Seltenheit (`COMMON` bis `LEGENDARY`) |
 | `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `don_timer`, `banner`); fehlt ein Teil, sitzt er an seinem Standardplatz |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
