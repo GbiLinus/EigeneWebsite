@@ -681,12 +681,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 
 			// An ordinary Voidgloom drop: no cut to black, the drop jumps out of the explosion.
 			world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
-					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Pocket Espresso Machine\",\"color\":\"blue\",\"bold\":false},"
+					+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Sinful Dice\",\"color\":\"blue\",\"bold\":false},"
 					+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false}]}");
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(3);
 			check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
-					"Pocket Espresso Machine did not play the Voidgloom film");
+					"Sinful Dice did not play the Voidgloom film");
 			// On automatic quality the film goes on at the level the governor chose.
 			context.runOnClient(client -> RngConfig.get().filmQuality = "AUTO");
 			boolean[] black = {false};
