@@ -61,6 +61,7 @@ public final class RngMenuScreen extends Screen {
 		TROPHIES(Items.TOTEM_OF_UNDYING),
 		TOOLS(Items.SPYGLASS),
 		HUD(Items.CLOCK),
+		SHARDS(Items.PRISMARINE_SHARD),
 		EFFECTS(Items.FIREWORK_ROCKET),
 		IMAGES(Items.ITEM_FRAME),
 		CUTSCENES(Items.ENDER_EYE),
@@ -435,6 +436,7 @@ public final class RngMenuScreen extends Screen {
 		pages.put(Tab.TROPHIES, trophyPage(c));
 		pages.put(Tab.TOOLS, toolsPage(c));
 		pages.put(Tab.HUD, hudPage(c));
+		pages.put(Tab.SHARDS, shardPage(c));
 		pages.put(Tab.PROFILES, profilePage());
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
@@ -916,6 +918,27 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("hud_hotbar"), List.of(
 						toggle("custom_hotbar", () -> c.customHotbar, v -> c.customHotbar = v),
 						toggle("hotbar_animation", () -> c.hotbarAnimation, v -> c.hotbarAnimation = v))));
+	}
+
+	private final ShardBrowser shardBrowser = new ShardBrowser(section("shard_filters"));
+
+	/** Shards: on or off, the lowest rarity, the skill groups, the stat filters and the list they let through. */
+	private List<Section> shardPage(RngConfig c) {
+		List<Row> skills = new ArrayList<>();
+		for (dev.rngdropfx.items.Shards.Skill skill : dev.rngdropfx.items.Shards.Skill.values()) {
+			skills.add(new Rows.Toggle(tr(skill.translationKey()) + "  (" + dev.rngdropfx.items.Shards.count(skill) + ")",
+					tr(skill.translationKey() + ".tip"), () -> c.shardSkillEnabled(skill), v -> c.setShardSkill(skill, v)));
+		}
+		List<dev.rngdropfx.items.Shards.Rarity> rarities = Arrays.asList(dev.rngdropfx.items.Shards.Rarity.values());
+		return List.of(
+				new Section(section("shards"), List.of(
+						new Rows.Toggle(tr("rngdropfx.menu.option.shards"), tr("rngdropfx.menu.option.shards.tip"),
+								() -> c.isCategoryEnabled(DropCategory.SHARDS), v -> c.categories.put(DropCategory.SHARDS.id(), v)),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.shard_rarity"), tr("rngdropfx.menu.option.shard_rarity.tip"), rarities,
+								c::shardMinRarityValue, v -> c.shardMinRarity = v.name(), v -> tr(v.translationKey()), v -> v.color()),
+						new Rows.Note(tr("rngdropfx.menu.shards.note")))),
+				new Section(section("shard_skills"), skills),
+				new Section(section("shard_filters"), List.of(shardBrowser)));
 	}
 
 	private final ProfileImport profileImport = new ProfileImport(section("profile_import"));

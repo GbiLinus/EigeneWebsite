@@ -258,6 +258,12 @@ public final class RngConfig {
 	 * "banner"). A part that is missing sits at its default place.
 	 */
 	public Map<String, HudPlacement> hudLayout = new LinkedHashMap<>();
+	/** Shards: which skill groups (COMBAT, MINING, ...) play an animation; missing groups are on. */
+	public Map<String, Boolean> shardSkills = new LinkedHashMap<>();
+	/** Shards: only these stat filters (MAGIC_FIND, ATTACK_SPEED, ...); empty for every shard. */
+	public List<String> shardFilters = new ArrayList<>();
+	/** Shards: the lowest rarity that plays an animation (COMMON to LEGENDARY). */
+	public String shardMinRarity = "RARE";
 
 	/** Per category on/off switch. Missing categories are added as enabled. */
 	public Map<String, Boolean> categories = new LinkedHashMap<>();
@@ -515,6 +521,40 @@ public final class RngConfig {
 		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
 	}
 
+	public boolean shardSkillEnabled(dev.rngdropfx.items.Shards.Skill skill) {
+		Boolean value = shardSkills.get(skill.name());
+		return value == null || value;
+	}
+
+	public void setShardSkill(dev.rngdropfx.items.Shards.Skill skill, boolean on) {
+		shardSkills.put(skill.name(), on);
+	}
+
+	public dev.rngdropfx.items.Shards.Rarity shardMinRarityValue() {
+		return dev.rngdropfx.items.Shards.Rarity.parse(shardMinRarity, dev.rngdropfx.items.Shards.Rarity.RARE);
+	}
+
+	/** The chosen stat filters, in their menu order; empty for none. */
+	public List<dev.rngdropfx.items.Shards.Filter> shardFilterValues() {
+		List<dev.rngdropfx.items.Shards.Filter> filters = new ArrayList<>();
+		for (dev.rngdropfx.items.Shards.Filter filter : dev.rngdropfx.items.Shards.Filter.values()) {
+			for (String name : shardFilters) {
+				if (filter.name().equalsIgnoreCase(name)) {
+					filters.add(filter);
+					break;
+				}
+			}
+		}
+		return filters;
+	}
+
+	public void setShardFilter(dev.rngdropfx.items.Shards.Filter filter, boolean on) {
+		shardFilters.removeIf(name -> name.equalsIgnoreCase(filter.name()));
+		if (on) {
+			shardFilters.add(filter.name());
+		}
+	}
+
 	public int donFirstWarningValue() {
 		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
 	}
@@ -694,6 +734,14 @@ public final class RngConfig {
 		if (hudLayout == null) {
 			hudLayout = new LinkedHashMap<>();
 		}
+		if (shardSkills == null) {
+			shardSkills = new LinkedHashMap<>();
+		}
+		if (shardFilters == null) {
+			shardFilters = new ArrayList<>();
+		}
+		shardFilters.removeIf(name -> dev.rngdropfx.items.Shards.Filter.parse(name) == null);
+		shardMinRarity = shardMinRarityValue().name();
 		hudLayout.values().removeIf(placement -> placement == null);
 		for (HudPlacement placement : hudLayout.values()) {
 			placement.repair();

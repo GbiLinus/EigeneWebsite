@@ -41,6 +41,19 @@ public final class DropDetector {
 			"^(?:.+?\\s+)?found\\s+(?:an?\\s+|the\\s+)?(?<item>.+?)\\s+in\\s+(?:their|your|his|her|the)\\s+.*?Chest[.!]*$",
 			Pattern.CASE_INSENSITIVE);
 
+	/** Charming a mob: "CHARM! You charmed the Grove and received 1 Grove Shard!" (the wiki's game message). */
+	private static final Pattern CHARM = Pattern.compile(
+			"^CHARM!\\s*You charmed the (?<mob>.+?) and received (?:(?<count>[\\d,]+)x?\\s+)?(?<item>.+? Shards?)[.!]*$",
+			Pattern.CASE_INSENSITIVE);
+
+	/**
+	 * Other shard lines ("You caught a Grove Shard!", "You received 2 Grove Shards"): only for names on the
+	 * shard list, so a Prismarine Shard or a trade never counts.
+	 */
+	private static final Pattern SHARD_LINE = Pattern.compile(
+			"^(?:\\+\\s*)?you\\s+(?:caught|captured|received|obtained|found|got|trapped|hunted)\\s+(?:an?\\s+|x?[\\d,]+x?\\s+)?(?<item>[A-Za-z' -]+? Shards?)\\b.*$",
+			Pattern.CASE_INSENSITIVE);
+
 	private static final Pattern SPECIAL_ZEALOT = Pattern.compile(
 			"\\bA special Zealot has spawned nearby\\b", Pattern.CASE_INSENSITIVE);
 
@@ -97,6 +110,9 @@ public final class DropDetector {
 		if (event == null) {
 			event = matchAnnouncement(styled, config);
 		}
+		if (event == null) {
+			event = matchShard(styled);
+		}
 		if (event == null && config.spawnEvents) {
 			event = matchSpawn(styled);
 		}
@@ -113,6 +129,9 @@ public final class DropDetector {
 			return false;
 		}
 		if (!config.isCategoryEnabled(event.category())) {
+			return false;
+		}
+		if (event.category() == DropCategory.SHARDS && !dev.rngdropfx.items.Shards.wanted(config, dev.rngdropfx.items.Shards.find(event.itemName()))) {
 			return false;
 		}
 		String lowerItem = event.itemName().toLowerCase(Locale.ROOT);
@@ -237,6 +256,15 @@ public final class DropDetector {
 			tier = DropTier.max(tier, tierFromRarityColor(itemColor));
 		}
 
+		// Some items cannot drop at all (the Spirit Sceptre is crafted): such a line is no drop.
+		if (ItemDatabase.isNeverDropped(item)) {
+			return null;
+		}
+		// A shard (from a boss, a miniboss or a chest) belongs to the shards area, at least as rare as the shard.
+		dev.rngdropfx.items.Shards.Shard shard = dev.rngdropfx.items.Shards.find(item);
+		if (shard != null) {
+			return new DropEvent(DropTier.max(tier, shard.rarity().tier()), DropCategory.SHARDS, upper + "!", item, itemColor, bonus, text);
+		}
 		// Famous items raise the tier and tell the category.
 		ItemDatabase.Entry known = ItemDatabase.find(item);
 		if (known != null) {
@@ -253,6 +281,37 @@ public final class DropDetector {
 			item = "???";
 		}
 		return new DropEvent(tier, category, upper + "!", item, itemColor, bonus, text);
+	}
+
+	// ----- Shards -----
+
+	/** A charmed or caught attribute shard; the tier follows the shard's rarity. */
+	private static DropEvent matchShard(StyledText styled) {
+		String text = styled.text().strip();
+		Matcher charm = CHARM.matcher(text);
+		String headline;
+		Matcher matcher;
+		if (charm.matches()) {
+			matcher = charm;
+			headline = "CHARM!";
+		} else {
+			Matcher line = SHARD_LINE.matcher(text);
+			if (!line.matches()) {
+				return null;
+			}
+			matcher = line;
+			headline = "SHARD!";
+		}
+		String item = matcher.group("item").strip();
+		dev.rngdropfx.items.Shards.Shard shard = dev.rngdropfx.items.Shards.find(item);
+		if (shard == null) {
+			return null;
+		}
+		int color = styled.colorAt(matcher.start("item"));
+		if (color == 0xFFFFFF || color == 0xAAAAAA) {
+			color = shard.rarity().color();
+		}
+		return new DropEvent(shard.rarity().tier(), DropCategory.SHARDS, headline, shard.name(), color, "", text);
 	}
 
 	/** Hypixel writes announcements in capitals; the wiki also shows "Rare Drop!". Anything else is ignored. */

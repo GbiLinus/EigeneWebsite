@@ -980,7 +980,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				config.clipMinTier = "RNGESUS_INCARNATE";
 				config.clipItems.clear();
 				config.setClipItem("Foul Flesh", true);
-				config.setClipItem("Shard of the Shredded", false);
+				config.setClipItem("Shredded Sinew", false);
 			});
 			for (int i = 0; i < 600 && context.computeOnClient(client -> ClipRecorder.INSTANCE.status().seconds()) <= 1.0F; i++) {
 				context.waitTick();
@@ -1018,10 +1018,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			// An item switched off gets no clip, whatever its tier.
 			context.runOnClient(client -> RngConfig.get().clipMinTier = "RARE");
 			world.getServer().runCommand("tellraw @a [{\"text\":\"VERY RARE DROP! \",\"color\":\"dark_purple\",\"bold\":true},"
-					+ "{\"text\":\"Shard of the Shredded \",\"color\":\"gold\",\"bold\":false},{\"text\":\"(+180% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+					+ "{\"text\":\"Shredded Sinew \",\"color\":\"gold\",\"bold\":false},{\"text\":\"(+180% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(3);
-			check("Shard of the Shredded".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Shard drop is not in the cabinet");
+			check("Shredded Sinew".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Sinew drop is not in the cabinet");
 			check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().pending()), "an item switched off still started a clip");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 

@@ -43,7 +43,7 @@ final class SlotMachineAnimation implements HudAnimation {
 			new Symbol("Recombobulator 3000", () -> new ItemStack(Items.COMPARATOR)),
 			new Symbol("Fifth Master Star", () -> new ItemStack(Items.NETHER_STAR)),
 			new Symbol("Giant's Sword", () -> new ItemStack(Items.IRON_SWORD)),
-			new Symbol("Auto Recombobulator", () -> new ItemStack(Items.REPEATER)));
+			new Symbol("Auto Recombobulator 3000", () -> new ItemStack(Items.REPEATER)));
 
 	private static final String[] PARTS = {"INTRO", "PULL", "SPIN", "WIN", "REVEAL", "OUTRO"};
 	private static final int PULL = 1;

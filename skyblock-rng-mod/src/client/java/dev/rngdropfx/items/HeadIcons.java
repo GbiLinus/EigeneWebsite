@@ -17,7 +17,7 @@ import com.google.gson.JsonParser;
 import dev.rngdropfx.RngDropFxClient;
 
 /**
- * The heads of SkyBlock pets and special dyes. Neither is in Hypixel's public item list, so without
+ * The heads of SkyBlock pets, special dyes and attribute shards. Neither is in Hypixel's public item list, so without
  * this they would show the category icon. Pets and dyes are player heads with their own skin; the
  * skins are the textures NotEnoughUpdates' public repository lists (MIT License, Moulberry), bundled
  * as {@code assets/rngdropfx/heads.json}: for each pet and dye its SkyBlock ID and the hash of its
@@ -52,7 +52,16 @@ public final class HeadIcons {
 		String pet = LEVEL.matcher(cleaned).replaceFirst("");
 		pet = RARITY.matcher(pet).replaceFirst("");
 		pet = PET_SUFFIX.matcher(pet).replaceFirst("");
-		return pets.get(ItemNames.key(pet));
+		SkyblockItem petHead = pets.get(ItemNames.key(pet));
+		if (petHead != null) {
+			return petHead;
+		}
+		// Attribute shards are heads too (see Shards).
+		Shards.Shard shard = Shards.find(cleaned);
+		if (shard != null && !shard.skin().isEmpty()) {
+			return head(shard.id(), shard.name(), shard.skin());
+		}
+		return null;
 	}
 
 	/** How many pets and dyes are known; for the tests. */

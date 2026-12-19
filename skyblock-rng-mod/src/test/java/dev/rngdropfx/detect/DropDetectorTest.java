@@ -3,6 +3,7 @@ package dev.rngdropfx.detect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,54 @@ class DropDetectorTest {
 		config.spawnEvents = true;
 		config.categories.clear();
 		config.ignoredItems.clear();
+		config.shardMinRarity = "RARE";
+		config.shardFilters.clear();
+		config.shardSkills.clear();
+	}
+
+	@Test
+	void charmedShard() {
+		RngConfig.get().shardMinRarity = "COMMON";
+		DropEvent event = detect(S + "b" + S + "lCHARM!" + S + "7 You charmed the " + S + "cGrove" + S + "7 and received " + S + "f1 Grove Shard" + S + "7!");
+		assertNotNull(event);
+		assertEquals(DropCategory.SHARDS, event.category());
+		assertEquals("Grove Shard", event.itemName());
+		assertEquals(DropTier.RARE, event.tier());
+		assertEquals("CHARM!", event.headline());
+		DropEvent two = detect("CHARM! You charmed the Grove and received 2 Grove Shards!");
+		assertEquals("Grove Shard", two.itemName());
+	}
+
+	@Test
+	void caughtShardOnlyForKnownShards() {
+		RngConfig.get().shardMinRarity = "COMMON";
+		assertEquals(DropCategory.SHARDS, detect("You caught a Grove Shard!").category());
+		assertNull(detect("You caught a Prismarine Shard!"));
+		// Player chat never counts.
+		assertNull(detect("[MVP+] Steve: You caught a Grove Shard!"));
+	}
+
+	@Test
+	void shardFromABoss() {
+		DropEvent event = detect("RARE DROP! Revenant Shard (+120% ✯ Magic Find)");
+		assertNotNull(event);
+		assertEquals(DropCategory.SHARDS, event.category());
+	}
+
+	@Test
+	void shardFiltersApply() {
+		RngConfig config = RngConfig.get();
+		config.shardMinRarity = "COMMON";
+		config.setShardFilter(dev.rngdropfx.items.Shards.Filter.MAGIC_FIND, true);
+		// Grove gives Health: not Magic Find.
+		assertNull(detect("CHARM! You charmed the Grove and received 1 Grove Shard!"));
+		assertNotNull(DropDetector.detectUnfiltered(StyledText.ofLegacy("CHARM! You charmed the Grove and received 1 Grove Shard!")));
+		config.shardFilters.clear();
+		config.shardMinRarity = "LEGENDARY";
+		assertNull(detect("CHARM! You charmed the Grove and received 1 Grove Shard!"));
+		config.categories.put(DropCategory.SHARDS.id(), false);
+		config.shardMinRarity = "COMMON";
+		assertNull(detect("CHARM! You charmed the Grove and received 1 Grove Shard!"));
 	}
 
 	@Test
@@ -54,7 +103,7 @@ class DropDetectorTest {
 
 	@Test
 	void titleCaseAnnouncement() {
-		DropEvent event = detect("Rare Drop! Summoning Eye");
+		DropEvent event = detect("Rare Drop! Tier Boost Core");
 		assertNotNull(event);
 		assertEquals(DropCategory.END, event.category());
 		assertEquals(DropTier.CRAZY_RARE, event.tier());
@@ -79,8 +128,36 @@ class DropDetectorTest {
 
 	@Test
 	void longestItemKeyWins() {
-		assertEquals(DropTier.PRAY_RNGESUS, detect("RARE DROP! High Class Archfiend Dice").tier());
-		assertEquals(DropTier.CRAZY_RARE, detect("RARE DROP! Archfiend Dice").tier());
+		assertEquals(DropTier.CRAZY_RARE, detect("RARE DROP! High Class Archfiend Dice").tier());
+		assertEquals(DropTier.VERY_RARE, detect("RARE DROP! Archfiend Dice").tier());
+	}
+
+	@Test
+	void theSpiritSceptreNeverDrops() {
+		// It is crafted from Spirit Wings; no chest or mob drops it.
+		assertNull(detect("RARE REWARD! Spirit Sceptre"));
+		assertNull(detect("CRAZY RARE DROP! (Spirit Sceptre)"));
+		assertNotNull(detect("RARE REWARD! Spirit Wing"));
+		assertTrue(ItemDatabase.isNeverDropped("§6Spirit Sceptre"));
+	}
+
+	@Test
+	void scorpiusBooksDropWhereTheTrialPutThem() {
+		// After the Trial of Scorpius (December 2026) the Darker Auction books drop from these bosses.
+		assertEquals(DropCategory.SLAYER_VOIDGLOOM, detect("CRAZY RARE DROP! (Big Brain III)").category());
+		assertEquals(DropCategory.SLAYER_INFERNO, detect("CRAZY RARE DROP! (Sharpness VII)").category());
+		assertEquals(DropCategory.DUNGEONS, detect("RARE REWARD! Enchanted Book (Giant Killer VII)").category());
+		assertEquals(DropCategory.CRIMSON_ISLE, detect("RARE DROP! (Vicious III)").category());
+		assertEquals(DropCategory.CRIMSON_ISLE, detect("RARE DROP! (Counter-Strike V)").category());
+		assertEquals(DropCategory.END, detect("RARE DROP! (Protection VII)").category());
+	}
+
+	@Test
+	void wolfSlayerTierFive() {
+		DropEvent nucleus = detect("RARE DROP! Plasma Nucleus");
+		assertEquals(DropCategory.SLAYER_SVEN, nucleus.category());
+		assertEquals(DropTier.RNGESUS_INCARNATE, nucleus.tier());
+		assertEquals(DropCategory.SLAYER_SVEN, detect("RARE DROP! Soul of the Omega").category());
 	}
 
 	@Test

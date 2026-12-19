@@ -526,8 +526,9 @@ public final class RngCommands {
 	/** A random big dungeon drop, as the chest line of a Catacombs run shows it. */
 	public static DropEvent slotsSample() {
 		String[] names = {"Necron's Handle", "Implosion", "Shadow Warp", "Wither Shield", "Dark Claymore", "Giant's Sword"};
+		// The tiers of the item list (December 2026 drop tables).
 		DropTier[] tiers = {DropTier.RNGESUS_INCARNATE, DropTier.PRAY_RNGESUS, DropTier.PRAY_RNGESUS, DropTier.PRAY_RNGESUS,
-				DropTier.RNGESUS_INCARNATE, DropTier.PRAY_RNGESUS};
+				DropTier.PRAY_RNGESUS, DropTier.PRAY_RNGESUS};
 		int[] colors = {0xAA00AA, 0xAA00AA, 0xAA00AA, 0xAA00AA, 0xFFAA00, 0xFFAA00};
 		int pick = RANDOM.nextInt(names.length);
 		return new DropEvent(tiers[pick], DropCategory.DUNGEONS, "RARE REWARD!", names[pick], colors[pick], "",

@@ -51,7 +51,7 @@ class SceneDropsTest {
 	void namesReadLikeTheGame() {
 		named(AnimationKind.SLOTS, "Necron's Handle");
 		named(AnimationKind.SLOTS, "Giant's Sword");
-		named(AnimationKind.REVENANT, "Shard of the Shredded");
+		named(AnimationKind.REVENANT, "Shredded Sinew");
 		named(AnimationKind.REVENANT, "Smite VI");
 		named(AnimationKind.VOIDGLOOM, "Judgement Core");
 		named(AnimationKind.CRASH, "Ender Dragon (Legendary)");

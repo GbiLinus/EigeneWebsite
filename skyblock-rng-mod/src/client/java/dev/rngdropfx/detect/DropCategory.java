@@ -37,6 +37,7 @@ public enum DropCategory {
 	END(0xB04DFF, () -> new ItemStack(Items.ENDER_EYE), () -> ParticleTypes.REVERSE_PORTAL, () -> SoundEvents.ENDER_EYE_DEATH),
 	CRIMSON_ISLE(0xFF5555, () -> new ItemStack(Items.NETHERITE_SCRAP), () -> ParticleTypes.SMALL_FLAME, () -> SoundEvents.FIRECHARGE_USE),
 	RIFT(0xE070FF, () -> new ItemStack(Items.AMETHYST_SHARD), () -> ParticleTypes.WITCH, () -> SoundEvents.ILLUSIONER_CAST_SPELL),
+	SHARDS(0x55FFFF, () -> new ItemStack(Items.PRISMARINE_SHARD), () -> ParticleTypes.GLOW, () -> SoundEvents.AMETHYST_BLOCK_RESONATE),
 	GENERAL(0xFFAA00, () -> new ItemStack(Items.NETHER_STAR), () -> ParticleTypes.END_ROD, () -> SoundEvents.AMETHYST_BLOCK_CHIME);
 
 	private final int color;

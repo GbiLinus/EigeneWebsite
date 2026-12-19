@@ -56,99 +56,177 @@ public final class ItemDatabase {
 	private static final List<Entry> LISTED = new ArrayList<>();
 
 	static {
+		// Drop pools of December 2026 (SkyBlock 0.28), from the drop tables of the official Hypixel SkyBlock Wiki
+		// (hypixelskyblock.minecraft.wiki). The tier comes from the chance: 2 % and more Rare, from 0.5 % Very Rare,
+		// from 0.15 % Crazy Rare, from 0.025 % Pray RNGesus, below that and every dye RNGesus Incarnate. Slayers
+		// per boss at the highest tier that drops it, dungeons per run, Kuudra per paid chest; see each group.
+		// Items that cannot drop (crafted, like the Spirit Sceptre, or no longer obtainable) are in NEVER_DROPPED.
+
 		// Revenant Horror (Zombie Slayer)
 		add(DropCategory.SLAYER_REVENANT, DropTier.RARE, "foul flesh", "revenant viscera");
-		add(DropCategory.SLAYER_REVENANT, DropTier.VERY_RARE, "undead catalyst", "pestilence rune", "severed hand");
-		add(DropCategory.SLAYER_REVENANT, DropTier.CRAZY_RARE, "revenant catalyst", "snake rune", "smite vi");
-		add(DropCategory.SLAYER_REVENANT, DropTier.PRAY_RNGESUS, "beheaded horror", "scythe blade");
-		add(DropCategory.SLAYER_REVENANT, DropTier.RNGESUS_INCARNATE, "shard of the shredded", "warden heart");
+		add(DropCategory.SLAYER_REVENANT, DropTier.VERY_RARE, "undead catalyst", "revenant catalyst");
+		add(DropCategory.SLAYER_REVENANT, DropTier.CRAZY_RARE, "pestilence rune", "smite vi", "snake rune", "scythe blade");
+		add(DropCategory.SLAYER_REVENANT, DropTier.PRAY_RNGESUS, "beheaded horror", "festering maggot", "shredded sinew", "severed hand");
+		add(DropCategory.SLAYER_REVENANT, DropTier.RNGESUS_INCARNATE, "matcha dye", "warden heart");
 
 		// Tarantula Broodfather (Spider Slayer)
-		add(DropCategory.SLAYER_TARANTULA, DropTier.RARE, "toxic arrow poison");
-		add(DropCategory.SLAYER_TARANTULA, DropTier.VERY_RARE, "tarantula talisman");
-		add(DropCategory.SLAYER_TARANTULA, DropTier.CRAZY_RARE, "bite rune", "spider catalyst", "fly swatter", "bane of arthropods vi");
-		add(DropCategory.SLAYER_TARANTULA, DropTier.PRAY_RNGESUS, "digested mosquito", "shriveled wasp", "ensnared snail");
-		add(DropCategory.SLAYER_TARANTULA, DropTier.RNGESUS_INCARNATE, "primordial eye");
+		add(DropCategory.SLAYER_TARANTULA, DropTier.RARE, "toxic arrow poison", "tarantula silk");
+		add(DropCategory.SLAYER_TARANTULA, DropTier.VERY_RARE, "spider catalyst", "tarantula catalyst");
+		add(DropCategory.SLAYER_TARANTULA, DropTier.CRAZY_RARE, "bite rune", "bane of arthropods vi", "fly swatter", "tarantula talisman",
+				"darkness within rune", "shriveled wasp");
+		add(DropCategory.SLAYER_TARANTULA, DropTier.PRAY_RNGESUS, "vial of venom", "digested mosquito", "ensnared snail");
+		add(DropCategory.SLAYER_TARANTULA, DropTier.RNGESUS_INCARNATE, "brick red dye", "primordial eye");
 
-		// Sven Packmaster (Wolf Slayer)
-		add(DropCategory.SLAYER_SVEN, DropTier.RARE, "hamster wheel", "furball");
-		add(DropCategory.SLAYER_SVEN, DropTier.CRAZY_RARE, "spirit rune", "critical vi");
-		add(DropCategory.SLAYER_SVEN, DropTier.PRAY_RNGESUS, "red claw egg", "grizzly bait", "couture rune", "overflux capacitor");
+		// Sven Packmaster (Wolf Slayer, Tier V since 0.28)
+		add(DropCategory.SLAYER_SVEN, DropTier.RARE, "hamster wheel", "golden tooth");
+		add(DropCategory.SLAYER_SVEN, DropTier.VERY_RARE, "furball", "strong wolf catalyst");
+		add(DropCategory.SLAYER_SVEN, DropTier.CRAZY_RARE, "spirit rune", "critical vi", "butcher vi", "red claw egg", "slayen't ring",
+				"couture rune", "ever regenerating heart");
+		add(DropCategory.SLAYER_SVEN, DropTier.PRAY_RNGESUS, "bowl of fresh air", "grizzly salmon", "overflux capacitor", "nature spirit",
+				"pointy eye", "soul of the omega");
+		add(DropCategory.SLAYER_SVEN, DropTier.RNGESUS_INCARNATE, "celeste dye", "plasma nucleus");
 
 		// Voidgloom Seraph (Enderman Slayer)
-		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.RARE, "twilight arrow poison");
-		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.VERY_RARE, "null atom", "transmission tuner");
-		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.CRAZY_RARE, "endersnake rune", "pocket espresso machine", "sinful dice",
-				"handy blood chalice", "etherwarp merger", "hazmat enderman");
-		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.PRAY_RNGESUS, "judgement core", "enchant rune", "ender slayer vii");
-		// The wiki calls the Upgrade without an r; "upgrade" also finds the older spelling.
-		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.RNGESUS_INCARNATE, "exceedingly rare ender artifact upgrade",
-				"void conqueror enderman skin", "byzantium dye");
+		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.RARE, "twilight arrow poison", "mana steal i", "transmission tuner", "null atom",
+				"smarty pants i");
+		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.VERY_RARE, "hazmat enderman", "pocket espresso machine", "end rune",
+				"etherwarp merger");
+		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.CRAZY_RARE, "endersnake rune", "big brain iii", "handy blood chalice", "sinful dice",
+				"void conqueror enderman skin");
+		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.PRAY_RNGESUS, "exceedingly rare ender artifact upgrade", "enchant rune", "end stone idol",
+				"judgement core");
+		add(DropCategory.SLAYER_VOIDGLOOM, DropTier.RNGESUS_INCARNATE, "byzantium dye");
 
 		// Inferno Demonlord (Blaze Slayer)
-		add(DropCategory.SLAYER_INFERNO, DropTier.VERY_RARE, "scorched books");
-		add(DropCategory.SLAYER_INFERNO, DropTier.CRAZY_RARE, "wilson's engineering plans", "kelvin inverter", "subzero inverter",
-				"fiery burst rune", "archfiend dice", "duplex i", "fire aspect iv");
-		add(DropCategory.SLAYER_INFERNO, DropTier.PRAY_RNGESUS, "high class archfiend dice", "lavatears rune");
+		add(DropCategory.SLAYER_INFERNO, DropTier.RARE, "bundle of magma arrows", "wisp's ice-flavored water i splash potion", "lavatears rune",
+				"mana disintegrator", "kelvin inverter", "scorched power crystal", "duplex i");
+		add(DropCategory.SLAYER_INFERNO, DropTier.VERY_RARE, "scorched books", "archfiend dice");
+		add(DropCategory.SLAYER_INFERNO, DropTier.CRAZY_RARE, "smoldering vi", "fiery burst rune", "high class archfiend dice");
+		add(DropCategory.SLAYER_INFERNO, DropTier.PRAY_RNGESUS, "subzero inverter", "wilson's engineering plans", "sharpness vii");
+		add(DropCategory.SLAYER_INFERNO, DropTier.RNGESUS_INCARNATE, "flame dye");
 
 		// Riftstalker Bloodfiend (Vampire Slayer)
-		add(DropCategory.SLAYER_RIFTSTALKER, DropTier.CRAZY_RARE, "mcgrubber's burger", "unfanged vampire part", "coven seal");
-		add(DropCategory.SLAYER_RIFTSTALKER, DropTier.PRAY_RNGESUS, "bubba blister", "fang-tastic chocolate chip",
-				"guardian lucky claw", "soultwist rune");
+		add(DropCategory.SLAYER_RIFTSTALKER, DropTier.RARE, "quantum iii", "soultwist rune", "bubba blister", "fang-tastic chocolate chip",
+				"guardian lucky block", "mcgrubber's burger");
+		add(DropCategory.SLAYER_RIFTSTALKER, DropTier.VERY_RARE, "unfanged vampire part", "the one");
+		add(DropCategory.SLAYER_RIFTSTALKER, DropTier.RNGESUS_INCARNATE, "sangria dye");
 
-		// Dungeons (Catacombs)
-		add(DropCategory.DUNGEONS, DropTier.VERY_RARE, "bonzo's staff", "bonzo's mask", "fuming potato book", "shadow assassin");
-		add(DropCategory.DUNGEONS, DropTier.CRAZY_RARE, "spirit wing", "spirit mask", "spirit sceptre", "scarf's studies",
-				"adaptive blade", "wither blood", "master skull", "recombobulator 3000", "ice spray wand", "livid dagger", "dark orb");
-		add(DropCategory.DUNGEONS, DropTier.PRAY_RNGESUS, "giant's sword", "shadow fury", "last breath", "precursor eye",
-				"auto recombobulator", "master star", "implosion", "wither shield", "shadow warp");
-		add(DropCategory.DUNGEONS, DropTier.RNGESUS_INCARNATE, "necron's handle", "dark claymore", "necron dye", "livid dye");
+		// Dungeons: reward chests of Floor I-VII and Master Mode, rated per run at half the chance of the best chest
+		add(DropCategory.DUNGEONS, DropTier.RARE, "adaptive boots", "adaptive helmet", "spirit bone", "spirit wing", "wither leggings");
+		add(DropCategory.DUNGEONS, DropTier.VERY_RARE, "bonzo's staff", "master skull - tier 1", "red scarf", "adaptive blade",
+				"adaptive chestplate", "adaptive leggings", "first master star", "spirit boots", "spirit shortbow", "spirit sword", "second master star",
+				"livid dagger", "shadow assassin cloak", "shadow assassin leggings", "master skull - tier 4", "necromancer lord helmet",
+				"sadan's brooch", "necromancer sword", "necromancer lord leggings", "soulweaver gloves");
+		add(DropCategory.DUNGEONS, DropTier.CRAZY_RARE, "spirit mask", "warped stone", "shadow fury", "last breath", "shadow assassin chestplate",
+				"third master star", "summoning ring", "necromancer lord chestplate", "fel skull", "fourth master star", "giant killer vii",
+				"wither chestplate", "auto recombobulator 3000", "fifth master star", "master skull - tier 5", "thunderlord vii", "ice spray wand");
+		add(DropCategory.DUNGEONS, DropTier.PRAY_RNGESUS, "precursor eye", "giant's sword", "implosion", "shadow warp", "wither shield",
+				"dark claymore");
+		add(DropCategory.DUNGEONS, DropTier.RNGESUS_INCARNATE, "livid dye", "necron's handle", "necron dye");
 
-		// Kuudra
+		// Kuudra: paid chest; anything else named after Kuudra (keys, teeth) is at least Rare there.
 		add(DropCategory.KUUDRA, DropTier.RARE, "kuudra");
-		add(DropCategory.KUUDRA, DropTier.CRAZY_RARE, "enrager");
-		add(DropCategory.KUUDRA, DropTier.PRAY_RNGESUS, "wheel of fate", "burning kuudra core");
+		add(DropCategory.KUUDRA, DropTier.RARE, "wheel of fate");
+		add(DropCategory.KUUDRA, DropTier.VERY_RARE, "burning kuudra core", "dusty travel scroll to the kuudra skull", "aurora staff",
+				"hollow wand", "mandraa", "molten belt", "molten bracelet", "molten cloak", "molten necklace", "kuudra mandible");
+		add(DropCategory.KUUDRA, DropTier.CRAZY_RARE, "ananke feather");
+		add(DropCategory.KUUDRA, DropTier.PRAY_RNGESUS, "hellstorm wand", "tormentor");
 		add(DropCategory.KUUDRA, DropTier.RNGESUS_INCARNATE, "tentacle dye");
 
-		// Diana (Mythological Ritual)
-		add(DropCategory.DIANA, DropTier.RARE, "griffin feather");
-		add(DropCategory.DIANA, DropTier.CRAZY_RARE, "daedalus stick", "dwarf turtle shelmet", "crochet tiger plushie", "antique remedies");
-		add(DropCategory.DIANA, DropTier.PRAY_RNGESUS, "minos relic", "chimera");
+		// Diana (Mythological Ritual): drop chance times the share of the creature among Griffin burrow mobs
+		add(DropCategory.DIANA, DropTier.RARE, "hilt of revelations", "griffin feather");
+		add(DropCategory.DIANA, DropTier.VERY_RARE, "crochet tiger plushie", "washed-up souvenir", "cretan urn", "antique remedies",
+				"dwarf turtle shelmet");
+		add(DropCategory.DIANA, DropTier.CRAZY_RARE, "chimera i");
+		add(DropCategory.DIANA, DropTier.PRAY_RNGESUS, "daedalus stick", "minos relic", "brain food", "looting vii", "crown of greed");
+		add(DropCategory.DIANA, DropTier.RNGESUS_INCARNATE, "fateful stinger", "manti-core", "shimmering wool", "mythological dye");
 
-		// Fishing
-		add(DropCategory.FISHING, DropTier.VERY_RARE, "deep sea orb", "great white shark tooth", "bobbin' scriptures", "troubled bubble");
-		add(DropCategory.FISHING, DropTier.CRAZY_RARE, "lucky clover core", "lucky hoof");
-		add(DropCategory.FISHING, DropTier.PRAY_RNGESUS, "tiki mask", "titanoboa shed", "emperor's skull");
-		add(DropCategory.FISHING, DropTier.RNGESUS_INCARNATE, "radioactive vial");
+		// Fishing: drop chance times the share of the sea creature among catches
+		add(DropCategory.FISHING, DropTier.RARE, "slug boots", "moogma leggings", "thunder fragment");
+		add(DropCategory.FISHING, DropTier.VERY_RARE, "fairy's fedora", "fairy's polo", "fairy's trousers", "fairy's galoshes", "respite i",
+				"eroc enots egrofer", "unlucky doubloon", "emperor's skull", "blade of the volcano", "charm i", "flaming chestplate",
+				"staff of the volcano", "icy sinker", "pumpkin guts", "lucky hoof", "great white shark tooth", "squid boots", "squid pet",
+				"broken radar", "edible seaweed", "rabbit hat", "caster vi");
+		add(DropCategory.FISHING, DropTier.CRAZY_RARE, "magnet vi", "frail vi", "water hydra head", "blessing vi", "flying fish pet",
+				"pitchin' koi", "taurus helmet", "flash i", "magma lord fragment", "fire protection vi", "baby yeti pet", "megalodon pet",
+				"lucky clover core");
+		add(DropCategory.FISHING, DropTier.PRAY_RNGESUS, "bobbin' scriptures", "mound of seagrass", "distant echo", "isopod husk", "pyroclasm vi",
+				"severed pincer", "chain of the end times", "deep sea orb", "spooky hook", "vampire fang", "shredded line", "octopus tendril",
+				"troubled bubble");
+		add(DropCategory.FISHING, DropTier.RNGESUS_INCARNATE, "aquamarine dye", "bone dye", "snake eyes", "titanoboa shed", "prince's crown jewel",
+				"lily pad minion xii upgrade stone", "vibrant coral", "carmine dye", "reinforced netting", "radioactive vial", "scuttler shell",
+				"brimstone handle", "burnt texts", "iceberg dye", "midnight dye", "tiki mask");
 
-		// Mining (Dwarven Mines, Crystal Hollows, Glacite)
-		add(DropCategory.MINING, DropTier.VERY_RARE, "treasurite", "pickonimbus 2000");
-		add(DropCategory.MINING, DropTier.CRAZY_RARE, "prehistoric egg", "dwarven handwarmers", "perfect+gemstone");
-		add(DropCategory.MINING, DropTier.PRAY_RNGESUS, "divan's alloy");
+		// Mining: Crystal Nucleus per bundle, Glacite, Scatha, Bal, Sneaky Creepers
+		add(DropCategory.MINING, DropTier.RARE, "treasurite", "wishing compass", "precious pearl", "claw fossil", "jaderald",
+				"dwarven o's gemstone grahams", "prehistoric egg");
+		add(DropCategory.MINING, DropTier.VERY_RARE, "recall potion", "scatha pet", "pure mithril gem", "glacite jewel");
+		add(DropCategory.MINING, DropTier.CRAZY_RARE, "quick claw", "perfect+gemstone");
+		add(DropCategory.MINING, DropTier.PRAY_RNGESUS, "divan's alloy", "flawless jasper gemstone", "flawless ruby gemstone",
+				"flawless amethyst gemstone", "flawless jade gemstone", "flawless amber gemstone", "flawless sapphire gemstone",
+				"flawless topaz gemstone", "gunpowder mines legacy disc");
+		add(DropCategory.MINING, DropTier.RNGESUS_INCARNATE, "jade dye", "bal pet", "exp share core");
 
-		// Garden
-		add(DropCategory.GARDEN, DropTier.RARE, "cropie");
-		add(DropCategory.GARDEN, DropTier.VERY_RARE, "squash");
-		add(DropCategory.GARDEN, DropTier.CRAZY_RARE, "atmospheric filter", "chirping stereo", "overclocker 3000", "wriggling larva");
-		add(DropCategory.GARDEN, DropTier.PRAY_RNGESUS, "fermento", "burrowing spores", "pesterminator");
+		// Garden: pests and RARE CROPs
+		add(DropCategory.GARDEN, DropTier.RARE, "clipped wings", "fire in a bottle", "mantid claw", "vermin vaporizer chip", "beady eyes",
+				"bookworm's favorite book", "locust larva", "cropie");
+		add(DropCategory.GARDEN, DropTier.VERY_RARE, "atmospheric filter", "chirping stereo", "slug pet", "squeaky mousemat", "wriggling larva",
+				"squash");
+		add(DropCategory.GARDEN, DropTier.CRAZY_RARE, "rat pet", "fermento", "overclocker 3000");
+		add(DropCategory.GARDEN, DropTier.PRAY_RNGESUS, "burrowing spores", "pesterminator");
+		add(DropCategory.GARDEN, DropTier.RNGESUS_INCARNATE, "dung dye");
 
-		// The End: Zealots and Dragons
-		add(DropCategory.END, DropTier.VERY_RARE, "crystal fragment");
-		add(DropCategory.END, DropTier.CRAZY_RARE, "summoning eye", "dragon claw", "aspect of the dragons");
-		add(DropCategory.END, DropTier.PRAY_RNGESUS, "dragon horn", "ender dragon", "power vii");
+		// The End: Zealots, Endermen, the End Stone Protector and the dragons
+		add(DropCategory.END, DropTier.RARE, "crystal fragment");
+		add(DropCategory.END, DropTier.VERY_RARE, "protection vii");
+		add(DropCategory.END, DropTier.CRAZY_RARE, "tier boost core", "dragon claw", "aspect of the dragons");
+		add(DropCategory.END, DropTier.PRAY_RNGESUS, "enderman pet", "dragon horn", "ender dragon", "power vii");
 		add(DropCategory.END, DropTier.RNGESUS_INCARNATE, "pearlescent dye");
+
+		// Crimson Isle minibosses
+		add(DropCategory.CRIMSON_ISLE, DropTier.RARE, "vicious iii", "magma cube pet");
+		add(DropCategory.CRIMSON_ISLE, DropTier.VERY_RARE, "counter-strike v", "flaming fist", "fire freeze staff", "wand of strength",
+				"ragnarock", "fire veil wand", "fire fury staff", "molten cube");
+		add(DropCategory.CRIMSON_ISLE, DropTier.RNGESUS_INCARNATE, "cyclamen dye");
+
+		// The Rift
+		add(DropCategory.RIFT, DropTier.RNGESUS_INCARNATE, "celadon dye");
+
+		// Summoning Eyes drop from the Voidgloom Seraph and from Special Zealots: the area decides.
+		add(null, DropTier.CRAZY_RARE, "summoning eye");
 
 		// Pets: the Phoenix drops from any mob, about once in millions of kills.
 		add(DropCategory.PETS, DropTier.RNGESUS_INCARNATE, "phoenix");
 
-		// Anywhere: every dye and the Recombobulator are famous RNG drops.
-		add(null, DropTier.CRAZY_RARE, "recombobulator");
+		// Anywhere: every dye is a famous RNG drop; the Recombobulator a welcome one.
+		add(null, DropTier.RARE, "recombobulator");
 		add(null, DropTier.PRAY_RNGESUS, " dye");
 
 		ENTRIES.sort(Comparator.comparingInt(Entry::length).reversed());
 	}
 
+	/**
+	 * Items that cannot drop at all, so a line naming one never plays an animation: the Spirit Sceptre is
+	 * crafted from Spirit Wings (no reward chest or mob has it), the Enrager can no longer be obtained, and
+	 * the Dwarven Handwarmers are forged.
+	 */
+	private static final List<String> NEVER_DROPPED = List.of("spirit sceptre", "enrager", "dwarven handwarmers");
+
 	private ItemDatabase() {
+	}
+
+	/** True for an item that cannot drop (see {@link #NEVER_DROPPED}). */
+	public static boolean isNeverDropped(String itemName) {
+		if (itemName == null) {
+			return false;
+		}
+		String lower = itemName.toLowerCase(Locale.ROOT);
+		for (String name : NEVER_DROPPED) {
+			if (lower.contains(name)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static void add(DropCategory category, DropTier tier, String... keys) {
