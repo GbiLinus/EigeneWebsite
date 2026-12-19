@@ -1291,7 +1291,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			System.out.println("RNG Drop FX test: inventory dragged from " + inventoryBefore[0] + "," + inventoryBefore[1] + " to "
 					+ inventoryAfter[0] + "," + inventoryAfter[1] + ", hotbar from " + hotbarBefore[1] + " to " + hotbarAfter[1]);
 			float inventoryTargetX = (editorSize[0] - inventoryBefore[2]) / 2.0F;
-			check(Math.abs(inventoryAfter[0] - inventoryTargetX) < 8.0F && inventoryAfter[1] > inventoryBefore[1] + 10.0F,
+			float inventoryTargetY = editorSize[1] - inventoryBefore[3] - 4.0F;
+			check(Math.abs(inventoryAfter[0] - inventoryTargetX) < 8.0F && Math.abs(inventoryAfter[1] - inventoryTargetY) < 8.0F,
 					"the inventory did not follow the mouse");
 			check(context.computeOnClient(client -> dev.rngdropfx.hud.HudLayout.isMoved(dev.rngdropfx.hud.HudPart.INVENTORY)), "the inventory place was not kept");
 			float[] stats = editorBox(context, dev.rngdropfx.hud.HudPart.STATS);
