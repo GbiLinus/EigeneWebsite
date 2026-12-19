@@ -43,6 +43,18 @@ class HeadIconsTest {
 	}
 
 	@Test
+	void hypixelSkinsLoseTheirSignatureDemand() {
+		// Hypixel's list gives texture data that asks for a signature it does not include: the game would draw Steve.
+		String json = "{\"timestamp\":1,\"profileName\":\"x\",\"signatureRequired\":true,\"textures\":{\"SKIN\":{\"url\":"
+				+ "\"http://textures.minecraft.net/texture/c32ded1b5bd7e0a52050aa6eca4658fd8bb9d48c3bc50a00994643b128a23de3\"}}}";
+		String skin = java.util.Base64.getEncoder().encodeToString(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		String fixed = ItemImages.unsignedSkin(skin);
+		String decoded = new String(java.util.Base64.getDecoder().decode(fixed), java.nio.charset.StandardCharsets.UTF_8);
+		assertTrue(!decoded.contains("signatureRequired"), decoded);
+		assertEquals(HeadIcons.skinHash(skin), HeadIcons.skinHash(fixed));
+	}
+
+	@Test
 	void skinHashOfBrokenDataIsEmpty() {
 		assertEquals("", HeadIcons.skinHash(""));
 		assertEquals("", HeadIcons.skinHash("not base64!"));

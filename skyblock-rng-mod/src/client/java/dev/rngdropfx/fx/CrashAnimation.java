@@ -1334,7 +1334,7 @@ final class CrashAnimation implements HudAnimation {
 			TotemReveal.draw(graphics, imageName(best), fallbackStack(best.kind()), centerX, itemY, 30.0F, since, TotemReveal.FLIGHT, visible);
 		} else {
 			float bob = (float) Math.sin(t * 2.4F) * 1.5F * in;
-			ItemImages.draw(graphics, imageName(best), fallbackStack(best.kind()), centerX, itemY + bob, 30.0F * itemPop);
+			TotemReveal.drawResting(graphics, imageName(best), fallbackStack(best.kind()), centerX, itemY + bob, 30.0F * itemPop);
 		}
 
 		float maxWidth = GRAPH_RIGHT - GRAPH_LEFT - 12.0F;

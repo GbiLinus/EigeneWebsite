@@ -3,7 +3,6 @@ package dev.rngdropfx.fx;
 import java.util.Locale;
 
 import dev.rngdropfx.detect.DropEvent;
-import dev.rngdropfx.items.ItemImages;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -61,7 +60,7 @@ final class SceneReveal {
 			TotemReveal.draw(graphics, imageName(event), fallback, itemX, itemY, itemSize, since, TotemReveal.FLIGHT, alpha);
 		} else {
 			float bob = (float) Math.sin(t * 2.2F) * itemSize * 0.03F;
-			ItemImages.draw(graphics, imageName(event), fallback, itemX, itemY + bob, itemSize);
+			TotemReveal.drawResting(graphics, imageName(event), fallback, itemX, itemY + bob, itemSize);
 		}
 
 		float textAlpha = alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F);

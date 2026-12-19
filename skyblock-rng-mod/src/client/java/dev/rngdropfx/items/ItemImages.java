@@ -97,6 +97,13 @@ public final class ItemImages {
 			drawStack(graphics, resolved.stack(), centerX, centerY, size);
 			return;
 		}
+		// A head with its own skin: the game draws it from the skin itself. The picture service draws old
+		// 64 × 32 skins as Steve, so in the automatic mode the head wins.
+		if (source == Source.AUTO && resolved.item() != null && !resolved.item().skin().isEmpty() && resolved.stack() != null
+				&& resolved.stack().is(Items.PLAYER_HEAD)) {
+			drawStack(graphics, resolved.stack(), centerX, centerY, size);
+			return;
+		}
 		if (source == Source.AUTO || source == Source.INTERNET) {
 			IconTextures.Icon icon = IconTextures.get(resolved.iconId(), config.internetAccess);
 			if (icon.state() == IconTextures.State.READY) {
@@ -237,10 +244,11 @@ public final class ItemImages {
 				return null;
 			}
 			IconTextures.Icon skin = IconTextures.skin(hash, config.internetAccess);
-			if (skin.state() != IconTextures.State.READY || skin.width() != 64 || skin.height() != 64) {
+			// Old skins are 64 × 32; the head and its hat sit in the same place as in a 64 × 64 one.
+			if (skin.state() != IconTextures.State.READY || skin.width() != 64 || (skin.height() != 64 && skin.height() != 32)) {
 				return null;
 			}
-			return new Cube(skin.texture(), 64, 64, true);
+			return new Cube(skin.texture(), 64, skin.height(), true);
 		}
 		return BlockFaces.cube(resolved.stack());
 	}
@@ -270,7 +278,7 @@ public final class ItemImages {
 		if (!item.skin().isEmpty() && base == Items.PLAYER_HEAD) {
 			Multimap<String, Property> properties = LinkedHashMultimap.create();
 			properties.put("textures", item.signature().isEmpty()
-					? new Property("textures", item.skin())
+					? new Property("textures", unsignedSkin(item.skin()))
 					: new Property("textures", item.skin(), item.signature()));
 			UUID uuid = UUID.nameUUIDFromBytes(("rngdropfx:" + item.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
 			GameProfile profile = new GameProfile(uuid, "rngdropfx", new PropertyMap(properties));
@@ -283,6 +291,20 @@ public final class ItemImages {
 			stack.set(DataComponents.DYED_COLOR, new DyedItemColor(item.color()));
 		}
 		return stack;
+	}
+
+	/**
+	 * Texture data the game accepts without a signature. Hypixel's item list gives the texture data of
+	 * its heads without their signature, but that data says "signatureRequired": the game then refuses
+	 * the skin and draws Steve. Only the texture's address is kept, which the game takes for a head.
+	 */
+	static String unsignedSkin(String skinBase64) {
+		String hash = HeadIcons.skinHash(skinBase64);
+		if (hash.isEmpty()) {
+			return skinBase64;
+		}
+		String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + hash + "\"}}}";
+		return java.util.Base64.getEncoder().encodeToString(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 	}
 
 	private static void drawStack(GuiGraphicsExtractor graphics, ItemStack stack, float centerX, float centerY, float size) {

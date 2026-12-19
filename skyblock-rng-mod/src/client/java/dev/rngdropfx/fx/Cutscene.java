@@ -7,7 +7,6 @@ import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
-import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.CameraType;
@@ -330,7 +329,7 @@ final class Cutscene implements HudAnimation {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(centerX, y);
 		graphics.pose().rotate(tilt);
-		ItemImages.draw(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, size);
+		TotemReveal.drawResting(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, size);
 		graphics.pose().popMatrix();
 	}
 

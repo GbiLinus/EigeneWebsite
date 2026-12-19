@@ -4,7 +4,6 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
-import dev.rngdropfx.items.ItemImages;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -506,7 +505,7 @@ final class PhoenixAnimation implements HudAnimation {
 			TotemReveal.draw(graphics, event.itemName() + " Pet", fallback(), cx, cy, unit * 0.16F, since, TotemReveal.FLIGHT, alpha);
 		} else {
 			float bob = (float) Math.sin(t * 2.2F) * unit * 0.008F;
-			ItemImages.draw(graphics, event.itemName() + " Pet", fallback(), cx, cy + bob, unit * 0.16F);
+			TotemReveal.drawResting(graphics, event.itemName() + " Pet", fallback(), cx, cy + bob, unit * 0.16F);
 		}
 
 		// Texts.

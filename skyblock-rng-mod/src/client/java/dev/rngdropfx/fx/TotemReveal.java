@@ -115,6 +115,19 @@ final class TotemReveal {
 		}
 	}
 
+	/**
+	 * The drop at rest after its flight: a head or block stays a cube, turned the way it landed; other items
+	 * are their picture. For the scenes that keep showing the drop once the totem flight is over.
+	 */
+	static void drawResting(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size) {
+		ItemImages.Cube cube = ItemImages.cube(itemName);
+		if (cube != null) {
+			drawCube(graphics, cube, x, y, size, 0.0F, 0.0F);
+		} else {
+			ItemImages.draw(graphics, itemName, fallback, x, y, size);
+		}
+	}
+
 	/** Green and yellow sparks bursting out of the drop and falling, like the totem's. */
 	private static void drawSparks(GuiGraphicsExtractor graphics, float x, float y, float size, float since, float length, float alpha) {
 		for (int i = 0; i < SPARKS; i++) {
