@@ -136,6 +136,12 @@ public final class RngMenuScreen extends Screen {
 	private int contentBottom;
 	private int tabsTop;
 	private int tabHeight = TAB_HEIGHT_MAX;
+	/** When the tabs do not fit the window, the sidebar scrolls: how far, and how far it can. */
+	private float tabScroll;
+	private int tabScrollMax;
+	private int tabsBottom;
+	private boolean menuLabel = true;
+	private Tab scrolledFor;
 	private int closeX;
 	private int closeY;
 	private int testY = -1000;
@@ -210,6 +216,20 @@ public final class RngMenuScreen extends Screen {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Whether a tab's row is fully inside the sidebar, after the sidebar was scrolled to the open tab. Used by
+	 * the automated client test.
+	 */
+	public boolean tabVisible(String name) {
+		for (Tab candidate : Tab.values()) {
+			if (candidate.name().equalsIgnoreCase(name)) {
+				int top = tabsTop + candidate.ordinal() * tabHeight - Math.round(tabScroll);
+				return top >= tabsTop && top + tabHeight <= tabsBottom + 1;
+			}
+		}
+		return false;
 	}
 
 	/** The current search text. Used by the automated client test. */
@@ -1114,10 +1134,10 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	private int tabAt(double mouseX, double mouseY) {
-		if (mouseX < wx + 4 || mouseX >= wx + sideWidth - 4 || mouseY < tabsTop) {
+		if (mouseX < wx + 4 || mouseX >= wx + sideWidth - 4 || mouseY < tabsTop || mouseY >= tabsBottom) {
 			return -1;
 		}
-		int index = (int) ((mouseY - tabsTop) / tabHeight);
+		int index = (int) ((mouseY - tabsTop + Math.round(tabScroll)) / tabHeight);
 		return index < Tab.values().length ? index : -1;
 	}
 
@@ -1221,6 +1241,10 @@ public final class RngMenuScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (tabScrollMax > 0 && mouseX >= wx && mouseX < wx + sideWidth && mouseY >= tabsTop && mouseY < tabsBottom) {
+			tabScroll = Math.max(0.0F, Math.min(tabScrollMax, tabScroll - (float) scrollY * tabHeight));
+			return true;
+		}
 		if (inContent(mouseX, mouseY)) {
 			scrollTarget = clampScroll(scrollTarget - (float) scrollY * 30.0F);
 			return true;
@@ -1378,9 +1402,30 @@ public final class RngMenuScreen extends Screen {
 		contentTop = wy + HEADER + 1;
 		contentRight = wx + ww - 1;
 		contentBottom = wy + wh - 1;
+		int count = Tab.values().length;
+		tabsBottom = wy + wh - 6;
 		tabsTop = wy + HEADER + (compact ? 8 : 26);
-		// Very small windows: squeeze the tabs so they stay inside the window.
-		tabHeight = Math.max(18, Math.min(TAB_HEIGHT_MAX, (wy + wh - 6 - tabsTop) / Tab.values().length));
+		menuLabel = !compact;
+		if (!compact && (tabsBottom - tabsTop) / count < 18) {
+			// Short windows: the "Menu" label makes room for the tabs.
+			tabsTop = wy + HEADER + 6;
+			menuLabel = false;
+		}
+		// Squeeze the tabs so they stay inside the window; if even that is not enough, the sidebar scrolls.
+		tabHeight = Math.max(16, Math.min(TAB_HEIGHT_MAX, (tabsBottom - tabsTop) / count));
+		tabScrollMax = Math.max(0, count * tabHeight - (tabsBottom - tabsTop));
+		tabScroll = Math.max(0.0F, Math.min(tabScrollMax, tabScroll));
+		if (scrolledFor != tab) {
+			// The open tab is always in view.
+			scrolledFor = tab;
+			int top = tab.ordinal() * tabHeight;
+			int visible = tabsBottom - tabsTop;
+			if (top < tabScroll) {
+				tabScroll = top;
+			} else if (top + tabHeight > tabScroll + visible) {
+				tabScroll = Math.min(tabScrollMax, top + tabHeight - visible);
+			}
+		}
 	}
 
 	private void drawWindow(GuiGraphicsExtractor graphics) {
@@ -1451,14 +1496,18 @@ public final class RngMenuScreen extends Screen {
 		boolean clickable = false;
 		Tab[] tabs = Tab.values();
 		boolean searching = !search.value().isBlank();
-		if (!compact) {
+		if (menuLabel) {
 			UiDraw.label(graphics, font, tr("rngdropfx.menu.section.menu"), wx + 14, wy + HEADER + 11, Theme.argb(1.0F, Theme.TEXT_FAINT));
+		}
+		int scroll = Math.round(tabScroll);
+		if (tabScrollMax > 0) {
+			graphics.enableScissor(wx + 1, tabsTop, wx + sideWidth, tabsBottom);
 		}
 		float target = tabsTop + tab.ordinal() * tabHeight;
 		moveIndicator(target);
 		int left = wx + 6;
 		int right = wx + sideWidth - 6;
-		int iy = Math.round(indicatorY);
+		int iy = Math.round(indicatorY) - scroll;
 		// Stretched along the way it moves, the trailing edge lagging behind.
 		int stretch = Math.round(Math.min(10.0F, Math.abs(indicatorSpeed) * 0.025F));
 		int indicatorTop = indicatorSpeed > 0.0F ? iy - stretch : iy;
@@ -1474,7 +1523,7 @@ public final class RngMenuScreen extends Screen {
 		int hoveredTab = tabAt(mouseX, mouseY);
 		for (int i = 0; i < tabs.length; i++) {
 			Tab candidate = tabs[i];
-			int ty = tabsTop + i * tabHeight;
+			int ty = tabsTop + i * tabHeight - scroll;
 			boolean selected = candidate == tab && !searching;
 			tabHover[i] = UiDraw.approach(tabHover[i], hoveredTab == i ? 1.0F : 0.0F, dt, 16.0F);
 			if (!selected && tabHover[i] > 0.01F) {
@@ -1492,6 +1541,21 @@ public final class RngMenuScreen extends Screen {
 			}
 		}
 		clickable |= hoveredTab >= 0;
+		if (tabScrollMax > 0) {
+			graphics.disableScissor();
+			// Fades at the edges that have more tabs behind them.
+			int fade = 12;
+			if (scroll > 0) {
+				graphics.fillGradient(wx + 1, tabsTop, wx + sideWidth, tabsTop + fade, Theme.argb(0.95F, Theme.PANEL), Theme.argb(0.0F, Theme.PANEL));
+			}
+			if (scroll < tabScrollMax) {
+				graphics.fillGradient(wx + 1, tabsBottom - fade, wx + sideWidth, tabsBottom, Theme.argb(0.0F, Theme.PANEL), Theme.argb(0.95F, Theme.PANEL));
+				UiDraw.text(graphics, font, "▾", wx + sideWidth / 2 - 2, tabsBottom - 9, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			}
+			testY = -1000;
+			demoY = -1000;
+			return clickable;
+		}
 
 		// Quick test buttons at the bottom, if there is room.
 		int tabsEnd = tabsTop + tabs.length * tabHeight;

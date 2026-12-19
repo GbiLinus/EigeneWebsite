@@ -56,17 +56,20 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
-- In kleinen Fenstern zeigt die Seitenleiste nur Symbole.
+- In kleinen Fenstern zeigt die Seitenleiste nur Symbole. Passen nicht alle Reiter hinein (kleines Fenster, große GUI-Skalierung), rücken sie enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
 
 | Reiter | Inhalt |
 |---|---|
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
+| Trophäen | Trophäenschrank mit Gesamtwert und Clips, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
+| Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | Bereiche | jeden der 18 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
 | Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
+| Profile | Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
 
 ### Design und Akzentfarbe
 
@@ -424,7 +427,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.1.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -435,7 +438,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.1.1.jar`.
 
 ## Befehle
 

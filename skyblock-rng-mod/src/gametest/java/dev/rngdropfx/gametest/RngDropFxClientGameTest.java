@@ -152,6 +152,14 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> menu(client).openTab("general"));
 			context.waitTicks(6);
 			context.takeScreenshot("rngdropfx-10-menu-compact");
+			// Every tab stays reachable in a small window: the sidebar scrolls to the open one.
+			context.runOnClient(client -> menu(client).openTab("profiles"));
+			context.waitTicks(8);
+			check(context.computeOnClient(client -> menu(client).tabVisible("profiles")), "the profiles tab is outside the small window");
+			context.takeScreenshot("rngdropfx-10b-menu-compact-profiles");
+			context.runOnClient(client -> menu(client).openTab("general"));
+			context.waitTicks(6);
+			check(context.computeOnClient(client -> menu(client).tabVisible("general")), "the general tab did not come back into view");
 
 			// ... then like a 1280x720 window with GUI scale 2: the full layout, every tab, top and scrolled down.
 			context.runOnClient(client -> client.options.guiScale().set(2));
