@@ -22,6 +22,8 @@ final class TotemReveal {
 	private static final float PEAK_AT = 0.42F;
 	private static final float TURNS = 3.0F;
 	private static final int SPARKS = 30;
+	/** How far the camera looks down onto a cube, in radians, so its top shows. */
+	private static final float CUBE_PITCH = 0.45F;
 	private static final int[] SPARK_COLORS = {0x7CFC3B, 0x3FBF3F, 0xFFE94A, 0xF5C542, 0xB8FF6A};
 
 	private TotemReveal() {
@@ -57,6 +59,10 @@ final class TotemReveal {
 	static void draw(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size, float since, float length,
 			float alpha) {
 		if (since < 0.0F || size <= 0.5F) {
+			if (since > -3.0F) {
+				// Asks for the head's skin early, so it is there when the drop appears.
+				ItemImages.cube(itemName);
+			}
 			return;
 		}
 		float u = FxMath.clamp01(since / Math.max(0.05F, length));
@@ -75,12 +81,38 @@ final class TotemReveal {
 			Shapes.softDisc(graphics, cx, cy, drawn * 0.75F, FxMath.argb(0.18F * rest * alpha, 0xFFF6C8), 2);
 		}
 		drawSparks(graphics, x, y, size, since, length, alpha);
+		ItemImages.Cube cube = ItemImages.cube(itemName);
+		if (cube != null) {
+			drawCube(graphics, cube, cx, cy, drawn, spin(u), tilt);
+			return;
+		}
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(cx, cy);
 		graphics.pose().rotate(tilt);
 		graphics.pose().scale(squeeze, 1.0F);
 		ItemImages.draw(graphics, itemName, fallback, 0.0F, 0.0F, drawn);
 		graphics.pose().popMatrix();
+	}
+
+	/**
+	 * Heads (pets, dyes) and blocks turn as real cubes: the head with its hat layer, the block with its
+	 * texture on every side. They settle turned a little to the side and seen a little from above, like
+	 * a block in the inventory, so the front and one side show.
+	 */
+	static void drawCube(GuiGraphicsExtractor graphics, ItemImages.Cube cube, float cx, float cy, float size, float spin, float tilt) {
+		// A cube seen from its edge is about 1.4 blocks wide: one block is a bit more than half the size.
+		Camera3D camera = new Camera3D(0.0F, 0.0F, 0.0F, 0.0F, CUBE_PITCH, tilt, size * 0.6F, cx, cy, 6.0F);
+		// The front of a head looks along -z, away from this camera: half a turn shows it, an eighth more the side.
+		float angle = spin + (float) (Math.PI * 1.25);
+		Boxes3D.Basis basis = Boxes3D.Basis.world(0.0F, 0.0F, 0.0F).turned(0.0F, 1.0F, 0.0F, angle);
+		Boxes3D.Skin skin = new Boxes3D.Skin(cube.texture(), cube.width(), cube.height());
+		if (cube.head()) {
+			Boxes3D.Basis head = basis.scaled(2.0F);
+			Boxes3D.box(graphics, camera, head, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.0F, skin, 0, 0, false, 0xFFFFFF, 1.0F, null);
+			Boxes3D.box(graphics, camera, head, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.5F, skin, 32, 0, false, 0xFFFFFF, 1.0F, null);
+		} else {
+			Boxes3D.cube(graphics, camera, basis, 16.0F, skin, 0xFFFFFF, 1.0F);
+		}
 	}
 
 	/** Green and yellow sparks bursting out of the drop and falling, like the totem's. */

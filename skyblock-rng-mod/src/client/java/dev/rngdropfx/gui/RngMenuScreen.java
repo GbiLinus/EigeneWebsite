@@ -60,6 +60,7 @@ public final class RngMenuScreen extends Screen {
 		GENERAL(Items.COMPARATOR),
 		TROPHIES(Items.TOTEM_OF_UNDYING),
 		TOOLS(Items.SPYGLASS),
+		HUD(Items.CLOCK),
 		EFFECTS(Items.FIREWORK_ROCKET),
 		IMAGES(Items.ITEM_FRAME),
 		CUTSCENES(Items.ENDER_EYE),
@@ -433,6 +434,7 @@ public final class RngMenuScreen extends Screen {
 
 		pages.put(Tab.TROPHIES, trophyPage(c));
 		pages.put(Tab.TOOLS, toolsPage(c));
+		pages.put(Tab.HUD, hudPage(c));
 		pages.put(Tab.PROFILES, profilePage());
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
@@ -891,6 +893,29 @@ public final class RngMenuScreen extends Screen {
 						toggle("bazaar_inventory", () -> c.bazaarConfirmInventory, v -> c.bazaarConfirmInventory = v))),
 				new Section(section("checklists"), List.of(checklists)),
 				new Section(section("enchants"), List.of(enchantLookup)));
+	}
+
+	/** Inventory on screen, the stats bar and the own hotbar. */
+	private static List<Section> hudPage(RngConfig c) {
+		List<dev.rngdropfx.hud.HudCorner> corners = Arrays.asList(dev.rngdropfx.hud.HudCorner.values());
+		return List.of(
+				new Section(section("hud_inventory"), List.of(
+						toggle("inventory_hud", () -> c.inventoryHud, v -> c.inventoryHud = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.inventory_hud_corner"), tr("rngdropfx.menu.option.inventory_hud_corner.tip"), corners,
+								c::inventoryHudCornerValue, v -> c.inventoryHudCorner = v.name(), v -> tr(v.translationKey()), v -> Theme.TEXT),
+						slider("inventory_hud_scale", 0.5, 1.5, 0.05, c::inventoryHudScaleValue, v -> c.inventoryHudScale = (float) v,
+								v -> String.format(Locale.ROOT, "%.2f×", v)))),
+				new Section(section("hud_stats"), List.of(
+						toggle("stats_hud", () -> c.statsHud, v -> c.statsHud = v),
+						toggle("stats_fps", () -> c.statsFps, v -> c.statsFps = v),
+						toggle("stats_ping", () -> c.statsPing, v -> c.statsPing = v),
+						toggle("stats_tps", () -> c.statsTps, v -> c.statsTps = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.stats_hud_corner"), tr("rngdropfx.menu.option.stats_hud_corner.tip"), corners,
+								c::statsHudCornerValue, v -> c.statsHudCorner = v.name(), v -> tr(v.translationKey()), v -> Theme.TEXT),
+						new Rows.Note(tr("rngdropfx.menu.stats.note")))),
+				new Section(section("hud_hotbar"), List.of(
+						toggle("custom_hotbar", () -> c.customHotbar, v -> c.customHotbar = v),
+						toggle("hotbar_animation", () -> c.hotbarAnimation, v -> c.hotbarAnimation = v))));
 	}
 
 	private final ProfileImport profileImport = new ProfileImport(section("profile_import"));

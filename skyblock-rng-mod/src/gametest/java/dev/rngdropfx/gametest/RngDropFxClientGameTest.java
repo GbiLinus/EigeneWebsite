@@ -1229,6 +1229,88 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(3);
 
+			// 35. HUD: the whole inventory in a corner, FPS, ping and TPS, and the own hotbar whose frame slides
+			// to the new slot. The ping comes from the server's answers, the TPS from its time updates.
+			world.getServer().runCommand("item replace entity @p hotbar.0 with minecraft:diamond_sword");
+			world.getServer().runCommand("item replace entity @p hotbar.1 with minecraft:diamond_pickaxe");
+			world.getServer().runCommand("item replace entity @p hotbar.2 with minecraft:golden_apple 12");
+			world.getServer().runCommand("item replace entity @p hotbar.6 with minecraft:ender_pearl 16");
+			world.getServer().runCommand("item replace entity @p weapon.offhand with minecraft:shield");
+			String[] stock = {"diamond_block 64", "gold_ingot 23", "emerald 7", "redstone 64", "lapis_lazuli 40", "bone 9", "string 31",
+					"rotten_flesh 48", "ender_eye 3", "blaze_rod 15", "amethyst_shard 20", "iron_ingot 64", "cobblestone 64"};
+			for (int i = 0; i < stock.length; i++) {
+				world.getServer().runCommand("item replace entity @p inventory." + (i * 2) + " with minecraft:" + stock[i]);
+			}
+			world.getConnection().waitForClientboundPackets();
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.inventoryHud = true;
+				config.statsHud = true;
+				config.customHotbar = true;
+				config.hotbarAnimation = true;
+				client.player.getInventory().setSelectedSlot(0);
+			});
+			context.waitTicks(10);
+			context.runOnClient(client -> client.player.getInventory().setSelectedSlot(6));
+			context.waitTicks(1);
+			context.takeScreenshot("rngdropfx-92-hud-hotbar-sliding");
+			for (int i = 0; i < 100 && context.computeOnClient(client -> dev.rngdropfx.hud.NetStats.ping(client) < 0
+					|| Float.isNaN(dev.rngdropfx.hud.NetStats.tps())); i++) {
+				context.waitTicks(2);
+			}
+			int ping = context.computeOnClient(client -> dev.rngdropfx.hud.NetStats.ping(client));
+			float tps = context.computeOnClient(client -> dev.rngdropfx.hud.NetStats.tps());
+			System.out.println("RNG Drop FX test: ping " + ping + " ms, " + tps + " TPS");
+			check(ping >= 0 && ping < 5000, "no ping from the server's answers: " + ping);
+			check(tps > 0.5F && tps <= 20.0F, "no tick rate from the server's time updates: " + tps);
+			context.takeScreenshot("rngdropfx-93-hud");
+			context.runOnClient(client -> RngConfig.get().inventoryHudCorner = "TOP_RIGHT");
+			context.waitTicks(2);
+			context.takeScreenshot("rngdropfx-94-hud-inventory-top-right");
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.inventoryHudCorner = "BOTTOM_RIGHT";
+				config.customHotbar = false;
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("rngdropfx-95-hud-vanilla-hotbar");
+			context.runOnClient(client -> RngConfig.get().customHotbar = true);
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("hud"));
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-96-menu-hud");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
+			// 36. Dyes and pets are heads, also when Hypixel's item list does not know them; the totem shows them,
+			// and blocks, as turning 3D cubes.
+			check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("Jade Dye", net.minecraft.world.item.ItemStack.EMPTY)
+					.is(net.minecraft.world.item.Items.PLAYER_HEAD)), "the Jade Dye has no head");
+			check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("[Lvl 1] Scatha", net.minecraft.world.item.ItemStack.EMPTY)
+					.is(net.minecraft.world.item.Items.PLAYER_HEAD)), "the Scatha pet has no head");
+			if (context.computeOnClient(client -> SkyblockItemIndex.state() == SkyblockItemIndex.State.READY)) {
+				check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.cube("Enchanted Diamond Block") != null),
+						"the Enchanted Diamond Block is no cube");
+			}
+			for (int i = 0; i < 100 && context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.cube("Jade Dye") == null); i++) {
+				context.waitTicks(2);
+			}
+			boolean dyeSkin = context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.cube("Jade Dye") != null);
+			System.out.println("RNG Drop FX test: Jade Dye skin loaded " + dyeSkin);
+			context.runOnClient(client -> DropPipeline.play(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
+					"", "Jade Dye", 0xFFAA00, "+120% ✯ Magic Find", "Test")));
+			context.waitTicks(42);
+			context.takeScreenshot("rngdropfx-97-totem-dye-turning");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-98-totem-dye-settled");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> DropPipeline.play(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
+					"", "Enchanted Diamond Block", 0x55FFFF, "", "Test")));
+			context.waitTicks(82);
+			context.takeScreenshot("rngdropfx-99-totem-block");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}

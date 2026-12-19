@@ -369,6 +369,11 @@ public final class AnimationManager {
 		return config.enabled && config.plinko && config.hidesChat(AnimationKind.PLINKO) && NucleusLoot.isCollecting();
 	}
 
+	/** True while a scene runs (anything but the small banner): HUD panels step aside so they do not cover it. */
+	public boolean playsScene() {
+		return current != null && current.kind() != AnimationKind.BANNER;
+	}
+
 	/** Kind of the running animation, or null. */
 	public AnimationKind currentAnimationKind() {
 		return current == null ? null : current.kind();

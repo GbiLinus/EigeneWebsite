@@ -66,8 +66,13 @@ public final class RngDropFxClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::onTick);
 
+		// The inventory and the stats bar first, so the drop animations draw over them.
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "inventory"), dev.rngdropfx.hud.InventoryHud::render);
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "stats"), dev.rngdropfx.hud.StatsHud::render);
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"), AnimationManager.INSTANCE::render);
 		MovieHud.install();
+		// After MovieMode's wrapper, so a film hides this hotbar too.
+		dev.rngdropfx.hud.CustomHotbar.install();
 
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -100,7 +105,9 @@ public final class RngDropFxClient implements ClientModInitializer {
 			NucleusLoot.reset();
 			SummoningEyes.INSTANCE.reset();
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.reset();
+			dev.rngdropfx.hud.NetStats.reset();
 		});
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> dev.rngdropfx.hud.NetStats.reset());
 
 		LOGGER.info("RNG Drop FX ready");
 	}
@@ -194,6 +201,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 			}
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
 			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
+			RngConfig settings = RngConfig.get();
+			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.statsHud && settings.statsPing);
 			DropPipeline.tick();
 			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
 				AreaDetector.tick(minecraft);

@@ -1,7 +1,5 @@
 package dev.rngdropfx.items;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Map;
 
 /**
@@ -32,9 +30,7 @@ final class CreatureIcons {
 	}
 
 	private static SkyblockItem head(String id, String name, String hash) {
-		String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + hash + "\"}}}";
-		String skin = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
-		return new SkyblockItem(id, name, "SKULL_ITEM", 3, "", skin, "", false, -1, "", "");
+		return HeadIcons.head(id, name, hash);
 	}
 
 	private static SkyblockItem block(String id, String name, String material, int durability) {

@@ -63,6 +63,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
 | Trophäen | Trophäenschrank mit Gesamtwert und Clips, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
+| HUD | ganzes Inventar auf dem Bildschirm (Ecke, Größe), Statusleiste mit FPS, Ping und TPS (einzeln, Ecke), eigene Hotbar mit Animation |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
@@ -252,6 +253,8 @@ Alle Animationen zeichnen schräge Kanten, Kreise und Dreiecke als je eine Form,
 
 In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems. Erst danach erscheinen Name und Preis.
 
+Köpfe und Blöcke drehen sich dabei als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Andere Items bleiben ein flaches Bild, das sich dreht. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich das flache Bild.
+
 Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Unter Allgemein → Sound haben Totem-Sound und Fanfare je einen eigenen Regler (0 bis 200 %, 0 % schaltet aus). Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
 
 ## Trophäenschrank und Clips
@@ -288,6 +291,19 @@ Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
 **Max-Verzauberungen.** Item oder Typ eintippen (z. B. „Hyperion“, „Divan's Drill“, „Bohrer“) und auswählen. Die Liste zeigt jede Verzauberung, die das Item haben kann, mit ihrer höchsten Stufe. Gruppen, von denen nur eine passt, stehen als „Nur eins von“. Die Ultimate-Verzauberungen stehen extra. Ein `*` erklärt Besonderheiten, z. B. Efficiency VI bis X mit Sil Ex oder Verzauberungen wie Compact und Champion, die beim Benutzen steigen.
 - Die Daten stammen aus dem öffentlichen [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT-Lizenz, Copyright (c) 2020 Moulberry). Grundlage sind die Verzauberungen pro Item-Typ und das höchste Verzauberungsbuch jeder Verzauberung, mitgeliefert als `assets/rngdropfx/enchants.json`.
 - Der Item-Typ kommt aus Hypixels Itemliste.
+
+## HUD
+
+Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln abschaltbar.
+
+- **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Ecke und Größe (0,5× bis 1,5×) sind einstellbar, Standard ist unten rechts. In einem schmalen Fenster rückt es in den unteren Ecken über Hotbar und Herzen. Bei offenem Inventar, mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es).
+- **Statusleiste:** FPS, Ping und TPS in einer kleinen Leiste, jeder Wert mit einem Punkt: grün gut, gelb mittel, rot schlecht. FPS ab 60 grün, ab 30 gelb. Ping bis 80 ms grün, bis 180 ms gelb. TPS ab 18,5 grün, ab 14 gelb. Standard oben links; solange F3 offen ist oder eine Drop-Szene läuft, verschwindet sie.
+  - **Ping:** Alle 2 Sekunden schickt die Mod die Ping-Anfrage des Spiels an den Server, dieselbe, die das F3-Netzwerkdiagramm nutzt. Die Zeit bis zur Antwort ist der Ping, leicht geglättet. Antwortet der Server nicht, nimmt die Mod die Latenz aus der Spielerliste. Ohne Ping-Anzeige wird nichts gesendet.
+  - **TPS:** Der Server schickt etwa jede Sekunde seine Spielzeit. Aus den letzten 12 Zeit-Updates rechnet die Mod, wie viele Ticks pro Echtzeit-Sekunde vergangen sind, höchstens 20. Bleiben die Updates aus, zählt die Stille mit, die Zahl fällt also bei einem hängenden Server. Nach einem Welt- oder Serverwechsel beginnt die Messung neu.
+- **Eigene Hotbar:** ersetzt die Hotbar des Spiels durch eine im Design des Menüs: dunkle, abgerundete Leiste, weiche Plätze, ein Rahmen in der Akzentfarbe. Sie hat genau die Größe der normalen Hotbar, Herzen, Hunger und Erfahrung bleiben also an ihrem Platz. Zweite Hand und Angriffs-Abklingzeit (als kleiner Balken) sind dabei.
+  - **Animation:** Wechselst du den Platz, gleitet der Rahmen federnd hinüber, schießt ein wenig über das Ziel und schwingt zurück. Dabei leuchtet er auf, und das neue Item hüpft kurz hoch. Mit „Hotbar-Animation“ aus springt der Rahmen.
+  - Im Zuschauermodus und bei ausgeschalteter eigener Hotbar zeigt sich die normale Hotbar.
+  - Das Design ist ein eigenes, im Stil dieser Mod. Es kopiert keinen anderen Client.
 
 ## Profile und Profil-Codes
 
@@ -356,7 +372,9 @@ Die Mod bringt selbst keine Musik mit. Mit einem **eigenen Ressourcenpaket** spi
 - **Beim Fang**: Sobald du einen Wiki Tiki angelst (`… you have disturbed the Wiki Tiki! …`), läuft der Song 5 Sekunden im Hintergrund und blendet dann aus.
 - **Beim Turm**: Beginnt der Tiki-Tiki-Turm, läuft der Song wieder von vorn, also mit dem Intro, statt des Notenblock-Beats, und blendet aus, wenn die Kisten scheitern oder die Szene endet.
 
-So baust du das Paket:
+**Schnell:** Die Vorlage von der Download-Seite entpacken und deine eigene Musikdatei (mp3, m4a, wav …) auf `PACK-BAUEN.bat` ziehen. Das Skript wandelt sie mit [ffmpeg](https://ffmpeg.org/download.html) in OGG Vorbis um, baut `RNG-Drop-FX-Tiki-Tiki.zip` und legt es in `.minecraft/resourcepacks`, falls es den Ordner gibt. Auf macOS und Linux: `sh pack-bauen.sh <datei>`. ffmpeg musst du selbst installieren (oder `ffmpeg.exe` neben das Skript legen). Die Skripte laden nichts herunter; die Musik kommt immer von dir.
+
+So baust du das Paket von Hand:
 
 1. Eine Musikdatei, die du selbst besitzt, ins Format **OGG Vorbis** umwandeln (z. B. mit Audacity) und `tiki_tiki.ogg` nennen. Streaming-Apps geben keine Dateien heraus.
 2. Ein Ressourcenpaket mit diesem Aufbau anlegen (die Vorlage ohne Song gibt es auf der Download-Seite):
@@ -421,13 +439,15 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 - **Internet:** Die Itemliste kommt von der öffentlichen Hypixel-API (`api.hypixel.net/v2/resources/skyblock/items`, ohne API-Key), die Bilder vom Icon-Dienst von [sky.coflnet.com](https://sky.coflnet.com). Beides wird unter `.minecraft/config/rngdropfx/` gespeichert, die Itemliste alle 3 Tage erneuert. Es werden keine persönlichen Daten gesendet. Mit „Downloads: AUS“ lädt die Mod nichts.
 - **Minecraft-Item:** Ohne bessere Quelle zeigt die Mod das Grundmaterial (z. B. den Kopf mit Skin) oder das Bereichssymbol.
 
+**Pets und Dyes** fehlen in Hypixels Itemliste. Für sie bringt die Mod die Köpfe von 92 Pets und 68 Dyes mit (`assets/rngdropfx/heads.json`, Skin-Texturen aus dem NotEnoughUpdates-REPO, MIT-Lizenz, Copyright (c) 2020 Moulberry). So zeigen auch die Totem-Animation von Minecraft und die Szenen den echten Kopf statt des Bereichssymbols. Gefunden werden Namen wie „Jade Dye“, „Scatha Pet“, „[Lvl 1] Scatha“ oder „Legendary Ender Dragon“.
+
 Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der Itemliste. Golden Goblin, Diamond Goblin und Minos Inquisitor bekommen ihren eigenen Kopf (Texturen aus dem NotEnoughUpdates-REPO). Der Vanquisher bekommt einen Wither-Skelett-Schädel, der Special Zealot eine Ender-Truhe.
 
 ## Installation
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.3.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.4.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -438,7 +458,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.3.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.4.jar`.
 
 ## Befehle
 
@@ -539,6 +559,14 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `donCountdown` | `true` | kleiner Countdown oben rechts während des Events |
 | `bazaarConfirmSacks` | `true` | „Sell Sacks Now“ braucht einen zweiten Klick |
 | `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
+| `inventoryHud` | `true` | die 27 Inventarplätze immer auf dem Bildschirm |
+| `inventoryHudCorner` | `"BOTTOM_RIGHT"` | Ecke des Inventars: `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT` |
+| `inventoryHudScale` | `1.0` | Größe des Inventars (0,5 bis 1,5) |
+| `statsHud` | `true` | Statusleiste mit FPS, Ping und TPS |
+| `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
+| `statsHudCorner` | `"TOP_LEFT"` | Ecke der Statusleiste |
+| `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
+| `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |

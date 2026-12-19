@@ -134,6 +134,10 @@ public final class ItemImages {
 		// Rare spawns are creatures, not items: their own head or block, without asking the picture service.
 		SkyblockItem creature = CreatureIcons.find(itemName);
 		SkyblockItem item = creature != null ? creature : SkyblockItemIndex.find(itemName);
+		if (item == null) {
+			// Pets and special dyes are missing from Hypixel's list: their heads are bundled.
+			item = HeadIcons.find(itemName);
+		}
 		String iconId;
 		if (creature != null) {
 			iconId = "";
@@ -201,6 +205,44 @@ public final class ItemImages {
 			return stack.copy();
 		}
 		return fallback;
+	}
+
+	/**
+	 * A drop that can be shown as a turning 3D cube: a player head (pets, dyes, many SkyBlock items)
+	 * with its skin, or a full block with its texture on every side.
+	 *
+	 * @param texture the skin (64 × 64, Minecraft's head layout) or the block texture
+	 * @param head    true for a head: the 8 × 8 × 8 head and its hat layer from the skin
+	 */
+	public record Cube(Identifier texture, int width, int height, boolean head) {
+	}
+
+	/**
+	 * The drop as a 3D cube, or null if it is drawn as a flat picture: items with a resource pack
+	 * model, items that are not heads or full blocks, and heads whose skin has not loaded yet (it is
+	 * asked for here, so it is usually there by the time the drop appears).
+	 */
+	public static Cube cube(String itemName) {
+		RngConfig config = RngConfig.get();
+		if (Source.parse(config.itemImageSource) == Source.OFF || itemName == null || itemName.isBlank()) {
+			return null;
+		}
+		Resolved resolved = resolve(itemName);
+		if (resolved.packModel() || resolved.item() == null || resolved.stack() == null) {
+			return null;
+		}
+		if (resolved.stack().is(Items.PLAYER_HEAD)) {
+			String hash = HeadIcons.skinHash(resolved.item().skin());
+			if (hash.isEmpty()) {
+				return null;
+			}
+			IconTextures.Icon skin = IconTextures.skin(hash, config.internetAccess);
+			if (skin.state() != IconTextures.State.READY || skin.width() != 64 || skin.height() != 64) {
+				return null;
+			}
+			return new Cube(skin.texture(), 64, 64, true);
+		}
+		return BlockFaces.cube(resolved.stack());
 	}
 
 	/** Forgets what was found, e.g. after resource packs or settings changed. */
