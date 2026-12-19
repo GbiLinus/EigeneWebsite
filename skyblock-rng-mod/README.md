@@ -50,7 +50,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 
 ## Menü
 
-`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
+`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü, ebenso die **rechte Umschalttaste** (änderbar unter Optionen → Steuerung → RNG Drop FX → „RNG-Drop-FX-Menü öffnen“) und der Knopf **„RNG Drop FX“ oben links im Pausemenü und in den Optionen** (abschaltbar unter Allgemein → „Knopf im Pausemenü“). Mod Menu gibt es für Minecraft 26.2 noch nicht. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
 
 - **Suche:** einfach lostippen (oder `Strg+F`). Gesucht wird über alle Reiter. `Esc` leert die Suche, ein zweites `Esc` schließt das Menü.
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
@@ -427,7 +427,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.2.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.3.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -438,7 +438,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.2.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.3.jar`.
 
 ## Befehle
 
@@ -551,6 +551,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `clipMicDevice` | leer | Name des Mikrofons; leer für das Standardgerät |
 | `clipMicVolume` | `1.0` | Lautstärke des Mikrofons in den Clips (0 bis 3) |
 | `ffmpegPath` | leer | Pfad zu ffmpeg für den MP4-Export; leer sucht im PATH |
+| `menuButton` | `true` | Knopf „RNG Drop FX“ oben links im Pausemenü und in den Optionen |
 | `customTriggers` | leer | eigene Chat-Muster, siehe unten |
 
 ### Eigene Chat-Muster

@@ -37,6 +37,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static KeyMapping skipKey;
 	private static KeyMapping clipKey;
 	private static KeyMapping donKey;
+	private static KeyMapping menuKey;
 
 	@Override
 	public void onInitializeClient() {
@@ -73,10 +74,16 @@ public final class RngDropFxClient implements ClientModInitializer {
 		skipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.skip", GLFW.GLFW_KEY_BACKSPACE, category));
 		// Saves the last seconds as a clip in the trophy cabinet; not bound until the player picks a key.
 		clipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.save_clip", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Opens this mod's menu from the game; can be changed under Controls.
+		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.open_menu", GLFW.GLFW_KEY_RIGHT_SHIFT, category));
 		// Sends /tptodonexpresso once per press; never by itself.
 		donKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.don_teleport", GLFW.GLFW_KEY_UNKNOWN, category));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"), dev.rngdropfx.tools.DonExpresso.INSTANCE::render);
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
+					|| screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen)) {
+				addMenuButton(client, screen);
+			}
 			if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container) {
 				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> {
 					dev.rngdropfx.mixin.AbstractContainerScreenAccessor position = (dev.rngdropfx.mixin.AbstractContainerScreenAccessor) container;
@@ -110,6 +117,27 @@ public final class RngDropFxClient implements ClientModInitializer {
 	public static void openMenuNextTick(String tab) {
 		openMenu = true;
 		openMenuTab = tab;
+	}
+
+	/** The button at the top left of the pause menu and the options that opens this mod's menu. */
+	private static void addMenuButton(Minecraft client, net.minecraft.client.gui.screens.Screen screen) {
+		net.minecraft.network.chat.Component label = net.minecraft.network.chat.Component.translatable("rngdropfx.menu.button");
+		int width = Math.max(80, client.font.width(label) + 16);
+		net.minecraft.client.gui.components.Button button = net.minecraft.client.gui.components.Button.builder(label,
+				pressed -> client.gui.setScreen(new RngMenuScreen(screen)))
+				.bounds(4, 4, width, 20)
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(
+						net.minecraft.network.chat.Component.translatable("rngdropfx.menu.button.tip", menuKeyName())))
+				.build();
+		net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(button);
+	}
+
+	/** Name of the key that opens the menu, e.g. "Right Shift"; "/rngmation" if it is not bound. */
+	public static String menuKeyName() {
+		if (menuKey == null || menuKey.isUnbound()) {
+			return "/rngmation";
+		}
+		return menuKey.getTranslatedKeyMessage().getString();
 	}
 
 	/** Name of the key that teleports to Don Expresso; empty if it is not bound. */
@@ -153,6 +181,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 			}
 			while (clipKey != null && clipKey.consumeClick()) {
 				saveClip(minecraft);
+			}
+			while (menuKey != null && menuKey.consumeClick()) {
+				if (minecraft.gui.screen() == null) {
+					minecraft.gui.setScreen(new RngMenuScreen(null));
+				}
 			}
 			while (donKey != null && donKey.consumeClick()) {
 				if (minecraft.player != null) {

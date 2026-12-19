@@ -145,6 +145,37 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(100);
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 
+			// 7a. The menu opens with a key (right shift) and from a button in the pause menu.
+			context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "the menu key did not open the menu");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+			context.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+			context.waitTicks(5);
+			context.takeScreenshot("rngdropfx-09b-pause-menu-button");
+			double[] buttonPoint = context.computeOnClient(client -> {
+				for (var widget : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(client.gui.screen())) {
+					if (widget.getMessage().getString().equals("RNG Drop FX")) {
+						double scale = client.getWindow().getGuiScale();
+						return new double[] {(widget.getX() + widget.getWidth() / 2.0) * scale, (widget.getY() + widget.getHeight() / 2.0) * scale};
+					}
+				}
+				return null;
+			});
+			check(buttonPoint != null, "the pause menu has no RNG Drop FX button");
+			context.getInput().setCursorPos(buttonPoint[0], buttonPoint[1]);
+			context.waitTicks(2);
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "the pause menu button did not open the menu");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> client.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen),
+					"closing the menu did not go back to the pause menu");
+			context.runOnClient(client -> client.gui.setScreen(null));
+			context.waitTicks(3);
+
 			// 7. The menu, opened with /rngmation. First in the small default window (compact sidebar)...
 			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 			context.waitTicks(8);
