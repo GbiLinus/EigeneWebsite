@@ -228,6 +228,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 				}
 			}
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
+			dev.rngdropfx.tools.CommandKeys.tick(minecraft);
 			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
 			RngConfig settings = RngConfig.get();
 			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.statsHud && settings.statsPing);

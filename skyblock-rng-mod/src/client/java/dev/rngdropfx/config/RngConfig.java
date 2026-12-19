@@ -258,6 +258,12 @@ public final class RngConfig {
 	 * "banner"). A part that is missing sits at its default place.
 	 */
 	public Map<String, HudPlacement> hudLayout = new LinkedHashMap<>();
+	/** No Fire: the flames in front of the camera while burning: NORMAL, LOW (lower on the screen) or OFF. */
+	public String fireOverlay = "OFF";
+	/** Command keys: on or off. */
+	public boolean commandKeys = true;
+	/** Command keys: each a command and the key (with Ctrl, Shift, Alt) that sends it. */
+	public List<CommandKey> commandKeyList = new ArrayList<>();
 	/** Shards: which skill groups (COMBAT, MINING, ...) play an animation; missing groups are on. */
 	public Map<String, Boolean> shardSkills = new LinkedHashMap<>();
 	/** Shards: only these stat filters (MAGIC_FIND, ATTACK_SPEED, ...); empty for every shard. */
@@ -302,6 +308,36 @@ public final class RngConfig {
 			anchorX = anchorX < 0.25F ? 0.0F : anchorX > 0.75F ? 1.0F : 0.5F;
 			anchorY = anchorY < 0.25F ? 0.0F : anchorY > 0.75F ? 1.0F : 0.5F;
 			scale = clamp(scale, 0.5F, 2.0F, 1.0F);
+		}
+	}
+
+	/** How the fire in front of the camera is drawn while the player burns. */
+	public enum FireOverlay {
+		NORMAL, LOW, OFF;
+
+		public String translationKey() {
+			return "rngdropfx.fire." + name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/** A command on a key: pressing the key (and exactly these modifiers) sends the command once. */
+	public static final class CommandKey {
+		public String command = "";
+		/** GLFW key code; -1 for none yet. */
+		public int key = -1;
+		public boolean ctrl;
+		public boolean shift;
+		public boolean alt;
+
+		public CommandKey() {
+		}
+
+		public CommandKey(String command, int key, boolean ctrl, boolean shift, boolean alt) {
+			this.command = command;
+			this.key = key;
+			this.ctrl = ctrl;
+			this.shift = shift;
+			this.alt = alt;
 		}
 	}
 
@@ -555,6 +591,17 @@ public final class RngConfig {
 		}
 	}
 
+	public FireOverlay fireOverlayValue() {
+		if (fireOverlay != null) {
+			for (FireOverlay value : FireOverlay.values()) {
+				if (value.name().equalsIgnoreCase(fireOverlay.trim())) {
+					return value;
+				}
+			}
+		}
+		return FireOverlay.OFF;
+	}
+
 	public int donFirstWarningValue() {
 		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
 	}
@@ -733,6 +780,22 @@ public final class RngConfig {
 		}
 		if (hudLayout == null) {
 			hudLayout = new LinkedHashMap<>();
+		}
+		fireOverlay = fireOverlayValue().name();
+		if (commandKeyList == null) {
+			commandKeyList = new ArrayList<>();
+		}
+		commandKeyList.removeIf(entry -> entry == null);
+		for (CommandKey entry : commandKeyList) {
+			if (entry.command == null) {
+				entry.command = "";
+			}
+			if (entry.key < -1 || entry.key > 400) {
+				entry.key = -1;
+			}
+		}
+		while (commandKeyList.size() > dev.rngdropfx.tools.CommandKeys.MAX) {
+			commandKeyList.remove(commandKeyList.size() - 1);
 		}
 		if (shardSkills == null) {
 			shardSkills = new LinkedHashMap<>();

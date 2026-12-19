@@ -81,12 +81,13 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
 | Trophäen | Trophäenschrank mit Gesamtwert und Clips, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
-| HUD | HUD-Editor (alles verschieben und vergrößern), ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
+| HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | Shards | Shards an/aus, ab Seltenheit, zehn Bereiche (Kampf, Mining, Angeln …), Filter wie Magic Find oder Attack Speed, Liste der passenden Shards |
+| Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
 | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
 | Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
 | Profile | Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
@@ -315,6 +316,8 @@ Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
 
 Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln abschaltbar und in den Farben des Menüs gezeichnet: dasselbe dunkle Fenster mit Rahmen, weichem Schatten und Leuchtlinie in der Akzentfarbe oben, Plätze wie die Karten im Menü, Beschriftungen wie die Abschnittstitel. Die Akzentfarbe ist die aus dem Tab Design, auch der Regenbogen.
 
+**Feuer im Bild (No Fire):** Wenn du brennst, verdecken die Flammen vor der Kamera viel vom Bild. Unter HUD → Bildschirm wählst du „Aus“ (Standard, keine Flammen), „Tief“ (die Flammen sitzen tiefer und verdecken weniger) oder „Normal“ (wie im Spiel). Du brennst trotzdem und nimmst Schaden; nur das Bild ändert sich.
+
 **HUD-Editor** („HUD bearbeiten“ im Tab HUD, `/rngfx hud` oder eine eigene Taste unter Steuerung, ab Werk ohne Taste): Jeder Teil zeigt seinen Platz mit Rahmen und Namen.
 - **Ziehen** verschiebt ihn frei. Er rastet an den Bildschirmrändern, an den Mittellinien und an den Kanten und Mitten der anderen Teile ein; eine Linie zeigt, woran. Mit gedrückter Shift-Taste rastet nichts ein.
 - **Mausrad** über einem Teil macht ihn größer oder kleiner (0,5× bis 2×). **Rechtsklick** setzt ihn auf seinen Platz zurück, „Alles zurücksetzen“ alle.
@@ -331,6 +334,16 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
   - **Animation:** Wechselst du den Platz, gleitet der Rahmen federnd hinüber, schießt ein wenig über das Ziel und schwingt zurück. Dabei leuchtet er auf, und das neue Item hüpft kurz hoch. Mit „Hotbar-Animation“ aus springt der Rahmen.
   - Im Zuschauermodus und bei ausgeschalteter eigener Hotbar zeigt sich die normale Hotbar.
   - Das Design ist ein eigenes, im Stil dieser Mod. Es kopiert keinen anderen Client.
+
+## Befehle auf Tasten
+
+Im Reiter **Befehle** legst du eigene Befehle auf Tasten, z. B. `/warp garden` auf F6 oder `/pets` auf Strg + P.
+
+- „+ Befehl hinzufügen“ legt eine Zeile an und wartet gleich auf die Taste: Taste drücken, gern zusammen mit Strg, Shift oder Alt. Esc bricht ab, die Rücktaste nimmt die Taste wieder weg. Danach den Befehl eintippen; der `/` vorne ist egal. Ein Klick auf die Taste einer Zeile ändert sie, „✕“ löscht die Zeile. Bis zu 30 Befehle.
+- Ein Druck schickt den Befehl einmal, wie im Chat getippt, auch die Befehle dieser Mod wie `/rngfx stats`. Strg, Shift und Alt müssen genau so gedrückt sein wie eingestellt, F6 und Strg + F6 sind also zwei Tasten.
+- Nur wenn kein Fenster offen ist (Chat, Inventar, Menü) und höchstens ein Befehl pro Viertelsekunde, damit gehaltene oder prellende Tasten den Server nicht zuspammen. Von selbst schickt die Mod nichts: Hypixel erlaubt eine Taste pro Befehl, aber keine Automatik.
+- Benutzt das Spiel dieselbe Taste (z. B. W für Vorwärts), warnt die Zeile in Gelb. Beides passiert dann bei einem Druck.
+- Befehls-Tasten sind nie in Profil-Codes: ein Code von Freunden kann dir keinen Befehl auf eine Taste legen. Gespeichert in `commandKeyList`.
 
 ## Shards
 
@@ -349,7 +362,7 @@ Im Tab **Profile** werden deine Einstellungen zu einem Code, den du aufheben ode
 - **Code kopieren** legt alle Einstellungen, die du geändert hast, als einen Code in die Zwischenablage. Er beginnt mit `RNGFX1-`. Technisch ist es das JSON der geänderten Einstellungen, komprimiert und in URL-sicherem Base64. Mit Standard-Einstellungen ist der Code ganz kurz.
 - **Code importieren:** Code einfügen (Strg+V oder „Einfügen“). Die Mod prüft ihn sofort und zeigt, wie viele Einstellungen sich ändern. „Übernehmen“ setzt alles auf die Werte des Codes; was der Code nicht nennt, ist Standard. „Rückgängig“ holt deine Einstellungen von vor dem letzten Import zurück. Im Chat geht das auch mit `/rngfx profile import <code>` und `/rngfx profile undo`.
 - **Gespeicherte Profile:** Die aktuellen Einstellungen unter einem Namen speichern (bis zu 20), später laden, ihren Code kopieren oder löschen. Gespeichert in `.minecraft/config/rngdropfx-profiles.json`.
-- **Bleibt immer lokal:** Clip-Aufnahme, Mikrofon, Chat-Mitschnitt, Internetzugriff, ffmpeg-Pfad und deine eigenen Chat-Muster sind nie in einem Code und werden von keinem geändert. Ein Code von Freunden kann also keine Aufnahme einschalten. Unbekannte Einstellungen aus neueren Versionen werden übergangen; ein beschädigter Code wird abgelehnt.
+- **Bleibt immer lokal:** Clip-Aufnahme, Mikrofon, Chat-Mitschnitt, Internetzugriff, ffmpeg-Pfad, deine Befehls-Tasten und deine eigenen Chat-Muster sind nie in einem Code und werden von keinem geändert. Ein Code von Freunden kann also keine Aufnahme einschalten. Unbekannte Einstellungen aus neueren Versionen werden übergangen; ein beschädigter Code wird abgelehnt.
 
 ## Preise
 
@@ -484,7 +497,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.6.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.7.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -495,7 +508,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.6.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.7.jar`.
 
 ## Befehle
 
@@ -602,6 +615,9 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
 | `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
 | `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
+| `fireOverlay` | `"OFF"` | Feuer vor der Kamera beim Brennen: `NORMAL`, `LOW` (tiefer), `OFF` (keins) |
+| `commandKeys` | `true` | Befehls-Tasten an/aus |
+| `commandKeyList` | `[]` | Befehle auf Tasten: `command`, `key` (GLFW-Tastencode), `ctrl`, `shift`, `alt`; bleibt immer lokal |
 | `shardSkills` | `{}` | Shards: Bereiche (`COMBAT`, `MINING`, …) an/aus; fehlt einer, ist er an |
 | `shardFilters` | `[]` | Shards: gewählte Filter (`MAGIC_FIND`, `ATTACK_SPEED`, …); leer für alle |
 | `shardMinRarity` | `"RARE"` | Shards: ab dieser Seltenheit (`COMMON` bis `LEGENDARY`) |

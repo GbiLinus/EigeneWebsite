@@ -62,6 +62,7 @@ public final class RngMenuScreen extends Screen {
 		TOOLS(Items.SPYGLASS),
 		HUD(Items.CLOCK),
 		SHARDS(Items.PRISMARINE_SHARD),
+		COMMANDS(Items.COMMAND_BLOCK),
 		EFFECTS(Items.FIREWORK_ROCKET),
 		IMAGES(Items.ITEM_FRAME),
 		CUTSCENES(Items.ENDER_EYE),
@@ -437,6 +438,11 @@ public final class RngMenuScreen extends Screen {
 		pages.put(Tab.TOOLS, toolsPage(c));
 		pages.put(Tab.HUD, hudPage(c));
 		pages.put(Tab.SHARDS, shardPage(c));
+		pages.put(Tab.COMMANDS, List.of(
+				new Section(section("command_keys"), List.of(
+						toggle("command_keys", () -> c.commandKeys, v -> c.commandKeys = v),
+						new Rows.Note(tr("rngdropfx.menu.command_keys.note")))),
+				new Section(section("command_list"), List.of(commandKeys))));
 		pages.put(Tab.PROFILES, profilePage());
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
@@ -907,6 +913,10 @@ public final class RngMenuScreen extends Screen {
 										() -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(this))),
 								new Button(tr("rngdropfx.menu.hud_editor.reset"), false, dev.rngdropfx.hud.HudLayout::resetAll))),
 						new Rows.Note(key.isEmpty() ? tr("rngdropfx.menu.hud_editor.note") : tr("rngdropfx.menu.hud_editor.note_key", key)))),
+				new Section(section("hud_screen"), List.of(
+						new Rows.Choice<>(tr("rngdropfx.menu.option.fire_overlay"), tr("rngdropfx.menu.option.fire_overlay.tip"),
+								Arrays.asList(RngConfig.FireOverlay.values()), c::fireOverlayValue, v -> c.fireOverlay = v.name(),
+								v -> tr(v.translationKey()), v -> Theme.TEXT).withDetails(v -> tr(v.translationKey() + ".tip")))),
 				new Section(section("hud_inventory"), List.of(
 						toggle("inventory_hud", () -> c.inventoryHud, v -> c.inventoryHud = v))),
 				new Section(section("hud_stats"), List.of(
@@ -921,6 +931,39 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	private final ShardBrowser shardBrowser = new ShardBrowser(section("shard_filters"));
+	private final CommandKeyList commandKeys = new CommandKeyList(section("command_list"));
+	/** Waits for a key for a command key; returns true when it took the key. Null when nothing waits. */
+	private java.util.function.Predicate<KeyEvent> keyCapture;
+	private Runnable keyCaptureCancel;
+	/** The character of a captured key comes after it: it must not start a search. */
+	private boolean swallowChar;
+
+	/** The next key press goes to {@code capture} (until it returns true); Esc and clicks elsewhere cancel. */
+	void captureKey(java.util.function.Predicate<KeyEvent> capture, Runnable onCancel) {
+		cancelKeyCapture();
+		keyCapture = capture;
+		keyCaptureCancel = onCancel;
+	}
+
+	void cancelKeyCapture() {
+		Runnable cancel = keyCaptureCancel;
+		keyCapture = null;
+		keyCaptureCancel = null;
+		if (cancel != null) {
+			cancel.run();
+		}
+	}
+
+	/** Adds a command key line and waits for its key, as the button does; for the automated client test. */
+	public void addCommandKey() {
+		openTab("commands");
+		commandKeys.add(this);
+	}
+
+	/** True while a command key waits for its key; for the automated client test. */
+	public boolean waitsForKey() {
+		return keyCapture != null;
+	}
 
 	/** Shards: on or off, the lowest rarity, the skill groups, the stat filters and the list they let through. */
 	private List<Section> shardPage(RngConfig c) {
@@ -1220,6 +1263,9 @@ public final class RngMenuScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
+		// A click anywhere ends waiting for a key (the key button itself starts it again).
+		cancelKeyCapture();
+		swallowChar = false;
 		if (search.contains(mouseX, mouseY)) {
 			search.click(font, mouseX, searchTextLeft);
 			focus(search);
@@ -1305,6 +1351,16 @@ public final class RngMenuScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
+		swallowChar = false;
+		if (keyCapture != null) {
+			if (keyCapture.test(event)) {
+				keyCapture = null;
+				keyCaptureCancel = null;
+				// A key that types a character sends it right after: it must not land in the next field.
+				swallowChar = GLFW.glfwGetKeyName(key, event.scancode()) != null;
+			}
+			return true;
+		}
 		if (focused != null) {
 			if (key == GLFW.GLFW_KEY_ESCAPE) {
 				if (focused == search && !search.value().isEmpty()) {
@@ -1353,6 +1409,10 @@ public final class RngMenuScreen extends Screen {
 
 	@Override
 	public boolean charTyped(CharacterEvent event) {
+		if (swallowChar) {
+			swallowChar = false;
+			return true;
+		}
 		if (focused != null) {
 			return focused.charTyped(event);
 		}

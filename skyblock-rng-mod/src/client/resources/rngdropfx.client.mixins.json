@@ -9,7 +9,8 @@
 		"CameraMixin",
 		"ClientPacketListenerMixin",
 		"GameRendererMixin",
-		"MinecraftMixin"
+		"MinecraftMixin",
+		"ScreenEffectRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

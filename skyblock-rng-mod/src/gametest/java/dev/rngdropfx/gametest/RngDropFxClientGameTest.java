@@ -1399,6 +1399,67 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(3);
 
+			// 38. No Fire: a burning player sees no flames (default), then the game's flames when set to normal.
+			world.getServer().runCommand("gamemode survival @a");
+			world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).setRemainingFireTicks(200));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> client.player.isOnFire()), "the player does not burn");
+			context.runOnClient(client -> RngConfig.get().fireOverlay = "OFF");
+			context.waitTicks(2);
+			context.takeScreenshot("rngdropfx-99e-no-fire");
+			context.runOnClient(client -> RngConfig.get().fireOverlay = "LOW");
+			context.waitTicks(2);
+			context.takeScreenshot("rngdropfx-99f-low-fire");
+			context.runOnClient(client -> RngConfig.get().fireOverlay = "NORMAL");
+			context.waitTicks(2);
+			context.takeScreenshot("rngdropfx-99g-normal-fire");
+			world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).setRemainingFireTicks(0));
+			world.getServer().runCommand("gamemode creative @a");
+			context.runOnClient(client -> RngConfig.get().fireOverlay = "OFF");
+			context.waitTicks(5);
+
+			// 39. Command keys: in the Commands tab a new line waits for its key, a real F8 press takes it, the
+			// command is typed, and F8 in the game sends it once.
+			context.runOnClient(client -> {
+				RngConfig.get().commandKeyList.clear();
+				client.player.connection.sendCommand("rngmation");
+			});
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).addCommandKey());
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> menu(client).waitsForKey()), "a new command key does not wait for its key");
+			context.getInput().pressKey(GLFW.GLFW_KEY_F8);
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> RngConfig.get().commandKeyList.get(0).key) == GLFW.GLFW_KEY_F8, "the F8 press was not taken");
+			context.getInput().typeChars("/rngfx stats");
+			context.waitTicks(3);
+			check("/rngfx stats".equals(context.computeOnClient(client -> RngConfig.get().commandKeyList.get(0).command)),
+					"the command was not typed: " + context.computeOnClient(client -> RngConfig.get().commandKeyList.get(0).command));
+			context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+			context.waitTicks(4);
+			double[] middle = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
+					client.getWindow().getScreenHeight() * 0.6});
+			context.getInput().setCursorPos(middle[0], middle[1]);
+			for (int i = 0; i < 6; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99h-menu-commands");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(5);
+			int sentBefore = context.computeOnClient(client -> dev.rngdropfx.tools.CommandKeys.sentCount());
+			context.getInput().holdKey(GLFW.GLFW_KEY_F8);
+			context.waitTicks(6);
+			context.getInput().releaseKey(GLFW.GLFW_KEY_F8);
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> dev.rngdropfx.tools.CommandKeys.sentCount()) == sentBefore + 1,
+					"F8 did not send its command exactly once");
+			check("rngfx stats".equals(context.computeOnClient(client -> dev.rngdropfx.tools.CommandKeys.lastSent())), "F8 sent the wrong command");
+			context.takeScreenshot("rngdropfx-99i-command-sent");
+			context.runOnClient(client -> RngConfig.get().commandKeyList.clear());
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}

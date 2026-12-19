@@ -27,13 +27,15 @@ import net.fabricmc.loader.api.FabricLoader;
  * Settings as a short code to keep or send to friends: the settings that differ from the defaults, as
  * JSON, compressed and written in URL-safe Base64 behind {@value #PREFIX}. Importing a code starts from
  * the defaults and takes over what the code says. Settings that belong to this computer stay as they are
- * and are never in a code: screen and microphone recording, the chat log, internet access, the ffmpeg path
- * and the player's own chat patterns. So a code from someone else can never switch on recording.
+ * and are never in a code: screen and microphone recording, the chat log, internet access, the ffmpeg path,
+ * the player's own chat patterns and command keys. So a code from someone else can never switch on recording
+ * or put a command on a key.
  */
 public final class SettingsCode {
 	public static final String PREFIX = "RNGFX1-";
 	/** Settings that stay on this computer. */
-	static final Set<String> LOCAL = Set.of("clips", "clipMic", "clipMicDevice", "ffmpegPath", "internetAccess", "chatLog", "customTriggers");
+	static final Set<String> LOCAL = Set.of("clips", "clipMic", "clipMicDevice", "ffmpegPath", "internetAccess", "chatLog", "customTriggers",
+			"commandKeys", "commandKeyList");
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 	private static final int MAX_JSON = 256 * 1024;
 	private static final String BACKUP_FILE = "rngdropfx-before-import.json";
