@@ -587,6 +587,34 @@ public final class RngConfig {
 		return problems;
 	}
 
+	/**
+	 * Takes over every setting of another config. This object stays the one in use: the menu's rows read
+	 * their values from it.
+	 */
+	public void copyFrom(RngConfig other) {
+		for (java.lang.reflect.Field field : RngConfig.class.getDeclaredFields()) {
+			int modifiers = field.getModifiers();
+			if (java.lang.reflect.Modifier.isStatic(modifiers) || java.lang.reflect.Modifier.isTransient(modifiers)) {
+				continue;
+			}
+			try {
+				field.setAccessible(true);
+				field.set(this, field.get(other));
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException("Could not copy the setting " + field.getName(), e);
+			}
+		}
+		repair();
+		if (this == instance) {
+			compiledTriggers = compile(this, new ArrayList<>());
+		}
+	}
+
+	/** Repairs values out of range, as after loading. */
+	public void repairValues() {
+		repair();
+	}
+
 	public static void save() {
 		Path path = path();
 		try {

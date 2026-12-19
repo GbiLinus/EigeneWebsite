@@ -286,6 +286,15 @@ Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
 - Die Daten stammen aus dem öffentlichen [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT-Lizenz, Copyright (c) 2020 Moulberry). Grundlage sind die Verzauberungen pro Item-Typ und das höchste Verzauberungsbuch jeder Verzauberung, mitgeliefert als `assets/rngdropfx/enchants.json`.
 - Der Item-Typ kommt aus Hypixels Itemliste.
 
+## Profile und Profil-Codes
+
+Im Tab **Profile** werden deine Einstellungen zu einem Code, den du aufheben oder Freunden schicken kannst (auch `/rngfx profile`).
+
+- **Code kopieren** legt alle Einstellungen, die du geändert hast, als einen Code in die Zwischenablage. Er beginnt mit `RNGFX1-`. Technisch ist es das JSON der geänderten Einstellungen, komprimiert und in URL-sicherem Base64. Mit Standard-Einstellungen ist der Code ganz kurz.
+- **Code importieren:** Code einfügen (Strg+V oder „Einfügen“). Die Mod prüft ihn sofort und zeigt, wie viele Einstellungen sich ändern. „Übernehmen“ setzt alles auf die Werte des Codes; was der Code nicht nennt, ist Standard. „Rückgängig“ holt deine Einstellungen von vor dem letzten Import zurück. Im Chat geht das auch mit `/rngfx profile import <code>` und `/rngfx profile undo`.
+- **Gespeicherte Profile:** Die aktuellen Einstellungen unter einem Namen speichern (bis zu 20), später laden, ihren Code kopieren oder löschen. Gespeichert in `.minecraft/config/rngdropfx-profiles.json`.
+- **Bleibt immer lokal:** Clip-Aufnahme, Mikrofon, Chat-Mitschnitt, Internetzugriff, ffmpeg-Pfad und deine eigenen Chat-Muster sind nie in einem Code und werden von keinem geändert. Ein Code von Freunden kann also keine Aufnahme einschalten. Unbekannte Einstellungen aus neueren Versionen werden übergangen; ein beschädigter Code wird abgelehnt.
+
 ## Preise
 
 Jede Animation zeigt, was der Drop wert ist, z. B. „≈ 82,5M Coins · Niedrigster BIN“ in Münzgold unter dem Namen. Gibt es mehrere Drops auf einmal, ist es der beste: beim Dragon Crash der Drop mit dem höchsten Multiplikator auf der Leiter, beim Plinko die Belohnung mit dem höchsten Preis (mit Anzahl), unten unter der Liste. Im Movie Mode steht der Preis im Abspann als „Einspielergebnis“.
@@ -415,7 +424,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.0.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -426,7 +435,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.0.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.1.jar`.
 
 ## Befehle
 
@@ -436,6 +445,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngfx trophies` | Trophäenschrank öffnen (auch `/rngmation trophies`) |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
+| `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |

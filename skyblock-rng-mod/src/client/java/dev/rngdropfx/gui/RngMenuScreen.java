@@ -65,7 +65,8 @@ public final class RngMenuScreen extends Screen {
 		CUTSCENES(Items.ENDER_EYE),
 		PLINKO(Items.AMETHYST_CLUSTER),
 		CATEGORIES(Items.CHEST),
-		DESIGN(Items.PAINTING);
+		DESIGN(Items.PAINTING),
+		PROFILES(Items.NAME_TAG);
 
 		private final ItemStack icon;
 
@@ -410,6 +411,7 @@ public final class RngMenuScreen extends Screen {
 
 		pages.put(Tab.TROPHIES, trophyPage(c));
 		pages.put(Tab.TOOLS, toolsPage(c));
+		pages.put(Tab.PROFILES, profilePage());
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
 		int[] rankColors = {0xC98A55, 0xC9D1DC, 0xF2C94C, 0x6FE3F2};
@@ -867,6 +869,40 @@ public final class RngMenuScreen extends Screen {
 						toggle("bazaar_inventory", () -> c.bazaarConfirmInventory, v -> c.bazaarConfirmInventory = v))),
 				new Section(section("checklists"), List.of(checklists)),
 				new Section(section("enchants"), List.of(enchantLookup)));
+	}
+
+	private final ProfileImport profileImport = new ProfileImport(section("profile_import"));
+	private static long profileCopiedAt;
+
+	/** Settings as a code: copy it, import one from a friend, keep profiles. */
+	private List<Section> profilePage() {
+		return List.of(
+				new Section(section("profile_share"), List.of(
+						new Rows.Buttons(tr("rngdropfx.profile.share"), tr("rngdropfx.profile.share.tip"), List.of(
+								new Button(tr("rngdropfx.profile.copy_code"), true, () -> {
+									net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(
+											dev.rngdropfx.config.SettingsCode.export(RngConfig.get()));
+									profileCopiedAt = System.currentTimeMillis();
+								}))),
+						new Rows.StatusList(tr("rngdropfx.profile.code_status"), RngMenuScreen::profileStatus),
+						new Rows.Note(tr("rngdropfx.profile.local_note")))),
+				new Section(section("profile_import"), List.of(profileImport)),
+				new Section(section("profile_saved"), List.of(new ProfileList(section("profile_saved")))));
+	}
+
+	private static List<Status> profileStatus() {
+		String code = dev.rngdropfx.config.SettingsCode.export(RngConfig.get());
+		List<Status> lines = new ArrayList<>();
+		lines.add(new Status(Theme.INFO, tr("rngdropfx.profile.code_length", code.length())));
+		if (System.currentTimeMillis() - profileCopiedAt < 3000L) {
+			lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.profile.copied")));
+		}
+		return lines;
+	}
+
+	/** Takes over a profile code as if pasted in the menu; used by the automated client test. */
+	public int importProfileCode(String code) {
+		return profileImport.importCode(code);
 	}
 
 	private final ChecklistBoard checklists = new ChecklistBoard(section("checklists"));

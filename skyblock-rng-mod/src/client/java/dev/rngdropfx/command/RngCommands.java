@@ -84,6 +84,11 @@ public final class RngCommands {
 				.then(literal("trophies").executes(context -> trophies(context.getSource())))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
+				.then(literal("profile")
+						.executes(context -> profileExport(context.getSource()))
+						.then(literal("import").then(argument("code", StringArgumentType.greedyString())
+								.executes(context -> profileImport(context.getSource(), StringArgumentType.getString(context, "code")))))
+						.then(literal("undo").executes(context -> profileUndo(context.getSource()))))
 				.then(plinkoCommand())
 				.then(cutsceneCommand())
 				.then(movieCommand())
@@ -193,7 +198,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "clip", "chatlog", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "clip", "chatlog", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -369,6 +374,35 @@ public final class RngCommands {
 	private static int trophies(FabricClientCommandSource source) {
 		RngDropFxClient.openMenuNextTick("trophies");
 		return 1;
+	}
+
+	private static int profileExport(FabricClientCommandSource source) {
+		String code = dev.rngdropfx.config.SettingsCode.export(RngConfig.get());
+		net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(code);
+		send(source, tr("rngdropfx.cmd.profile.copied", code.length()));
+		source.sendFeedback(Component.literal(code).withStyle(style -> style.withColor(ChatFormatting.AQUA)
+				.withClickEvent(new net.minecraft.network.chat.ClickEvent.CopyToClipboard(code))
+				.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(tr("rngdropfx.cmd.profile.click")))));
+		return 1;
+	}
+
+	private static int profileImport(FabricClientCommandSource source, String code) {
+		dev.rngdropfx.config.SettingsCode.Decoded decoded = dev.rngdropfx.config.SettingsCode.decode(code);
+		RngConfig settings = decoded.ok() ? dev.rngdropfx.config.SettingsCode.build(decoded.settings(), RngConfig.get()) : null;
+		if (settings == null) {
+			send(source, tr(decoded.ok() ? "rngdropfx.profile.error.broken" : decoded.error()).withStyle(ChatFormatting.RED));
+			return 0;
+		}
+		int changes = dev.rngdropfx.config.SettingsCode.changes(RngConfig.get(), settings);
+		dev.rngdropfx.config.SettingsCode.apply(settings);
+		send(source, tr("rngdropfx.cmd.profile.imported", changes));
+		return 1;
+	}
+
+	private static int profileUndo(FabricClientCommandSource source) {
+		boolean undone = dev.rngdropfx.config.SettingsCode.undo();
+		send(source, tr(undone ? "rngdropfx.profile.undone" : "rngdropfx.cmd.profile.no_undo"));
+		return undone ? 1 : 0;
 	}
 
 	private static int chatLog(FabricClientCommandSource source) {

@@ -157,7 +157,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.options.guiScale().set(2));
 			context.getInput().resizeWindow(1280, 720);
 			context.waitTicks(6);
-			for (String tab : new String[] {"general", "trophies", "tools", "effects", "images", "cutscenes", "plinko", "categories", "design"}) {
+			for (String tab : new String[] {"general", "trophies", "tools", "effects", "images", "cutscenes", "plinko", "categories", "design", "profiles"}) {
 				context.runOnClient(client -> menu(client).openTab(tab));
 				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
@@ -1146,6 +1146,49 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			check("Golden Goblin".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the Golden Goblin spawn was not detected");
 			context.takeScreenshot("rngdropfx-90-goblin-banner");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+
+			// 34. Profile codes: settings as a code, imported in the menu, and back with undo. A code never brings
+			// recording along.
+			String profileCode = context.computeOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.hudScale = 1.35F;
+				config.donFirstWarning = 75;
+				config.clips = true;
+				String code = dev.rngdropfx.config.SettingsCode.export(config);
+				config.hudScale = 1.0F;
+				config.donFirstWarning = 105;
+				config.clips = false;
+				return code;
+			});
+			System.out.println("RNG Drop FX test: profile code " + profileCode);
+			check(profileCode.startsWith("RNGFX1-"), "the profile code has no prefix");
+			context.runOnClient(client -> {
+				dev.rngdropfx.config.SettingsProfiles.save("Test profile", profileCode);
+				client.player.connection.sendCommand("rngmation");
+			});
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("profiles"));
+			context.waitTicks(8);
+			String expectedChanges = context.computeOnClient(client -> {
+				dev.rngdropfx.config.SettingsCode.Decoded decoded = dev.rngdropfx.config.SettingsCode.decode(profileCode);
+				return String.join(",", dev.rngdropfx.config.SettingsCode.differences(RngConfig.get(),
+						dev.rngdropfx.config.SettingsCode.build(decoded.settings(), RngConfig.get())));
+			});
+			System.out.println("RNG Drop FX test: profile import changes " + expectedChanges);
+			int changed = context.computeOnClient(client -> menu(client).importProfileCode(profileCode));
+			check(changed == 2, "the profile code changed " + changed + " settings instead of 2: " + expectedChanges);
+			check(context.computeOnClient(client -> RngConfig.get().hudScale) == 1.35F, "the imported HUD size is missing");
+			check(context.computeOnClient(client -> RngConfig.get().donFirstWarning) == 75, "the imported Don warning is missing");
+			check(!context.computeOnClient(client -> RngConfig.get().clips), "a profile code switched on clip recording");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-91-profiles");
+			check(context.computeOnClient(client -> dev.rngdropfx.config.SettingsCode.undo()), "undo found nothing to bring back");
+			check(context.computeOnClient(client -> RngConfig.get().hudScale) == 1.0F, "undo did not bring back the HUD size");
+			context.runOnClient(client -> {
+				dev.rngdropfx.config.SettingsProfiles.delete("Test profile");
+				client.gui.screen().onClose();
+			});
+			context.waitTicks(3);
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
