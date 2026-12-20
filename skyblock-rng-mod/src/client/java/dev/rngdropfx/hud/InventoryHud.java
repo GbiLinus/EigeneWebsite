@@ -41,8 +41,10 @@ public final class InventoryHud {
 			return;
 		}
 		boolean editing = HudEditorScreen.isOpen();
+		// Any open container (inventory, chest, ender chest, ...) shows the inventory itself: drawing it again
+		// under the window would only cost time while the chest draws its own items.
 		if (!editing && (AnimationManager.INSTANCE.playsScene()
-				|| minecraft.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
+				|| minecraft.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) {
 			return;
 		}
 		HudLayout.Box box = HudLayout.box(HudPart.INVENTORY, minecraft, graphics.guiWidth(), graphics.guiHeight());

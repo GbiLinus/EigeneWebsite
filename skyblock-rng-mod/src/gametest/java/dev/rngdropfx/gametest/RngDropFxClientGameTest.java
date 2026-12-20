@@ -1599,6 +1599,49 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
 
+			// 43. A plain chest: the window opens in the tick after the server opens it, the mod adds no wait, and the
+			// inventory panel steps aside while a container shows the inventory itself.
+			world.getServer().runOnServer(server -> {
+				net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+				net.minecraft.core.BlockPos pos = player.blockPosition().offset(2, 0, 0);
+				server.overworld().setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+				if (server.overworld().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+					for (int i = 0; i < 27; i++) {
+						chest.setItem(i, new net.minecraft.world.item.ItemStack(i % 2 == 0 ? net.minecraft.world.item.Items.DIAMOND
+								: net.minecraft.world.item.Items.GOLD_INGOT, 1 + i));
+					}
+				}
+			});
+			context.waitTicks(3);
+			context.runOnClient(client -> dev.rngdropfx.perf.ModProfiler.reset());
+			long chestAsked = System.nanoTime();
+			world.getServer().runOnServer(server -> {
+				net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+				net.minecraft.core.BlockPos pos = player.blockPosition().offset(2, 0, 0);
+				if (server.overworld().getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+					player.openMenu(chest);
+				}
+			});
+			int chestTicks = 0;
+			while (chestTicks < 40 && !context.computeOnClient(client ->
+					client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) {
+				context.waitTicks(1);
+				chestTicks++;
+			}
+			double chestMs = (System.nanoTime() - chestAsked) / 1.0E6;
+			System.out.println("RNG Drop FX test: chest window after " + chestTicks + " ticks (" + Math.round(chestMs) + " ms)");
+			check(chestTicks <= 3, "the chest window took " + chestTicks + " ticks to open");
+			context.waitTicks(40);
+			dev.rngdropfx.perf.ModProfiler.Report chestReport = context.computeOnClient(client -> dev.rngdropfx.perf.ModProfiler.report());
+			System.out.println("RNG Drop FX test: performance with a chest open " + chestReport);
+			// The panel's element still runs each frame, but returns at once: a few microseconds.
+			check(chestReport.parts().get(dev.rngdropfx.perf.ModProfiler.Part.INVENTORY).msPerFrame() < 0.03,
+					"the inventory panel was drawn under the chest window");
+			check(chestReport.modMsPerFrame() < chestReport.frameMs() * 0.1, "the mod took more than a tenth of each frame with a chest open");
+			context.takeScreenshot("rngdropfx-99p-chest-open");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}

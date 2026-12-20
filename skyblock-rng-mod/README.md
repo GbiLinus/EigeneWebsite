@@ -332,7 +332,7 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
 - Verschiebbar: die Hotbar samt Herzen, Hunger, Rüstung, Luft, Erfahrungsleiste und Itemname (als eine Gruppe, auch die normale Hotbar von Minecraft), das Inventar, die Statusleiste, die Sidebar, der Don-Expresso-Countdown und das Drop-Banner. Ohne Sidebar vom Server zeigt der Editor eine Beispiel-Sidebar zum Platzieren. Die Größe des Banners ist die Banner-Größe unter Allgemein. Ausgeschaltete Teile zeigt der Editor blass.
 - Ein Teil merkt sich, in welchem Drittel des Bildschirms er sitzt, und hängt dort am Rand oder an der Mitte. So bleibt er bei einem anderen Fenster oder einer anderen GUI-Größe an seiner Stelle und nie außerhalb des Bildschirms. Gespeichert in `hudLayout`.
 
-- **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Standard ist unten rechts; in einem schmalen Fenster sitzt es dort über Hotbar und Herzen. Bei offenem Inventar, mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es).
+- **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Standard ist unten rechts; in einem schmalen Fenster sitzt es dort über Hotbar und Herzen. Bei offenem Inventar oder einer offenen Truhe (jedes Fenster, das das Inventar selbst zeigt), mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es). So zeichnet die Mod beim Öffnen einer Truhe nichts doppelt.
 - **Statusleiste:** FPS, Ping und TPS in einer kleinen Leiste, jeder Wert mit einem Punkt: grün gut, gelb mittel, rot schlecht. FPS ab 60 grün, ab 30 gelb. Ping bis 80 ms grün, bis 180 ms gelb. TPS ab 18,5 grün, ab 14 gelb. Standard oben links; solange F3 offen ist oder eine Drop-Szene läuft, verschwindet sie.
   - **Ping:** Alle 2 Sekunden schickt die Mod die Ping-Anfrage des Spiels an den Server, dieselbe, die das F3-Netzwerkdiagramm nutzt. Die Zeit bis zur Antwort ist der Ping, leicht geglättet. Antwortet der Server nicht, nimmt die Mod die Latenz aus der Spielerliste. Ohne Ping-Anzeige wird nichts gesendet.
   - **TPS:** Der Server schickt etwa jede Sekunde seine Spielzeit. Aus den letzten 12 Zeit-Updates rechnet die Mod, wie viele Ticks pro Echtzeit-Sekunde vergangen sind, höchstens 20. Bleiben die Updates aus, zählt die Stille mit, die Zahl fällt also bei einem hängenden Server. Nach einem Welt- oder Serverwechsel beginnt die Messung neu.
@@ -532,7 +532,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -543,7 +543,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.1.jar`.
 
 ## Befehle
 
