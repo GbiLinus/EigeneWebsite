@@ -1692,6 +1692,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			// 44b. The Plinko test board with the Jade Dye jackpot: the board and the jackpot play, but nothing is
 			// counted or put in the album. A sticker taken out of the album is gone, its clip would stay.
 			int dropsBeforeBoard = context.computeOnClient(client -> DropStats.total());
+			long dyesBeforeBoard = context.computeOnClient(client -> Trophies.all().stream().filter(t -> "Jade Dye".equals(t.item)).count());
 			context.runOnClient(client -> DropPipeline.playPlinko(dev.rngdropfx.nucleus.NucleusDemo.rewards("Jade Dye"), true));
 			context.waitTicks(10);
 			check("PlinkoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the test board did not play");
@@ -1702,7 +1703,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the test board's jackpot did not play");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			check(context.computeOnClient(client -> DropStats.total()) == dropsBeforeBoard, "the test board's jackpot was counted");
-			check(context.computeOnClient(client -> Trophies.all().stream().noneMatch(t -> "Jade Dye".equals(t.item))),
+			check(context.computeOnClient(client -> Trophies.all().stream().filter(t -> "Jade Dye".equals(t.item)).count()) == dyesBeforeBoard,
 					"the test board's Jade Dye went into the album");
 			check(context.computeOnClient(client -> dev.rngdropfx.stats.Trophies.removeItem("foulflesh")) >= 2, "Foul Flesh could not be taken out");
 			check(context.computeOnClient(client -> Trophies.all().stream().noneMatch(t -> !t.manual && "Foul Flesh".equals(t.item))),
