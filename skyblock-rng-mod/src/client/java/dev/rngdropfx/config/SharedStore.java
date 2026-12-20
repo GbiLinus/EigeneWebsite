@@ -29,7 +29,10 @@ import net.fabricmc.loader.api.FabricLoader;
  * shared folder. At the start the copy with the later {@code savedAt} wins, so a file a modpack ships or
  * leaves behind never beats the player's own newer settings. When neither the instance nor the shared
  * folder has the file yet (the first start after updating from 3.7 or older), the newest copy in a
- * neighbouring launcher instance or in the default {@code .minecraft} folder is taken over.
+ * neighbouring launcher instance or in the default {@code .minecraft} folder is taken over. Only files of
+ * the same owner count, and the settings that belong to this computer ({@link SettingsCode#LOCAL}: the
+ * ffmpeg path, command keys, recording, internet access ...) are left out of such a copy, so a modpack
+ * someone else put together can never bring them in.
  *
  * <p>Shared folder: {@code %APPDATA%\rngdropfx} on Windows, {@code ~/Library/Application Support/rngdropfx}
  * on macOS, {@code $XDG_CONFIG_HOME/rngdropfx} (else {@code ~/.config/rngdropfx}) on Linux. The Java
@@ -47,6 +50,8 @@ public final class SharedStore {
 
 	static final long MISSING = -1L;
 	static final long BROKEN = -2L;
+	/** A savedAt further ahead than this is not believed: no file may win every start for good. */
+	private static final long FUTURE_SLACK = 24L * 60L * 60L * 1000L;
 
 	/** Where the settings came from at the last start. */
 	public enum Origin {
@@ -124,12 +129,13 @@ public final class SharedStore {
 	 * Before {@code local} is read: puts the newest copy of the file in its place. Does nothing while
 	 * sharing is off. A broken local file is kept next to it as {@code .broken} before it is replaced.
 	 *
-	 * @param primary whether this is the main settings file; its result is shown in the menu
+	 * @param primary   whether this is the main settings file; its result is shown in the menu
+	 * @param untrusted fields left out when the file comes from another instance
 	 */
-	public static Restored restore(Path local, boolean enabled, boolean primary) {
+	public static Restored restore(Path local, boolean enabled, boolean primary, java.util.Set<String> untrusted) {
 		Restored result;
 		try {
-			result = restore(local, dir(), enabled);
+			result = restore(local, dir(), enabled, untrusted);
 		} catch (RuntimeException e) {
 			RngDropFxClient.LOGGER.warn("Could not look for shared settings for {}", local, e);
 			result = new Restored(Origin.INSTANCE, null);
@@ -140,7 +146,7 @@ public final class SharedStore {
 		return result;
 	}
 
-	static Restored restore(Path local, Path sharedDir, boolean enabled) {
+	static Restored restore(Path local, Path sharedDir, boolean enabled, java.util.Set<String> untrusted) {
 		if (!enabled) {
 			return new Restored(Origin.INSTANCE, null);
 		}
@@ -163,7 +169,7 @@ public final class SharedStore {
 			return new Restored(Origin.NEW, null);
 		}
 		Path other = newestElsewhere(name, local);
-		if (other != null && copyInto(other, local)) {
+		if (other != null && copyWithout(other, local, untrusted)) {
 			RngDropFxClient.LOGGER.info("Took over the settings of another instance from {}", other);
 			return new Restored(Origin.OTHER_INSTANCE, other);
 		}
@@ -183,6 +189,25 @@ public final class SharedStore {
 			return true;
 		} catch (IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.warn("Could not copy {} to {}", from, local, e);
+			return false;
+		}
+	}
+
+	/** Copies another instance's file without the given fields and without its save time. */
+	private static boolean copyWithout(Path from, Path local, java.util.Set<String> untrusted) {
+		try (Reader reader = Files.newBufferedReader(from, StandardCharsets.UTF_8)) {
+			JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+			for (String field : untrusted) {
+				json.remove(field);
+			}
+			json.remove(SAVED_AT);
+			Files.createDirectories(local.toAbsolutePath().getParent());
+			Path temp = local.resolveSibling(local.getFileName() + ".tmp");
+			Files.writeString(temp, json.toString(), StandardCharsets.UTF_8);
+			Files.move(temp, local, StandardCopyOption.REPLACE_EXISTING);
+			return true;
+		} catch (IOException | JsonParseException | IllegalStateException e) {
+			RngDropFxClient.LOGGER.warn("Could not take over {}", from, e);
 			return false;
 		}
 	}
@@ -218,14 +243,29 @@ public final class SharedStore {
 
 	/**
 	 * The newest copy of the file in another launcher instance: the neighbours of this instance (CurseForge,
-	 * Modrinth, ATLauncher, GDLauncher keep {@code <instance>/config}, Prism and MultiMC
-	 * {@code <instance>/.minecraft/config}) and the default {@code .minecraft} folder.
+	 * Modrinth, ATLauncher, GDLauncher keep {@code <instance>/config}; Prism and MultiMC
+	 * {@code <instance>/.minecraft/config}, searched only if this instance has their {@code instance.cfg})
+	 * and the default {@code .minecraft} folder. Nothing is searched when the game runs in the default
+	 * folder itself, and only files of the game folder's owner count.
 	 */
 	static Path newestElsewhere(String name, Path local) {
-		List<Path> candidates = new ArrayList<>();
 		Path game = gameDir().toAbsolutePath().normalize();
-		for (Path launcher : new Path[] {game.getParent(), game.getParent() == null ? null : game.getParent().getParent()}) {
-			if (launcher == null || !Files.isDirectory(launcher)) {
+		Path vanilla = gameDirOverride == null ? defaultMinecraftDir() : null;
+		if (vanilla != null && vanilla.toAbsolutePath().normalize().equals(game)) {
+			return null;
+		}
+		List<Path> launchers = new ArrayList<>();
+		Path parent = game.getParent();
+		if (parent != null) {
+			launchers.add(parent);
+			boolean multiMc = Files.isRegularFile(parent.resolve("instance.cfg")) || Files.isRegularFile(parent.resolve("mmc-pack.json"));
+			if (multiMc && parent.getParent() != null) {
+				launchers.add(parent.getParent());
+			}
+		}
+		List<Path> candidates = new ArrayList<>();
+		for (Path launcher : launchers) {
+			if (!Files.isDirectory(launcher)) {
 				continue;
 			}
 			int seen = 0;
@@ -245,11 +285,11 @@ public final class SharedStore {
 				RngDropFxClient.LOGGER.debug("Could not look through {}", launcher, e);
 			}
 		}
-		Path vanilla = defaultMinecraftDir();
-		if (vanilla != null && gameDirOverride == null) {
+		if (vanilla != null) {
 			candidates.add(vanilla.resolve("config").resolve(name));
 		}
 
+		Object owner = owner(game);
 		Path own = local.toAbsolutePath().normalize();
 		Path best = null;
 		long bestAt = MISSING;
@@ -257,6 +297,9 @@ public final class SharedStore {
 		for (Path candidate : candidates) {
 			Path path = candidate.toAbsolutePath().normalize();
 			if (path.equals(own) || !Files.isRegularFile(path)) {
+				continue;
+			}
+			if (owner != null && !owner.equals(owner(path))) {
 				continue;
 			}
 			long at = savedAt(path);
@@ -271,6 +314,15 @@ public final class SharedStore {
 			}
 		}
 		return best;
+	}
+
+	/** Who owns a file, or null where the system cannot tell. */
+	private static Object owner(Path path) {
+		try {
+			return Files.getOwner(path);
+		} catch (IOException | UnsupportedOperationException | SecurityException e) {
+			return null;
+		}
 	}
 
 	private static Path defaultMinecraftDir() {
@@ -303,7 +355,8 @@ public final class SharedStore {
 			if (at == null || !at.isJsonPrimitive() || !at.getAsJsonPrimitive().isNumber()) {
 				return 0L;
 			}
-			return Math.max(0L, at.getAsLong());
+			long value = at.getAsLong();
+			return value < 0L || value > System.currentTimeMillis() + FUTURE_SLACK ? 0L : value;
 		} catch (IOException | JsonParseException | IllegalStateException | NumberFormatException e) {
 			return BROKEN;
 		}

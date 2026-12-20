@@ -709,7 +709,7 @@ public final class RngConfig {
 		RngConfig loaded = null;
 		boolean writeBack = true;
 		// A newer copy in the shared folder (or, on the first start, in another instance) takes this one's place.
-		SharedStore.restore(path, SharedStore.enabledIn(path, "sharedSettings"), true);
+		SharedStore.restore(path, SharedStore.enabledIn(path, "sharedSettings"), true, SettingsCode.LOCAL);
 
 		if (Files.exists(path)) {
 			try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {

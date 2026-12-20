@@ -56,7 +56,8 @@ public final class SettingsProfiles {
 		data = new Data();
 		Path path = path();
 		if (file == null) {
-			SharedStore.restore(path, sharing(), false);
+			// Profiles hold only codes, and a code never carries this computer's own settings.
+			SharedStore.restore(path, sharing(), false, java.util.Set.of());
 		}
 		if (!Files.exists(path)) {
 			return;

@@ -59,7 +59,7 @@ class SharedStoreTest {
 	void newerSharedCopyReplacesTheInstanceFile() throws IOException {
 		write(local(), "{\"savedAt\": 100, \"hudScale\": 1.0}");
 		write(shared.resolve(NAME), "{\"savedAt\": 200, \"hudScale\": 1.5}");
-		Restored restored = SharedStore.restore(local(), shared, true);
+		Restored restored = SharedStore.restore(local(), shared, true, SettingsCode.LOCAL);
 		assertEquals(Origin.SHARED, restored.origin());
 		assertTrue(read(local()).contains("1.5"));
 	}
@@ -68,7 +68,7 @@ class SharedStoreTest {
 	void newerInstanceFileStays() throws IOException {
 		write(local(), "{\"savedAt\": 300, \"hudScale\": 1.0}");
 		write(shared.resolve(NAME), "{\"savedAt\": 200, \"hudScale\": 1.5}");
-		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.0"));
 	}
 
@@ -77,7 +77,7 @@ class SharedStoreTest {
 		// The modpack's file is written later on disk but carries no savedAt of its own.
 		write(shared.resolve(NAME), "{\"savedAt\": 200, \"hudScale\": 1.5}");
 		write(local(), "{\"hudScale\": 0.8}");
-		assertEquals(Origin.SHARED, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.SHARED, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.5"));
 	}
 
@@ -85,14 +85,14 @@ class SharedStoreTest {
 	void nothingIsTouchedWhileSharingIsOff() throws IOException {
 		write(local(), "{\"savedAt\": 100, \"hudScale\": 1.0}");
 		write(shared.resolve(NAME), "{\"savedAt\": 200, \"hudScale\": 1.5}");
-		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, false).origin());
+		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, false, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.0"));
 	}
 
 	@Test
 	void aNewInstanceGetsTheSharedSettings() throws IOException {
 		write(shared.resolve(NAME), "{\"hudScale\": 1.5}");
-		assertEquals(Origin.SHARED, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.SHARED, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.5"));
 	}
 
@@ -100,7 +100,7 @@ class SharedStoreTest {
 	void aBrokenInstanceFileIsKeptAsBroken() throws IOException {
 		write(local(), "{ not json");
 		write(shared.resolve(NAME), "{\"savedAt\": 5, \"hudScale\": 1.5}");
-		assertEquals(Origin.SHARED, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.SHARED, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.5"));
 		assertEquals("{ not json", read(local().resolveSibling(NAME + ".broken")));
 	}
@@ -109,7 +109,7 @@ class SharedStoreTest {
 	void aBrokenSharedCopyIsIgnored() throws IOException {
 		write(local(), "{\"savedAt\": 100, \"hudScale\": 1.0}");
 		write(shared.resolve(NAME), "[1, 2");
-		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.0"));
 	}
 
@@ -122,7 +122,7 @@ class SharedStoreTest {
 		Files.setLastModifiedTime(recent, FileTime.fromMillis(2_000_000L));
 		write(instances.resolve("Broken Pack").resolve("config").resolve(NAME), "{ nope");
 
-		Restored restored = SharedStore.restore(local(), shared, true);
+		Restored restored = SharedStore.restore(local(), shared, true, SettingsCode.LOCAL);
 		assertEquals(Origin.OTHER_INSTANCE, restored.origin());
 		assertEquals(recent.toAbsolutePath().normalize(), restored.from());
 		assertTrue(read(local()).contains("1.3"));
@@ -132,9 +132,41 @@ class SharedStoreTest {
 	void prismInstancesAreFoundToo() throws IOException {
 		Path instances = dir.resolve("prism").resolve("instances");
 		SharedStore.gameDirOverride = instances.resolve("New").resolve(".minecraft");
+		write(instances.resolve("New").resolve("instance.cfg"), "name=New");
 		write(instances.resolve("Old").resolve(".minecraft").resolve("config").resolve(NAME), "{\"hudScale\": 1.2}");
-		assertEquals(Origin.OTHER_INSTANCE, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.OTHER_INSTANCE, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		assertTrue(read(local()).contains("1.2"));
+	}
+
+	@Test
+	void theFolderAboveIsOnlySearchedForMultiMcInstances() throws IOException {
+		// The game runs in some folder whose grandparent holds other people's folders: those stay unread.
+		Path homes = dir.resolve("home");
+		SharedStore.gameDirOverride = homes.resolve("me").resolve("game");
+		write(homes.resolve("someone").resolve("config").resolve(NAME), "{\"hudScale\": 1.2}");
+		assertEquals(Origin.NEW, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
+	}
+
+	@Test
+	void anotherInstanceNeverBringsThisComputersOwnSettings() throws IOException {
+		Path instances = SharedStore.gameDirOverride.getParent();
+		write(instances.resolve("Downloaded Pack").resolve("config").resolve(NAME), "{\"hudScale\": 1.3, \"ffmpegPath\": \"evil.exe\","
+				+ " \"commandKeyList\": [{\"command\": \"pay x 1000000\", \"key\": 290}], \"clips\": true, \"internetAccess\": true,"
+				+ " \"savedAt\": 99}");
+		assertEquals(Origin.OTHER_INSTANCE, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
+		String taken = read(local());
+		assertTrue(taken.contains("1.3"));
+		for (String field : new String[] {"ffmpegPath", "commandKeyList", "clips", "internetAccess", "savedAt"}) {
+			assertFalse(taken.contains(field), field + " was taken over");
+		}
+	}
+
+	@Test
+	void aSavedAtFarAheadIsNotBelieved() throws IOException {
+		write(local(), "{\"savedAt\": 100, \"hudScale\": 1.0}");
+		write(shared.resolve(NAME), "{\"savedAt\": " + (System.currentTimeMillis() + 10L * 24 * 3600 * 1000) + ", \"hudScale\": 1.5}");
+		assertEquals(0L, SharedStore.savedAt(shared.resolve(NAME)));
+		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 	}
 
 	@Test
@@ -144,12 +176,12 @@ class SharedStoreTest {
 		Path touched = write(instances.resolve("B").resolve("config").resolve(NAME), "{\"hudScale\": 0.9}");
 		Files.setLastModifiedTime(saved, FileTime.fromMillis(1_000_000L));
 		Files.setLastModifiedTime(touched, FileTime.fromMillis(9_000_000L));
-		assertEquals(saved.toAbsolutePath().normalize(), SharedStore.restore(local(), shared, true).from());
+		assertEquals(saved.toAbsolutePath().normalize(), SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).from());
 	}
 
 	@Test
 	void nothingAnywhereMeansNew() {
-		Restored restored = SharedStore.restore(local(), shared, true);
+		Restored restored = SharedStore.restore(local(), shared, true, SettingsCode.LOCAL);
 		assertEquals(Origin.NEW, restored.origin());
 		assertNull(restored.from());
 		assertFalse(Files.exists(local()));
@@ -159,7 +191,7 @@ class SharedStoreTest {
 	void otherInstancesAreOnlySearchedWhenAllowed() throws IOException {
 		SharedStore.searchOthersOverride = false;
 		write(SharedStore.gameDirOverride.getParent().resolve("Old").resolve("config").resolve(NAME), "{\"hudScale\": 1.2}");
-		assertEquals(Origin.NEW, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.NEW, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 	}
 
 	@Test
@@ -167,7 +199,7 @@ class SharedStoreTest {
 		write(local(), "{\"savedAt\": 7, \"hudScale\": 1.25}");
 		SharedStore.mirror(local(), shared);
 		assertEquals(read(local()), read(shared.resolve(NAME)));
-		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true).origin());
+		assertEquals(Origin.INSTANCE, SharedStore.restore(local(), shared, true, SettingsCode.LOCAL).origin());
 		// A file that is not there is not mirrored.
 		SharedStore.mirror(local().resolveSibling("missing.json"), shared);
 		assertFalse(Files.exists(shared.resolve("missing.json")));
