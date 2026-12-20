@@ -1349,18 +1349,22 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 
 			// 37. Drop pools of December 2026: the Spirit Sceptre is crafted and never plays; a Plasma Nucleus is a
-			// Tier V Wolf Slayer drop. Shards: a CHARM! line plays in the shards area, filters leave shards out.
+			// Tier V Wolf Slayer drop. Shards: off by default (the Shards tab is a book to look things up in); once the
+			// category is on, a CHARM! line plays, and a shard below the chosen rarity does not.
 			int beforePools = context.computeOnClient(client -> DropStats.sessionTotal());
 			world.getServer().runCommand("tellraw @a [{\"text\":\"RARE REWARD! \",\"color\":\"gold\",\"bold\":true},"
 					+ "{\"text\":\"Spirit Sceptre\",\"color\":\"gold\",\"bold\":false}]");
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(5);
 			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools, "the Spirit Sceptre played as a drop");
-			context.runOnClient(client -> {
-				RngConfig config = RngConfig.get();
-				config.shardMinRarity = "COMMON";
-				config.shardFilters.clear();
-			});
+			context.runOnClient(client -> RngConfig.get().shardMinRarity = "COMMON");
+			check(!context.computeOnClient(client -> RngConfig.get().isCategoryEnabled(dev.rngdropfx.detect.DropCategory.SHARDS)),
+					"shard animations are on by default");
+			world.getServer().runCommand("tellraw @a \"CHARM! You charmed the Grove and received 1 Grove Shard!\"");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools, "a shard played while the Shards category is off");
+			context.runOnClient(client -> RngConfig.get().categories.put(dev.rngdropfx.detect.DropCategory.SHARDS.id(), true));
 			world.getServer().runCommand("tellraw @a [{\"text\":\"CHARM!\",\"color\":\"aqua\",\"bold\":true},"
 					+ "{\"text\":\" You charmed the \",\"color\":\"gray\",\"bold\":false},{\"text\":\"Grove\",\"color\":\"red\",\"bold\":false},"
 					+ "{\"text\":\" and received \",\"color\":\"gray\",\"bold\":false},{\"text\":\"1 Grove Shard\",\"color\":\"white\",\"bold\":false},"
@@ -1371,29 +1375,39 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			check("Grove Shard".equals(context.computeOnClient(client -> Trophies.all().get(0).item)), "the shard is not the latest trophy");
 			context.takeScreenshot("rngdropfx-99b-shard-charm");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
-			context.runOnClient(client -> RngConfig.get().setShardFilter(dev.rngdropfx.items.Shards.Filter.MAGIC_FIND, true));
+			context.runOnClient(client -> RngConfig.get().shardMinRarity = "LEGENDARY");
 			world.getServer().runCommand("tellraw @a \"CHARM! You charmed the Grove and received 1 Grove Shard!\"");
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(5);
-			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools + 1, "the Magic Find filter let a Health shard through");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforePools + 1, "a common shard played below the chosen rarity");
 			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 			context.waitTicks(10);
 			context.runOnClient(client -> menu(client).openTab("shards"));
 			context.waitTicks(14);
 			context.takeScreenshot("rngdropfx-99c-menu-shards");
-			// Scroll down to the filter chips and the list of shards they let through (Magic Find is on).
+			// Look up the Combat shards that give Magic Find and open the first one: its effect and how to get it.
+			int allShards = context.computeOnClient(client -> menu(client).shownShards());
+			check(allShards == dev.rngdropfx.items.Shards.all().size(), "the shard book does not show every shard at first: " + allShards);
+			String firstMagicFind = context.computeOnClient(client -> dev.rngdropfx.items.Shards.all().stream()
+					.filter(s -> s.skill() == dev.rngdropfx.items.Shards.Skill.COMBAT && dev.rngdropfx.items.Shards.Filter.MAGIC_FIND.matches(s))
+					.findFirst().orElseThrow().name());
+			context.runOnClient(client -> menu(client).showShards("", dev.rngdropfx.items.Shards.Skill.COMBAT,
+					dev.rngdropfx.items.Shards.Filter.MAGIC_FIND, null, firstMagicFind));
+			int magicFind = context.computeOnClient(client -> menu(client).shownShards());
+			check(magicFind > 0 && magicFind < allShards, "the Combat and Magic Find chips show " + magicFind + " shards");
 			double[] content = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
 					client.getWindow().getScreenHeight() * 0.6});
 			context.getInput().setCursorPos(content[0], content[1]);
-			for (int i = 0; i < 19; i++) {
+			for (int i = 0; i < 3; i++) {
 				context.getInput().scroll(-1.0);
 				context.waitTicks(1);
 			}
 			context.waitTicks(10);
-			context.takeScreenshot("rngdropfx-99d-menu-shard-filters");
+			context.takeScreenshot("rngdropfx-99d-menu-shard-lookup");
 			context.runOnClient(client -> {
+				menu(client).showShards("", null, null, null, null);
 				RngConfig config = RngConfig.get();
-				config.shardFilters.clear();
+				config.categories.put(dev.rngdropfx.detect.DropCategory.SHARDS.id(), false);
 				config.shardMinRarity = "RARE";
 				client.gui.screen().onClose();
 			});

@@ -647,7 +647,10 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.all_categories"), tr("rngdropfx.menu.all_categories.tip"), List.of(
 								new Button(tr("rngdropfx.menu.all_on"), false, () -> setAllCategories(true)),
 								new Button(tr("rngdropfx.menu.all_off"), false, () -> setAllCategories(false)))),
-						new Rows.CategoryGrid(section("categories"), cells))),
+						new Rows.CategoryGrid(section("categories"), cells),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.shard_rarity"), tr("rngdropfx.menu.option.shard_rarity.tip"),
+								Arrays.asList(dev.rngdropfx.items.Shards.Rarity.values()), c::shardMinRarityValue, v -> c.shardMinRarity = v.name(),
+								v -> tr(v.translationKey()), v -> v.color()))),
 				new Section(section("area_cutscenes"), areaCutsceneRows(c))));
 
 		pages.put(Tab.DESIGN, List.of(
@@ -930,7 +933,7 @@ public final class RngMenuScreen extends Screen {
 						toggle("hotbar_animation", () -> c.hotbarAnimation, v -> c.hotbarAnimation = v))));
 	}
 
-	private final ShardBrowser shardBrowser = new ShardBrowser(section("shard_filters"));
+	private final ShardBrowser shardBrowser = new ShardBrowser(section("shard_book"));
 	private final CommandKeyList commandKeys = new CommandKeyList(section("command_list"));
 	/** Waits for a key for a command key; returns true when it took the key. Null when nothing waits. */
 	private java.util.function.Predicate<KeyEvent> keyCapture;
@@ -965,23 +968,20 @@ public final class RngMenuScreen extends Screen {
 		return keyCapture != null;
 	}
 
-	/** Shards: on or off, the lowest rarity, the skill groups, the stat filters and the list they let through. */
+	/** Shards: a book to look every shard up in; nothing on this page is a setting. */
 	private List<Section> shardPage(RngConfig c) {
-		List<Row> skills = new ArrayList<>();
-		for (dev.rngdropfx.items.Shards.Skill skill : dev.rngdropfx.items.Shards.Skill.values()) {
-			skills.add(new Rows.Toggle(tr(skill.translationKey()) + "  (" + dev.rngdropfx.items.Shards.count(skill) + ")",
-					tr(skill.translationKey() + ".tip"), () -> c.shardSkillEnabled(skill), v -> c.setShardSkill(skill, v)));
-		}
-		List<dev.rngdropfx.items.Shards.Rarity> rarities = Arrays.asList(dev.rngdropfx.items.Shards.Rarity.values());
-		return List.of(
-				new Section(section("shards"), List.of(
-						new Rows.Toggle(tr("rngdropfx.menu.option.shards"), tr("rngdropfx.menu.option.shards.tip"),
-								() -> c.isCategoryEnabled(DropCategory.SHARDS), v -> c.categories.put(DropCategory.SHARDS.id(), v)),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.shard_rarity"), tr("rngdropfx.menu.option.shard_rarity.tip"), rarities,
-								c::shardMinRarityValue, v -> c.shardMinRarity = v.name(), v -> tr(v.translationKey()), v -> v.color()),
-						new Rows.Note(tr("rngdropfx.menu.shards.note")))),
-				new Section(section("shard_skills"), skills),
-				new Section(section("shard_filters"), List.of(shardBrowser)));
+		return List.of(new Section(section("shard_book"), List.of(new Rows.Note(tr("rngdropfx.menu.shards.note")), shardBrowser)));
+	}
+
+	/** For the automated client test: what the shard book shows (null for every skill, stat or rarity). */
+	public void showShards(String search, dev.rngdropfx.items.Shards.Skill skill, dev.rngdropfx.items.Shards.Filter filter,
+			dev.rngdropfx.items.Shards.Rarity rarity, String openName) {
+		shardBrowser.show(search, skill, filter, rarity, openName);
+	}
+
+	/** How many shards the shard book shows now; for the automated client test. */
+	public int shownShards() {
+		return shardBrowser.shownCount();
 	}
 
 	private final ProfileImport profileImport = new ProfileImport(section("profile_import"));

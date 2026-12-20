@@ -58,25 +58,54 @@ class ShardsTest {
 	}
 
 	@Test
-	void settingsDecide() {
+	void onlyTheRarityDecides() {
 		RngConfig config = new RngConfig();
 		Shards.Shard grove = Shards.find("Grove Shard");
-		Shards.Shard demonlord = Shards.find("Inferno Demonlord Shard");
 		// Common shards are below the default rarity.
 		assertFalse(Shards.wanted(config, grove));
 		config.shardMinRarity = "COMMON";
 		assertTrue(Shards.wanted(config, grove));
-		config.setShardSkill(Shards.Skill.GLOBAL, false);
-		assertFalse(Shards.wanted(config, grove));
-		config.setShardSkill(Shards.Skill.GLOBAL, true);
-		config.setShardFilter(Shards.Filter.ATTACK_SPEED, true);
-		assertFalse(Shards.wanted(config, grove));
-		assertTrue(Shards.wanted(config, demonlord));
-		config.setShardFilter(Shards.Filter.DEFENSE, true);
-		assertTrue(Shards.wanted(config, grove));
-		config.setShardFilter(Shards.Filter.ATTACK_SPEED, false);
-		config.setShardFilter(Shards.Filter.DEFENSE, false);
-		assertTrue(config.shardFilters.isEmpty());
+		assertTrue(Shards.wanted(config, null));
+	}
+
+	@Test
+	void shardAnimationsAreOffOnceThenThePlayerDecides() {
+		RngConfig config = new RngConfig();
+		config.repairValues();
+		assertFalse(config.isCategoryEnabled(dev.rngdropfx.detect.DropCategory.SHARDS));
+		assertTrue(config.shardsLookupOnly);
+		config.categories.put(dev.rngdropfx.detect.DropCategory.SHARDS.id(), true);
+		config.repairValues();
+		assertTrue(config.isCategoryEnabled(dev.rngdropfx.detect.DropCategory.SHARDS));
+	}
+
+	@Test
+	void everyShardCanBeLookedUp() {
+		Shards.Shard grove = Shards.find("Grove Shard");
+		assertEquals("Grants +2–20 Health", grove.effect());
+		assertEquals(1, grove.sources().size());
+		assertTrue(grove.sources().get(0).startsWith("Fusing"));
+		int withEffect = 0;
+		for (Shards.Shard shard : Shards.all()) {
+			if (!shard.effect().isEmpty()) {
+				withEffect++;
+				assertFalse(shard.effect().contains("{{") || shard.effect().contains("[["), shard.name());
+			}
+			for (String source : shard.sources()) {
+				assertFalse(source.contains("{{") || source.contains("[[") || source.contains("'''"), shard.name() + ": " + source);
+			}
+		}
+		assertTrue(withEffect >= 320, "shards with an effect: " + withEffect);
+	}
+
+	@Test
+	void searchMatchesEveryWord() {
+		Shards.Shard grove = Shards.find("Grove Shard");
+		assertTrue(grove.matches(""));
+		assertTrue(grove.matches("grove"));
+		assertTrue(grove.matches("HEALTH forest"));
+		assertTrue(grove.matches("elemental"));
+		assertFalse(grove.matches("grove magic"));
 	}
 
 	@Test

@@ -69,6 +69,16 @@ final class Boxes3D {
 					new float[] {y[0] * factor, y[1] * factor, y[2] * factor}, new float[] {z[0] * factor, z[1] * factor, z[2] * factor});
 		}
 
+		/**
+		 * Like {@link #world}, but with x to the model's left as in {@link #model}: a model standing upright,
+		 * facing world -z. {@link Boxes3D#box} needs this handedness: in {@link #world} it would show a box's
+		 * inside and mirror its texture.
+		 */
+		static Basis upright(float ox, float oy, float oz) {
+			float px = 1.0F / 16.0F;
+			return new Basis(ox, oy, oz, new float[] {-px, 0.0F, 0.0F}, new float[] {0.0F, -px, 0.0F}, new float[] {0.0F, 0.0F, px});
+		}
+
 		/** A block-aligned basis at a world point, one texture pixel a sixteenth of a block: x along world x, y down, z along world z. */
 		static Basis world(float ox, float oy, float oz) {
 			float px = 1.0F / 16.0F;

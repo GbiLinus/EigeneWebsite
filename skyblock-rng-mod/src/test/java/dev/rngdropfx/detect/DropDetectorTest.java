@@ -28,8 +28,6 @@ class DropDetectorTest {
 		config.categories.clear();
 		config.ignoredItems.clear();
 		config.shardMinRarity = "RARE";
-		config.shardFilters.clear();
-		config.shardSkills.clear();
 	}
 
 	@Test
@@ -62,16 +60,11 @@ class DropDetectorTest {
 	}
 
 	@Test
-	void shardFiltersApply() {
+	void shardRarityAndCategoryApply() {
 		RngConfig config = RngConfig.get();
-		config.shardMinRarity = "COMMON";
-		config.setShardFilter(dev.rngdropfx.items.Shards.Filter.MAGIC_FIND, true);
-		// Grove gives Health: not Magic Find.
-		assertNull(detect("CHARM! You charmed the Grove and received 1 Grove Shard!"));
-		assertNotNull(DropDetector.detectUnfiltered(StyledText.ofLegacy("CHARM! You charmed the Grove and received 1 Grove Shard!")));
-		config.shardFilters.clear();
 		config.shardMinRarity = "LEGENDARY";
 		assertNull(detect("CHARM! You charmed the Grove and received 1 Grove Shard!"));
+		assertNotNull(DropDetector.detectUnfiltered(StyledText.ofLegacy("CHARM! You charmed the Grove and received 1 Grove Shard!")));
 		config.categories.put(DropCategory.SHARDS.id(), false);
 		config.shardMinRarity = "COMMON";
 		assertNull(detect("CHARM! You charmed the Grove and received 1 Grove Shard!"));

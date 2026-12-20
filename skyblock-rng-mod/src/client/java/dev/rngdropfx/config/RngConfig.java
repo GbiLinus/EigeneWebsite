@@ -271,10 +271,11 @@ public final class RngConfig {
 	public boolean sharedSettings = true;
 	/** When these settings were last saved, in milliseconds; the newer of two copies wins at the start. */
 	public long savedAt;
-	/** Shards: which skill groups (COMBAT, MINING, ...) play an animation; missing groups are on. */
-	public Map<String, Boolean> shardSkills = new LinkedHashMap<>();
-	/** Shards: only these stat filters (MAGIC_FIND, ATTACK_SPEED, ...); empty for every shard. */
-	public List<String> shardFilters = new ArrayList<>();
+	/**
+	 * Set once the Shards category was switched off for the player: since 3.8 the Shards tab is a book to look
+	 * things up in, and a shard drop plays an animation only if the player turns the category on.
+	 */
+	public boolean shardsLookupOnly;
 	/** Shards: the lowest rarity that plays an animation (COMMON to LEGENDARY). */
 	public String shardMinRarity = "RARE";
 
@@ -564,38 +565,8 @@ public final class RngConfig {
 		return clamp(durationMultiplier, 0.3F, 3.0F, 1.0F);
 	}
 
-	public boolean shardSkillEnabled(dev.rngdropfx.items.Shards.Skill skill) {
-		Boolean value = shardSkills.get(skill.name());
-		return value == null || value;
-	}
-
-	public void setShardSkill(dev.rngdropfx.items.Shards.Skill skill, boolean on) {
-		shardSkills.put(skill.name(), on);
-	}
-
 	public dev.rngdropfx.items.Shards.Rarity shardMinRarityValue() {
 		return dev.rngdropfx.items.Shards.Rarity.parse(shardMinRarity, dev.rngdropfx.items.Shards.Rarity.RARE);
-	}
-
-	/** The chosen stat filters, in their menu order; empty for none. */
-	public List<dev.rngdropfx.items.Shards.Filter> shardFilterValues() {
-		List<dev.rngdropfx.items.Shards.Filter> filters = new ArrayList<>();
-		for (dev.rngdropfx.items.Shards.Filter filter : dev.rngdropfx.items.Shards.Filter.values()) {
-			for (String name : shardFilters) {
-				if (filter.name().equalsIgnoreCase(name)) {
-					filters.add(filter);
-					break;
-				}
-			}
-		}
-		return filters;
-	}
-
-	public void setShardFilter(dev.rngdropfx.items.Shards.Filter filter, boolean on) {
-		shardFilters.removeIf(name -> name.equalsIgnoreCase(filter.name()));
-		if (on) {
-			shardFilters.add(filter.name());
-		}
 	}
 
 	public FireOverlay fireOverlayValue() {
@@ -812,13 +783,6 @@ public final class RngConfig {
 		while (commandKeyList.size() > dev.rngdropfx.tools.CommandKeys.MAX) {
 			commandKeyList.remove(commandKeyList.size() - 1);
 		}
-		if (shardSkills == null) {
-			shardSkills = new LinkedHashMap<>();
-		}
-		if (shardFilters == null) {
-			shardFilters = new ArrayList<>();
-		}
-		shardFilters.removeIf(name -> dev.rngdropfx.items.Shards.Filter.parse(name) == null);
 		shardMinRarity = shardMinRarityValue().name();
 		hudLayout.values().removeIf(placement -> placement == null);
 		for (HudPlacement placement : hudLayout.values()) {
@@ -855,6 +819,11 @@ public final class RngConfig {
 			repaired.put(category.id(), value == null || value);
 		}
 		categories = repaired;
+		if (!shardsLookupOnly) {
+			// Once: shards are for looking up now; their animations stay off until the player turns them on.
+			categories.put(DropCategory.SHARDS.id(), false);
+			shardsLookupOnly = true;
+		}
 		Map<String, String> areas = new LinkedHashMap<>();
 		for (DropCategory category : DropCategory.values()) {
 			String value = cutsceneAreas == null ? null : cutsceneAreas.get(category.id());

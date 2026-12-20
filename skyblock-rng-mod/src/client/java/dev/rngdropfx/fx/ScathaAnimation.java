@@ -833,7 +833,7 @@ final class ScathaAnimation implements HudAnimation {
 	}
 
 	private void drawChunk(GuiGraphicsExtractor graphics, Camera3D camera, Skin skin, Chunk chunk, float[] c, float alpha) {
-		Basis basis = Basis.world(c[0], c[1], c[2]).scaled(SCALE * chunk.size() / 2.0F).turned(chunk.axis()[0], chunk.axis()[1], chunk.axis()[2],
+		Basis basis = Basis.upright(c[0], c[1], c[2]).scaled(SCALE * chunk.size() / 2.0F).turned(chunk.axis()[0], chunk.axis()[1], chunk.axis()[2],
 				chunk.spin() * c[3]);
 		int tint = shade(c[0], c[1], c[2], 1.25F);
 		if (skin != null) {

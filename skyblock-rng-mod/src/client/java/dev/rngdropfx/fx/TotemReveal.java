@@ -104,7 +104,8 @@ final class TotemReveal {
 		Camera3D camera = new Camera3D(0.0F, 0.0F, 0.0F, 0.0F, CUBE_PITCH, tilt, size * 0.6F, cx, cy, 6.0F);
 		// The front of a head looks along -z, away from this camera: half a turn shows it, an eighth more the side.
 		float angle = spin + (float) (Math.PI * 1.25);
-		Boxes3D.Basis basis = Boxes3D.Basis.world(0.0F, 0.0F, 0.0F).turned(0.0F, 1.0F, 0.0F, angle);
+		// An upright model basis: in a mirrored one the head would show its inside (the bottom and back walls).
+		Boxes3D.Basis basis = Boxes3D.Basis.upright(0.0F, 0.0F, 0.0F).turned(0.0F, 1.0F, 0.0F, angle);
 		Boxes3D.Skin skin = new Boxes3D.Skin(cube.texture(), cube.width(), cube.height());
 		if (cube.head()) {
 			Boxes3D.Basis head = basis.scaled(2.0F);

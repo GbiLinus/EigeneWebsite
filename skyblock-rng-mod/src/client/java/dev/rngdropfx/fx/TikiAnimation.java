@@ -444,7 +444,8 @@ final class TikiAnimation implements HudAnimation {
 	/** A carved totem pole beside the tower: its eyes take the colour of your first mask. */
 	private void drawTotem(GuiGraphicsExtractor graphics, float t, float alpha) {
 		int eyes = sinceRow(0, t) >= OPEN ? tower.eyes() : 0x40302A;
-		graphics.fill(Math.round(TOTEM_X - 11), 70, Math.round(TOTEM_X + 11), 170, FxMath.argb(alpha, WOOD_DARK));
+		// The pole behind the mask blocks, the width of their faces.
+		graphics.fill(Math.round(TOTEM_X - 14), 72, Math.round(TOTEM_X + 8), 170, FxMath.argb(alpha, WOOD_DARK));
 		for (int i = 0; i < 3; i++) {
 			float glow = eyes == 0x40302A ? 0.0F : 0.6F + 0.4F * (float) Math.sin(t * 4.0F + i);
 			drawMask(graphics, TOTEM_X, 86.0F + i * 32.0F, 2.0F, eyes, glow, alpha, 0.85F);
@@ -593,58 +594,78 @@ final class TikiAnimation implements HudAnimation {
 		graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, argb);
 	}
 
+	/** How deep the mask block is drawn, in mask pixels: its top and right side show this much. */
+	private static final int MASK_DEPTH = 3;
+
 	/**
-	 * A carved Tiki mask, 12 × 14 pixels of {@code scale} stage units around its centre: a crown of
-	 * leaves and feathers, a heavy brow, glowing eyes, a broad nose and a mouth full of teeth.
+	 * A carved Tiki mask as a block, 15 × 15 pixels of {@code scale} stage units around its centre: a 12 × 12
+	 * face with a heavy brow, glowing eyes, a broad nose and a mouth full of teeth, the lit top with a crown of
+	 * leaves and feathers, and the shaded right side, each {@value #MASK_DEPTH} pixels deep.
 	 */
 	static void drawMask(GuiGraphicsExtractor graphics, float cx, float cy, float scale, int eyes, float glow, float alpha, float light) {
 		if (scale < 0.1F || alpha <= 0.01F) {
 			return;
 		}
+		int d = MASK_DEPTH;
 		int wood = FxMath.argb(alpha, FxMath.mix(0x000000, WOOD, light));
 		int dark = FxMath.argb(alpha, FxMath.mix(0x000000, WOOD_DARK, light));
 		int lightWood = FxMath.argb(alpha, FxMath.mix(0x000000, WOOD_LIGHT, light));
+		int side = FxMath.argb(alpha, FxMath.mix(0x000000, FxMath.mix(WOOD_DARK, WOOD, 0.45F), light));
+		int sideDark = FxMath.argb(alpha, FxMath.mix(0x000000, FxMath.mix(WOOD_DARK, 0x000000, 0.3F), light));
 		int leaf = FxMath.argb(alpha, FxMath.mix(0x000000, 0x4FB040, light));
+		int leafLit = FxMath.argb(alpha, FxMath.mix(0x000000, 0x7CD85A, light));
+		int red = FxMath.argb(alpha, FxMath.mix(0x000000, 0xE04A3A, light));
+		int yellow = FxMath.argb(alpha, FxMath.mix(0x000000, 0xF0C040, light));
 		graphics.pose().pushMatrix();
-		graphics.pose().translate(cx - 6.0F * scale, cy - 7.0F * scale);
+		graphics.pose().translate(cx - 7.5F * scale, cy - 7.5F * scale);
 		graphics.pose().scale(scale, scale);
-		// Crown.
-		graphics.fill(1, 0, 3, 3, leaf);
-		graphics.fill(9, 0, 11, 3, leaf);
-		graphics.fill(4, -1, 6, 2, FxMath.argb(alpha, FxMath.mix(0x000000, 0xE04A3A, light)));
-		graphics.fill(6, -1, 8, 2, FxMath.argb(alpha, FxMath.mix(0x000000, 0xF0C040, light)));
-		// Face.
-		graphics.fill(1, 2, 11, 13, wood);
-		graphics.fill(0, 4, 1, 11, wood);
-		graphics.fill(11, 4, 12, 11, wood);
-		graphics.fill(1, 3, 11, 4, dark);
+		// The top: rows stepping back and to the right, a crown of leaves and feathers on it.
+		for (int i = 0; i < d; i++) {
+			int y = d - 1 - i;
+			int x = 1 + i;
+			graphics.fill(x, y, x + 3, y + 1, i == 0 ? leaf : leafLit);
+			graphics.fill(x + 3, y, x + 6, y + 1, red);
+			graphics.fill(x + 6, y, x + 9, y + 1, yellow);
+			graphics.fill(x + 9, y, x + 12, y + 1, i == 0 ? leaf : leafLit);
+		}
+		// The right side: columns stepping up, darker, with the mouth line carved round the corner.
+		for (int j = 0; j < d; j++) {
+			int x = 12 + j;
+			int top = d - j;
+			graphics.fill(x, top, x + 1, top + 12, side);
+			graphics.fill(x, top + 2, x + 1, top + 3, sideDark);
+			graphics.fill(x, top + 8, x + 1, top + 11, sideDark);
+		}
+		// The face.
+		int f = d;
+		graphics.fill(0, f, 12, f + 12, wood);
+		graphics.fill(0, f, 12, f + 1, lightWood);
+		graphics.fill(0, f + 2, 12, f + 3, dark);
 		// Eye sockets and the eyes.
-		graphics.fill(2, 4, 5, 7, dark);
-		graphics.fill(7, 4, 10, 7, dark);
+		graphics.fill(2, f + 3, 5, f + 6, dark);
+		graphics.fill(7, f + 3, 10, f + 6, dark);
 		int eye = FxMath.argb(alpha, glow > 0.0F ? FxMath.mix(eyes, 0xFFFFFF, 0.25F * FxMath.clamp01(glow - 0.7F)) : 0x241810);
-		graphics.fill(3, 5, 4, 7, eye);
-		graphics.fill(8, 5, 9, 7, eye);
+		graphics.fill(3, f + 4, 4, f + 6, eye);
+		graphics.fill(8, f + 4, 9, f + 6, eye);
 		// Nose and cheeks.
-		graphics.fill(5, 6, 7, 9, dark);
-		graphics.fill(5, 6, 7, 7, lightWood);
-		graphics.fill(1, 7, 3, 8, lightWood);
-		graphics.fill(9, 7, 11, 8, lightWood);
+		graphics.fill(5, f + 5, 7, f + 8, dark);
+		graphics.fill(5, f + 5, 7, f + 6, lightWood);
+		graphics.fill(1, f + 7, 3, f + 8, lightWood);
+		graphics.fill(9, f + 7, 11, f + 8, lightWood);
 		// Mouth with teeth.
-		graphics.fill(2, 9, 10, 12, dark);
+		graphics.fill(1, f + 8, 11, f + 11, dark);
 		int teeth = FxMath.argb(alpha, FxMath.mix(0x000000, 0xF0E6C8, light));
-		graphics.fill(3, 10, 4, 11, teeth);
-		graphics.fill(5, 10, 6, 11, teeth);
-		graphics.fill(6, 10, 7, 11, teeth);
-		graphics.fill(8, 10, 9, 11, teeth);
+		graphics.fill(2, f + 9, 3, f + 10, teeth);
+		graphics.fill(4, f + 9, 5, f + 10, teeth);
+		graphics.fill(7, f + 9, 8, f + 10, teeth);
+		graphics.fill(9, f + 9, 10, f + 10, teeth);
 		// Chin.
-		graphics.fill(4, 12, 8, 13, dark);
+		graphics.fill(4, f + 11, 8, f + 12, dark);
 		graphics.pose().popMatrix();
 		if (glow > 0.0F) {
-			float ey = cy - 7.0F * scale + 6.0F * scale;
-			float left = cx - 6.0F * scale + 3.5F * scale;
-			float right = cx - 6.0F * scale + 8.5F * scale;
-			Shapes.softDisc(graphics, left, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes), 1);
-			Shapes.softDisc(graphics, right, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes), 1);
+			float ey = cy + 0.5F * scale;
+			Shapes.softDisc(graphics, cx - 4.0F * scale, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes), 1);
+			Shapes.softDisc(graphics, cx + 1.0F * scale, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes), 1);
 		}
 	}
 
@@ -670,7 +691,8 @@ final class TikiAnimation implements HudAnimation {
 	}
 
 	private static float[] eyePoint(int row, int box) {
-		return new float[] {boxCenterX(box), rowTop(row) + (ROW_HEIGHT - BOX) / 2.0F + BOX / 2.0F - MASK_SCALE};
+		// Between the eyes of the mask block: a little left of the box centre (the side shows on the right).
+		return new float[] {boxCenterX(box) - 1.5F * MASK_SCALE, rowTop(row) + (ROW_HEIGHT - BOX) / 2.0F + BOX / 2.0F + 0.5F * MASK_SCALE};
 	}
 
 	/** The drop of each row on the left: its picture and name, lit once you reach it. */

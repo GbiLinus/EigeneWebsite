@@ -23,13 +23,12 @@ import dev.rngdropfx.detect.DropTier;
 
 /**
  * The attribute shards of SkyBlock (Hunting): every shard with its rarity, its skill (Combat, Mining, ...),
- * its attribute and the stats the attribute gives. The list is the Hypixel SkyBlock Wiki's
+ * its attribute, what the attribute does and how to get the shard. The list is the Hypixel SkyBlock Wiki's
  * (hypixelskyblock.minecraft.wiki, Attributes/List, December 2026), the head textures are from the
  * NotEnoughUpdates-REPO (MIT License, Moulberry), bundled as {@code assets/rngdropfx/shards.json}.
  *
- * <p>The settings decide which shards play an animation: the skill groups that are on, a lowest rarity,
- * and stat filters (Magic Find, Attack Speed, ...). With no filter chosen every shard of the groups that
- * are on counts.
+ * <p>It is a book to look things up in (the Shards tab). A shard drop plays an animation only while the
+ * Shards category is on (it is off by default) and the shard is at least the chosen rarity.
  */
 public final class Shards {
 	public enum Rarity {
@@ -74,7 +73,19 @@ public final class Shards {
 
 	/** The skill a shard's attribute belongs to, as the wiki groups them. */
 	public enum Skill {
-		COMBAT, MINING, FISHING, FORAGING, FARMING, HUNTING, TAMING, ENCHANTING, ALCHEMY, GLOBAL;
+		COMBAT(0xFF5D5D), MINING(0x55D7E8), FISHING(0x5C8DFF), FORAGING(0x5CD65C), FARMING(0xF2D24B), HUNTING(0xFF9A3C), TAMING(0xFF7FC8),
+		ENCHANTING(0xB574FF), ALCHEMY(0xE05CE0), GLOBAL(0xC8CEDC);
+
+		private final int color;
+
+		Skill(int color) {
+			this.color = color;
+		}
+
+		/** The colour of the skill's chip in the Shards tab. */
+		public int color() {
+			return color;
+		}
 
 		public String translationKey() {
 			return "rngdropfx.shards.skill." + name().toLowerCase(Locale.ROOT);
@@ -92,25 +103,32 @@ public final class Shards {
 
 	/** Stat filters: a shard passes a filter if its attribute gives one of the filter's stats. */
 	public enum Filter {
-		MAGIC_FIND("magic find"),
-		ATTACK_SPEED("attack speed", "bonus attack speed"),
-		STRENGTH("strength"),
-		DAMAGE("damage", "crit damage", "crit chance", "ferocity", "sweep", "true damage"),
-		DEFENSE("defense", "true defense", "health", "vitality", "health regen"),
-		SPEED("speed"),
-		INTELLIGENCE("intelligence", "ability damage", "mana regen"),
-		FORTUNE(),
-		WISDOM(),
-		FISHING("fishing speed", "double hook chance", "sea creature chance", "treasure chance", "trophy chance"),
-		MINING("mining speed", "mining spread", "gemstone spread", "pristine", "pressure resistance", "cold resistance", "heat resistance"),
-		HUNTING("tracking", "charm chance"),
+		MAGIC_FIND(0x55FFFF, "magic find"),
+		ATTACK_SPEED(0xFFE55C, "attack speed", "bonus attack speed"),
+		STRENGTH(0xFF5555, "strength"),
+		DAMAGE(0xFF7A5C, "damage", "crit damage", "crit chance", "ferocity", "sweep", "true damage"),
+		DEFENSE(0x6EE06E, "defense", "true defense", "health", "vitality", "health regen"),
+		SPEED(0xF0F0F0, "speed"),
+		INTELLIGENCE(0x6FB8FF, "intelligence", "ability damage", "mana regen"),
+		FORTUNE(0xFFB84D),
+		WISDOM(0x4DE0D0),
+		FISHING(0x5C8DFF, "fishing speed", "double hook chance", "sea creature chance", "treasure chance", "trophy chance"),
+		MINING(0x55D7E8, "mining speed", "mining spread", "gemstone spread", "pristine", "pressure resistance", "cold resistance", "heat resistance"),
+		HUNTING(0xFF9A3C, "tracking", "charm chance"),
 		/** Attributes that give no stat of the groups above (abilities, cooldowns, ...). */
-		OTHER();
+		OTHER(0x9AA3B8);
 
+		private final int color;
 		private final List<String> stats;
 
-		Filter(String... stats) {
+		Filter(int color, String... stats) {
+			this.color = color;
 			this.stats = List.of(stats);
+		}
+
+		/** The colour of the filter's chip in the Shards tab. */
+		public int color() {
+			return color;
 		}
 
 		public String translationKey() {
@@ -156,8 +174,26 @@ public final class Shards {
 		}
 	}
 
-	/** One shard; {@code name} as the game writes it ("Grove Shard"), {@code skin} the hash of its head texture or empty. */
-	public record Shard(String name, String id, String skin, Rarity rarity, Skill skill, String family, String attribute, List<String> stats) {
+	/**
+	 * One shard; {@code name} as the game writes it ("Grove Shard"), {@code skin} the hash of its head texture or
+	 * empty, {@code effect} what its attribute does ("Grants +2–20 Health"), {@code sources} the ways to get it.
+	 */
+	public record Shard(String name, String id, String skin, Rarity rarity, Skill skill, String family, String attribute, List<String> stats,
+			String effect, List<String> sources) {
+		/** True if every word of the search (lower case) is in the name, attribute, family, stats, effect or sources. */
+		public boolean matches(String search) {
+			if (search == null || search.isBlank()) {
+				return true;
+			}
+			String text = (name + " " + attribute + " " + family + " " + String.join(" ", stats) + " " + effect + " "
+					+ String.join(" ", sources)).toLowerCase(Locale.ROOT);
+			for (String word : search.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
+				if (!text.contains(word)) {
+					return false;
+				}
+			}
+			return true;
+		}
 	}
 
 	private static List<Shard> all;
@@ -188,27 +224,9 @@ public final class Shards {
 		return key.endsWith("shard") ? byKey.get(key) : null;
 	}
 
-	/** True if the settings want an animation for this shard: its skill is on, it is rare enough and passes a chosen filter. */
+	/** True if the shard is rare enough for an animation (the Shards category itself is checked with the others). */
 	public static boolean wanted(RngConfig config, Shard shard) {
-		if (shard == null) {
-			return true;
-		}
-		if (!config.shardSkillEnabled(shard.skill())) {
-			return false;
-		}
-		if (shard.rarity().ordinal() < config.shardMinRarityValue().ordinal()) {
-			return false;
-		}
-		List<Filter> filters = config.shardFilterValues();
-		if (filters.isEmpty()) {
-			return true;
-		}
-		for (Filter filter : filters) {
-			if (filter.matches(shard)) {
-				return true;
-			}
-		}
-		return false;
+		return shard == null || shard.rarity().ordinal() >= config.shardMinRarityValue().ordinal();
 	}
 
 	/** How many shards a skill group has. */
@@ -241,9 +259,16 @@ public final class Shards {
 								stats.add(stat.getAsString().toLowerCase(Locale.ROOT));
 							}
 						}
+						List<String> sources = new ArrayList<>();
+						JsonArray sourceArray = o.getAsJsonArray("sources");
+						if (sourceArray != null) {
+							for (JsonElement source : sourceArray) {
+								sources.add(source.getAsString());
+							}
+						}
 						Shard shard = new Shard(o.get("name").getAsString(), string(o, "id"), string(o, "skin"),
 								Rarity.parse(string(o, "rarity"), Rarity.COMMON), Skill.parse(string(o, "skill")), string(o, "family"),
-								string(o, "attribute"), List.copyOf(stats));
+								string(o, "attribute"), List.copyOf(stats), string(o, "effect"), List.copyOf(sources));
 						list.add(shard);
 						keys.putIfAbsent(ItemNames.key(shard.name()), shard);
 					}
