@@ -52,6 +52,9 @@ final class TrophyAlbum extends Rows.Row {
 	private final List<Chip> chips = new ArrayList<>();
 	private final List<Slot> slots = new ArrayList<>();
 	private final Map<String, Float> hovers = new HashMap<>();
+	/** The item key waiting for its second Shift+right-click to leave the album, and until when. */
+	private String removeArmed;
+	private long removeArmedUntil;
 	private int[] previous = new int[4];
 	private int[] next = new int[4];
 
@@ -259,6 +262,7 @@ final class TrophyAlbum extends Rows.Row {
 				drawEmpty(graphics, font, sticker, sx, sy, sw, sh, hover);
 			} else {
 				drawSticker(graphics, ui, font, String.valueOf(sticker.number()), found, shown.category(), sx, sy, sw, sh, hover);
+				drawArmed(graphics, font, found, sx, sy, sw, sh);
 			}
 		}
 		if (!shown.extras().isEmpty()) {
@@ -276,6 +280,7 @@ final class TrophyAlbum extends Rows.Row {
 				boolean over = hovered && inside(mouseX, mouseY, sx, sy, sw, sh);
 				float hover = hover("e:" + shown.category() + found.key(), over, ui);
 				drawSticker(graphics, ui, font, "+", found, shown.category(), sx, sy, sw, sh, hover);
+				drawArmed(graphics, font, found, sx, sy, sw, sh);
 			}
 		}
 		lookUpPrices(shown);
@@ -323,6 +328,21 @@ final class TrophyAlbum extends Rows.Row {
 					UiDraw.roundRect(graphics, barLeft, top + 13, Math.max(barLeft + 3, filled), top + 17, 2, Theme.argb(1.0F, shown.complete() ? GOLD : color));
 				}
 			}
+		}
+	}
+
+	/** A red veil over a sticker waiting for its second Shift+right-click. */
+	private void drawArmed(GuiGraphicsExtractor graphics, Font font, Album.Found found, int sx, int sy, int sw, int sh) {
+		if (!found.key().equals(removeArmed) || System.currentTimeMillis() >= removeArmedUntil) {
+			return;
+		}
+		UiDraw.roundRect(graphics, sx, sy, sx + sw, sy + sh, 3, Theme.argb(0.72F, 0x5A0E16));
+		UiDraw.roundBorder(graphics, sx, sy, sx + sw, sy + sh, 3, Theme.argb(1.0F, Theme.DANGER));
+		List<String> lines = Rows.wrap(font, tr("rngdropfx.album.remove_again"), sw - 6, 4);
+		int ty = sy + (sh - lines.size() * 10) / 2;
+		for (String line : lines) {
+			UiDraw.text(graphics, font, line, sx + (sw - font.width(line)) / 2, ty, Theme.argb(1.0F, 0xFFFFFF));
+			ty += 10;
 		}
 	}
 
@@ -422,6 +442,7 @@ final class TrophyAlbum extends Rows.Row {
 			lines.add(Component.literal(tr(clipped ? "rngdropfx.trophies.tip_clip_off" : "rngdropfx.trophies.tip_clip_on", found.item()))
 					.withStyle(ChatFormatting.DARK_GRAY));
 		}
+		lines.add(Component.literal(tr("rngdropfx.album.remove_tip")).withStyle(ChatFormatting.DARK_GRAY));
 		return lines;
 	}
 
@@ -508,6 +529,20 @@ final class TrophyAlbum extends Rows.Row {
 			if (found == null || !inside(mouseX, mouseY, slot.x(), slot.y(), slot.width(), slot.height())) {
 				continue;
 			}
+			if (button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT && shiftDown()) {
+				// Shift+right-click twice: the item leaves the album (a drop that was no real one).
+				long now = System.currentTimeMillis();
+				if (found.key().equals(removeArmed) && now < removeArmedUntil) {
+					Trophies.removeItem(found.key());
+					removeArmed = null;
+					ui.clickSound(0.7F);
+				} else {
+					removeArmed = found.key();
+					removeArmedUntil = now + 3000L;
+					ui.clickSound(0.85F);
+				}
+				return true;
+			}
 			if (button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
 				// Right-click: clips of this item on or off from now on, as in the clip list.
 				RngConfig config = RngConfig.get();
@@ -525,6 +560,17 @@ final class TrophyAlbum extends Rows.Row {
 			return false;
 		}
 		return false;
+	}
+
+	private static boolean shiftDown() {
+		long window = net.minecraft.client.Minecraft.getInstance().getWindow().handle();
+		return org.lwjgl.glfw.GLFW.glfwGetKey(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+				|| org.lwjgl.glfw.GLFW.glfwGetKey(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+	}
+
+	/** Takes an item out of the album as two Shift+right-clicks would; for the automated client test. */
+	static int removeForTest(String key) {
+		return Trophies.removeItem(key);
 	}
 
 	/** The stack used when an item has no picture. */

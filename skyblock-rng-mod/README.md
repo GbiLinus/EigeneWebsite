@@ -299,6 +299,8 @@ Im Menü gibt es den Tab **Trophäen** (auch `/rngfx trophies`). Deine Drops sam
 - **Tooltip:** wie oft gefunden, wann zuerst und zuletzt, der beste Preis.
 - **Weitere Funde:** Drops, die die Liste nicht kennt (z. B. Dyes oder ein Item von woanders), kleben unter „Weitere Funde“ auf der Seite ihres Bereichs, ebenfalls mit „×N“. Ein Drop landet immer auf der Seite seines Events, auch wenn er woanders erkannt wurde.
 - Oben stehen der Gesamtwert und wie viele Sticker du von allen hast, mit einem goldenen Balken. Clips, die du von Hand speicherst, stehen nicht im Album, sondern unter „Deine Clips“.
+- **Nur echte Drops:** Test-Knöpfe, Vorschau, `/rngfx test`, `demo`, `simulate`, die Szenen-Befehle (`/rngmation slots`, `crash` …) und die Test-Bretter von Plinko spielen nur die Animation. Sie zählen nicht in der Statistik und kommen nicht ins Album; die Drop-Nummer zeigt, welche Nummer dein nächster echter Drop bekäme. Bis 4.3 landete der Jackpot des Plinko-Test-Bretts (die Jade Dye) im Album; 4.4 nimmt sie beim ersten Start einmal heraus.
+- **Entfernen:** Zweimal Shift+Rechtsklick auf einen Sticker (der erste färbt ihn rot) nimmt alle Funde dieses Items aus dem Album. Hatte ein Fund einen Clip, bleibt der Clip unter „Deine Clips“.
 
 Unter dem Album zeigt **„Deine Clips“** jede Aufnahme als Karte mit Bild aus dem Clip, Länge, Name, Stufe, Datum und Preis.
 
@@ -551,7 +553,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.3.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.4.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -562,7 +564,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.3.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.4.jar`.
 
 ## Befehle
 
@@ -585,9 +587,9 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation scatha` | Scatha-Sniper-Schuss mit Headshot (auch `/rngfx scatha`) |
 | `/rngmation tiki [scriptures\|bubble\|mask\|dye]` | Tiki-Turm bis zu diesem Drop; ohne Angabe die Dye (auch `/rngfx tiki`) |
 | `/rngmation crash [loot] [augen]` | Dragon Crash, z. B. `pearlescent_dye` (120x bis 1000x), `pet_legendary` (100x), `power_vii` (75x), `dragon_claw` oder `random`; `augen` = 1 bis 8 Summoning Eyes fürs Intro (auch `/rngfx crash`) |
-| `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom` |
-| `/rngfx demo` | alle fünf Stufen nacheinander |
-| `/rngfx simulate <chatzeile>` | prüft eine Chatzeile, `&` steht für Farbcodes, z. B. `/rngfx simulate &d&lCRAZY RARE DROP! &fJudgement Core` |
+| `/rngfx test [stufe] [bereich]` | Test-Animation, z. B. `/rngfx test pray_rngesus slayer_voidgloom`; zählt nicht und kommt nicht ins Album |
+| `/rngfx demo` | alle fünf Stufen nacheinander (Test) |
+| `/rngfx simulate <chatzeile>` | prüft eine Chatzeile und spielt sie als Test, `&` steht für Farbcodes, z. B. `/rngfx simulate &d&lCRAZY RARE DROP! &fJudgement Core` |
 | `/rngfx toggle` | Mod an oder aus |
 | `/rngfx reload` | Config neu laden |
 | `/rngfx stats` | Drops pro Bereich, Sitzung und gesamt |

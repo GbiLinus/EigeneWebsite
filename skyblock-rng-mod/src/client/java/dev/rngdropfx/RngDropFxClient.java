@@ -57,6 +57,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 				.register(client -> dev.rngdropfx.config.BackgroundWriter.flush(5000L));
 		DropStats.load();
 		dev.rngdropfx.stats.Trophies.load();
+		cleanAlbumOnce();
 		// Item list for the item pictures; loads from the cache or downloads in the background.
 		SkyblockItemIndex.start();
 
@@ -196,6 +197,23 @@ public final class RngDropFxClient implements ClientModInitializer {
 			return "";
 		}
 		return hudEditorKey.getTranslatedKeyMessage().getString();
+	}
+
+	/**
+	 * Once, when updating to 4.4: older versions put the jackpot of the Plinko test board (the Jade Dye) in the
+	 * album as if it had dropped. Its finds go (a clip stays as one saved by hand).
+	 */
+	private static void cleanAlbumOnce() {
+		RngConfig config = RngConfig.get();
+		if (config.albumTestsCleaned) {
+			return;
+		}
+		int removed = dev.rngdropfx.stats.Trophies.removeItem(dev.rngdropfx.items.ItemNames.key("Jade Dye"));
+		if (removed > 0) {
+			LOGGER.info("Took {} test drop(s) of the Jade Dye out of the album", removed);
+		}
+		config.albumTestsCleaned = true;
+		RngConfig.save();
 	}
 
 	/** Loads the shard list, the head list and the item database ahead of the first drop. */

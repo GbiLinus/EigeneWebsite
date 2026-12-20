@@ -117,7 +117,15 @@ final class PlinkoAnimation implements HudAnimation {
 	private NucleusReward bestJackpot;
 	private SoundScheduler sounds;
 
+	/** A test board: its jackpot is a test drop, not counted and not in the album. */
+	private final boolean test;
+
 	PlinkoAnimation(List<NucleusReward> rewards, float durationMultiplier) {
+		this(rewards, durationMultiplier, false);
+	}
+
+	PlinkoAnimation(List<NucleusReward> rewards, float durationMultiplier, boolean test) {
+		this.test = test;
 		this.speed = 1.0F / Math.max(0.3F, durationMultiplier);
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.PLINKO);
 		this.startNanos = System.nanoTime();
@@ -250,8 +258,13 @@ final class PlinkoAnimation implements HudAnimation {
 			default -> DropTier.CRAZY_RARE;
 		};
 		String headline = Component.translatable("rngdropfx.plinko.jackpot_headline").getString();
-		DropPipeline.play(new DropEvent(tier, DropCategory.MINING, headline, bestJackpot.name(), bestJackpot.color(),
-				Component.translatable("rngdropfx.plinko.source").getString(), "Crystal Nucleus"));
+		DropEvent jackpot = new DropEvent(tier, DropCategory.MINING, headline, bestJackpot.name(), bestJackpot.color(),
+				Component.translatable("rngdropfx.plinko.source").getString(), "Crystal Nucleus");
+		if (test) {
+			DropPipeline.playTest(jackpot);
+		} else {
+			DropPipeline.play(jackpot);
+		}
 	}
 
 	// ----- Rendering -----

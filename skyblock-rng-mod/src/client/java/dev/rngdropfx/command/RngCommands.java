@@ -228,7 +228,7 @@ public final class RngCommands {
 				return 0;
 			}
 		}
-		DropPipeline.play(sample(tier, category));
+		DropPipeline.playTest(sample(tier, category));
 		send(source, tr("rngdropfx.cmd.test.played", tr(tier.translationKey()), tr(category.translationKey())));
 		return 1;
 	}
@@ -238,7 +238,7 @@ public final class RngCommands {
 				DropCategory.SLAYER_VOIDGLOOM, DropCategory.SLAYER_REVENANT};
 		DropTier[] tiers = DropTier.values();
 		for (int i = 0; i < tiers.length; i++) {
-			DropPipeline.play(sample(tiers[i], categories[i]));
+			DropPipeline.playTest(sample(tiers[i], categories[i]));
 		}
 		send(source, tr("rngdropfx.cmd.demo"));
 		return 1;
@@ -446,7 +446,7 @@ public final class RngCommands {
 			case "none", "no", "nothing" -> null;
 			default -> "Divan's Alloy";
 		};
-		DropPipeline.playPlinko(NucleusDemo.rewards(item));
+		DropPipeline.playPlinko(NucleusDemo.rewards(item), true);
 		send(source, tr("rngdropfx.cmd.plinko"));
 		return 1;
 	}
@@ -459,7 +459,7 @@ public final class RngCommands {
 		}
 		DropCategory category = tier == DropTier.RNGESUS_INCARNATE ? DropCategory.DUNGEONS : DropCategory.SLAYER_VOIDGLOOM;
 		DropEvent event = sample(tier, category);
-		AnimationManager.INSTANCE.triggerCutscene(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerCutscene(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.cutscene", tr(tier.translationKey())));
 		return 1;
 	}
@@ -472,7 +472,7 @@ public final class RngCommands {
 		}
 		DropCategory category = tier == DropTier.RNGESUS_INCARNATE ? DropCategory.DUNGEONS : DropCategory.SLAYER_VOIDGLOOM;
 		DropEvent event = sample(tier, category);
-		AnimationManager.INSTANCE.triggerMovie(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerMovie(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.movie", tr(tier.translationKey())));
 		return 1;
 	}
@@ -488,7 +488,7 @@ public final class RngCommands {
 			return 0;
 		}
 		DropEvent event = dragonSample(kind);
-		DropStats.record(event);
+		// A test: not counted, not in the album.
 		AnimationManager.INSTANCE.triggerCrash(event, eyes > 0 ? eyes : AnimationManager.eyesOr(DEMO_EYES));
 		send(source, tr("rngdropfx.cmd.crash", tr(kind.translationKey())));
 		return 1;
@@ -496,7 +496,7 @@ public final class RngCommands {
 
 	private static int phoenix(FabricClientCommandSource source) {
 		DropEvent event = phoenixSample();
-		AnimationManager.INSTANCE.triggerPhoenix(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerPhoenix(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.phoenix"));
 		return 1;
 	}
@@ -504,35 +504,35 @@ public final class RngCommands {
 	/** An example Phoenix pet find, as the server would announce it. */
 	private static int slots(FabricClientCommandSource source) {
 		DropEvent event = slotsSample();
-		AnimationManager.INSTANCE.triggerSlots(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerSlots(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.slots"));
 		return 1;
 	}
 
 	private static int voidgloom(FabricClientCommandSource source, String drop) {
 		DropEvent event = voidgloomSample(drop);
-		AnimationManager.INSTANCE.triggerVoidgloom(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerVoidgloom(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.voidgloom"));
 		return 1;
 	}
 
 	private static int revenant(FabricClientCommandSource source, boolean good) {
 		DropEvent event = revenantSample(good);
-		AnimationManager.INSTANCE.triggerRevenant(event, DropStats.record(event), good);
+		AnimationManager.INSTANCE.triggerRevenant(event, DropStats.total() + 1, good);
 		send(source, tr(good ? "rngdropfx.cmd.revenant.good" : "rngdropfx.cmd.revenant.poor"));
 		return 1;
 	}
 
 	private static int scatha(FabricClientCommandSource source) {
 		DropEvent event = scathaSample();
-		AnimationManager.INSTANCE.triggerScatha(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerScatha(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.scatha"));
 		return 1;
 	}
 
 	private static int tiki(FabricClientCommandSource source, int level) {
 		DropEvent event = tikiSample(level);
-		AnimationManager.INSTANCE.triggerTiki(event, DropStats.record(event));
+		AnimationManager.INSTANCE.triggerTiki(event, DropStats.total() + 1);
 		send(source, tr("rngdropfx.cmd.tiki", event.itemName()));
 		return 1;
 	}

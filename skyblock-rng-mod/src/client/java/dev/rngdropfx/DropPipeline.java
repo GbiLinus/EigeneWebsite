@@ -102,8 +102,16 @@ public final class DropPipeline {
 		playPlinko(rewards);
 	}
 
-	/** Starts the Plinko board for these rewards. */
+	/** Starts the Plinko board for these rewards, from a real loot bundle. */
 	public static void playPlinko(List<NucleusReward> rewards) {
+		playPlinko(rewards, false);
+	}
+
+	/**
+	 * Starts the Plinko board for these rewards; with {@code test} (the menu's and the command's test boards)
+	 * the jackpot plays as a test drop that is not counted and not put in the album.
+	 */
+	public static void playPlinko(List<NucleusReward> rewards, boolean test) {
 		long now = System.nanoTime();
 		SUPPRESSED.values().removeIf(time -> now - time > SUPPRESS_NANOS);
 		for (NucleusReward reward : rewards) {
@@ -111,12 +119,12 @@ public final class DropPipeline {
 				SUPPRESSED.put(ItemNames.key(reward.name()), now);
 			}
 		}
-		AnimationManager.INSTANCE.triggerPlinko(rewards);
+		AnimationManager.INSTANCE.triggerPlinko(rewards, test);
 	}
 
 	/**
-	 * Runs a line through the detector without the Hypixel and on/off checks. Used by
-	 * {@code /rngfx simulate}.
+	 * Runs a line through the detector without the Hypixel and on/off checks and plays what it finds as a
+	 * test drop (not counted, not in the album). Used by {@code /rngfx simulate}.
 	 *
 	 * @return the detected event, or {@code null}
 	 */
@@ -127,7 +135,7 @@ public final class DropPipeline {
 		}
 		DropEvent phoenix = PhoenixPet.found(styled, playerName());
 		if (phoenix != null) {
-			play(phoenix);
+			playTest(phoenix);
 			return phoenix;
 		}
 		if (NucleusLoot.onMessage(styled)) {
@@ -135,12 +143,21 @@ public final class DropPipeline {
 		}
 		DropEvent event = DropDetector.detect(styled);
 		if (event != null) {
-			play(event);
+			playTest(event);
 		}
 		return event;
 	}
 
-	/** Counts the drop and starts its animation. */
+	/**
+	 * Plays a drop for a test or a preview (test buttons, {@code /rngfx test}, {@code demo}, {@code simulate},
+	 * the scene commands, the test boards of Plinko): only the animation. It is not counted, not put in the
+	 * album and not clipped; it shows the number the next real drop would get.
+	 */
+	public static void playTest(DropEvent event) {
+		AnimationManager.INSTANCE.trigger(event, DropStats.total() + 1);
+	}
+
+	/** A real drop: counts it, puts it in the album, clips it if wanted, and starts its animation. */
 	public static void play(DropEvent event) {
 		// A Wiki Tiki on the hook: a few seconds of the Tiki Tiki song, if a resource pack brings it.
 		if ("RARE SPAWN!".equals(event.headline()) && event.itemName().equalsIgnoreCase("Wiki Tiki")) {

@@ -193,6 +193,11 @@ public final class RngConfig {
 	public boolean menuBlur = true;
 	/** Colourful areas: every page of the menu in its own colour, colour tiles behind the tab icons, two-colour glows. */
 	public boolean colorfulMenu = true;
+	/**
+	 * Set once the album was cleaned of the test drops older versions put in it (4.4): the Jade Dye of the
+	 * Plinko test board. Since 4.4 tests never reach the album.
+	 */
+	public boolean albumTestsCleaned;
 	/** Your own name in a colour gradient in the chat and the tab list (only you see it). */
 	public boolean nameStyle = false;
 	/** The gradient: ICE, FIRE, TOXIC, AMETHYST, GOLD, OCEAN, SUNSET, RAINBOW or CUSTOM. */

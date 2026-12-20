@@ -652,10 +652,10 @@ public final class RngMenuScreen extends Screen {
 						toggle("plinko_sounds", () -> c.plinkoSounds, v -> c.plinkoSounds = v))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_plinko"), tr("rngdropfx.menu.test_plinko.tip"), List.of(
-								new Button(tr("rngdropfx.menu.plinko_normal"), false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards(null)))),
-								new Button("Claw", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Quick Claw")))),
-								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Divan's Alloy")))),
-								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Jade Dye"))))))))));
+								new Button(tr("rngdropfx.menu.plinko_normal"), false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards(null), true))),
+								new Button("Claw", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Quick Claw"), true))),
+								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Divan's Alloy"), true))),
+								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Jade Dye"), true)))))))));
 
 		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
 		for (DropCategory category : DropCategory.values()) {
@@ -890,7 +890,7 @@ public final class RngMenuScreen extends Screen {
 	private void testDrop() {
 		DropCategory[] categories = DropCategory.values();
 		DropCategory category = categories[RANDOM.nextInt(categories.length)];
-		closeAndRun(() -> DropPipeline.play(RngCommands.sample(DropTier.CRAZY_RARE, category)));
+		closeAndRun(() -> DropPipeline.playTest(RngCommands.sample(DropTier.CRAZY_RARE, category)));
 	}
 
 	private void demo() {
@@ -899,7 +899,7 @@ public final class RngMenuScreen extends Screen {
 					DropCategory.SLAYER_VOIDGLOOM, DropCategory.SLAYER_REVENANT};
 			DropTier[] tiers = DropTier.values();
 			for (int i = 0; i < tiers.length; i++) {
-				DropPipeline.play(RngCommands.sample(tiers[i], categories[i]));
+				DropPipeline.playTest(RngCommands.sample(tiers[i], categories[i]));
 			}
 		});
 	}

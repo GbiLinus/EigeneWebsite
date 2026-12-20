@@ -236,6 +236,11 @@ public final class AnimationManager {
 
 	/** Queues the Plinko board for the loot of a Crystal Nucleus run. */
 	public void triggerPlinko(List<NucleusReward> rewards) {
+		triggerPlinko(rewards, false);
+	}
+
+	/** The Plinko board; with {@code test} its jackpot plays as a test drop, not counted and not in the album. */
+	public void triggerPlinko(List<NucleusReward> rewards, boolean test) {
 		if (rewards.isEmpty()) {
 			return;
 		}
@@ -243,7 +248,7 @@ public final class AnimationManager {
 		for (NucleusReward reward : copy) {
 			dev.rngdropfx.items.ItemPrices.prefetch(reward.name(), null);
 		}
-		enqueue(AnimationKind.PLINKO, () -> new PlinkoAnimation(copy, RngConfig.get().durationMultiplierValue()));
+		enqueue(AnimationKind.PLINKO, () -> new PlinkoAnimation(copy, RngConfig.get().durationMultiplierValue(), test));
 	}
 
 	private void enqueue(AnimationKind kind, Supplier<HudAnimation> factory) {

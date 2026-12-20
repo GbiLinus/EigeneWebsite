@@ -138,10 +138,13 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("rngdropfx-09-plinko-jackpot-cutscene");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 
-			// 6. The client command.
+			// 6. The client command: a test drop plays, but is not counted and does not go into the album.
+			int trophiesBeforeTest = context.computeOnClient(client -> Trophies.all().size());
 			context.runOnClient(client -> client.player.connection.sendCommand("rngfx test very_rare garden"));
 			context.waitTicks(15);
-			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 5, "/rngfx test did not play a drop");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "/rngfx test did not play a drop");
+			check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 4, "/rngfx test was counted as a drop");
+			check(context.computeOnClient(client -> Trophies.all().size()) == trophiesBeforeTest, "/rngfx test put a trophy in the album");
 			context.waitTicks(100);
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 
@@ -1685,6 +1688,25 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("rngdropfx-99s-album-page");
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
+
+			// 44b. The Plinko test board with the Jade Dye jackpot: the board and the jackpot play, but nothing is
+			// counted or put in the album. A sticker taken out of the album is gone, its clip would stay.
+			int dropsBeforeBoard = context.computeOnClient(client -> DropStats.total());
+			context.runOnClient(client -> DropPipeline.playPlinko(dev.rngdropfx.nucleus.NucleusDemo.rewards("Jade Dye"), true));
+			context.waitTicks(10);
+			check("PlinkoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the test board did not play");
+			for (int i = 0; i < 400 && context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind().equals("PlinkoAnimation")); i++) {
+				context.waitTicks(2);
+			}
+			context.waitTicks(20);
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the test board's jackpot did not play");
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			check(context.computeOnClient(client -> DropStats.total()) == dropsBeforeBoard, "the test board's jackpot was counted");
+			check(context.computeOnClient(client -> Trophies.all().stream().noneMatch(t -> "Jade Dye".equals(t.item))),
+					"the test board's Jade Dye went into the album");
+			check(context.computeOnClient(client -> dev.rngdropfx.stats.Trophies.removeItem("foulflesh")) >= 2, "Foul Flesh could not be taken out");
+			check(context.computeOnClient(client -> Trophies.all().stream().noneMatch(t -> !t.manual && "Foul Flesh".equals(t.item))),
+					"Foul Flesh is still in the album");
 
 			// 45. Your own name in a gradient: in the chat (rank included) and in the tab list; drops are still found.
 			context.runOnClient(client -> {

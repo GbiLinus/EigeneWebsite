@@ -188,6 +188,37 @@ public final class Trophies {
 		}
 	}
 
+	/**
+	 * Takes every find of an item (by {@link dev.rngdropfx.items.ItemNames#key}) out of the album. A find with
+	 * a clip keeps the clip: it stays under the clips as one saved by hand, so nothing is deleted.
+	 *
+	 * @return how many finds were taken out
+	 */
+	public static synchronized int removeItem(String key) {
+		ensureLoaded();
+		if (key == null || key.isEmpty()) {
+			return 0;
+		}
+		int removed = 0;
+		java.util.Iterator<Trophy> iterator = data.trophies.iterator();
+		while (iterator.hasNext()) {
+			Trophy trophy = iterator.next();
+			if (trophy.manual || trophy.item == null || !key.equals(dev.rngdropfx.items.ItemNames.key(trophy.item))) {
+				continue;
+			}
+			removed++;
+			if (trophy.hasClip()) {
+				trophy.manual = true;
+			} else {
+				iterator.remove();
+			}
+		}
+		if (removed > 0) {
+			save();
+		}
+		return removed;
+	}
+
 	/** Remembers the price once it is known. */
 	public static synchronized void setPrice(String id, long coins, String market) {
 		ensureLoaded();
