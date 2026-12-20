@@ -64,6 +64,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			if (overlay) {
 				return;
 			}
+			long measured = dev.rngdropfx.perf.ModProfiler.start();
 			try {
 				dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis());
 				DropPipeline.onGameMessage(message);
@@ -72,15 +73,21 @@ public final class RngDropFxClient implements ClientModInitializer {
 					chatErrorLogged = true;
 					LOGGER.error("Could not check a chat message for drops", e);
 				}
+			} finally {
+				dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.CHAT, measured);
 			}
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::onTick);
+		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::measuredTick);
 
 		// The inventory and the stats bar first, so the drop animations draw over them.
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "inventory"), dev.rngdropfx.hud.InventoryHud::render);
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "stats"), dev.rngdropfx.hud.StatsHud::render);
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"), AnimationManager.INSTANCE::render);
+		// Every part is measured for the Performance tab.
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "inventory"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.INVENTORY, dev.rngdropfx.hud.InventoryHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "stats"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.STATS, dev.rngdropfx.hud.StatsHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.ANIMATIONS, AnimationManager.INSTANCE::render));
 		MovieHud.install();
 		// After MovieMode's wrapper, so a film hides this hotbar too.
 		dev.rngdropfx.hud.CustomHotbar.install();
@@ -101,7 +108,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_editor", GLFW.GLFW_KEY_UNKNOWN, category));
 		// Switches the whole own HUD on or off; no key by default.
 		hudToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"), dev.rngdropfx.tools.DonExpresso.INSTANCE::render);
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.DON, dev.rngdropfx.tools.DonExpresso.INSTANCE::render));
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
 					|| screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen)) {
@@ -233,6 +241,16 @@ public final class RngDropFxClient implements ClientModInitializer {
 				net.minecraft.network.chat.Component.translatable("rngdropfx.clips.manual").getString());
 		if (!saved) {
 			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable("rngdropfx.clips.off"), false);
+		}
+	}
+
+	/** The mod's work each tick, measured for the Performance tab. */
+	private static void measuredTick(Minecraft minecraft) {
+		long start = dev.rngdropfx.perf.ModProfiler.start();
+		try {
+			onTick(minecraft);
+		} finally {
+			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.TICK, start);
 		}
 	}
 

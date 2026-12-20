@@ -73,6 +73,11 @@ public final class ItemImages {
 
 	private static final long RECHECK_NANOS = 3_000_000_000L;
 	private static final Map<String, Resolved> CACHE = new HashMap<>();
+
+	/** How many item names have a picture worked out right now; for the Performance tab. */
+	public static int cachedPictures() {
+		return CACHE.size();
+	}
 	private static Boolean catharsisLoaded;
 
 	private ItemImages() {

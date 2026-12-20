@@ -64,6 +64,7 @@ public final class RngMenuScreen extends Screen {
 		HUD(Items.CLOCK, 0x4FA8FF),
 		SHARDS(Items.PRISMARINE_SHARD, 0x2EE6CF),
 		COMMANDS(Items.COMMAND_BLOCK, 0xFF8A3D),
+		PERFORMANCE(Items.REDSTONE, 0xA3E635),
 		EFFECTS(Items.FIREWORK_ROCKET, 0xFF5C8A),
 		IMAGES(Items.ITEM_FRAME, 0xC77DFF),
 		CUTSCENES(Items.ENDER_EYE, 0x8A6BFF),
@@ -454,6 +455,7 @@ public final class RngMenuScreen extends Screen {
 						toggle("command_keys", () -> c.commandKeys, v -> c.commandKeys = v),
 						new Rows.Note(tr("rngdropfx.menu.command_keys.note")))),
 				new Section(section("command_list"), List.of(commandKeys))));
+		pages.put(Tab.PERFORMANCE, performancePage());
 		pages.put(Tab.PROFILES, profilePage());
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
@@ -1004,6 +1006,40 @@ public final class RngMenuScreen extends Screen {
 		return shardBrowser.shownCount();
 	}
 
+	/** How much the mod takes of each frame, live: overview with graph, every part, memory and saving. */
+	private List<Section> performancePage() {
+		return List.of(
+				new Section(section("perf_overview"), List.of(new PerformancePanel.Overview(section("perf_overview")))),
+				new Section(section("perf_parts"), List.of(new PerformancePanel.Parts(section("perf_parts")),
+						new Rows.Buttons(tr("rngdropfx.perf.reset"), tr("rngdropfx.perf.reset.tip"), List.of(
+								new Button(tr("rngdropfx.perf.reset_short"), false, PerformancePanel::reset))))),
+				new Section(section("perf_memory"), List.of(
+						new Rows.StatusList(section("perf_memory"), RngMenuScreen::memoryStatus),
+						new Rows.Note(tr("rngdropfx.perf.note")))));
+	}
+
+	private static List<Status> memoryStatus() {
+		Runtime runtime = Runtime.getRuntime();
+		long used = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+		long max = runtime.maxMemory() / (1024L * 1024L);
+		List<Status> lines = new ArrayList<>();
+		lines.add(new Status(used > max * 0.85 ? Theme.WARNING : Theme.INFO, tr("rngdropfx.perf.memory.heap", used, max)));
+		dev.rngdropfx.clips.ClipRecorder.Status clips = dev.rngdropfx.clips.ClipRecorder.INSTANCE.status();
+		if (clips.recording()) {
+			lines.add(new Status(Theme.WARNING, tr("rngdropfx.perf.memory.clips_on", clips.bytes() / (1024L * 1024L))));
+		} else {
+			lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.perf.memory.clips_off")));
+		}
+		lines.add(new Status(Theme.INFO, tr("rngdropfx.perf.memory.pictures", dev.rngdropfx.items.ItemImages.cachedPictures())));
+		lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.perf.memory.saved", dev.rngdropfx.config.BackgroundWriter.written())));
+		return lines;
+	}
+
+	/** What the Performance tab shows now; for the automated client test. */
+	public dev.rngdropfx.perf.ModProfiler.Report performanceReport() {
+		return PerformancePanel.report();
+	}
+
 	private final ProfileImport profileImport = new ProfileImport(section("profile_import"));
 	private static long profileCopiedAt;
 
@@ -1527,6 +1563,15 @@ public final class RngMenuScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		long measured = dev.rngdropfx.perf.ModProfiler.start();
+		try {
+			drawMenu(graphics, mouseX, mouseY, partialTick);
+		} finally {
+			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.MENU, measured);
+		}
+	}
+
+	private void drawMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 		long now = System.nanoTime();
 		dt = lastFrameNanos == 0L ? 0.0F : Math.min((now - lastFrameNanos) / 1.0E9F, 0.1F);

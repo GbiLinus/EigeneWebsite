@@ -1567,6 +1567,38 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("scoreboard objectives remove sb");
 			context.waitTicks(3);
 
+			// 42. Performance tab: the mod's time per frame next to the game's, every part, a graph of the last
+			// frames. A test drop plays first, so the animations show up among the parts.
+			context.runOnClient(client -> {
+				dev.rngdropfx.perf.ModProfiler.reset();
+				client.player.connection.sendCommand("rngfx test");
+			});
+			context.waitTicks(30);
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("performance"));
+			context.waitTicks(30);
+			dev.rngdropfx.perf.ModProfiler.Report performance = context.computeOnClient(client -> dev.rngdropfx.perf.ModProfiler.report());
+			System.out.println("RNG Drop FX test: performance " + performance);
+			check(performance.fps() > 0.0 && performance.frameMs() > 0.0, "no frames were measured");
+			check(performance.modMsPerFrame() > 0.0, "the mod's time per frame is zero");
+			check(performance.parts().get(dev.rngdropfx.perf.ModProfiler.Part.MENU).active(), "the open menu was not measured");
+			check(performance.parts().get(dev.rngdropfx.perf.ModProfiler.Part.ANIMATIONS).active(), "the test drop was not measured");
+			check(performance.parts().get(dev.rngdropfx.perf.ModProfiler.Part.TICK).active(), "the work per tick was not measured");
+			check(dev.rngdropfx.perf.ModProfiler.frames()[0].length > 20, "the graph has no frames");
+			context.takeScreenshot("rngdropfx-99n-menu-performance");
+			double[] perfMiddle = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
+					client.getWindow().getScreenHeight() * 0.6});
+			context.getInput().setCursorPos(perfMiddle[0], perfMiddle[1]);
+			for (int i = 0; i < 4; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99o-menu-performance-parts");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}

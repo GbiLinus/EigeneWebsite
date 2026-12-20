@@ -29,7 +29,7 @@ public final class HudStyle {
 
 	/** A slot like a card of the menu. */
 	public static void slot(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2) {
-		UiDraw.panel(graphics, x1, y1, x2, y2, 3, Theme.argb(1.0F, Theme.TILE), Theme.argb(1.0F, Theme.LINE));
+		UiDraw.tile(graphics, x1, y1, x2, y2, Theme.argb(1.0F, Theme.TILE), Theme.argb(1.0F, Theme.LINE));
 	}
 
 	/** A section label like the menu's: an accent dot and spaced capitals. */

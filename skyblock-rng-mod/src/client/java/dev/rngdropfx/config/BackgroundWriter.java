@@ -31,6 +31,7 @@ public final class BackgroundWriter {
 	});
 	/** True while the worker has files to write or is writing one. Guarded by {@link #PENDING}. */
 	private static boolean busy;
+	private static final java.util.concurrent.atomic.AtomicInteger WRITTEN = new java.util.concurrent.atomic.AtomicInteger();
 
 	private BackgroundWriter() {
 	}
@@ -64,6 +65,7 @@ public final class BackgroundWriter {
 			}
 			try {
 				writeNow(path, text);
+				WRITTEN.incrementAndGet();
 			} catch (IOException | RuntimeException e) {
 				RngDropFxClient.LOGGER.error("Could not save {}", path, e);
 			}
@@ -83,6 +85,11 @@ public final class BackgroundWriter {
 		} catch (AtomicMoveNotSupportedException e) {
 			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
 		}
+	}
+
+	/** How many files were written since the game started; for the Performance tab. */
+	public static int written() {
+		return WRITTEN.get();
 	}
 
 	/**

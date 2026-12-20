@@ -88,6 +88,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
 | Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
+| Leistung | live gemessen: wie viel die Mod von jedem Frame braucht, Verlauf der letzten Frames, jeder Teil einzeln, Speicher |
 | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
 | Design | Akzentfarbe, eigene Farbe, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
 | Profile | Einstellungen über alle Instanzen und Versionen behalten, Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
@@ -350,6 +351,17 @@ Im Reiter **Befehle** legst du eigene Befehle auf Tasten, z. B. `/warp garden` a
 - Benutzt das Spiel dieselbe Taste (z. B. W für Vorwärts), warnt die Zeile in Gelb. Beides passiert dann bei einem Druck.
 - Befehls-Tasten sind nie in Profil-Codes: ein Code von Freunden kann dir keinen Befehl auf eine Taste legen. Gespeichert in `commandKeyList`.
 
+## Leistung
+
+Der Reiter **Leistung** zeigt live, wie viel die Mod von jedem Frame braucht:
+
+- **Überblick:** die Zeit der Mod pro Frame (z. B. „0,15 ms pro Frame“), ihr Anteil an deiner Frame-Zeit und ein Urteil: unter 2 % „Kaum spürbar“, bis 5 % „Leicht spürbar“, darüber „Spürbar“. Darunter die Frame-Zeit des Spiels, die FPS und der langsamste Frame der Mod.
+- **Verlauf:** die letzten 300 Frames als Balken, der ganze Frame blass, der Teil der Mod in der Farbe des Reiters, mit Linien bei 60 und 30 FPS. Ruckler der Mod sieht man als Spitze.
+- **Teile der Mod:** Drop-Animationen, Sidebar, eigene Hotbar, Inventar auf dem Bildschirm, Statusleiste, Don-Expresso-Countdown, dieses Menü, Clip-Aufnahme, Arbeit pro Tick und Chat-Erkennung, jeweils mit Ø pro Frame, Spitze und Aufrufen pro Sekunde, der teuerste oben. Darunter ein Tipp, wo man den teuersten Teil abschaltet oder kleiner stellt. „Messung neu starten“ vergisst die letzten Sekunden.
+- **Speicher und Hintergrund:** Arbeitsspeicher des ganzen Spiels, Größe des Clip-Puffers, Item-Bilder im Speicher und wie viele Dateien im Hintergrund gespeichert wurden.
+
+Gemessen wird die Zeit, die der Code der Mod im Render-Thread braucht, gemittelt über die letzten 5 Sekunden. Jede Messung sind zwei Zeitstempel und eine Addition, also ein paar Nanosekunden; sie läuft immer mit. Speichern, Downloads und Preise laufen im Hintergrund und halten keinen Frame auf. Mit der Messung wurden die HUD-Teile schneller: Ein Panel zeichnet seinen Schatten aus 4 statt 8 Ebenen, ein Inventarplatz besteht aus 7 statt rund 20 Flächen. Im Test (Software-Rendering) brauchen Inventar, Statusleiste und Hotbar zusammen etwa 0,7 statt 3,4 ms pro Frame; mit einer echten Grafikkarte ist es weniger.
+
 ## Shards
 
 Der Reiter **Shards** ist ein Shard-Lexikon zum Nachschlagen, keine Einstellung. Die Liste der 327 Shards mit Seltenheit, Bereich, Familie, Attribut, Werten, Effekt und Fundorten stammt aus dem Hypixel SkyBlock Wiki (Attributes/List, Dezember 2026), die Kopf-Texturen aus dem NotEnoughUpdates-REPO (MIT-Lizenz, Copyright (c) 2020 Moulberry), mitgeliefert als `assets/rngdropfx/shards.json`.
@@ -520,7 +532,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.9.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -531,7 +543,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.9.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.0.jar`.
 
 ## Befehle
 

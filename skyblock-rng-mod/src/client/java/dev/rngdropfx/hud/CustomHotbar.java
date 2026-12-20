@@ -42,7 +42,9 @@ public final class CustomHotbar {
 				return;
 			}
 			if (!MovieHud.isHidden()) {
+				long start = dev.rngdropfx.perf.ModProfiler.start();
 				render(graphics, deltaTracker, minecraft, minecraft.player);
+				dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.HOTBAR, start);
 			}
 		});
 	}

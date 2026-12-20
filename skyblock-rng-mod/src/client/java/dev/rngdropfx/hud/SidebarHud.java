@@ -108,7 +108,9 @@ public final class SidebarHud {
 				original.extractRenderState(graphics, deltaTracker);
 				return;
 			}
+			long start = dev.rngdropfx.perf.ModProfiler.start();
 			render(graphics);
+			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.SIDEBAR, start);
 		});
 	}
 

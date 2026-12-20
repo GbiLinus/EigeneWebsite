@@ -79,15 +79,35 @@ public final class UiDraw {
 		roundBorder(graphics, x1, y1, x2, y2, radius, border);
 	}
 
-	/** A soft drop shadow below a panel, like {@code 0 12px 32px -8px rgba(0,0,0,.6)}. */
+	/**
+	 * A soft drop shadow below a panel, like {@code 0 12px 32px -8px rgba(0,0,0,.6)}. Four layers, each
+	 * twice as far out as the last: it looks the same as eight thin ones but needs half the shapes, and it
+	 * is drawn every frame under every HUD panel.
+	 */
 	public static void shadow(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int radius, float strength) {
-		int layers = 8;
+		int layers = 4;
 		for (int i = layers; i >= 1; i--) {
-			float alpha = strength * 0.075F * (1.0F - (i - 1) / (float) layers);
-			int spread = i * 2 - 4;
+			float alpha = strength * 0.15F * (1.0F - (i - 1) / (float) layers);
+			int spread = i * 4 - 6;
 			roundRect(graphics, x1 - spread, y1 - spread + 6, x2 + spread, y2 + spread + 6, radius + Math.max(0, spread),
 					Theme.argb(alpha, 0x000000));
 		}
+	}
+
+	/**
+	 * A small tile with a fill and a one pixel outline, its corners cut by one pixel: seven shapes, where a
+	 * rounded panel needs about twenty. For the many slots of the HUD.
+	 */
+	public static void tile(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int fill, int border) {
+		if (x2 - x1 < 3 || y2 - y1 < 3) {
+			graphics.fill(x1, y1, x2, y2, fill);
+			return;
+		}
+		graphics.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fill);
+		graphics.fill(x1 + 1, y1, x2 - 1, y1 + 1, border);
+		graphics.fill(x1 + 1, y2 - 1, x2 - 1, y2, border);
+		graphics.fill(x1, y1 + 1, x1 + 1, y2 - 1, border);
+		graphics.fill(x2 - 1, y1 + 1, x2, y2 - 1, border);
 	}
 
 	/** A filled circle. */
@@ -107,7 +127,7 @@ public final class UiDraw {
 
 	/** A horizontal line that is brightest in the middle and fades out to both ends. */
 	public static void glowLine(GuiGraphicsExtractor graphics, int x1, int x2, int y, float alpha, int rgb) {
-		int segments = 24;
+		int segments = 16;
 		float width = (x2 - x1) / (float) segments;
 		for (int i = 0; i < segments; i++) {
 			float t = (i + 0.5F) / segments;
@@ -122,7 +142,7 @@ public final class UiDraw {
 
 	/** Like {@link #glowLine(GuiGraphicsExtractor, int, int, int, float, int)}, its colour running from {@code from} to {@code to}. */
 	public static void glowLine(GuiGraphicsExtractor graphics, int x1, int x2, int y, float alpha, int from, int to) {
-		int segments = 24;
+		int segments = 16;
 		float width = (x2 - x1) / (float) segments;
 		for (int i = 0; i < segments; i++) {
 			float t = (i + 0.5F) / segments;
