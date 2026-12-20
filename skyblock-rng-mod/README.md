@@ -27,7 +27,7 @@ Jeder Bereich hat eigene Farbe, eigenes Icon, eigene Partikel und einen eigenen 
 | Das End | Summoning Eye, Protection VII, Special Zealot (Spawn), Drachen-Drops |
 | Crimson Isle | Vicious III, Counter-Strike V, Vanquisher (Spawn) |
 | The Rift | Drops in der Rift |
-| Shards | Attribut-Shards aus Charm, Jagd, Bossen und Truhen (eigener Reiter) |
+| Shards | Attribut-Shards aus Charm, Jagd, Bossen und Truhen; ab 3.8 standardmäßig aus (der Reiter Shards ist zum Nachschlagen) |
 | SkyBlock | alles andere, z. B. Dyes und Recombobulator |
 
 ### Drop-Pools (Stand Dezember 2026, SkyBlock 0.28)
@@ -81,16 +81,16 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
 | Trophäen | Trophäenschrank mit Gesamtwert und Clips, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
-| HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
+| HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
 | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
 | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
-| Shards | Shards an/aus, ab Seltenheit, zehn Bereiche (Kampf, Mining, Angeln …), Filter wie Magic Find oder Attack Speed, Liste der passenden Shards |
+| Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
 | Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
-| Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus; Cutscenes pro Bereich mit Anti Downtime |
-| Design | Akzentfarbe, eigene Farbe, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
-| Profile | Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
+| Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
+| Design | Akzentfarbe, eigene Farbe, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
+| Profile | Einstellungen über alle Instanzen und Versionen behalten, Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
 
 ### Design und Akzentfarbe
 
@@ -100,6 +100,7 @@ Die Akzentfarbe färbt Menü und HUD: Schalter, Regler, Knöpfe, die Leuchtlinie
 - **Eigene Farbe:** Regler für Farbton, Sättigung und Helligkeit, oder einen Hex-Code eintippen bzw. mit `Strg+V` einfügen.
 - **Regenbogen-Akzent:** die Farbe wandert langsam durch alle Farbtöne.
 - **HUD im Menü-Design:** aus = der alte, bunte Banner-Stil.
+- **Bunte Bereiche** (Standard an): Jeder Reiter hat seine eigene Farbe, z. B. Trophäen gold, Werkzeuge mint, HUD blau, Shards türkis, Befehle orange, Effekte pink, Cutscenes violett, Bereiche grün, Profile lachsrot. Beim Reiterwechsel blendet das ganze Fenster in die neue Farbe über: Schalter, Regler, Knöpfe, Abschnittstitel, Kartenrahmen und die Leuchtlinien. Hinter den Symbolen der Seitenleiste sitzen kleine Kacheln in der Farbe ihres Reiters, die Leuchtlinien laufen in eine zweite, passende Farbe über, und der Hintergrund bekommt oben und unten einen Farbschimmer. Auch HUD-Teile, Banner und der HUD-Editor (jeder Teil in seiner Farbe) nutzen die zweifarbigen Linien. Der Reiter Design zeigt weiter die gewählte Akzentfarbe; aus = überall die Akzentfarbe.
 
 Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
 
@@ -318,12 +319,14 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
 
 **Feuer im Bild (No Fire):** Wenn du brennst, verdecken die Flammen vor der Kamera viel vom Bild. Unter HUD → Bildschirm wählst du „Aus“ (Standard, keine Flammen), „Tief“ (die Flammen sitzen tiefer und verdecken weniger) oder „Normal“ (wie im Spiel). Du brennst trotzdem und nimmst Schaden; nur das Bild ändert sich.
 
+**SkyBlock-Sidebar** (Standard an): Die Sidebar rechts (das Scoreboard) in den Farben des Menüs statt im grauen Kasten des Spiels. Oben der Titel mit einem Farbstreifen, darunter die Zeilen des Servers, jede mit einem kleinen Bild: Ort (Kompass), Datum (Buch), Uhrzeit (Uhr), Purse und Piggy (Gold), Bank, Bits (blau), Motes (Rift), Copper, Gems, Powder, Heat, Cold, North Stars, Slayer-Quest und Objective. Bei „Name: Wert“-Zeilen ist der Name gedämpft und der Wert farbig (Purse gold, Bits hellblau, Motes rosa …). Die roten Punktzahlen rechts fallen weg, Leerzeilen werden schmaler, Server-Kennung und `www.hypixel.net` stehen klein und gedämpft. Zeilen, die die Mod nicht kennt, behalten die Farben des Servers. Sie liest dasselbe Scoreboard wie das Spiel (auch die Team-Farben-Sidebar). Verschieben und vergrößern im HUD-Editor; Standard ist rechts in der Mitte wie im Spiel, über dem Inventar, wenn das dort sitzt. Aus = die Sidebar des Spiels. Gespeichert in `sidebarHud`.
+
 **HUD-Editor** („HUD bearbeiten“ im Tab HUD, `/rngfx hud` oder eine eigene Taste unter Steuerung, ab Werk ohne Taste): Jeder Teil zeigt seinen Platz mit Rahmen und Namen.
 - **Ziehen** verschiebt ihn frei. Er rastet an den Bildschirmrändern, an den Mittellinien und an den Kanten und Mitten der anderen Teile ein; eine Linie zeigt, woran. Mit gedrückter Shift-Taste rastet nichts ein.
 - **Mausrad** über einem Teil macht ihn größer oder kleiner (0,5× bis 2×). **Rechtsklick** setzt ihn auf seinen Platz zurück, „Alles zurücksetzen“ alle.
 - **Pfeiltasten** schieben den zuletzt angefassten Teil um 1 Pixel, mit Shift um 10. `R` setzt ihn zurück. **Esc** oder „Fertig“ speichert.
 - Liegen Teile übereinander, packt die Maus den kleineren. Das Drop-Banner zeigt der Editor nur als durchsichtigen Umriss. Die Werkzeugleiste sucht sich den freiesten Platz und lässt sich selbst wegziehen.
-- Verschiebbar: die Hotbar samt Herzen, Hunger, Rüstung, Luft, Erfahrungsleiste und Itemname (als eine Gruppe, auch die normale Hotbar von Minecraft), das Inventar, die Statusleiste, der Don-Expresso-Countdown und das Drop-Banner. Die Größe des Banners ist die Banner-Größe unter Allgemein. Ausgeschaltete Teile zeigt der Editor blass.
+- Verschiebbar: die Hotbar samt Herzen, Hunger, Rüstung, Luft, Erfahrungsleiste und Itemname (als eine Gruppe, auch die normale Hotbar von Minecraft), das Inventar, die Statusleiste, die Sidebar, der Don-Expresso-Countdown und das Drop-Banner. Ohne Sidebar vom Server zeigt der Editor eine Beispiel-Sidebar zum Platzieren. Die Größe des Banners ist die Banner-Größe unter Allgemein. Ausgeschaltete Teile zeigt der Editor blass.
 - Ein Teil merkt sich, in welchem Drittel des Bildschirms er sitzt, und hängt dort am Rand oder an der Mitte. So bleibt er bei einem anderen Fenster oder einer anderen GUI-Größe an seiner Stelle und nie außerhalb des Bildschirms. Gespeichert in `hudLayout`.
 
 - **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Standard ist unten rechts; in einem schmalen Fenster sitzt es dort über Hotbar und Herzen. Bei offenem Inventar, mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es).
@@ -347,22 +350,40 @@ Im Reiter **Befehle** legst du eigene Befehle auf Tasten, z. B. `/warp garden` a
 
 ## Shards
 
-Der Reiter **Shards** (auch Bereich „Shards“) spielt Animationen für Attribut-Shards. Die Liste der 327 Shards mit Seltenheit, Bereich, Attribut und Werten stammt aus dem Hypixel SkyBlock Wiki (Attributes/List, Dezember 2026), die Kopf-Texturen aus dem NotEnoughUpdates-REPO (MIT-Lizenz, Copyright (c) 2020 Moulberry), mitgeliefert als `assets/rngdropfx/shards.json`. In Animationen und im Menü erscheinen Shards als ihr Kopf, in der Totem-Animation als 3D-Würfel.
+Der Reiter **Shards** ist ein Shard-Lexikon zum Nachschlagen, keine Einstellung. Die Liste der 327 Shards mit Seltenheit, Bereich, Familie, Attribut, Werten, Effekt und Fundorten stammt aus dem Hypixel SkyBlock Wiki (Attributes/List, Dezember 2026), die Kopf-Texturen aus dem NotEnoughUpdates-REPO (MIT-Lizenz, Copyright (c) 2020 Moulberry), mitgeliefert als `assets/rngdropfx/shards.json`.
 
-- **Erkannt** werden die CHARM!-Zeile („You charmed the Grove and received 1 Grove Shard!“, so steht sie im Wiki), Shard-Drops von Bossen und Minibossen („RARE DROP! Revenant Shard“) und Zeilen wie „You caught a Grove Shard!“, aber nur mit Namen von der Shard-Liste. Huntraps und Truhen nennen im Chat keinen Shard und spielen deshalb nichts.
-- **Ab Seltenheit** (Standard Selten): Gewöhnliche Shards kommen beim Jagen sehr oft. Die Stufe der Animation folgt der Seltenheit: Gewöhnlich und Ungewöhnlich wie ein Selten-Drop, Selten Sehr selten, Episch Extrem selten, Legendär Pray RNGesus.
-- **Bereiche:** Kampf, Mining, Angeln, Holzfällen, Farming, Jagd, Zähmen, Verzaubern, Alchemie und Überall, wie das Wiki die Attribute einteilt, jeder mit eigenem Schalter und der Zahl seiner Shards.
-- **Filter:** Magic Find, Attack Speed, Stärke, Schaden, Verteidigung & Leben, Tempo, Intelligenz, Fortune, Wisdom, Angel-, Mining- und Jagd-Werte und „Andere Effekte“ (Attribute ohne einen dieser Werte, z. B. Cooldowns). Ein Klick schaltet einen Filter an oder aus, die Zahl zeigt, wie viele Shards er hat. Mit mehreren Filtern reicht einer. Ohne Filter zählt jeder Shard der eingeschalteten Bereiche.
-- Darunter steht, wie viele Shards gerade eine Animation spielen, und die Liste dieser Shards mit Bild, Seltenheitsfarbe, Bereich und Attribut.
+- **Suche:** nach Name, Attribut, Familie, Stat, Effekt oder Ort, z. B. „magic find“ oder „galatea“. Jedes Wort muss vorkommen.
+- **Filter-Chips** in eigenen Farben: Bereich (Kampf, Mining, Angeln, Holzfällen, Farming, Jagd, Zähmen, Verzaubern, Alchemie, Überall, mit der Zahl ihrer Shards), Stat (Magic Find, Attack Speed, Stärke, Schaden, Verteidigung & Leben, Tempo, Intelligenz, Fortune, Wisdom, Angel-, Mining- und Jagd-Werte, Andere Effekte) und Seltenheit. Je Gruppe ist einer gewählt; ein zweiter Klick nimmt ihn wieder weg.
+- **Liste:** jeder passende Shard mit Kopf, Name in Seltenheitsfarbe, Seltenheit, Bereich und seinem Effekt („Grants +2–20 Health“). Ein Klick klappt ihn auf: ganzer Effekt, Attribut, Familie und jeder Weg, ihn zu bekommen (Fusion, Charm, Huntrap-Ort, Angeln …).
+- Nichts davon wird gespeichert; Suche und Chips ändern nur die Ansicht.
+
+**Animationen für Shard-Drops** sind seit 3.8 aus (einmalig auch bei bestehenden Einstellungen) und werden im Reiter Bereiche mit dem Bereich „Shards“ wieder eingeschaltet. Dort steht auch **Shards ab Seltenheit** (Standard Selten). Erkannt werden dann die CHARM!-Zeile („You charmed the Grove and received 1 Grove Shard!“), Shard-Drops von Bossen und Minibossen („RARE DROP! Revenant Shard“) und Zeilen wie „You caught a Grove Shard!“, aber nur mit Namen von der Shard-Liste. Die Stufe der Animation folgt der Seltenheit: Gewöhnlich und Ungewöhnlich wie ein Selten-Drop, Selten Sehr selten, Episch Extrem selten, Legendär Pray RNGesus.
 
 ## Profile und Profil-Codes
+
+### Einstellungen behalten
+
+Ganz oben im Tab **Profile**: „Überall dieselben Einstellungen“ (Standard an). Jede Änderung speichert die Mod in den `config`-Ordner der Instanz und zusätzlich in einen gemeinsamen Ordner außerhalb des Spielordners:
+
+- Windows: `%APPDATA%\rngdropfx`
+- macOS: `~/Library/Application Support/rngdropfx`
+- Linux: `$XDG_CONFIG_HOME/rngdropfx`, sonst `~/.config/rngdropfx`
+- Mit dem Java-Argument `-Drngdropfx.shared=<Ordner>` liegt er woanders, z. B. in einem Cloud-Ordner.
+
+Dort liegen `rngdropfx.json` und die gespeicherten Profile. Beim Start gewinnt die Kopie mit dem jüngeren Speicherzeitpunkt (`savedAt` in der Datei). So startet eine neue Mod-Version, eine neue Launcher-Instanz oder ein aktualisiertes Modpack sofort mit deinen Einstellungen, und eine Datei, die ein Modpack mitbringt oder die liegen bleibt, überschreibt nie deine neueren. Ein Zeitpunkt mehr als einen Tag in der Zukunft gilt nicht.
+
+Gibt es noch gar keine gemeinsame Kopie (der erste Start nach einem Update von 3.7 oder älter), übernimmt die Mod die neueste `rngdropfx.json` einer benachbarten Instanz (CurseForge, Modrinth, ATLauncher, GDLauncher: `<Instanz>/config`; Prism und MultiMC: `<Instanz>/.minecraft/config`) oder aus dem normalen `.minecraft`-Ordner. Dabei zählen nur Dateien desselben Besitzers, und alles, was zu diesem Computer gehört (Clip-Aufnahme, Mikrofon, Chat-Mitschnitt, Internetzugriff, ffmpeg-Pfad, Befehls-Tasten, eigene Chat-Muster), lässt sie weg: ein heruntergeladenes Modpack kann so nichts davon einschleusen. Die Befehls-Tasten legst du nach diesem einen Umzug also neu an.
+
+Darunter steht, woher die Einstellungen beim Start kamen, und „Ordner öffnen“ zeigt den gemeinsamen Ordner. Aus = diese Instanz behält eigene Einstellungen; beim Wieder-Einschalten teilt sie ihre.
+
+### Profil-Codes
 
 Im Tab **Profile** werden deine Einstellungen zu einem Code, den du aufheben oder Freunden schicken kannst (auch `/rngfx profile`).
 
 - **Code kopieren** legt alle Einstellungen, die du geändert hast, als einen Code in die Zwischenablage. Er beginnt mit `RNGFX1-`. Technisch ist es das JSON der geänderten Einstellungen, komprimiert und in URL-sicherem Base64. Mit Standard-Einstellungen ist der Code ganz kurz.
 - **Code importieren:** Code einfügen (Strg+V oder „Einfügen“). Die Mod prüft ihn sofort und zeigt, wie viele Einstellungen sich ändern. „Übernehmen“ setzt alles auf die Werte des Codes; was der Code nicht nennt, ist Standard. „Rückgängig“ holt deine Einstellungen von vor dem letzten Import zurück. Im Chat geht das auch mit `/rngfx profile import <code>` und `/rngfx profile undo`.
 - **Gespeicherte Profile:** Die aktuellen Einstellungen unter einem Namen speichern (bis zu 20), später laden, ihren Code kopieren oder löschen. Gespeichert in `.minecraft/config/rngdropfx-profiles.json`.
-- **Bleibt immer lokal:** Clip-Aufnahme, Mikrofon, Chat-Mitschnitt, Internetzugriff, ffmpeg-Pfad, deine Befehls-Tasten und deine eigenen Chat-Muster sind nie in einem Code und werden von keinem geändert. Ein Code von Freunden kann also keine Aufnahme einschalten. Unbekannte Einstellungen aus neueren Versionen werden übergangen; ein beschädigter Code wird abgelehnt.
+- **Bleibt immer lokal:** Clip-Aufnahme, Mikrofon, Chat-Mitschnitt, Internetzugriff, ffmpeg-Pfad, deine Befehls-Tasten, deine eigenen Chat-Muster und ob Einstellungen geteilt werden sind nie in einem Code und werden von keinem geändert. Ein Code von Freunden kann also keine Aufnahme einschalten. Unbekannte Einstellungen aus neueren Versionen werden übergangen; ein beschädigter Code wird abgelehnt.
 
 ## Preise
 
@@ -497,7 +518,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.7.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.8.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -508,7 +529,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.7.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.8.jar`.
 
 ## Befehle
 
@@ -600,6 +621,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `themeRainbow` | `false` | Akzentfarbe wandert durch alle Farbtöne |
 | `hudThemed` | `true` | Banner, Plinko und Cutscene-Balken im Menü-Design |
 | `menuBlur` | `true` | Spiel hinter dem Menü weichzeichnen |
+| `colorfulMenu` | `true` | jeder Menü-Reiter in seiner Farbe, Farbkacheln, zweifarbige Leuchtlinien |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
 | `totemSoundVolume` | `1.0` | Lautstärke des Totem-Sounds beim Reveal (0 bis 2) |
@@ -612,16 +634,18 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
 | `inventoryHud` | `true` | die 27 Inventarplätze immer auf dem Bildschirm |
 | `statsHud` | `true` | Statusleiste mit FPS, Ping und TPS |
+| `sidebarHud` | `true` | SkyBlock-Sidebar im Menü-Stil statt der des Spiels |
 | `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
 | `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
 | `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
 | `fireOverlay` | `"OFF"` | Feuer vor der Kamera beim Brennen: `NORMAL`, `LOW` (tiefer), `OFF` (keins) |
 | `commandKeys` | `true` | Befehls-Tasten an/aus |
 | `commandKeyList` | `[]` | Befehle auf Tasten: `command`, `key` (GLFW-Tastencode), `ctrl`, `shift`, `alt`; bleibt immer lokal |
-| `shardSkills` | `{}` | Shards: Bereiche (`COMBAT`, `MINING`, …) an/aus; fehlt einer, ist er an |
-| `shardFilters` | `[]` | Shards: gewählte Filter (`MAGIC_FIND`, `ATTACK_SPEED`, …); leer für alle |
-| `shardMinRarity` | `"RARE"` | Shards: ab dieser Seltenheit (`COMMON` bis `LEGENDARY`) |
-| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `don_timer`, `banner`); fehlt ein Teil, sitzt er an seinem Standardplatz |
+| `shardMinRarity` | `"RARE"` | Shards: ab dieser Seltenheit (`COMMON` bis `LEGENDARY`), wenn der Bereich Shards an ist |
+| `shardsLookupOnly` | `true` | intern: der Bereich Shards wurde einmal ausgeschaltet (3.8) |
+| `sharedSettings` | `true` | Einstellungen und Profile auch im gemeinsamen Ordner speichern; bleibt immer lokal |
+| `savedAt` | Zeitpunkt | wann die Datei gespeichert wurde; die jüngere Kopie gewinnt beim Start |
+| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `sidebar`, `don_timer`, `banner`); fehlt ein Teil, sitzt er an seinem Standardplatz |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |

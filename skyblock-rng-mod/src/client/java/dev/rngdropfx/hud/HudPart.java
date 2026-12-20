@@ -11,12 +11,26 @@ public enum HudPart {
 	/** The small Don Expresso countdown. */
 	DON_TIMER("don_timer"),
 	/** The drop banner; its size is the "banner size" setting. */
-	BANNER("banner");
+	BANNER("banner"),
+	/** The SkyBlock sidebar (scoreboard) in the menu's look. */
+	SIDEBAR("sidebar");
 
 	private final String id;
 
 	HudPart(String id) {
 		this.id = id;
+	}
+
+	/** The colour of the part's frame in the HUD editor when the menus are colourful. */
+	public int color() {
+		return switch (this) {
+			case HOTBAR -> 0x6C8CFF;
+			case INVENTORY -> 0x79D65A;
+			case STATS -> 0x2EE6CF;
+			case DON_TIMER -> 0xFF8A3D;
+			case BANNER -> 0xFFC23D;
+			case SIDEBAR -> 0xC77DFF;
+		};
 	}
 
 	/** The key in the settings' {@code hudLayout}. */
@@ -36,6 +50,7 @@ public enum HudPart {
 			case STATS -> config.statsHud;
 			case DON_TIMER -> config.donTimer && config.donCountdown;
 			case BANNER -> config.banner;
+			case SIDEBAR -> config.sidebarHud;
 		};
 	}
 }

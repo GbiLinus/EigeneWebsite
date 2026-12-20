@@ -89,6 +89,19 @@ class HudLayoutTest {
 	}
 
 	@Test
+	void theSidebarMakesRoomForTheInventory() {
+		RngConfig config = new RngConfig();
+		float[] inventory = HudLayout.defaultPosition(HudPart.INVENTORY, config, 640, 360, InventoryHud.WIDTH, InventoryHud.HEIGHT);
+		float[] sidebar = HudLayout.defaultPosition(HudPart.SIDEBAR, config, 640, 360, 130, 120);
+		assertEquals(640 - 130 - 3, sidebar[0]);
+		assertTrue(sidebar[1] + 120 <= inventory[1], "the sidebar covers the inventory");
+		// Without the inventory it sits where the game puts its own.
+		config.inventoryHud = false;
+		sidebar = HudLayout.defaultPosition(HudPart.SIDEBAR, config, 640, 360, 130, 120);
+		assertEquals(Math.round(180 - 40.0F), sidebar[1]);
+	}
+
+	@Test
 	void anchorsByThird() {
 		assertEquals(0.0F, HudLayout.anchor(100.0F, 640));
 		assertEquals(0.5F, HudLayout.anchor(320.0F, 640));

@@ -77,6 +77,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		dev.rngdropfx.hud.CustomHotbar.install();
 		// Outermost: moves the hotbar and the bars above it where the HUD editor put them.
 		dev.rngdropfx.hud.HudLayout.install();
+		dev.rngdropfx.hud.SidebarHud.install();
 
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));

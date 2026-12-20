@@ -191,6 +191,8 @@ public final class RngConfig {
 	public boolean hudThemed = true;
 	/** Blurs the game behind the menu (uses the game's own blur setting). */
 	public boolean menuBlur = true;
+	/** Colourful areas: every page of the menu in its own colour, colour tiles behind the tab icons, two-colour glows. */
+	public boolean colorfulMenu = true;
 
 	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
 	public boolean showGoodCatch = false;
@@ -246,6 +248,8 @@ public final class RngConfig {
 	public boolean inventoryHud = true;
 	/** HUD: frames per second, ping and server ticks per second in a small bar. */
 	public boolean statsHud = true;
+	/** The SkyBlock sidebar (scoreboard on the right) in the menu's look instead of the game's. */
+	public boolean sidebarHud = true;
 	public boolean statsFps = true;
 	public boolean statsPing = true;
 	public boolean statsTps = true;

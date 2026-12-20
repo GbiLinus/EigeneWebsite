@@ -1398,7 +1398,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			double[] content = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
 					client.getWindow().getScreenHeight() * 0.6});
 			context.getInput().setCursorPos(content[0], content[1]);
-			for (int i = 0; i < 3; i++) {
+			for (int i = 0; i < 8; i++) {
 				context.getInput().scroll(-1.0);
 				context.waitTicks(1);
 			}
@@ -1513,6 +1513,49 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				RngConfig.save();
 			});
 			check(sharedHudScale(sharedFile) == 1.0F, "turning sharing on again did not write the shared copy");
+			context.waitTicks(3);
+
+			// 41. Sidebar: a SkyBlock-like scoreboard in the menu's look (place, purse, bits, objective with pictures and
+			// coloured values, no red numbers), then the game's own sidebar with the setting off.
+			world.getServer().runCommand("scoreboard objectives add sb dummy {\"text\":\"SKYBLOCK\",\"color\":\"yellow\",\"bold\":true}");
+			world.getServer().runCommand("scoreboard objectives setdisplay sidebar sb");
+			String[] sidebarLines = {
+					"{\"text\":\"12/20/26 \",\"color\":\"gray\",\"extra\":[{\"text\":\"m12AB\",\"color\":\"dark_gray\"}]}",
+					"{\"text\":\" \"}",
+					"{\"text\":\" Late Winter 20th\",\"color\":\"white\"}",
+					"{\"text\":\" 10:20pm \",\"color\":\"gray\",\"extra\":[{\"text\":\"☽\",\"color\":\"aqua\"}]}",
+					"{\"text\":\" ⏣ \",\"color\":\"gray\",\"extra\":[{\"text\":\"Village\",\"color\":\"aqua\"}]}",
+					"{\"text\":\"  \"}",
+					"{\"text\":\"Purse: \",\"color\":\"white\",\"extra\":[{\"text\":\"12,345,678\",\"color\":\"gold\"}]}",
+					"{\"text\":\"Bits: \",\"color\":\"white\",\"extra\":[{\"text\":\"4,280\",\"color\":\"aqua\"}]}",
+					"{\"text\":\"   \"}",
+					"{\"text\":\"Objective\",\"color\":\"white\"}",
+					"{\"text\":\"Talk to the Elder\",\"color\":\"yellow\"}",
+					"{\"text\":\"    \"}",
+					"{\"text\":\"www.hypixel.net\",\"color\":\"yellow\"}"};
+			for (int i = 0; i < sidebarLines.length; i++) {
+				world.getServer().runCommand("scoreboard players set line" + i + " sb " + (sidebarLines.length - i));
+				world.getServer().runCommand("scoreboard players display name line" + i + " sb " + sidebarLines[i]);
+			}
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(10);
+			java.util.List<String> sidebar = context.computeOnClient(client -> dev.rngdropfx.hud.SidebarHud.describe(client));
+			System.out.println("RNG Drop FX test: sidebar " + sidebar);
+			check(sidebar.size() == sidebarLines.length, "the sidebar has " + sidebar.size() + " lines");
+			check(sidebar.contains("PURSE|Purse: 12,345,678") && sidebar.contains("LOCATION|⏣ Village") && sidebar.contains("TIME|10:20pm ☽"),
+					"the sidebar lines were not recognised: " + sidebar);
+			// The small test window has no room for both: the inventory goes for the picture.
+			context.runOnClient(client -> RngConfig.get().inventoryHud = false);
+			context.waitTicks(3);
+			context.takeScreenshot("rngdropfx-99k-sidebar");
+			context.runOnClient(client -> RngConfig.get().sidebarHud = false);
+			context.waitTicks(3);
+			context.takeScreenshot("rngdropfx-99l-sidebar-vanilla");
+			context.runOnClient(client -> {
+				RngConfig.get().sidebarHud = true;
+				RngConfig.get().inventoryHud = true;
+			});
+			world.getServer().runCommand("scoreboard objectives remove sb");
 			context.waitTicks(3);
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");

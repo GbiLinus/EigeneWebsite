@@ -105,6 +105,17 @@ public final class Theme {
 		return derive(accent());
 	}
 
+	/** Whether the menus are colourful: each area in its own colour, two-colour glows. */
+	public static boolean colourful() {
+		return RngConfig.get().colorfulMenu;
+	}
+
+	/** A second colour that goes with {@code rgb}: its hue turned a sixth round the colour wheel. */
+	public static int secondary(int rgb) {
+		float[] hsv = toHsv(rgb & 0xFFFFFF);
+		return hsv(hsv[0] + 0.17F, Math.max(0.45F, hsv[1]), Math.max(0.7F, hsv[2]));
+	}
+
 	/** Whether the HUD panels (banner, Plinko, cutscene bars) use the menu colours. */
 	public static boolean hudThemed() {
 		return RngConfig.get().hudThemed;

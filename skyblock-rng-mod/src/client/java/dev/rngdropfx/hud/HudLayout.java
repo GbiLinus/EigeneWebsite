@@ -231,6 +231,7 @@ public final class HudLayout {
 			case HOTBAR -> hotbarHome(screenWidth, screenHeight);
 			case STATS -> new float[] {MARGIN, MARGIN};
 			case DON_TIMER -> new float[] {screenWidth - width - 6, 6};
+			case SIDEBAR -> sidebarHome(config, screenWidth, screenHeight, width, height);
 			case BANNER -> new float[] {Math.round(screenWidth / 2.0F - width / 2.0F),
 					Math.round(clamp(screenHeight * 0.27F + config.hudYOffset - height / 2.0F, 0.0F, screenHeight - height))};
 			case INVENTORY -> {
@@ -244,6 +245,29 @@ public final class HudLayout {
 				yield new float[] {Math.round(x), Math.round(Math.max(0.0F, y))};
 			}
 		};
+	}
+
+	/**
+	 * Where the game puts its sidebar: at the right edge, the middle a little below the screen's centre. If the
+	 * inventory is shown there, the sidebar moves up above it (as far as the screen allows).
+	 */
+	static float[] sidebarHome(RngConfig config, int screenWidth, int screenHeight, float width, float height) {
+		float x = screenWidth - width - 3;
+		float y = screenHeight / 2.0F - height / 3.0F;
+		if (config.inventoryHud) {
+			float scale = scale(HudPart.INVENTORY, config);
+			float inventoryWidth = InventoryHud.WIDTH * scale;
+			float inventoryHeight = InventoryHud.HEIGHT * scale;
+			HudPlacement placement = config.hudLayout.get(HudPart.INVENTORY.id());
+			float[] inventory = placement == null
+					? defaultPosition(HudPart.INVENTORY, config, screenWidth, screenHeight, inventoryWidth, inventoryHeight)
+					: place(placement, screenWidth, screenHeight, inventoryWidth, inventoryHeight);
+			boolean sameColumn = x < inventory[0] + inventoryWidth && x + width > inventory[0];
+			if (sameColumn && y + height > inventory[1] - 3 && y < inventory[1] + inventoryHeight) {
+				y = inventory[1] - height - 3;
+			}
+		}
+		return new float[] {Math.round(x), Math.round(clamp(y, 0.0F, screenHeight - height))};
 	}
 
 	/** Where the hotbar group is at its default place: the game draws it there. */
@@ -266,6 +290,7 @@ public final class HudLayout {
 			case STATS -> StatsHud.width(minecraft);
 			case DON_TIMER -> dev.rngdropfx.tools.DonExpresso.countdownWidth(minecraft.font);
 			case BANNER -> BANNER_WIDTH;
+			case SIDEBAR -> SidebarHud.width(minecraft);
 		};
 	}
 
@@ -276,6 +301,7 @@ public final class HudLayout {
 			case STATS -> StatsHud.HEIGHT;
 			case DON_TIMER -> 14;
 			case BANNER -> BANNER_HEIGHT;
+			case SIDEBAR -> SidebarHud.height(Minecraft.getInstance());
 		};
 	}
 

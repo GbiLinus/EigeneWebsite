@@ -29,7 +29,7 @@ import net.minecraft.network.chat.Component;
  */
 public final class HudEditorScreen extends Screen {
 	/** Drawing order, back to front: the big banner first, so the frames of the others stay on top. */
-	private static final HudPart[] ORDER = {HudPart.BANNER, HudPart.HOTBAR, HudPart.INVENTORY, HudPart.STATS, HudPart.DON_TIMER};
+	private static final HudPart[] ORDER = {HudPart.BANNER, HudPart.SIDEBAR, HudPart.HOTBAR, HudPart.INVENTORY, HudPart.STATS, HudPart.DON_TIMER};
 	private static final int TOOLBAR_WIDTH = 250;
 	private static final int TOOLBAR_HEIGHT = 66;
 	private static final int BUTTON_HEIGHT = 16;
@@ -140,7 +140,7 @@ public final class HudEditorScreen extends Screen {
 		UiDraw.roundRect(graphics, 0, 0, w, h, 7, Theme.argb(0.30F, Theme.PANEL));
 		graphics.fillGradient(1, 2, w - 1, h / 2, Theme.argb(0.12F, 0xFFAA00), Theme.argb(0.0F, 0xFFAA00));
 		UiDraw.roundBorder(graphics, 0, 0, w, h, 7, Theme.argb(0.55F, Theme.LINE_STRONG));
-		UiDraw.glowLine(graphics, 8, w - 8, 0, 0.6F, accent);
+		UiDraw.accentLine(graphics, 8, w - 8, 0, 0.6F, accent);
 		String headline = I18n.get("rngdropfx.hud.editor.banner_title");
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(w / 2.0F, 18.0F);
@@ -155,7 +155,7 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	private void drawFrame(GuiGraphicsExtractor graphics, HudPart part, HudLayout.Box box, boolean hovered, boolean selected, boolean live) {
-		int accent = Theme.accent();
+		int accent = Theme.colourful() ? part.color() : Theme.accent();
 		int x1 = Math.round(box.x()) - 2;
 		int y1 = Math.round(box.y()) - 2;
 		int x2 = Math.round(box.right()) + 2;
@@ -170,7 +170,7 @@ public final class HudEditorScreen extends Screen {
 		int tagX = Math.max(1, Math.min(width - tagWidth - 1, x1));
 		int tagY = y1 >= 14 ? y1 - 13 : y2 + 2;
 		UiDraw.roundRect(graphics, tagX, tagY, tagX + tagWidth, tagY + 12, 4,
-				Theme.argb(0.95F, hovered || selected ? Theme.palette().strong() : Theme.PANEL));
+				Theme.argb(0.95F, hovered || selected ? Theme.derive(accent).strong() : Theme.mix(Theme.PANEL, accent, Theme.colourful() ? 0.18F : 0.0F)));
 		UiDraw.roundBorder(graphics, tagX, tagY, tagX + tagWidth, tagY + 12, 4, Theme.argb(1.0F, hovered || selected ? accent : Theme.LINE_STRONG));
 		UiDraw.text(graphics, font, tag, tagX + 5, tagY + 2, Theme.argb(live ? 1.0F : 0.6F, Theme.TEXT));
 	}

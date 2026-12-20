@@ -20,9 +20,11 @@ public final class HudStyle {
 		UiDraw.shadow(graphics, x1, y1, x2, y2, radius, 0.45F);
 		UiDraw.roundRect(graphics, x1, y1, x2, y2, radius, Theme.argb(0.94F, Theme.PANEL));
 		int sheen = Math.min(14, (y2 - y1) / 2);
-		graphics.fillGradient(x1 + 2, y1 + 2, x2 - 2, y1 + sheen, Theme.argb(0.14F, accent), Theme.argb(0.0F, accent));
-		UiDraw.roundBorder(graphics, x1, y1, x2, y2, radius, Theme.argb(1.0F, Theme.LINE_STRONG));
-		UiDraw.glowLine(graphics, x1 + Math.min(8, (x2 - x1) / 4), x2 - Math.min(8, (x2 - x1) / 4), y1, 0.9F, accent);
+		boolean colourful = Theme.colourful();
+		graphics.fillGradient(x1 + 2, y1 + 2, x2 - 2, y1 + sheen, Theme.argb(colourful ? 0.2F : 0.14F, accent), Theme.argb(0.0F, accent));
+		UiDraw.roundBorder(graphics, x1, y1, x2, y2, radius,
+				Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE_STRONG, accent, 0.3F) : Theme.LINE_STRONG));
+		UiDraw.accentLine(graphics, x1 + Math.min(8, (x2 - x1) / 4), x2 - Math.min(8, (x2 - x1) / 4), y1, 0.9F, accent);
 	}
 
 	/** A slot like a card of the menu. */

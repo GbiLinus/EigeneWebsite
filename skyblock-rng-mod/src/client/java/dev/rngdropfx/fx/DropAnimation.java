@@ -279,7 +279,7 @@ final class DropAnimation implements HudAnimation {
 			graphics.fillGradient(left + 1, top + 3, right - 1, top + (bottom - top) / 2, FxMath.argb(0.22F * visible, accent),
 					FxMath.argb(0.0F, accent));
 			UiDraw.roundBorder(graphics, left, top, right, bottom, 7, FxMath.argb(visible, Theme.LINE_STRONG));
-			UiDraw.glowLine(graphics, left + 8, right - 8, top, visible, chrome);
+			UiDraw.accentLine(graphics, left + 8, right - 8, top, visible, chrome);
 			UiDraw.glowLine(graphics, left + 24, right - 24, bottom - 1, 0.6F * visible, accent);
 		} else {
 			graphics.fill(left, top, right, bottom, FxMath.argb(0.78F * visible, 0x0A0A12));

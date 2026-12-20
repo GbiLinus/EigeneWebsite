@@ -120,6 +120,30 @@ public final class UiDraw {
 		}
 	}
 
+	/** Like {@link #glowLine(GuiGraphicsExtractor, int, int, int, float, int)}, its colour running from {@code from} to {@code to}. */
+	public static void glowLine(GuiGraphicsExtractor graphics, int x1, int x2, int y, float alpha, int from, int to) {
+		int segments = 24;
+		float width = (x2 - x1) / (float) segments;
+		for (int i = 0; i < segments; i++) {
+			float t = (i + 0.5F) / segments;
+			float a = alpha * (1.0F - Math.abs(t - 0.5F) * 1.6F);
+			int left = x1 + Math.round(i * width);
+			int right = x1 + Math.round((i + 1) * width);
+			if (a > 0.01F && right > left) {
+				graphics.fill(left, y, right, y + 1, Theme.argb(a, Theme.mix(from, to, t)));
+			}
+		}
+	}
+
+	/** The glow line of a panel in {@code rgb}; with colourful menus it runs into the second colour. */
+	public static void accentLine(GuiGraphicsExtractor graphics, int x1, int x2, int y, float alpha, int rgb) {
+		if (Theme.colourful()) {
+			glowLine(graphics, x1, x2, y, alpha, rgb, Theme.secondary(rgb));
+		} else {
+			glowLine(graphics, x1, x2, y, alpha, rgb);
+		}
+	}
+
 	/** Plain text without shadow, the flat look of the menu. */
 	public static void text(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int argb) {
 		if ((argb >>> 24) > 3) {

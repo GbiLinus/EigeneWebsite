@@ -1215,7 +1215,7 @@ final class Rows {
 			UiDraw.roundRect(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.BG));
 			graphics.fillGradient(left + 1, top + 2, right - 1, top + 30, Theme.argb(0.16F, tierColor), Theme.argb(0.0F, tierColor));
 			UiDraw.roundBorder(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.LINE_STRONG));
-			UiDraw.glowLine(graphics, left + 4, right - 4, top, 1.0F, palette.accent());
+			UiDraw.accentLine(graphics, left + 4, right - 4, top, 1.0F, palette.accent());
 			String headline = Component.translatable("rngdropfx.theme.preview_headline").getString();
 			UiDraw.text(graphics, font, headline, left + (bannerWidth - font.width(headline)) / 2, top + 8, Theme.argb(1.0F, tierColor));
 			String item = "Judgement Core";

@@ -56,25 +56,33 @@ import org.lwjgl.glfw.GLFW;
  * Everything is drawn by the mod itself; changes are saved when the menu closes.
  */
 public final class RngMenuScreen extends Screen {
+	/** The pages; with colourful areas on, each has its own colour (-1: the accent from the Design tab). */
 	private enum Tab {
-		GENERAL(Items.COMPARATOR),
-		TROPHIES(Items.TOTEM_OF_UNDYING),
-		TOOLS(Items.SPYGLASS),
-		HUD(Items.CLOCK),
-		SHARDS(Items.PRISMARINE_SHARD),
-		COMMANDS(Items.COMMAND_BLOCK),
-		EFFECTS(Items.FIREWORK_ROCKET),
-		IMAGES(Items.ITEM_FRAME),
-		CUTSCENES(Items.ENDER_EYE),
-		PLINKO(Items.AMETHYST_CLUSTER),
-		CATEGORIES(Items.CHEST),
-		DESIGN(Items.PAINTING),
-		PROFILES(Items.NAME_TAG);
+		GENERAL(Items.COMPARATOR, 0x6C8CFF),
+		TROPHIES(Items.TOTEM_OF_UNDYING, 0xFFC23D),
+		TOOLS(Items.SPYGLASS, 0x3FD9A0),
+		HUD(Items.CLOCK, 0x4FA8FF),
+		SHARDS(Items.PRISMARINE_SHARD, 0x2EE6CF),
+		COMMANDS(Items.COMMAND_BLOCK, 0xFF8A3D),
+		EFFECTS(Items.FIREWORK_ROCKET, 0xFF5C8A),
+		IMAGES(Items.ITEM_FRAME, 0xC77DFF),
+		CUTSCENES(Items.ENDER_EYE, 0x8A6BFF),
+		PLINKO(Items.AMETHYST_CLUSTER, 0xE86BFF),
+		CATEGORIES(Items.CHEST, 0x79D65A),
+		DESIGN(Items.PAINTING, -1),
+		PROFILES(Items.NAME_TAG, 0xFF7A7A);
 
 		private final ItemStack icon;
+		private final int color;
 
-		Tab(Item icon) {
+		Tab(Item icon, int color) {
 			this.icon = new ItemStack(icon);
+			this.color = color;
+		}
+
+		/** The page's colour now: its own with colourful areas on, else the accent. */
+		int tint() {
+			return color >= 0 && RngConfig.get().colorfulMenu ? color : Theme.accent();
 		}
 
 		String key() {
@@ -156,6 +164,9 @@ public final class RngMenuScreen extends Screen {
 
 	// Per frame.
 	private Theme.Palette palette = Theme.derive(Theme.DEFAULT_ACCENT);
+	/** The colour the page is drawn in now, on its way to the page's own; -1 before the first frame. */
+	private int shownTint = -1;
+
 	private GuiGraphicsExtractor frameGraphics;
 
 	public RngMenuScreen(Screen parent) {
@@ -661,6 +672,7 @@ public final class RngMenuScreen extends Screen {
 						new Rows.HsvSlider(tr("rngdropfx.theme.brightness"), tr("rngdropfx.theme.brightness.tip"), 2),
 						new Rows.HexInput(tr("rngdropfx.theme.hex"), tr("rngdropfx.theme.hex.tip"), this))),
 				new Section(section("look"), List.of(
+						toggle("colorful_menu", () -> c.colorfulMenu, v -> c.colorfulMenu = v),
 						toggle("theme_rainbow", () -> c.themeRainbow, v -> c.themeRainbow = v),
 						toggle("hud_themed", () -> c.hudThemed, v -> c.hudThemed = v),
 						toggle("menu_blur", () -> c.menuBlur, v -> c.menuBlur = v))),
@@ -669,6 +681,7 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.theme.reset"), tr("rngdropfx.theme.reset.tip"), List.of(
 								new Button(tr("rngdropfx.theme.reset_short"), false, () -> {
 									c.themeRainbow = false;
+									c.colorfulMenu = true;
 									c.hudThemed = true;
 									c.menuBlur = true;
 									setAccent(Theme.DEFAULT_ACCENT, true);
@@ -920,6 +933,9 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Choice<>(tr("rngdropfx.menu.option.fire_overlay"), tr("rngdropfx.menu.option.fire_overlay.tip"),
 								Arrays.asList(RngConfig.FireOverlay.values()), c::fireOverlayValue, v -> c.fireOverlay = v.name(),
 								v -> tr(v.translationKey()), v -> Theme.TEXT).withDetails(v -> tr(v.translationKey() + ".tip")))),
+				new Section(section("hud_sidebar"), List.of(
+						toggle("sidebar_hud", () -> c.sidebarHud, v -> c.sidebarHud = v),
+						new Rows.Note(tr("rngdropfx.menu.sidebar.note")))),
 				new Section(section("hud_inventory"), List.of(
 						toggle("inventory_hud", () -> c.inventoryHud, v -> c.inventoryHud = v))),
 				new Section(section("hud_stats"), List.of(
@@ -1495,8 +1511,13 @@ public final class RngMenuScreen extends Screen {
 			extractBlurredBackground(graphics);
 		}
 		graphics.fill(0, 0, width, height, Theme.argb(0.62F * open, Theme.BG_DEEP));
-		int accent = Theme.accent();
-		graphics.fillGradient(0, 0, width, height / 2, Theme.argb(0.10F * open, accent), Theme.argb(0.0F, accent));
+		int accent = palette.accent();
+		graphics.fillGradient(0, 0, width, height / 2, Theme.argb(0.12F * open, accent), Theme.argb(0.0F, accent));
+		if (RngConfig.get().colorfulMenu) {
+			// A second colour from below: the page's colour turned round the colour wheel.
+			int second = Theme.secondary(accent);
+			graphics.fillGradient(0, height / 2, width, height, Theme.argb(0.0F, second), Theme.argb(0.10F * open, second));
+		}
 		minecraft.gui.hud.extractDeferredSubtitles();
 	}
 
@@ -1507,7 +1528,10 @@ public final class RngMenuScreen extends Screen {
 		dt = lastFrameNanos == 0L ? 0.0F : Math.min((now - lastFrameNanos) / 1.0E9F, 0.1F);
 		lastFrameNanos = now;
 		time = (now - openNanos) / 1.0E9F;
-		palette = Theme.palette();
+		// The page's colour; on a change of page it blends over in about a sixth of a second.
+		int tintTarget = search.value().isBlank() ? tab.tint() : Theme.accent();
+		shownTint = shownTint < 0 ? tintTarget : Theme.mix(shownTint, tintTarget, Math.min(1.0F, dt * 10.0F));
+		palette = Theme.derive(shownTint);
 		frameGraphics = graphics;
 
 		layout();
@@ -1581,11 +1605,18 @@ public final class RngMenuScreen extends Screen {
 		UiDraw.roundRect(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(0.97F, Theme.PANEL));
 		// Content well: darker, only its bottom right corner follows the window's rounding.
 		fillContentShape(graphics, Theme.argb(0.92F, Theme.BG));
-		graphics.fillGradient(wx + 2, wy + 4, right - 2, wy + HEADER, Theme.argb(0.12F, palette.accent()), Theme.argb(0.0F, palette.accent()));
-		graphics.fill(wx + 1, wy + HEADER, right - 1, wy + HEADER + 1, Theme.argb(1.0F, Theme.LINE));
+		boolean colourful = RngConfig.get().colorfulMenu;
+		graphics.fillGradient(wx + 2, wy + 4, right - 2, wy + HEADER, Theme.argb(colourful ? 0.18F : 0.12F, palette.accent()),
+				Theme.argb(0.0F, palette.accent()));
+		graphics.fill(wx + 1, wy + HEADER, right - 1, wy + HEADER + 1, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.3F) : Theme.LINE));
 		graphics.fill(wx + sideWidth, wy + HEADER + 1, wx + sideWidth + 1, bottom - 1, Theme.argb(1.0F, Theme.LINE));
-		UiDraw.roundBorder(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(1.0F, Theme.LINE_STRONG));
-		UiDraw.glowLine(graphics, wx + 16, right - 16, wy, 0.9F, palette.accent());
+		UiDraw.roundBorder(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.35F)
+				: Theme.LINE_STRONG));
+		if (colourful) {
+			UiDraw.glowLine(graphics, wx + 16, right - 16, wy, 0.9F, palette.accent(), Theme.secondary(palette.accent()));
+		} else {
+			UiDraw.glowLine(graphics, wx + 16, right - 16, wy, 0.9F, palette.accent());
+		}
 	}
 
 	/** Fills the content well; only its bottom right corner follows the window's rounding. */
@@ -1676,10 +1707,19 @@ public final class RngMenuScreen extends Screen {
 				UiDraw.roundRect(graphics, left, ty, right, ty + tabHeight - 2, 5, Theme.argb(0.55F * tabHover[i], Theme.HOVER));
 			}
 			int iconX = compact ? wx + (sideWidth - 16) / 2 : left + 8;
-			graphics.item(candidate.icon, iconX, ty + (tabHeight - 2 - 16) / 2);
+			int iconY = ty + (tabHeight - 2 - 16) / 2;
+			boolean colourful = RngConfig.get().colorfulMenu;
+			int tabColor = candidate.tint();
+			if (colourful) {
+				// A small tile in the page's colour behind its icon.
+				float strength = selected ? 0.42F : 0.16F + 0.14F * tabHover[i];
+				UiDraw.roundRect(graphics, iconX - 2, iconY - 2, iconX + 18, iconY + 18, 4, Theme.argb(strength, tabColor));
+			}
+			graphics.item(candidate.icon, iconX, iconY);
 			String label = tr(candidate.key());
 			if (!compact) {
-				int color = selected ? palette.text() : Theme.mix(Theme.TEXT_MUTED, Theme.TEXT_SUB, tabHover[i]);
+				int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, tabColor, 0.35F) : Theme.TEXT_MUTED;
+				int color = selected ? palette.text() : Theme.mix(idle, Theme.TEXT_SUB, tabHover[i]);
 				UiDraw.text(graphics, font, UiDraw.ellipsize(font, label, right - left - 34), left + 30, ty + (tabHeight - 2 - 8) / 2,
 						Theme.argb(1.0F, color));
 			} else if (hoveredTab == i) {
@@ -1887,8 +1927,10 @@ public final class RngMenuScreen extends Screen {
 			// Cards rise into place one after another.
 			float rise = FxEase.out(Theme.clamp01((age - 0.04F * index) / 0.32F));
 			int lift = Math.round((1.0F - rise) * 14.0F);
+			boolean colourful = RngConfig.get().colorfulMenu;
 			UiDraw.roundRect(graphics, left + 2, y + lift + 2, left + 5, y + lift + 5, 1, Theme.argb(0.85F, palette.accent()));
-			UiDraw.label(graphics, font, section.label(), left + 9, y + lift, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			UiDraw.label(graphics, font, section.label(), left + 9, y + lift,
+					Theme.argb(1.0F, colourful ? Theme.mix(Theme.TEXT_FAINT, palette.accent(), 0.65F) : Theme.TEXT_FAINT));
 			y += 13;
 			int cardTop = y + lift;
 			int cardHeight = 0;
@@ -1900,9 +1942,14 @@ public final class RngMenuScreen extends Screen {
 			if (visible) {
 				UiDraw.shadow(graphics, left, cardTop, left + innerWidth, cardTop + cardHeight, 6, 0.35F);
 				UiDraw.panel(graphics, left, cardTop, left + innerWidth, cardTop + cardHeight, 6, Theme.argb(1.0F, Theme.TILE),
-						Theme.argb(1.0F, Theme.LINE));
-				// A sheen along the top of the card.
-				graphics.fillGradient(left + 2, cardTop + 1, left + innerWidth - 2, cardTop + 12, Theme.argb(0.05F, 0xFFFFFF), Theme.argb(0.0F, 0xFFFFFF));
+						Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.28F) : Theme.LINE));
+				// A sheen along the top of the card, in the page's colour with colourful areas on.
+				int sheen = colourful ? palette.accent() : 0xFFFFFF;
+				graphics.fillGradient(left + 2, cardTop + 1, left + innerWidth - 2, cardTop + 14, Theme.argb(colourful ? 0.10F : 0.05F, sheen),
+						Theme.argb(0.0F, sheen));
+				if (colourful) {
+					UiDraw.glowLine(graphics, left + 8, left + innerWidth - 8, cardTop, 0.55F, palette.accent(), Theme.secondary(palette.accent()));
+				}
 			}
 			int rowY = cardTop;
 			for (int i = 0; i < section.rows().size(); i++) {
