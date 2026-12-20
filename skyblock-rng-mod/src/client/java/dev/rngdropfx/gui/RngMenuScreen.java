@@ -323,6 +323,13 @@ public final class RngMenuScreen extends Screen {
 		}
 	}
 
+	/** A tooltip of several lines, each with its own colour. */
+	void tooltipLines(List<Component> lines, int mouseX, int mouseY) {
+		if (frameGraphics != null && !lines.isEmpty()) {
+			frameGraphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+		}
+	}
+
 	int configuredAccent() {
 		return Theme.configuredAccent(RngConfig.get());
 	}
@@ -1132,6 +1139,13 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	/** The trophy cabinet: the shelves, then how clips are recorded, the microphone and the MP4 export. */
+	private final TrophyAlbum trophyAlbum = new TrophyAlbum(section("cabinet"));
+
+	/** Shows this page of the sticker album; for the automated client test. */
+	public void showAlbumPage(DropCategory category) {
+		trophyAlbum.showPage(category);
+	}
+
 	private List<Section> trophyPage(RngConfig c) {
 		List<String> microphones = new ArrayList<>();
 		microphones.add("");
@@ -1144,7 +1158,8 @@ public final class RngMenuScreen extends Screen {
 		List<Integer> rates = List.of(20, 30, 60);
 		ClipItemGrid clipItems = new ClipItemGrid(section("clip_items"));
 		return List.of(
-				new Section(section("cabinet"), List.of(new TrophyShelf(section("cabinet")))),
+				new Section(section("cabinet"), List.of(trophyAlbum)),
+				new Section(section("clip_cards"), List.of(new TrophyShelf(section("clip_cards"), true))),
 				new Section(section("clips"), List.of(
 						toggle("clips", () -> c.clips, v -> c.clips = v),
 						tierChoice("clip_tier", c::clipMinTierValue, v -> c.clipMinTier = v.name()),

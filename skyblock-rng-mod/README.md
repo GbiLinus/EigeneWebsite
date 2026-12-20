@@ -279,11 +279,20 @@ Köpfe und Blöcke drehen sich dabei als echte 3D-Würfel: Pets und Dyes als Kop
 
 Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Unter Allgemein → Sound haben Totem-Sound und Fanfare je einen eigenen Regler (0 bis 200 %, 0 % schaltet aus). Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
 
-## Trophäenschrank und Clips
+## Sammelalbum und Clips
 
-Im Menü gibt es den Tab **Trophäen** (auch `/rngfx trophies`). Jeder gefeierte Drop landet dort als Karte: Bild, Name in Seltenheitsfarbe, Stufe, Datum und der Preis zum Zeitpunkt des Drops. Oben steht der Gesamtwert aller Trophäen. Mit „Alle“ und „Mit Clip“ wird gefiltert.
+Im Menü gibt es den Tab **Trophäen** (auch `/rngfx trophies`). Deine Drops sammelst du dort wie in einem Panini-Sammelheft:
 
-**Clips** (Schalter „Clips aufnehmen“, aus ab Werk): Die Mod nimmt den Bildschirm laufend auf, behält aber nur die letzten Sekunden im Arbeitsspeicher. Kommt ein Drop ab der eingestellten Stufe („Clip ab Stufe“, Standard Extrem selten), speichert sie diese Sekunden und alles bis zum Ende der Animation als Clip. Die Karte zeigt dann ein Bild aus dem Clip und die Länge. Ein Klick öffnet den Player: Pause mit Leertaste oder Klick ins Bild, Spulen mit der Leiste oder den Pfeiltasten (5 s), Lautstärke, Ordner öffnen, Löschen.
+- **Eine Seite pro Event:** Revenant, Tarantula, Sven, Voidgloom, Inferno, Riftstalker, Dungeons, Kuudra, Diana, Angeln, Trophy Fish, Mining, Garden, Pets, End, Crimson Isle, Rift, Shards und Allgemein. Oben wählst du die Seite mit Chips (Farbe des Bereichs, „gesammelt/Plätze“, goldener Rand bei voller Seite), die Pfeile im Seitenkopf blättern um.
+- **Nummerierte Plätze:** Jede Seite hat einen Platz für jeden Drop, den die Mod dort kennt (aus den Drop-Pools des Wikis), von der häufigsten bis zur seltensten Stufe. Ein leerer Platz zeigt seine Nummer, einen Punkt in der Farbe seiner Stufe und blass, was dorthin gehört.
+- **Sticker:** Ein gefundener Drop klebt als Sticker auf seinem Platz: Papierrand, Bild auf der Farbe des Bereichs, Rahmen in der Farbe der Stufe, Nummer und Name. Findest du denselben Drop wieder, kommt keine zweite Karte dazu: der Sticker zählt hoch („×3“). Pray-RNGesus- und RNGesus-Incarnate-Sticker glänzen. Hat der Drop einen Clip, zeigt der Sticker ein ▶ und ein Klick spielt den neuesten ab; Rechtsklick schaltet Clips für dieses Item.
+- **Tooltip:** wie oft gefunden, wann zuerst und zuletzt, der beste Preis.
+- **Weitere Funde:** Drops, die die Liste nicht kennt (z. B. Dyes oder ein Item von woanders), kleben unter „Weitere Funde“ auf der Seite ihres Bereichs, ebenfalls mit „×N“. Ein Drop landet immer auf der Seite seines Events, auch wenn er woanders erkannt wurde.
+- Oben stehen der Gesamtwert und wie viele Sticker du von allen hast, mit einem goldenen Balken. Clips, die du von Hand speicherst, stehen nicht im Album, sondern unter „Deine Clips“.
+
+Unter dem Album zeigt **„Deine Clips“** jede Aufnahme als Karte mit Bild aus dem Clip, Länge, Name, Stufe, Datum und Preis.
+
+**Clips** (Schalter „Clips aufnehmen“, aus ab Werk): Die Mod nimmt den Bildschirm laufend auf, behält aber nur die letzten Sekunden im Arbeitsspeicher. Kommt ein Drop ab der eingestellten Stufe („Clip ab Stufe“, Standard Extrem selten), speichert sie diese Sekunden und alles bis zum Ende der Animation als Clip. Unter „Deine Clips“ erscheint dann eine Karte mit einem Bild aus dem Clip und der Länge. Ein Klick (auch auf den Sticker im Album) öffnet den Player: Pause mit Leertaste oder Klick ins Bild, Spulen mit der Leiste oder den Pfeiltasten (5 s), Lautstärke, Ordner öffnen, Löschen.
 
 - **Clips pro Item**: Im Abschnitt „Clips pro Item“ hat jedes Item einen eigenen Schalter. Oben wählst du die Liste: deine eigenen Drops oder die bekannten RNG-Drops eines Bereichs. An heißt immer clippen, aus heißt nie. Ein blasser Schalter folgt „Clip ab Stufe“; Rechtsklick auf den Schalter gibt ihn dorthin zurück. Auch ein Rechtsklick auf eine Trophäe schaltet ihr Item um. „Alle an“, „Alle aus“ und „Alle zurücksetzen“ wirken auf die gezeigte Liste beziehungsweise auf alle Items.
 - Einstellbar: Sekunden vor dem Drop (3 bis 30), Bildgröße (480p, 720p, 1080p), Bildrate (20, 30, 60 FPS) und Platz für Clips (Standard 3 GB). Darüber werden die ältesten Clips gelöscht; ihre Trophäen bleiben.
@@ -532,7 +541,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.2.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -543,7 +552,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.2.jar`.
 
 ## Befehle
 

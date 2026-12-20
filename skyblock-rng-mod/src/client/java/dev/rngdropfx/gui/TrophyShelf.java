@@ -28,9 +28,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The shelves of the trophy cabinet: the total worth on top, then a card per trophy with the picture of
- * its clip (or the item), the name in its rarity colour, tier, date and price. A card with a clip opens
- * the player.
+ * The clips of the trophy cabinet: a card per drop with a clip (and per clip saved by hand), with the
+ * picture of the clip, the name in its rarity colour, tier, date and price; a click opens the player.
+ * The drops themselves are in the sticker album ({@link TrophyAlbum}). Without {@code clipList} it shows
+ * every trophy, newest first, with chips for all or only those with a clip.
  */
 final class TrophyShelf extends Rows.Row {
 	private static final int TOP = 28;
@@ -57,8 +58,17 @@ final class TrophyShelf extends Rows.Row {
 	private int chipWidthAll;
 	private int chipWidthClip;
 
+	/** Only clips, without the chips and the worth (the album shows those). */
+	private final boolean clipList;
+
 	TrophyShelf(String title) {
+		this(title, false);
+	}
+
+	TrophyShelf(String title, boolean clipList) {
 		super(title, "");
+		this.clipList = clipList;
+		this.clipsOnly = clipList;
 	}
 
 	@Override
@@ -213,6 +223,14 @@ final class TrophyShelf extends Rows.Row {
 			if (trophy.hasClip()) {
 				clips++;
 			}
+		}
+		if (clipList) {
+			String count = Component.translatable("rngdropfx.album.clips", clips).getString();
+			UiDraw.text(graphics, font, count, x + Rows.PAD_X, y + 9, Theme.argb(1.0F, Theme.TEXT_SUB));
+			graphics.fill(x + Rows.PAD_X, y + TOP - 4, x + w - Rows.PAD_X, y + TOP - 3, Theme.argb(1.0F, Theme.LINE));
+			chipAllX = -1000;
+			chipClipX = -1000;
+			return;
 		}
 		String worth = Component.translatable("rngdropfx.trophies.total", total > 0 ? PriceTag.coins(total) : "–").getString();
 		UiDraw.text(graphics, font, worth, x + Rows.PAD_X, y + 9, Theme.argb(1.0F, GOLD));

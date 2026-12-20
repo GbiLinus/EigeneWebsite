@@ -1642,6 +1642,50 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
 
+			// 44. The sticker album: two Foul Flesh drops fill one place on the Revenant page and count up to ×2
+			// instead of adding a second card; the Warden Heart fills the rarest place.
+			context.runOnClient(client -> RngConfig.get().minTier = "RARE");
+			for (String bonus : new String[] {"+101", "+117"}) {
+				world.getServer().runCommand("tellraw @a [{\"text\":\"RARE DROP! \",\"color\":\"gold\",\"bold\":true},"
+						+ "{\"text\":\"Foul Flesh\",\"color\":\"blue\",\"bold\":false},"
+						+ "{\"text\":\" (" + bonus + "% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]");
+				world.getConnection().waitForClientboundPackets();
+				context.waitTicks(8);
+				context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			}
+			context.runOnClient(client -> DropPipeline.play(RngCommands.revenantSample(true)));
+			context.waitTicks(5);
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			java.util.List<dev.rngdropfx.stats.Album.Page> album = context.computeOnClient(client -> dev.rngdropfx.stats.Album.build(Trophies.all()));
+			dev.rngdropfx.stats.Album.Page revenantPage = album.stream().filter(p -> p.category() == DropCategory.SLAYER_REVENANT).findFirst().orElseThrow();
+			dev.rngdropfx.stats.Album.Found flesh = revenantPage.found().get("foulflesh");
+			System.out.println("RNG Drop FX test: album Revenant " + revenantPage.collected() + "/" + revenantPage.total() + ", Foul Flesh "
+					+ (flesh == null ? 0 : flesh.count()));
+			check(flesh != null && flesh.count() >= 2, "the two Foul Flesh drops are not one sticker counted twice");
+			check(revenantPage.collected() >= 2, "the Revenant page has fewer than two stickers");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx trophies"));
+			context.waitTicks(20);
+			context.runOnClient(client -> menu(client).showAlbumPage(DropCategory.SLAYER_REVENANT));
+			context.waitTicks(20);
+			context.takeScreenshot("rngdropfx-99q-album-revenant");
+			double[] albumMiddle = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
+					client.getWindow().getScreenHeight() * 0.6});
+			context.getInput().setCursorPos(albumMiddle[0], albumMiddle[1]);
+			for (int i = 0; i < 4; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99r-album-stickers");
+			for (int i = 0; i < 3; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99s-album-page");
+			context.runOnClient(client -> client.gui.screen().onClose());
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}
