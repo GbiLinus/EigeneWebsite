@@ -1460,6 +1460,47 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("rngdropfx-99i-command-sent");
 			context.runOnClient(client -> RngConfig.get().commandKeyList.clear());
 
+			// 40. Shared settings: every save also lands in the shared folder (in the test: rngdropfx-shared in the
+			// game folder), a newer shared copy is taken over when the settings are loaded, and with sharing off the
+			// shared copy stays as it is.
+			java.nio.file.Path sharedFile = context.computeOnClient(client -> dev.rngdropfx.config.SharedStore.dir().resolve("rngdropfx.json"));
+			context.runOnClient(client -> {
+				RngConfig.get().hudScale = 1.2F;
+				RngConfig.save();
+			});
+			check(java.nio.file.Files.exists(sharedFile), "saving wrote no shared copy to " + sharedFile);
+			check(sharedHudScale(sharedFile) == 1.2F, "the shared copy does not have the saved HUD size");
+			context.runOnClient(client -> {
+				// Another instance saved newer settings.
+				com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(readFile(sharedFile)).getAsJsonObject();
+				json.addProperty("hudScale", 1.45F);
+				json.addProperty("savedAt", System.currentTimeMillis() + 60_000L);
+				writeFile(sharedFile, json.toString());
+				RngConfig.load();
+			});
+			check(context.computeOnClient(client -> RngConfig.get().hudScale) == 1.45F, "the newer shared settings were not taken over");
+			check(context.computeOnClient(client -> dev.rngdropfx.config.SharedStore.lastRestore().origin())
+					== dev.rngdropfx.config.SharedStore.Origin.SHARED, "the menu would not say where the settings came from");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("profiles"));
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99j-menu-shared");
+			context.runOnClient(client -> {
+				client.gui.screen().onClose();
+				RngConfig.get().sharedSettings = false;
+				RngConfig.get().hudScale = 0.9F;
+				RngConfig.save();
+			});
+			check(sharedHudScale(sharedFile) == 1.45F, "with sharing off the shared copy was still written");
+			context.runOnClient(client -> {
+				RngConfig.get().sharedSettings = true;
+				RngConfig.get().hudScale = 1.0F;
+				RngConfig.save();
+			});
+			check(sharedHudScale(sharedFile) == 1.0F, "turning sharing on again did not write the shared copy");
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}
@@ -1475,6 +1516,27 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				+ "{\"text\":\" found a \",\"color\":\"light_purple\",\"bold\":false},"
 				+ "{\"text\":\"Phoenix\",\"color\":\"red\",\"bold\":false},"
 				+ "{\"text\":\" pet!\",\"color\":\"light_purple\",\"bold\":false}]";
+	}
+
+	private static String readFile(java.nio.file.Path file) {
+		try {
+			return java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	private static void writeFile(java.nio.file.Path file, String text) {
+		try {
+			java.nio.file.Files.writeString(file, text, java.nio.charset.StandardCharsets.UTF_8);
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	/** The HUD size written in a shared settings file. */
+	private static float sharedHudScale(java.nio.file.Path file) {
+		return com.google.gson.JsonParser.parseString(readFile(file)).getAsJsonObject().get("hudScale").getAsFloat();
 	}
 
 	/** Place of a HUD part in the open HUD editor: x, y, width, height, scale (GUI pixels). */

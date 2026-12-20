@@ -17,7 +17,10 @@ import com.google.gson.JsonParseException;
 import dev.rngdropfx.RngDropFxClient;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** Saved settings profiles: a name and a code each, kept in {@code config/rngdropfx-profiles.json}. */
+/**
+ * Saved settings profiles: a name and a code each, kept in {@code config/rngdropfx-profiles.json} and, while
+ * settings are shared, in the shared folder too.
+ */
 public final class SettingsProfiles {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	public static final int MAX = 20;
@@ -30,6 +33,8 @@ public final class SettingsProfiles {
 	}
 
 	private static final class Data {
+		/** When the file was last saved; the newer of two copies wins at the start (see {@link SharedStore}). */
+		long savedAt;
 		List<Profile> profiles = new ArrayList<>();
 	}
 
@@ -50,6 +55,9 @@ public final class SettingsProfiles {
 		}
 		data = new Data();
 		Path path = path();
+		if (file == null) {
+			SharedStore.restore(path, sharing(), false);
+		}
 		if (!Files.exists(path)) {
 			return;
 		}
@@ -64,8 +72,15 @@ public final class SettingsProfiles {
 		}
 	}
 
+	/** Profiles are shared with the other instances while the main settings are. */
+	private static boolean sharing() {
+		RngConfig config = RngConfig.get();
+		return config == null || config.sharedSettings;
+	}
+
 	private static void save() {
 		Path path = path();
+		data.savedAt = System.currentTimeMillis();
 		try {
 			Files.createDirectories(path.getParent());
 			Path temp = path.resolveSibling(path.getFileName() + ".tmp");
@@ -75,6 +90,10 @@ public final class SettingsProfiles {
 			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
 			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
+			return;
+		}
+		if (file == null) {
+			SharedStore.mirror(path, sharing());
 		}
 	}
 

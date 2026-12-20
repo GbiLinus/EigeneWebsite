@@ -989,7 +989,13 @@ public final class RngMenuScreen extends Screen {
 
 	/** Settings as a code: copy it, import one from a friend, keep profiles. */
 	private List<Section> profilePage() {
+		RngConfig c = RngConfig.get();
 		return List.of(
+				new Section(section("profile_sync"), List.of(
+						toggle("shared_settings", () -> c.sharedSettings, v -> c.sharedSettings = v),
+						new Rows.StatusList(tr("rngdropfx.profile.sync_status"), RngMenuScreen::syncStatus),
+						new Rows.Buttons(tr("rngdropfx.profile.sync_folder"), tr("rngdropfx.profile.sync_folder.tip"), List.of(
+								new Button(tr("rngdropfx.profile.sync_open"), false, RngMenuScreen::openSharedFolder))))),
 				new Section(section("profile_share"), List.of(
 						new Rows.Buttons(tr("rngdropfx.profile.share"), tr("rngdropfx.profile.share.tip"), List.of(
 								new Button(tr("rngdropfx.profile.copy_code"), true, () -> {
@@ -1001,6 +1007,36 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Note(tr("rngdropfx.profile.local_note")))),
 				new Section(section("profile_import"), List.of(profileImport)),
 				new Section(section("profile_saved"), List.of(new ProfileList(section("profile_saved")))));
+	}
+
+	private static List<Status> syncStatus() {
+		List<Status> lines = new ArrayList<>();
+		if (!RngConfig.get().sharedSettings) {
+			lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.profile.sync.off")));
+			return lines;
+		}
+		dev.rngdropfx.config.SharedStore.Restored restored = dev.rngdropfx.config.SharedStore.lastRestore();
+		switch (restored.origin()) {
+			case SHARED -> lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.profile.sync.from_shared")));
+			case OTHER_INSTANCE -> lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.profile.sync.from_other", restored.from().toString())));
+			default -> lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.profile.sync.on")));
+		}
+		lines.add(new Status(Theme.INFO, dev.rngdropfx.config.SharedStore.dir().toString()));
+		String error = dev.rngdropfx.config.SharedStore.lastError();
+		if (error != null) {
+			lines.add(new Status(Theme.WARNING, tr("rngdropfx.profile.sync.error", error)));
+		}
+		return lines;
+	}
+
+	private static void openSharedFolder() {
+		try {
+			java.nio.file.Path folder = dev.rngdropfx.config.SharedStore.dir();
+			java.nio.file.Files.createDirectories(folder);
+			net.minecraft.util.Util.getPlatform().openPath(folder);
+		} catch (java.io.IOException | RuntimeException e) {
+			RngDropFxClient.LOGGER.warn("Could not open the shared settings folder", e);
+		}
 	}
 
 	private static List<Status> profileStatus() {

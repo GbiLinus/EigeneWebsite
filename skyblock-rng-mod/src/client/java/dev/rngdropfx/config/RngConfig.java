@@ -264,6 +264,13 @@ public final class RngConfig {
 	public boolean commandKeys = true;
 	/** Command keys: each a command and the key (with Ctrl, Shift, Alt) that sends it. */
 	public List<CommandKey> commandKeyList = new ArrayList<>();
+	/**
+	 * Keep the settings outside the game folder too, so a new mod version or a new launcher instance starts
+	 * with them (see {@link SharedStore}).
+	 */
+	public boolean sharedSettings = true;
+	/** When these settings were last saved, in milliseconds; the newer of two copies wins at the start. */
+	public long savedAt;
 	/** Shards: which skill groups (COMBAT, MINING, ...) play an animation; missing groups are on. */
 	public Map<String, Boolean> shardSkills = new LinkedHashMap<>();
 	/** Shards: only these stat filters (MAGIC_FIND, ATTACK_SPEED, ...); empty for every shard. */
@@ -701,6 +708,8 @@ public final class RngConfig {
 		Path path = path();
 		RngConfig loaded = null;
 		boolean writeBack = true;
+		// A newer copy in the shared folder (or, on the first start, in another instance) takes this one's place.
+		SharedStore.restore(path, SharedStore.enabledIn(path, "sharedSettings"), true);
 
 		if (Files.exists(path)) {
 			try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
@@ -752,16 +761,22 @@ public final class RngConfig {
 		repair();
 	}
 
+	/** Writes the settings into the config folder and, while sharing is on, into the shared folder. */
 	public static void save() {
 		Path path = path();
+		instance.savedAt = System.currentTimeMillis();
 		try {
 			Files.createDirectories(path.getParent());
-			try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+			Path temp = path.resolveSibling(FILE_NAME + ".tmp");
+			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
 				GSON.toJson(instance, writer);
 			}
+			Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
 			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
+			return;
 		}
+		SharedStore.mirror(path, instance.sharedSettings);
 	}
 
 	/** Replaces nulls left by a hand-edited file and adds new categories. */
