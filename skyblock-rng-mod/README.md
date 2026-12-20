@@ -90,7 +90,7 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 | Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
 | Leistung | live gemessen: wie viel die Mod von jedem Frame braucht, Verlauf der letzten Frames, jeder Teil einzeln, Speicher |
 | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
-| Design | Akzentfarbe, eigene Farbe, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
+| Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
 | Profile | Einstellungen über alle Instanzen und Versionen behalten, Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
 
 ### Design und Akzentfarbe
@@ -102,6 +102,16 @@ Die Akzentfarbe färbt Menü und HUD: Schalter, Regler, Knöpfe, die Leuchtlinie
 - **Regenbogen-Akzent:** die Farbe wandert langsam durch alle Farbtöne.
 - **HUD im Menü-Design:** aus = der alte, bunte Banner-Stil.
 - **Bunte Bereiche** (Standard an): Jeder Reiter hat seine eigene Farbe, z. B. Trophäen gold, Werkzeuge mint, HUD blau, Shards türkis, Befehle orange, Effekte pink, Cutscenes violett, Bereiche grün, Profile lachsrot. Beim Reiterwechsel blendet das ganze Fenster in die neue Farbe über: Schalter, Regler, Knöpfe, Abschnittstitel, Kartenrahmen und die Leuchtlinien. Hinter den Symbolen der Seitenleiste sitzen kleine Kacheln in der Farbe ihres Reiters, die Leuchtlinien laufen in eine zweite, passende Farbe über, und der Hintergrund bekommt oben und unten einen Farbschimmer. Auch HUD-Teile, Banner und der HUD-Editor (jeder Teil in seiner Farbe) nutzen die zweifarbigen Linien. Der Reiter Design zeigt weiter die gewählte Akzentfarbe; aus = überall die Akzentfarbe.
+
+### Dein Name im Farbverlauf
+
+Unter Design → **Dein Name** färbt „Name im Farbverlauf“ deinen eigenen Namen Buchstabe für Buchstabe, im Chat (Nachrichten, Beitritte, Tode, Erwähnungen) und in der Tab-Liste, so wie manche Namen auf Hypixel aussehen.
+
+- **Farbverläufe:** Eis (Dunkelblau zu Weiß), Feuer, Gift, Amethyst, Gold, Ozean, Sonnenuntergang, Regenbogen oder Eigene (zwei Farben als Hex-Code).
+- **Rang mit einfärben** (Standard an): der Rang direkt vor deinem Namen, z. B. `[MVP+]`, gehört zum Verlauf. **Fett** wahlweise.
+- Eine Vorschau zeigt eine Chatzeile, wie andere sie sehen und wie du sie siehst.
+- Nur ganze Namen werden gefärbt (`Lost_Linus2` ist nicht `Lost_Linus`); der Rest der Zeile behält Farben, Hover und Klicks.
+- **Nur du siehst es.** Hypixel schickt allen anderen deinen normalen Namen; welche Farben ein Name für alle hat, legt der Server fest, keine Mod. Die Drop-Erkennung liest jede Zeile, bevor sie eingefärbt wird.
 
 Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
 
@@ -541,7 +551,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.2.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.3.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -552,7 +562,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.2.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.3.jar`.
 
 ## Befehle
 
@@ -646,6 +656,10 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `hudThemed` | `true` | Banner, Plinko und Cutscene-Balken im Menü-Design |
 | `menuBlur` | `true` | Spiel hinter dem Menü weichzeichnen |
 | `colorfulMenu` | `true` | jeder Menü-Reiter in seiner Farbe, Farbkacheln, zweifarbige Leuchtlinien |
+| `nameStyle` | `false` | eigener Name im Farbverlauf in Chat und Tab-Liste (nur für dich) |
+| `nameStylePreset` | `"ICE"` | `ICE`, `FIRE`, `TOXIC`, `AMETHYST`, `GOLD`, `OCEAN`, `SUNSET`, `RAINBOW` oder `CUSTOM` |
+| `nameStyleRank` / `nameStyleBold` | `true` / `false` | Rang davor mit einfärben / fett |
+| `nameStyleFrom` / `nameStyleTo` | `"#2B5BD7"` / `"#FFFFFF"` | die zwei Farben von `CUSTOM` |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
 | `totemSoundVolume` | `1.0` | Lautstärke des Totem-Sounds beim Reveal (0 bis 2) |

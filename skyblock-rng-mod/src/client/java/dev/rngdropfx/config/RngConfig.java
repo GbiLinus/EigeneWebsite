@@ -193,6 +193,17 @@ public final class RngConfig {
 	public boolean menuBlur = true;
 	/** Colourful areas: every page of the menu in its own colour, colour tiles behind the tab icons, two-colour glows. */
 	public boolean colorfulMenu = true;
+	/** Your own name in a colour gradient in the chat and the tab list (only you see it). */
+	public boolean nameStyle = false;
+	/** The gradient: ICE, FIRE, TOXIC, AMETHYST, GOLD, OCEAN, SUNSET, RAINBOW or CUSTOM. */
+	public String nameStylePreset = "ICE";
+	/** The rank tag in front of your name ("[MVP+]") is part of the gradient. */
+	public boolean nameStyleRank = true;
+	/** Your name in bold letters. */
+	public boolean nameStyleBold = false;
+	/** The two colours of the CUSTOM gradient. */
+	public String nameStyleFrom = "#2B5BD7";
+	public String nameStyleTo = "#FFFFFF";
 
 	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
 	public boolean showGoodCatch = false;

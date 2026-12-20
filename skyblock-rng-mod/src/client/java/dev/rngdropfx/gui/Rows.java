@@ -1189,6 +1189,129 @@ final class Rows {
 		}
 	}
 
+	/** A colour as a swatch and a hex field, for any colour setting stored as "#RRGGBB". */
+	static final class ColorInput extends SettingRow {
+		private final TextInput input;
+		private final java.util.function.Supplier<String> getter;
+		private int textLeft;
+
+		ColorInput(String title, String description, java.util.function.Supplier<String> getter, java.util.function.Consumer<String> setter,
+				RngMenuScreen owner) {
+			super(title, description);
+			this.getter = getter;
+			this.input = new TextInput(7, codePoint -> Character.digit(codePoint, 16) >= 0, text -> {
+				if (text.length() == 6 || text.length() == 3) {
+					Theme.parseHex(text).ifPresent(rgb -> {
+						setter.accept(Theme.toHex(rgb));
+						owner.changed();
+					});
+				}
+			});
+		}
+
+		private int color() {
+			return Theme.parseHex(getter.get() == null ? "" : getter.get()).orElse(0xFFFFFF);
+		}
+
+		@Override
+		int controlWidth(RngMenuScreen ui) {
+			return 16 + 6 + 70;
+		}
+
+		@Override
+		int controlHeight() {
+			return 16;
+		}
+
+		@Override
+		TextInput input() {
+			return input;
+		}
+
+		@Override
+		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			int color = color();
+			UiDraw.panel(graphics, cx, cy, cx + 16, cy + 16, 4, Theme.argb(1.0F, color), Theme.argb(0.35F, 0xFFFFFF));
+			if (!input.isFocused()) {
+				input.setValue(Theme.toHex(color).substring(1));
+			}
+			input.x = cx + 22;
+			input.y = cy;
+			input.width = 70;
+			input.height = 16;
+			String value = input.value();
+			boolean invalid = input.isFocused() && !(value.length() == 6 || value.length() == 3);
+			textLeft = input.render(graphics, ui.font(), ui.palette(), ui.dt(), hovered && input.contains(mouseX, mouseY), "", "#", invalid, false);
+		}
+
+		@Override
+		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
+			if (!input.contains(mouseX, mouseY)) {
+				return false;
+			}
+			input.click(ui.font(), mouseX, textLeft);
+			ui.focus(input);
+			return true;
+		}
+
+		@Override
+		boolean clickableAt(double mouseX, double mouseY) {
+			return input.contains(mouseX, mouseY);
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
+	/** How your name looks in the chat: as everyone sees it, and in your colours as only you see it. */
+	static final class NamePreview extends Row {
+		NamePreview(String title) {
+			super(title, "");
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+
+		private static net.minecraft.network.chat.MutableComponent line(String name) {
+			net.minecraft.network.chat.MutableComponent line = Component.empty();
+			line.append(Component.literal("[96] ").withColor(0xFFFF55));
+			line.append(Component.literal("[MVP").withColor(0x55FFFF));
+			line.append(Component.literal("+").withColor(0xFF55FF));
+			line.append(Component.literal("] " + name).withColor(0x55FFFF));
+			line.append(Component.literal(": " + Component.translatable("rngdropfx.name_style.sample").getString()).withColor(0xFFFFFF));
+			return line;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return PAD_Y * 2 + 34;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			String name = dev.rngdropfx.chat.NameStyle.ownName();
+			if (name.isEmpty()) {
+				name = "Steve";
+			}
+			int left = x + PAD_X;
+			int top = y + PAD_Y;
+			UiDraw.roundRect(graphics, left, top, x + w - PAD_X, top + 34, 4, 0x90000000);
+			String others = Component.translatable("rngdropfx.name_style.others").getString();
+			String yours = Component.translatable("rngdropfx.name_style.yours").getString();
+			int labelWidth = Math.max(font.width(others), font.width(yours)) + 8;
+			UiDraw.text(graphics, font, others, left + 5, top + 5, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			UiDraw.text(graphics, font, yours, left + 5, top + 20, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			Component plain = line(name);
+			graphics.text(font, plain, left + 5 + labelWidth, top + 5, 0xFFFFFFFF, true);
+			graphics.text(font, dev.rngdropfx.chat.NameStyle.preview(plain, name), left + 5 + labelWidth, top + 20, 0xFFFFFFFF, true);
+		}
+	}
+
 	/** A small live mock-up of the banner and the controls in the current colours. */
 	static final class ThemePreview extends Row {
 		ThemePreview(String title) {

@@ -680,6 +680,19 @@ public final class RngMenuScreen extends Screen {
 						new Rows.HsvSlider(tr("rngdropfx.theme.saturation"), tr("rngdropfx.theme.saturation.tip"), 1),
 						new Rows.HsvSlider(tr("rngdropfx.theme.brightness"), tr("rngdropfx.theme.brightness.tip"), 2),
 						new Rows.HexInput(tr("rngdropfx.theme.hex"), tr("rngdropfx.theme.hex.tip"), this))),
+				new Section(section("name_style"), List.of(
+						toggle("name_style", () -> c.nameStyle, v -> c.nameStyle = v),
+						new Rows.NamePreview(section("name_style")),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.name_style_preset"), tr("rngdropfx.menu.option.name_style_preset.tip"),
+								Arrays.asList(dev.rngdropfx.chat.NameStyle.Preset.values()),
+								() -> nameStylePreset(c), v -> c.nameStylePreset = v.name(), v -> tr(v.translationKey()), v -> v.sample()),
+						toggle("name_style_rank", () -> c.nameStyleRank, v -> c.nameStyleRank = v),
+						toggle("name_style_bold", () -> c.nameStyleBold, v -> c.nameStyleBold = v),
+						new Rows.ColorInput(tr("rngdropfx.menu.option.name_style_from"), tr("rngdropfx.menu.option.name_style_from.tip"),
+								() -> c.nameStyleFrom, v -> c.nameStyleFrom = v, this),
+						new Rows.ColorInput(tr("rngdropfx.menu.option.name_style_to"), tr("rngdropfx.menu.option.name_style_to.tip"),
+								() -> c.nameStyleTo, v -> c.nameStyleTo = v, this),
+						new Rows.Note(tr("rngdropfx.name_style.note")))),
 				new Section(section("look"), List.of(
 						toggle("colorful_menu", () -> c.colorfulMenu, v -> c.colorfulMenu = v),
 						toggle("theme_rainbow", () -> c.themeRainbow, v -> c.themeRainbow = v),
@@ -695,6 +708,15 @@ public final class RngMenuScreen extends Screen {
 									c.menuBlur = true;
 									setAccent(Theme.DEFAULT_ACCENT, true);
 								})))))));
+	}
+
+	private static dev.rngdropfx.chat.NameStyle.Preset nameStylePreset(RngConfig c) {
+		for (dev.rngdropfx.chat.NameStyle.Preset preset : dev.rngdropfx.chat.NameStyle.Preset.values()) {
+			if (preset.name().equalsIgnoreCase(c.nameStylePreset == null ? "" : c.nameStylePreset)) {
+				return preset;
+			}
+		}
+		return dev.rngdropfx.chat.NameStyle.Preset.ICE;
 	}
 
 	private static List<Float> crashSteps() {

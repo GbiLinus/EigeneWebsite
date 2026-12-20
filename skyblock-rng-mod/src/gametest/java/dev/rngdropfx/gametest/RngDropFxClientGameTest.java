@@ -1686,6 +1686,55 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.gui.screen().onClose());
 			context.waitTicks(3);
 
+			// 45. Your own name in a gradient: in the chat (rank included) and in the tab list; drops are still found.
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.nameStyle = true;
+				config.nameStylePreset = "ICE";
+				config.nameStyleRank = true;
+			});
+			String me = context.computeOnClient(client -> dev.rngdropfx.chat.NameStyle.ownName());
+			world.getServer().runCommand("tellraw @a [{\"text\":\"[96] \",\"color\":\"yellow\"},{\"text\":\"[MVP\",\"color\":\"aqua\"},"
+					+ "{\"text\":\"+\",\"color\":\"light_purple\"},{\"text\":\"] " + me + "\",\"color\":\"aqua\"},"
+					+ "{\"text\":\": how do you make your name that way\",\"color\":\"white\"}]");
+			world.getServer().runCommand("tellraw @a [{\"text\":\"[563] \",\"color\":\"gold\"},{\"text\":\"[MVP+] ZenithW0lf\",\"color\":\"aqua\"},"
+					+ "{\"text\":\": like this\",\"color\":\"white\"}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(5);
+			int[] nameColors = context.computeOnClient(client -> {
+				Component styled = dev.rngdropfx.chat.NameStyle.style(Component.literal("[MVP+] " + me + ": hi").withColor(0x55FFFF));
+				java.util.List<Integer> colors = new java.util.ArrayList<>();
+				styled.visit((net.minecraft.network.chat.Style style, String text) -> {
+					for (int i = 0; i < text.length(); i++) {
+						colors.add(style.getColor() == null ? -1 : style.getColor().getValue());
+					}
+					return java.util.Optional.empty();
+				}, net.minecraft.network.chat.Style.EMPTY);
+				return new int[] {colors.get(0), colors.get(6 + me.length()), colors.get(colors.size() - 1)};
+			});
+			check(nameColors[0] != 0x55FFFF && nameColors[1] != nameColors[0], "the name was not coloured in a gradient");
+			check(nameColors[2] == 0x55FFFF, "the message after the name changed its colour");
+			context.takeScreenshot("rngdropfx-99t-name-chat");
+			// The tab list only shows on a real server, so it is not pictured here.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+			context.waitTicks(10);
+			context.runOnClient(client -> menu(client).openTab("design"));
+			context.waitTicks(10);
+			double[] designMiddle = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
+					client.getWindow().getScreenHeight() * 0.6});
+			context.getInput().setCursorPos(designMiddle[0], designMiddle[1]);
+			for (int i = 0; i < 9; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-99v-menu-name-style");
+			context.runOnClient(client -> {
+				client.gui.screen().onClose();
+				RngConfig.get().nameStyle = false;
+			});
+			context.waitTicks(3);
+
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}

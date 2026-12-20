@@ -60,9 +60,10 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Item list for the item pictures; loads from the cache or downloads in the background.
 		SkyblockItemIndex.start();
 
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+		// Drops are found in the line as the server sent it, before any mod (this one included) changes it for the chat.
+		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
 			if (overlay) {
-				return;
+				return true;
 			}
 			long measured = dev.rngdropfx.perf.ModProfiler.start();
 			try {
@@ -76,7 +77,10 @@ public final class RngDropFxClient implements ClientModInitializer {
 			} finally {
 				dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.CHAT, measured);
 			}
+			return true;
 		});
+		// Your own name in its colours; only the chat shown to you changes.
+		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message : dev.rngdropfx.chat.NameStyle.style(message));
 
 		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::measuredTick);
 
