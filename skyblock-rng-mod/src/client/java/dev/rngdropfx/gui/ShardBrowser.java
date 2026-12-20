@@ -71,16 +71,26 @@ final class ShardBrowser extends Rows.Row {
 
 	// ----- What the list shows -----
 
+	/** The list for the search and chips it was made for; made again only when they change. */
+	private List<Shards.Shard> shownCache = List.of();
+	private String shownKey;
+
 	/** The shards that fit the search and the chosen chips, in the wiki's order. */
 	List<Shards.Shard> shown() {
-		List<Shards.Shard> list = new ArrayList<>();
 		String text = search.value();
+		String key = text + "|" + skill + "|" + filter + "|" + rarity;
+		if (key.equals(shownKey)) {
+			return shownCache;
+		}
+		List<Shards.Shard> list = new ArrayList<>();
 		for (Shards.Shard shard : Shards.all()) {
 			if ((skill == null || shard.skill() == skill) && (filter == null || filter.matches(shard)) && (rarity == null || shard.rarity() == rarity)
 					&& shard.matches(text)) {
 				list.add(shard);
 			}
 		}
+		shownKey = key;
+		shownCache = list;
 		return list;
 	}
 

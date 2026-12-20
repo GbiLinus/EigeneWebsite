@@ -1,0 +1,111 @@
+package dev.rngdropfx.config;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import dev.rngdropfx.RngDropFxClient;
+
+/**
+ * Writes files on a thread of its own, so a drop never waits for the disk: the statistics and the trophy
+ * cabinet are saved the moment a drop comes in, while its animation starts. The text is made on the
+ * caller's thread; only the writing waits. If a file is saved again before the last version was written,
+ * only the newest is written. Every file is written to a temporary file first and then moved into place,
+ * so a crash never leaves half a file. {@link #flush} waits for everything when the game closes.
+ */
+public final class BackgroundWriter {
+	private static final Map<Path, String> PENDING = new LinkedHashMap<>();
+	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
+		Thread thread = new Thread(runnable, "RNG Drop FX saver");
+		thread.setDaemon(true);
+		thread.setPriority(Thread.NORM_PRIORITY - 1);
+		return thread;
+	});
+	/** True while the worker has files to write or is writing one. Guarded by {@link #PENDING}. */
+	private static boolean busy;
+
+	private BackgroundWriter() {
+	}
+
+	/** Saves {@code text} to {@code path} soon, on the writer's thread. */
+	public static void write(Path path, String text) {
+		synchronized (PENDING) {
+			PENDING.put(path, text);
+			if (!busy) {
+				busy = true;
+				WORKER.execute(BackgroundWriter::drain);
+			}
+		}
+	}
+
+	private static void drain() {
+		while (true) {
+			Path path;
+			String text;
+			synchronized (PENDING) {
+				Iterator<Map.Entry<Path, String>> next = PENDING.entrySet().iterator();
+				if (!next.hasNext()) {
+					busy = false;
+					PENDING.notifyAll();
+					return;
+				}
+				Map.Entry<Path, String> entry = next.next();
+				path = entry.getKey();
+				text = entry.getValue();
+				next.remove();
+			}
+			try {
+				writeNow(path, text);
+			} catch (IOException | RuntimeException e) {
+				RngDropFxClient.LOGGER.error("Could not save {}", path, e);
+			}
+		}
+	}
+
+	/** Writes a file through a temporary file next to it. */
+	static void writeNow(Path path, String text) throws IOException {
+		Path parent = path.toAbsolutePath().getParent();
+		if (parent != null) {
+			Files.createDirectories(parent);
+		}
+		Path temp = path.resolveSibling(path.getFileName() + ".tmp");
+		Files.writeString(temp, text, StandardCharsets.UTF_8);
+		try {
+			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+		} catch (AtomicMoveNotSupportedException e) {
+			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+		}
+	}
+
+	/**
+	 * Waits until every file handed in so far is written, at most {@code timeoutMillis}.
+	 *
+	 * @return true if nothing is left to write
+	 */
+	public static boolean flush(long timeoutMillis) {
+		long deadline = System.currentTimeMillis() + timeoutMillis;
+		synchronized (PENDING) {
+			while (busy || !PENDING.isEmpty()) {
+				long left = deadline - System.currentTimeMillis();
+				if (left <= 0L) {
+					return false;
+				}
+				try {
+					PENDING.wait(left);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					return false;
+				}
+			}
+			return true;
+		}
+	}
+}

@@ -618,7 +618,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			waitForPhase(context, "SPIN");
 			context.waitTicks(16);
 			context.takeScreenshot("rngdropfx-46-slots-spin");
-			context.waitTicks(44);
+			context.waitTicks(20);
 			context.takeScreenshot("rngdropfx-47-slots-two-stopped");
 			waitForPhase(context, "WIN");
 			context.waitTicks(10);

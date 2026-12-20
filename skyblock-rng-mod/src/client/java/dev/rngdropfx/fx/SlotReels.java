@@ -13,9 +13,9 @@ import java.util.Random;
 final class SlotReels {
 	static final int REELS = 3;
 	/** Seconds after the spin starts at which each reel stops. */
-	static final float[] STOPS = {1.4F, 2.25F, 3.95F};
+	static final float[] STOPS = {0.95F, 1.55F, 2.6F};
 	/** How long a stopped reel rocks back and forth. */
-	static final float SETTLE = 0.3F;
+	static final float SETTLE = 0.25F;
 
 	private final int symbols;
 	private final int target;

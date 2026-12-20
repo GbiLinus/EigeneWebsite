@@ -47,6 +47,16 @@ public final class SidebarHud {
 			.thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER);
 	private static final Pattern LABEL_VALUE = Pattern.compile("^\\s*([A-Za-z][A-Za-z ]{1,20}):\\s*(.+?)\\s*$");
 	private static final Pattern SERVER = Pattern.compile("^\\s*\\d{2}/\\d{2}/\\d{2}\\b.*");
+	private static final Pattern TIME = Pattern.compile(".*\\d{1,2}:\\d{2}\\s*(am|pm).*");
+	private static final Pattern DATE = Pattern.compile("^(early |late )?(spring|summer|autumn|winter) \\d+(st|nd|rd|th)$");
+	/** The sidebar is read again at most this often; between, every frame draws the last one read. */
+	private static final long REFRESH_NANOS = 50_000_000L;
+	private static Board cachedBoard;
+	private static Object cachedLevel;
+	private static long cachedAt;
+	/** Size of the board last read, measured once per read. */
+	private static int cachedWidth;
+	private static int cachedHeight;
 
 	/** What a line is about; it decides the picture and the colour of the value. */
 	enum Kind {
@@ -104,11 +114,32 @@ public final class SidebarHud {
 
 	// ----- Reading the scoreboard -----
 
-	/** The sidebar the server shows now (the team colour's slot first, as the game does), or null. */
+	/**
+	 * The sidebar the server shows now, or null; read at most every {@value #REFRESH_NANOS} ns, as the HUD
+	 * asks for it several times per frame (size, place, drawing).
+	 */
 	static Board current(Minecraft minecraft) {
 		if (minecraft.level == null || minecraft.player == null) {
+			cachedBoard = null;
+			cachedLevel = null;
 			return null;
 		}
+		long now = System.nanoTime();
+		if (cachedLevel == minecraft.level && now - cachedAt < REFRESH_NANOS) {
+			return cachedBoard;
+		}
+		cachedBoard = read(minecraft);
+		cachedLevel = minecraft.level;
+		cachedAt = now;
+		if (cachedBoard != null) {
+			cachedWidth = width(minecraft.font, cachedBoard);
+			cachedHeight = height(cachedBoard);
+		}
+		return cachedBoard;
+	}
+
+	/** Reads the sidebar from the scoreboard (the team colour's slot first, as the game does). */
+	private static Board read(Minecraft minecraft) {
 		Scoreboard scoreboard = minecraft.level.getScoreboard();
 		Objective objective = null;
 		PlayerTeam team = scoreboard.getPlayersTeam(minecraft.player.getScoreboardName());
@@ -177,10 +208,10 @@ public final class SidebarHud {
 		if (plain.startsWith("⏣") || plain.startsWith("ф")) {
 			return Kind.LOCATION;
 		}
-		if (lower.matches(".*\\d{1,2}:\\d{2}\\s*(am|pm).*")) {
+		if (TIME.matcher(lower).matches()) {
 			return Kind.TIME;
 		}
-		if (lower.matches("^(early |late )?(spring|summer|autumn|winter) \\d+(st|nd|rd|th)$")) {
+		if (DATE.matcher(lower).matches()) {
 			return Kind.DATE;
 		}
 		if (lower.startsWith("purse:") || lower.startsWith("piggy:")) {
@@ -247,14 +278,12 @@ public final class SidebarHud {
 
 	/** Width now, before scaling; the sample's width when the server shows no sidebar. */
 	static int width(Minecraft minecraft) {
-		Board board = current(minecraft);
-		return width(minecraft.font, board == null ? sample() : board);
+		return current(minecraft) == null ? width(minecraft.font, sample()) : cachedWidth;
 	}
 
 	/** Height now, before scaling. */
 	static int height(Minecraft minecraft) {
-		Board board = current(minecraft);
-		return height(board == null ? sample() : board);
+		return current(minecraft) == null ? height(sample()) : cachedHeight;
 	}
 
 	static int width(Font font, Board board) {
@@ -293,8 +322,9 @@ public final class SidebarHud {
 			return;
 		}
 		Font font = minecraft.font;
-		int width = width(font, board);
-		int height = height(board);
+		boolean live = board == cachedBoard;
+		int width = live ? cachedWidth : width(font, board);
+		int height = live ? cachedHeight : height(board);
 		HudLayout.Box box = HudLayout.box(HudPart.SIDEBAR, minecraft, graphics.guiWidth(), graphics.guiHeight());
 		graphics.nextStratum();
 		graphics.pose().pushMatrix();

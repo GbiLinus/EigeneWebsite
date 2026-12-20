@@ -510,26 +510,26 @@ public final class RngMenuScreen extends Screen {
 						new Rows.PreviewStage(section("watch"), preview),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.scenes"), tr("rngdropfx.menu.preview.scenes.tip"), List.of(
 								new Button(tr("rngdropfx.menu.preview.kind.cutscene"), false, () -> preview.playCutscene(
-										RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), DropStats.sessionTotal() + 1)),
+										RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM), DropStats.total() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.movie"), false, () -> preview.playMovie(
-										RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), DropStats.sessionTotal() + 1)),
+										RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), DropStats.total() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.phoenix"), false, () -> preview.playPhoenix(
-										RngCommands.phoenixSample(), DropStats.sessionTotal() + 1)),
+										RngCommands.phoenixSample(), DropStats.total() + 1)),
 								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.areas"), tr("rngdropfx.menu.preview.areas.tip"), List.of(
 								new Button(tr("rngdropfx.menu.preview.kind.slots"), false, () -> preview.playSlots(
-										RngCommands.slotsSample(), DropStats.sessionTotal() + 1)),
+										RngCommands.slotsSample(), DropStats.total() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.voidgloom"), false, () -> preview.playVoidgloom(
-										RngCommands.voidgloomSample(), DropStats.sessionTotal() + 1)),
+										RngCommands.voidgloomSample(), DropStats.total() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.revenant"), false, () -> preview.playRevenant(
-										RngCommands.revenantSample(true), DropStats.sessionTotal() + 1, true)),
+										RngCommands.revenantSample(true), DropStats.total() + 1, true)),
 								new Button(tr("rngdropfx.menu.preview.kind.revenant_poor"), false, () -> preview.playRevenant(
-										RngCommands.revenantSample(false), DropStats.sessionTotal() + 1, false)))),
+										RngCommands.revenantSample(false), DropStats.total() + 1, false)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.more"), tr("rngdropfx.menu.preview.more.tip"), List.of(
 								new Button(tr("rngdropfx.menu.preview.kind.scatha"), false, () -> preview.playScatha(
-										RngCommands.scathaSample(), DropStats.sessionTotal() + 1)),
+										RngCommands.scathaSample(), DropStats.total() + 1)),
 								new Button(tr("rngdropfx.menu.preview.kind.tiki"), false, () -> preview.playTiki(
-										RngCommands.tikiSample(3), DropStats.sessionTotal() + 1)))),
+										RngCommands.tikiSample(3), DropStats.total() + 1)))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.crash"), tr("rngdropfx.menu.preview.crash.tip"), List.of(
 								new Button("100x", true, () -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
 								new Button("75x", false, () -> previewCrash(DragonLoot.Kind.POWER_VII)),
@@ -567,7 +567,7 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Note(tr("rngdropfx.menu.phoenix.note")),
 						new Rows.Buttons(tr("rngdropfx.menu.test_phoenix"), tr("rngdropfx.menu.test_phoenix.tip"), List.of(
 								new Button(tr("rngdropfx.menu.phoenix_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.sessionTotal() + 1))))))),
+										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1))))))),
 				new Section(section("slots"), List.of(
 						toggle("slots", () -> c.slots, v -> c.slots = v),
 						tierChoice("slots_tier", c::slotsMinTierValue, v -> c.slotsMinTier = v.name()),
@@ -576,7 +576,7 @@ public final class RngMenuScreen extends Screen {
 						sceneDropGrid(c, AnimationKind.SLOTS, DropCategory.DUNGEONS.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_slots"), tr("rngdropfx.menu.test_slots.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.sessionTotal() + 1))))))),
+										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.total() + 1))))))),
 				new Section(section("voidgloom"), List.of(
 						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
 						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
@@ -589,7 +589,7 @@ public final class RngMenuScreen extends Screen {
 						sceneDropGrid(c, AnimationKind.VOIDGLOOM, DropCategory.SLAYER_VOIDGLOOM.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_voidgloom"), tr("rngdropfx.menu.test_voidgloom.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.sessionTotal() + 1))))))),
+										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.total() + 1))))))),
 				new Section(section("revenant"), List.of(
 						toggle("revenant", () -> c.revenant, v -> c.revenant = v),
 						tierChoice("revenant_tier", c::revenantMinTierValue, v -> c.revenantMinTier = v.name()),
@@ -599,16 +599,16 @@ public final class RngMenuScreen extends Screen {
 						sceneDropGrid(c, AnimationKind.REVENANT, DropCategory.SLAYER_REVENANT.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_revenant"), tr("rngdropfx.menu.test_revenant.tip"), List.of(
 								new Button(tr("rngdropfx.menu.revenant_good"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(true), DropStats.sessionTotal() + 1, true))),
+										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(true), DropStats.total() + 1, true))),
 								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.sessionTotal() + 1,
+										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.total() + 1,
 												false))))))),
 				new Section(section("scatha"), List.of(
 						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
 						new Rows.Note(tr("rngdropfx.menu.scatha.note")),
 						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scatha_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.sessionTotal() + 1))))))),
+										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.total() + 1))))))),
 				new Section(section("tiki"), List.of(
 						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
 						toggle("tiki_song", () -> c.tikiSong, v -> c.tikiSong = v),
@@ -624,17 +624,17 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerCutscene(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM),
-												DropStats.sessionTotal() + 1))),
+												DropStats.total() + 1))),
 								new Button(tr("rngdropfx.menu.max_short"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerCutscene(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
-												DropStats.sessionTotal() + 1))))),
+												DropStats.total() + 1))))),
 						new Rows.Buttons(tr("rngdropfx.menu.test_movie"), tr("rngdropfx.menu.test_movie.tip"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerMovie(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_VOIDGLOOM),
-												DropStats.sessionTotal() + 1))),
+												DropStats.total() + 1))),
 								new Button(tr("rngdropfx.menu.movie_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
-												DropStats.sessionTotal() + 1)))))))));
+												DropStats.total() + 1)))))))));
 
 		pages.put(Tab.PLINKO, List.of(
 				new Section(section("plinko"), List.of(
@@ -890,7 +890,7 @@ public final class RngMenuScreen extends Screen {
 	/** A test button for the Tiki tower up to row {@code level}, named after the row's drop. */
 	private Button tikiButton(int level, boolean primary) {
 		return new Button(tr("rngdropfx.menu.tiki_" + level), primary, () -> closeAndRun(() ->
-				AnimationManager.INSTANCE.triggerTiki(RngCommands.tikiSample(level), DropStats.sessionTotal() + 1)));
+				AnimationManager.INSTANCE.triggerTiki(RngCommands.tikiSample(level), DropStats.total() + 1)));
 	}
 
 	/** Useful things that are no animations: Don Expresso, the Bazaar guard, upgrade checklists, enchantments. */
@@ -1779,7 +1779,7 @@ public final class RngMenuScreen extends Screen {
 			graphics.setTooltipForNextFrame(font, Component.translatable("rngdropfx.menu.demo.tip"), mouseX, mouseY);
 		}
 		if (!compact) {
-			String stats = tr("rngdropfx.menu.session", DropStats.sessionTotal());
+			String stats = tr("rngdropfx.menu.session", DropStats.total());
 			UiDraw.text(graphics, font, UiDraw.ellipsize(font, stats, buttonWidth), wx + 14, demoY + 24, Theme.argb(1.0F, Theme.TEXT_FAINT));
 		}
 		return clickable || overTest || overDemo;

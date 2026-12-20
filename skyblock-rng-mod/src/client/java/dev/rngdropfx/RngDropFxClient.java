@@ -47,6 +47,14 @@ public final class RngDropFxClient implements ClientModInitializer {
 		for (String problem : RngConfig.load()) {
 			LOGGER.warn(problem);
 		}
+		// The big lists load in the background now, so the first drop does not wait for them.
+		Thread warmUp = new Thread(RngDropFxClient::warmUp, "RNG Drop FX warm-up");
+		warmUp.setDaemon(true);
+		warmUp.setPriority(Thread.MIN_PRIORITY);
+		warmUp.start();
+		// Statistics and trophies are written in the background; the last of them before the game closes.
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
+				.register(client -> dev.rngdropfx.config.BackgroundWriter.flush(5000L));
 		DropStats.load();
 		dev.rngdropfx.stats.Trophies.load();
 		// Item list for the item pictures; loads from the cache or downloads in the background.
@@ -176,6 +184,20 @@ public final class RngDropFxClient implements ClientModInitializer {
 			return "";
 		}
 		return hudEditorKey.getTranslatedKeyMessage().getString();
+	}
+
+	/** Loads the shard list, the head list and the item database ahead of the first drop. */
+	private static void warmUp() {
+		try {
+			long start = System.nanoTime();
+			dev.rngdropfx.items.Shards.all();
+			dev.rngdropfx.items.HeadIcons.find("Grove Shard");
+			Class.forName("dev.rngdropfx.detect.ItemDatabase", true, RngDropFxClient.class.getClassLoader());
+			Class.forName("dev.rngdropfx.detect.DropDetector", true, RngDropFxClient.class.getClassLoader());
+			LOGGER.debug("Warm-up took {} ms", (System.nanoTime() - start) / 1_000_000L);
+		} catch (ClassNotFoundException | RuntimeException | LinkageError e) {
+			LOGGER.debug("Warm-up skipped", e);
+		}
 	}
 
 	/** Name of the key that switches the own HUD on or off; empty if it is not bound. */

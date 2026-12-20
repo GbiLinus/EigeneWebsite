@@ -2,7 +2,6 @@ package dev.rngdropfx.stats;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -100,20 +99,11 @@ public final class Trophies {
 		}
 	}
 
+	/** Saves on the writer's thread: a drop never waits for the disk. */
 	public static synchronized void save() {
 		ensureLoaded();
 		version++;
-		Path path = path();
-		try {
-			Files.createDirectories(path.getParent());
-			Path temp = path.resolveSibling(FILE_NAME + ".tmp");
-			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-				GSON.toJson(data, writer);
-			}
-			Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
-		}
+		dev.rngdropfx.config.BackgroundWriter.write(path(), GSON.toJson(data));
 	}
 
 	/** Puts a drop into the cabinet. */

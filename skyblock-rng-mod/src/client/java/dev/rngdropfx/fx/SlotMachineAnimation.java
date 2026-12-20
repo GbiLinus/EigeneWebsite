@@ -95,7 +95,8 @@ final class SlotMachineAnimation implements HudAnimation {
 		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.SLOTS);
-		this.clock = new SceneClock(PARTS, new float[] {0.5F, 0.55F, SlotReels.spinLength(), 1.3F, 4.4F, 0.6F}, REVEAL, 2.0F);
+		// About 9 seconds in all: the machine is quick to start and the reels stop soon after each other.
+		this.clock = new SceneClock(PARTS, new float[] {0.35F, 0.4F, SlotReels.spinLength(), 1.0F, 3.8F, 0.5F}, REVEAL, 2.0F);
 
 		// The drop is one of the symbols; the others are the rest of the dungeon loot.
 		String key = ItemNames.key(event.itemName());

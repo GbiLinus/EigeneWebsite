@@ -185,9 +185,8 @@ public final class Shards {
 			if (search == null || search.isBlank()) {
 				return true;
 			}
-			String text = (name + " " + attribute + " " + family + " " + String.join(" ", stats) + " " + effect + " "
-					+ String.join(" ", sources)).toLowerCase(Locale.ROOT);
-			for (String word : search.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
+			String text = searchText(this);
+			for (String word : WHITESPACE.split(search.toLowerCase(Locale.ROOT).trim())) {
 				if (!text.contains(word)) {
 					return false;
 				}
@@ -196,8 +195,18 @@ public final class Shards {
 		}
 	}
 
+	private static final java.util.regex.Pattern WHITESPACE = java.util.regex.Pattern.compile("\\s+");
+	private static final java.util.regex.Pattern LEADING_COUNT = java.util.regex.Pattern.compile("^[\\d,]+x?\\s+");
 	private static List<Shard> all;
 	private static Map<String, Shard> byKey;
+	private static Map<Skill, Integer> counts;
+	/** The lower-case text a search looks through, made once per shard. */
+	private static final Map<String, String> SEARCH_TEXT = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static String searchText(Shard shard) {
+		return SEARCH_TEXT.computeIfAbsent(shard.id() + "|" + shard.name(), key -> (shard.name() + " " + shard.attribute() + " " + shard.family()
+				+ " " + String.join(" ", shard.stats()) + " " + shard.effect() + " " + String.join(" ", shard.sources())).toLowerCase(Locale.ROOT));
+	}
 
 	private Shards() {
 	}
@@ -215,7 +224,7 @@ public final class Shards {
 		}
 		load();
 		String cleaned = ItemNames.clean(name);
-		cleaned = cleaned.replaceFirst("^[\\d,]+x?\\s+", "");
+		cleaned = LEADING_COUNT.matcher(cleaned).replaceFirst("");
 		String key = ItemNames.key(cleaned);
 		if (key.endsWith("shards")) {
 			key = key.substring(0, key.length() - 1);
@@ -231,13 +240,8 @@ public final class Shards {
 
 	/** How many shards a skill group has. */
 	public static int count(Skill skill) {
-		int count = 0;
-		for (Shard shard : all()) {
-			if (shard.skill() == skill) {
-				count++;
-			}
-		}
-		return count;
+		load();
+		return counts.getOrDefault(skill, 0);
 	}
 
 	private static synchronized void load() {
@@ -277,6 +281,11 @@ public final class Shards {
 		} catch (IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.error("Could not read the shard list", e);
 		}
+		Map<Skill, Integer> skillCounts = new java.util.EnumMap<>(Skill.class);
+		for (Shard shard : list) {
+			skillCounts.merge(shard.skill(), 1, Integer::sum);
+		}
+		counts = skillCounts;
 		byKey = keys;
 		all = Collections.unmodifiableList(list);
 	}

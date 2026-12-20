@@ -216,7 +216,7 @@ Große Dungeon-Drops wie **Necron's Handle**, **Implosion**, **Shadow Warp**, **
 4. **Drei Gleiche!**: Die Gewinnlinie leuchtet in Regenbogenfarben, Glocke und Jackpot-Fanfare, Münzen fallen in die Schale.
 5. Die Maschine wird dunkel, dein Item steigt mit Lichtstrahlen auf, darunter Name, „Catacombs • Slots“ und Konfetti.
 
-Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Necron's Handle in their Bedrock Chest!`. Die Szene dauert etwa 12 Sekunden. Im Menü (Cutscenes → Dungeon-Slots) schaltest du sie ab oder stellst ein, ab welcher Stufe sie läuft. Steht der Bereich Dungeons auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation slots`, der Knopf im Menü oder die Vorschau-Bühne.
+Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Necron's Handle in their Bedrock Chest!`. Die Szene dauert etwa 9 Sekunden. Im Menü (Cutscenes → Dungeon-Slots) schaltest du sie ab oder stellst ein, ab welcher Stufe sie läuft. Steht der Bereich Dungeons auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation slots`, der Knopf im Menü oder die Vorschau-Bühne.
 
 ## Voidgloom Seraph
 
@@ -520,7 +520,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-3.8.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-3.9.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -531,7 +531,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.8.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-3.9.jar`.
 
 ## Befehle
 
@@ -715,5 +715,9 @@ Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTes
 ## Statistik
 
 Datei: `.minecraft/config/rngdropfx-stats.json`. Sie zählt Drops pro Bereich und Stufe und merkt sich die letzten 50.
+
+Die Drop-Nummer in jeder Animation („Drop Nr. 1234 insgesamt“) und die Zahl unten in der Seitenleiste des Menüs zählen alle Drops seit dem ersten Start, nicht nur die der Sitzung. `/rngfx stats` zeigt beides.
+
+Statistik und Trophäenschrank schreibt die Mod im Hintergrund auf die Platte: Ein Drop (auch mehrere auf einmal beim Öffnen einer Truhe) wartet nie auf die Festplatte, die Animation startet sofort. Wird kurz hintereinander gespeichert, schreibt sie nur den neuesten Stand; beim Beenden des Spiels wartet sie, bis alles geschrieben ist.
 
 Der Trophäenschrank steht in `.minecraft/config/rngdropfx-trophies.json` (bis zu 500 Trophäen; die ältesten ohne Clip gehen zuerst), die Clips in `.minecraft/rngdropfx/clips`.

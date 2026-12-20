@@ -2,7 +2,6 @@ package dev.rngdropfx.stats;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -83,22 +82,15 @@ public final class DropStats {
 		data.history.removeIf(entry -> entry == null);
 	}
 
+	/** Saves on the writer's thread: a drop never waits for the disk. */
 	private static void save() {
-		Path path = path();
-		try {
-			Files.createDirectories(path.getParent());
-			try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-				GSON.toJson(data, writer);
-			}
-		} catch (IOException e) {
-			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
-		}
+		dev.rngdropfx.config.BackgroundWriter.write(path(), GSON.toJson(data));
 	}
 
 	/**
 	 * Counts a drop.
 	 *
-	 * @return how many drops were counted this session, including this one
+	 * @return how many drops were counted in total (all sessions), including this one: the drop's number
 	 */
 	public static int record(DropEvent event) {
 		sessionTotal++;
@@ -119,7 +111,7 @@ public final class DropStats {
 			data.history.remove(data.history.size() - 1);
 		}
 		save();
-		return sessionTotal;
+		return data.total;
 	}
 
 	public static void reset() {
