@@ -46,11 +46,11 @@ public enum HudPart {
 	public boolean enabled(RngConfig config) {
 		return switch (this) {
 			case HOTBAR -> true;
-			case INVENTORY -> config.inventoryHud;
-			case STATS -> config.statsHud;
+			case INVENTORY -> config.showInventoryHud();
+			case STATS -> config.showStatsHud();
 			case DON_TIMER -> config.donTimer && config.donCountdown;
 			case BANNER -> config.banner;
-			case SIDEBAR -> config.sidebarHud;
+			case SIDEBAR -> config.showSidebarHud();
 		};
 	}
 }

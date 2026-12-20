@@ -34,7 +34,7 @@ public final class StatsHud {
 	public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		RngConfig config = RngConfig.get();
 		Minecraft minecraft = Minecraft.getInstance();
-		if (!config.statsHud || minecraft.player == null || MovieHud.isHidden() || minecraft.gui.hud.isHidden()) {
+		if (!config.showStatsHud() || minecraft.player == null || MovieHud.isHidden() || minecraft.gui.hud.isHidden()) {
 			return;
 		}
 		if (!HudEditorScreen.isOpen() && (AnimationManager.INSTANCE.playsScene() || minecraft.getDebugOverlay().showDebugScreen())) {

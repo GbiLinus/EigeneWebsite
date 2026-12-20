@@ -94,7 +94,7 @@ public final class SidebarHud {
 	/** Draws this sidebar in place of the game's while the setting is on. Call once at start-up. */
 	public static void install() {
 		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (graphics, deltaTracker) -> {
-			if (!RngConfig.get().sidebarHud) {
+			if (!RngConfig.get().showSidebarHud()) {
 				original.extractRenderState(graphics, deltaTracker);
 				return;
 			}

@@ -37,7 +37,7 @@ public final class InventoryHud {
 		RngConfig config = RngConfig.get();
 		Minecraft minecraft = Minecraft.getInstance();
 		Player player = minecraft.player;
-		if (!config.inventoryHud || player == null || MovieHud.isHidden() || minecraft.gui.hud.isHidden()) {
+		if (!config.showInventoryHud() || player == null || MovieHud.isHidden() || minecraft.gui.hud.isHidden()) {
 			return;
 		}
 		boolean editing = HudEditorScreen.isOpen();

@@ -244,6 +244,11 @@ public final class RngConfig {
 	public boolean bazaarConfirmSacks = true;
 	/** Tools: in the Bazaar, "Sell Inventory Now" needs a second click. */
 	public boolean bazaarConfirmInventory = true;
+	/**
+	 * The mod's own HUD as a whole: sidebar, own hotbar, inventory, stats bar and the moved HUD places. Off: the
+	 * game's HUD, while each part keeps its own switch for when it is on again.
+	 */
+	public boolean customHud = true;
 	/** HUD: the 27 slots of the main inventory, always on screen. */
 	public boolean inventoryHud = true;
 	/** HUD: frames per second, ping and server ticks per second in a small bar. */
@@ -571,6 +576,26 @@ public final class RngConfig {
 
 	public dev.rngdropfx.items.Shards.Rarity shardMinRarityValue() {
 		return dev.rngdropfx.items.Shards.Rarity.parse(shardMinRarity, dev.rngdropfx.items.Shards.Rarity.RARE);
+	}
+
+	/** The inventory panel shows: the own HUD is on and so is the panel. */
+	public boolean showInventoryHud() {
+		return customHud && inventoryHud;
+	}
+
+	/** The stats bar shows: the own HUD is on and so is the bar. */
+	public boolean showStatsHud() {
+		return customHud && statsHud;
+	}
+
+	/** The own hotbar replaces the game's: the own HUD is on and so is the hotbar. */
+	public boolean showCustomHotbar() {
+		return customHud && customHotbar;
+	}
+
+	/** The sidebar is drawn in the menu's look: the own HUD is on and so is the sidebar. */
+	public boolean showSidebarHud() {
+		return customHud && sidebarHud;
 	}
 
 	public FireOverlay fireOverlayValue() {

@@ -319,6 +319,8 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
 
 **Feuer im Bild (No Fire):** Wenn du brennst, verdecken die Flammen vor der Kamera viel vom Bild. Unter HUD → Bildschirm wählst du „Aus“ (Standard, keine Flammen), „Tief“ (die Flammen sitzen tiefer und verdecken weniger) oder „Normal“ (wie im Spiel). Du brennst trotzdem und nimmst Schaden; nur das Bild ändert sich.
 
+**Eigene UI an/aus:** Ganz oben im Tab HUD schaltet „Eigene UI an“ alles auf einmal: Sidebar im Menü-Stil, eigene Hotbar, Inventar auf dem Bildschirm, Statusleiste und die verschobenen HUD-Plätze. Aus = das HUD des Spiels an seinen normalen Plätzen; die einzelnen Schalter behalten ihre Werte für das nächste Einschalten. Auch mit einer eigenen Taste (Steuerung → RNG Drop FX → „Eigene UI an/aus“, ab Werk ohne Taste) oder `/rngfx ui` (umschalten), `/rngfx ui on`, `/rngfx ui off`. Über der Hotbar steht kurz, was jetzt gilt. Gespeichert in `customHud`.
+
 **SkyBlock-Sidebar** (Standard an): Die Sidebar rechts (das Scoreboard) in den Farben des Menüs statt im grauen Kasten des Spiels. Oben der Titel mit einem Farbstreifen, darunter die Zeilen des Servers, jede mit einem kleinen Bild: Ort (Kompass), Datum (Buch), Uhrzeit (Uhr), Purse und Piggy (Gold), Bank, Bits (blau), Motes (Rift), Copper, Gems, Powder, Heat, Cold, North Stars, Slayer-Quest und Objective. Bei „Name: Wert“-Zeilen ist der Name gedämpft und der Wert farbig (Purse gold, Bits hellblau, Motes rosa …). Die roten Punktzahlen rechts fallen weg, Leerzeilen werden schmaler, Server-Kennung und `www.hypixel.net` stehen klein und gedämpft. Zeilen, die die Mod nicht kennt, behalten die Farben des Servers. Sie liest dasselbe Scoreboard wie das Spiel (auch die Team-Farben-Sidebar). Verschieben und vergrößern im HUD-Editor; Standard ist rechts in der Mitte wie im Spiel, über dem Inventar, wenn das dort sitzt. Aus = die Sidebar des Spiels. Gespeichert in `sidebarHud`.
 
 **HUD-Editor** („HUD bearbeiten“ im Tab HUD, `/rngfx hud` oder eine eigene Taste unter Steuerung, ab Werk ohne Taste): Jeder Teil zeigt seinen Platz mit Rahmen und Namen.
@@ -538,6 +540,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngmation` | Einstellungsmenü öffnen (auch `/rngfx menu`) |
 | `/rngfx trophies` | Trophäenschrank öffnen (auch `/rngmation trophies`) |
 | `/rngfx hud` | HUD-Editor öffnen: HUD verschieben und vergrößern |
+| `/rngfx ui` (`on`, `off`) | eigene UI als Ganzes umschalten, an- oder ausschalten |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
 | `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
@@ -632,6 +635,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `donCountdown` | `true` | kleiner Countdown oben rechts während des Events |
 | `bazaarConfirmSacks` | `true` | „Sell Sacks Now“ braucht einen zweiten Klick |
 | `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
+| `customHud` | `true` | eigene UI als Ganzes (Sidebar, Hotbar, Inventar, Statusleiste, HUD-Plätze); aus = HUD des Spiels |
 | `inventoryHud` | `true` | die 27 Inventarplätze immer auf dem Bildschirm |
 | `statsHud` | `true` | Statusleiste mit FPS, Ping und TPS |
 | `sidebarHud` | `true` | SkyBlock-Sidebar im Menü-Stil statt der des Spiels |

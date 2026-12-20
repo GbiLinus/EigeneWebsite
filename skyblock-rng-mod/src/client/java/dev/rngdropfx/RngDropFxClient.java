@@ -35,6 +35,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static boolean openMenu;
 	private static boolean openHudEditor;
 	private static KeyMapping hudEditorKey;
+	private static KeyMapping hudToggleKey;
 	private static String openMenuTab;
 	private static KeyMapping skipKey;
 	private static KeyMapping clipKey;
@@ -90,6 +91,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		donKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.don_teleport", GLFW.GLFW_KEY_UNKNOWN, category));
 		// Opens the HUD editor; not bound until the player picks a key.
 		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_editor", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Switches the whole own HUD on or off; no key by default.
+		hudToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"), dev.rngdropfx.tools.DonExpresso.INSTANCE::render);
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
@@ -175,6 +178,25 @@ public final class RngDropFxClient implements ClientModInitializer {
 		return hudEditorKey.getTranslatedKeyMessage().getString();
 	}
 
+	/** Name of the key that switches the own HUD on or off; empty if it is not bound. */
+	public static String hudToggleKeyName() {
+		if (hudToggleKey == null || hudToggleKey.isUnbound()) {
+			return "";
+		}
+		return hudToggleKey.getTranslatedKeyMessage().getString();
+	}
+
+	/** Switches the whole own HUD on or off and saves; with {@code say}, it says so above the hotbar. */
+	public static void toggleCustomHud(Minecraft minecraft, boolean say) {
+		RngConfig config = RngConfig.get();
+		config.customHud = !config.customHud;
+		RngConfig.save();
+		if (say) {
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
+					config.customHud ? "rngdropfx.hud.custom_on" : "rngdropfx.hud.custom_off"), false);
+		}
+	}
+
 	/** Name of the key that skips an animation, e.g. "Backspace"; empty if it is not bound. */
 	public static String skipKeyName() {
 		if (skipKey == null || skipKey.isUnbound()) {
@@ -223,6 +245,9 @@ public final class RngDropFxClient implements ClientModInitializer {
 					minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(null));
 				}
 			}
+			while (hudToggleKey != null && hudToggleKey.consumeClick()) {
+				toggleCustomHud(minecraft, true);
+			}
 			while (donKey != null && donKey.consumeClick()) {
 				if (minecraft.player != null) {
 					minecraft.player.connection.sendCommand("tptodonexpresso");
@@ -232,7 +257,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			dev.rngdropfx.tools.CommandKeys.tick(minecraft);
 			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
 			RngConfig settings = RngConfig.get();
-			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.statsHud && settings.statsPing);
+			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.showStatsHud() && settings.statsPing);
 			DropPipeline.tick();
 			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
 				AreaDetector.tick(minecraft);

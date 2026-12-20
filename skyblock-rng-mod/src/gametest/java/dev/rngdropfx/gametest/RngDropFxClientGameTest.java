@@ -1555,6 +1555,15 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				RngConfig.get().sidebarHud = true;
 				RngConfig.get().inventoryHud = true;
 			});
+			// One switch for the whole own UI: /rngfx ui off brings back the game's sidebar and hotbar, on brings it back.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx ui off"));
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> !RngConfig.get().customHud && !RngConfig.get().showSidebarHud()
+					&& !RngConfig.get().showCustomHotbar() && RngConfig.get().sidebarHud), "/rngfx ui off did not switch the own UI off");
+			context.takeScreenshot("rngdropfx-99m-own-ui-off");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx ui"));
+			context.waitTicks(3);
+			check(context.computeOnClient(client -> RngConfig.get().customHud && RngConfig.get().showSidebarHud()), "/rngfx ui did not switch it on again");
 			world.getServer().runCommand("scoreboard objectives remove sb");
 			context.waitTicks(3);
 

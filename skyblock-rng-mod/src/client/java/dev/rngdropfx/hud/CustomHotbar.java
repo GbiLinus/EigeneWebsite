@@ -37,7 +37,7 @@ public final class CustomHotbar {
 	public static void install() {
 		HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, deltaTracker) -> {
 			Minecraft minecraft = Minecraft.getInstance();
-			if (!RngConfig.get().customHotbar || minecraft.player == null || minecraft.player.isSpectator()) {
+			if (!RngConfig.get().showCustomHotbar() || minecraft.player == null || minecraft.player.isSpectator()) {
 				original.extractRenderState(graphics, deltaTracker);
 				return;
 			}

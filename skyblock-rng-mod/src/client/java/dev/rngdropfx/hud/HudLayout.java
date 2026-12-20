@@ -86,7 +86,8 @@ public final class HudLayout {
 
 	/** Puts the transform of a moved hotbar group on the pose stack; false (nothing pushed) at its default place. */
 	public static boolean pushHotbarGroup(GuiGraphicsExtractor graphics) {
-		if (!RngConfig.get().hudLayout.containsKey(HudPart.HOTBAR.id())) {
+		// With the own HUD off the game's hotbar stays at its own place.
+		if (!RngConfig.get().customHud || !RngConfig.get().hudLayout.containsKey(HudPart.HOTBAR.id())) {
 			return false;
 		}
 		int width = graphics.guiWidth();
@@ -254,7 +255,7 @@ public final class HudLayout {
 	static float[] sidebarHome(RngConfig config, int screenWidth, int screenHeight, float width, float height) {
 		float x = screenWidth - width - 3;
 		float y = screenHeight / 2.0F - height / 3.0F;
-		if (config.inventoryHud) {
+		if (config.showInventoryHud()) {
 			float scale = scale(HudPart.INVENTORY, config);
 			float inventoryWidth = InventoryHud.WIDTH * scale;
 			float inventoryHeight = InventoryHud.HEIGHT * scale;

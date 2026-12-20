@@ -922,7 +922,11 @@ public final class RngMenuScreen extends Screen {
 	/** The HUD editor, inventory on screen, the stats bar and the own hotbar. */
 	private List<Section> hudPage(RngConfig c) {
 		String key = RngDropFxClient.hudEditorKeyName();
+		String toggleKey = RngDropFxClient.hudToggleKeyName();
 		return List.of(
+				new Section(section("hud_master"), List.of(
+						toggle("custom_hud", () -> c.customHud, v -> c.customHud = v),
+						new Rows.Note(toggleKey.isEmpty() ? tr("rngdropfx.menu.custom_hud.note") : tr("rngdropfx.menu.custom_hud.note_key", toggleKey)))),
 				new Section(section("hud_layout"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.hud_editor"), tr("rngdropfx.menu.hud_editor.tip"), List.of(
 								new Button(tr("rngdropfx.menu.hud_editor.open"), true,

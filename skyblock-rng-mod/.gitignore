@@ -15,3 +15,6 @@ bin/
 .classpath
 .project
 .settings/
+
+# Minecraft logs from client test runs
+logs/

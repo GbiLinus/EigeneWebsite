@@ -83,6 +83,9 @@ public final class RngCommands {
 				.then(literal("menu").executes(context -> menu(context.getSource())))
 				.then(literal("trophies").executes(context -> trophies(context.getSource())))
 				.then(literal("hud").executes(context -> hudEditor(context.getSource())))
+				.then(literal("ui").executes(context -> customUi(context.getSource(), null))
+						.then(literal("on").executes(context -> customUi(context.getSource(), true)))
+						.then(literal("off").executes(context -> customUi(context.getSource(), false))))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
 				.then(literal("profile")
@@ -374,6 +377,17 @@ public final class RngCommands {
 
 	private static int hudEditor(FabricClientCommandSource source) {
 		RngDropFxClient.openHudEditorNextTick();
+		return 1;
+	}
+
+	/** The whole own HUD on, off, or the other way round (null). */
+	private static int customUi(FabricClientCommandSource source, Boolean on) {
+		RngConfig config = RngConfig.get();
+		if (on == null || on != config.customHud) {
+			// The command answers in the chat; no second line above the hotbar.
+			RngDropFxClient.toggleCustomHud(net.minecraft.client.Minecraft.getInstance(), false);
+		}
+		source.sendFeedback(Component.translatable(config.customHud ? "rngdropfx.hud.custom_on" : "rngdropfx.hud.custom_off"));
 		return 1;
 	}
 
