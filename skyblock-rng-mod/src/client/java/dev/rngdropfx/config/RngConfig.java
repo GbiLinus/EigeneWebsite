@@ -79,6 +79,25 @@ public final class RngConfig {
 	 */
 	public String dyeLook = DyeLook.HEAD.name();
 	/**
+	 * How much of a totem the dye animation has, a {@link DyeTotem}: OFF (the dye rises out of its splash),
+	 * FLIGHT (it flies at you spinning like a totem and settles) or FULL (the flight and Minecraft's own totem
+	 * animation with the dye).
+	 */
+	public String dyeTotem = DyeTotem.FLIGHT.name();
+	/**
+	 * Profit trackers: every area and slayer quest counts what comes in (items picked up, items into the sacks,
+	 * Crystal Nucleus loot bundles, coins) and saves it by itself; plus your own tracker.
+	 */
+	public boolean profitTracker = true;
+	/** The profit tracker panel on the screen: your own tracker, or the one of the area you are in. */
+	public boolean profitHud = true;
+	/** How many items the profit panel lists, 3 to 20. */
+	public int profitRows = 8;
+	/** Bazaar items at the instant sell price instead of the sell order price. */
+	public boolean profitInstaSell = false;
+	/** Areas whose tracker is switched off, by id ("CRYSTAL_HOLLOWS"). */
+	public List<String> profitAreasOff = new ArrayList<>();
+	/**
 	 * Writes chat lines that look like drops into {@code .minecraft/rngdropfx/chat-log.txt}, those the mod
 	 * did not recognise and those it did, so a missed line can be added. Off by default.
 	 */
@@ -437,6 +456,10 @@ public final class RngConfig {
 
 	public DropTier slotsMinTierValue() {
 		return DropTier.parse(slotsMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DyeTotem dyeTotemValue() {
+		return DyeTotem.parse(dyeTotem, DyeTotem.FLIGHT);
 	}
 
 	public DyeLook dyeLookValue() {
@@ -873,6 +896,12 @@ public final class RngConfig {
 		if (dyeLook == null) {
 			dyeLook = DyeLook.HEAD.name();
 		}
+		if (dyeTotem == null) {
+			dyeTotem = DyeTotem.FLIGHT.name();
+		}
+		profitAreasOff = profitAreasOff == null ? new ArrayList<>() : new ArrayList<>(profitAreasOff);
+		profitAreasOff.removeIf(id -> id == null);
+		profitRows = Math.max(3, Math.min(20, profitRows));
 		if (voidgloomMinTier == null) {
 			voidgloomMinTier = "CRAZY_RARE";
 		}

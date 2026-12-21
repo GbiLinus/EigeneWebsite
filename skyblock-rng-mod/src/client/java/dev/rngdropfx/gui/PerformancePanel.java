@@ -60,6 +60,7 @@ final class PerformancePanel {
 			case HOTBAR -> 0x6C8CFF;
 			case INVENTORY -> 0x79D65A;
 			case STATS -> 0x2EE6CF;
+			case PROFIT -> 0xF5C542;
 			case DON -> 0xFF8A3D;
 			case MENU -> 0xFFC23D;
 			case CLIPS -> 0xFF5555;

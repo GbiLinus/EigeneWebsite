@@ -89,21 +89,27 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
-- **Gruppen:** Die Seitenleiste ist in vier Gruppen geordnet: Animationen, Sammlung, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
+- **Gruppen:** Die Seitenleiste ist in sechs Gruppen geordnet: Animationen, Szenen (eine Seite pro Mob), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
 - In kleinen Fenstern zeigt die Seitenleiste nur Symbole (die Gruppe als Symbol, der Name als Tooltip). Passt die größte Gruppe nicht hinein (kleines Fenster, große GUI-Skalierung), rücken die Reiter enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
 
 | Gruppe | Reiter | Inhalt |
 |---|---|---|
 | Animationen | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Chat-Mitschnitt |
-| | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, Dye-Animation mit Ausprobieren, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
+| | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | | Sounds | Sound-Stil (Kristall, Klassisch, Arcade, Orchester), Hörprobe für jede Stufe und den Reveal, Sounds an/aus, Lautstärke, Totem-Sound, Fanfare |
-| | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
-| | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
+| | Cutscenes | Vorschau-Bühne mit allen Szenen, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Test-Knöpfe |
 | | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
 | | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
+| Szenen | Ender-Drache | Dragon Crash, Summoning-Eye-Regel, Crash ab Wert, Drops pro Szene, Vorschau, Test-Knöpfe |
+| | Phönix, Dungeons, Voidgloom, Revenant, Scatha, Tiki Tiki | jede Szene auf ihrer eigenen Seite: an/aus, ab welcher Stufe, Drops pro Szene, Vorschau direkt im Menü, Test-Knöpfe |
+| | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
+| | Dyes | Dye-Animation an/aus, Aussehen (Kopf oder Flasche), Totem-Animation (aus, Totem-Flug, voll), Ausprobieren |
 | Sammlung | Trophäen | das Sammelalbum: eine Seite pro Event, ein Sticker pro Drop |
 | | Clips | deine Clips als Karten, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | | Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
+| Profit | Tracker | eigener Tracker (starten, pausieren, abschließen, unter Namen speichern), der Tracker, der gerade zählt, als Tabelle, Einstellungen |
+| | Bereiche | alle 24 Bereichs- und Slayer-Tracker mit Gesamtwert, Sitzungen, an/aus, Sitzung beenden, zurücksetzen |
+| | Gespeichert | deine gespeicherten Tracker mit allen Items, löschen |
 | Anzeige | HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
 | | Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
 | Werkzeuge | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
@@ -313,15 +319,32 @@ Dyes haben eine eigene Animation, egal welche Stufe:
 
 1. Die Bühne wird dunkel, in der Mitte sammelt sich ein Licht in der Farbe der Stufe, Funken fliegen hinein. Ein Tropfen Farbe fällt von oben.
 2. Er platzt zu einem Klecks in der Farbe der Dye, mit Spritzern, die davonfliegen, und Tropfen, die langsam nach unten laufen. Die Bühne blitzt kurz in der Farbe auf und wackelt.
-3. Aus dem Klecks steigt die Dye auf, Lichtstrahlen und Funken in ihrer Farbe drehen sich dahinter. Wie sie aussieht, stellst du unter „Aussehen der Dye“ ein:
-   - **Kopf** (Standard): ihr SkyBlock-Kopf als 3D-Würfel, der sich wiegt und leicht dreht, in einem atmenden Schein und Ring ihrer Farbe. Farbtropfen kreisen auf einer schrägen Bahn um ihn, hinter und vor ihm vorbei, nasse Farbe läuft an ihm herunter, unten sammeln sich Tropfen, fallen in den Klecks und ziehen dort Ringe. An seinen Kanten blitzt es.
+3. Aus dem Klecks steigt die Dye auf, Lichtstrahlen und Funken in ihrer Farbe drehen sich dahinter. Mit der **Totem-Animation** (Standard: Totem-Flug) fliegt sie wie ein Totem der Unsterblichkeit auf dich zu: sie dreht sich dreimal, wird dreimal so groß, schwingt aus und landet, dabei sprühen Funken in ihren Farben und denen des Totems. „Voll“ spielt dazu Minecrafts eigene Totem-Animation mit der Dye über den ganzen Bildschirm, „Aus“ lässt sie einfach aufsteigen. Wie sie aussieht, stellst du unter „Aussehen der Dye“ ein:
+   - **Kopf** (Standard): ihr SkyBlock-Kopf als großer 3D-Würfel, der sich ganz herum dreht und dabei von oben bis unten kippt, sodass jede Seite zu sehen ist, auch Ober- und Unterseite. Um ihn ein Ring ihrer Farbe aus Strichen, der sich langsam dreht, Farbtropfen auf einer schrägen Bahn, die hinter und vor ihm vorbeiziehen, und Tropfen, die unten herabfallen und in der Pfütze Ringe ziehen. An seinen Kanten blitzt es. Unter ihm liegt die Farbe als Pfütze am Boden.
    - **Flasche**: eine runde Glasflasche mit Korken, gefüllt mit ihrer Farbe. Die Farbe schwappt und kommt zur Ruhe, Bläschen steigen auf.
 4. Daneben landet ihre Farbkarte wie ein Farbmuster: ein großes Feld in ihrer Farbe, über das einmal ein Lichtstreifen zieht, darunter Name, Hex-Code und Seltenheit.
 5. Ihr Name steht groß in ihren eigenen Farben darunter, dann Bereich, Magic Find, Preis und Drop-Nummer.
 
 Animierte Dyes (Aurora, Portal, Warden, ...) laufen dabei durch alle ihre Farben: die Tropfen, die Flasche, der Klecks, die Karte und der Name. Die Farben aller 70 Dyes stammen aus dem [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Dyes), bei animierten Dyes die Farbfolge von ihrer Wiki-Seite. Der Treffer des Sounds liegt auf dem Klecks, dazu platscht die Farbe, die Flasche füllt sich und die Karte wird hingelegt.
 
-An- und ausschalten unter Animationen → Effekte → Dyes; dort spielen „Jade Dye“ und „Aurora Dye“ die Animation zum Ausprobieren (ohne zu zählen). Ausgeschaltet läuft eine Dye wie jeder andere Drop. In den Szenen (Plinko-Jackpot, Tiki-Turm, Cutscene) landet sie immer mit einem Klecks ihrer Farbe und bleibt im gewählten Aussehen stehen: als Kopf mit kreisenden Tropfen oder als Flasche. Vollbild und Chat ausblenden gibt es für die Dye-Animation wie für jede andere.
+Die Bühne der Dye-Animation ist größer als die der anderen Szenen (soweit der Bildschirm reicht). An- und ausschalten unter Szenen → Dyes; dort spielen „Jade Dye“ und „Aurora Dye“ die Animation zum Ausprobieren (ohne zu zählen). Ausgeschaltet läuft eine Dye wie jeder andere Drop. In den Szenen (Plinko-Jackpot, Tiki-Turm, Cutscene) landet sie immer mit einem Klecks ihrer Farbe und bleibt im gewählten Aussehen stehen: als Kopf mit kreisenden Tropfen oder als Flasche. Vollbild und Chat ausblenden gibt es für die Dye-Animation wie für jede andere.
+
+## Profit-Tracker
+
+Die Mod zählt mit, was du verdienst, und zeigt es in einem Panel auf dem Bildschirm (verschiebbar im HUD-Editor):
+
+- oben der Name des Trackers, seine **Uhr** (▶ läuft, ❚❚ pausiert) und die **Uhrzeit**,
+- bei Nucleus-Runs die Zahl der Runs, die Durchschnittszeit und der Durchschnittsgewinn pro Run,
+- die **Items**, die wertvollsten zuerst, mit Anzahl und Wert: Bazaar-Items zum **Sell-Order-Preis** (SO, oder auf Wunsch zum Sofortverkauf, IS), alles andere zum **niedrigsten BIN** im Auktionshaus,
+- unten die Summen „LBIN“, „Sell Order“ und Coins, der **Profit** und der **Profit pro Stunde**.
+
+Gezählt wird, was ins Inventar kommt, während kein Menü offen ist (Verschieben in Truhen, im Bazaar, beim Craften oder im eigenen Inventar zählt nicht), was direkt in die Sacks geht (aus dem Tooltip der `[Sacks]`-Zeile), jeder Crystal-Nucleus-Loot und Coins, die ohne offenes Menü in die Purse kommen. Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item). Etwas, das du vorher schon hattest, fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles zählen nicht ein zweites Mal, wenn du es aufhebst.
+
+**Bereiche:** Jeder Bereich hat seinen eigenen Tracker: Crystal Hollows (mit Nucleus-Runs), Dwarven Mines, Glacite Mineshaft, Deep Caverns, Gold Mine, Dungeons, Kuudra, Crimson Isle, The End, Garden, Farming Islands, Rift, Hub (Diana), Spider's Den, The Park, Galatea, Backwater Bayou und Jerry's Workshop, dazu einer pro Slayer-Quest (Revenant, Tarantula, Sven, Voidgloom, Inferno, Riftstalker). Er startet von selbst, wenn du dort bist, und taucht dann auf dem Bildschirm auf. Seine Uhr läuft ab dem ersten Item und hält nach drei Minuten ohne Items an. Bist du zehn Minuten weg, endet die Sitzung und wird **ohne Nachfrage gespeichert**, mit den Preisen von diesem Moment; der Gesamtwert des Bereichs zählt weiter. Unter Profit → Bereiche siehst du für jeden Bereich den Gesamtwert, die letzten Sitzungen mit Dauer und Profit pro Stunde, und kannst ihn ausschalten, die Sitzung beenden oder ihn zurücksetzen (zweimal klicken).
+
+**Eigener Tracker:** Unter Profit → Tracker gibst du einen Namen ein und startest ihn; er läuft, bis du ihn pausierst oder abschließt, egal wo du bist, und hat Vorrang auf dem Bildschirm. Beim Abschließen fragt das Menü nach dem Namen, unter dem er gespeichert wird; „Nicht speichern“ wirft ihn weg. Gespeicherte Tracker stehen unter Profit → Gespeichert mit allen Items und ihrem Wert. Schneller geht es mit `/rngfx profit start <Name>`, `pause`, `resume`, `finish [Name]` (mit Name wird sofort gespeichert) und `discard`.
+
+Alles steht in `.minecraft/config/rngdropfx-profit.json` und wird im Hintergrund gespeichert. Preise kommen aus derselben Quelle wie in den Animationen (Hypixels Bazaar-Liste, SkyCofl für den niedrigsten BIN); ohne Internet zählen die Tracker weiter, nur ohne Wert.
 
 ## Sammelalbum und Clips
 
@@ -587,7 +610,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.5.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.6.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -598,7 +621,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.5.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.6.jar`.
 
 ## Befehle
 
@@ -610,6 +633,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 | `/rngfx ui` (`on`, `off`) | eigene UI als Ganzes umschalten, an- oder ausschalten |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
+| `/rngfx profit` | Profit-Seite öffnen; `start [Name]`, `pause`, `resume`, `finish [Name]`, `discard` steuern den eigenen Tracker |
 | `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
@@ -649,6 +673,12 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `dropSound` | `CRYSTAL` | Sound-Stil: `CRYSTAL`, `CLASSIC`, `ARCADE`, `ORCHESTRA` |
 | `dyeAnimation` | `true` | eigene Animation für Dyes (Farbklecks, die Dye, Farbkarte) |
 | `dyeLook` | `HEAD` | Aussehen der Dye: `HEAD` (Kopf mit kreisenden Farbtropfen) oder `FLASK` (Glasflasche) |
+| `dyeTotem` | `FLIGHT` | Totem-Animation der Dye: `OFF`, `FLIGHT` (Totem-Flug) oder `FULL` (dazu Minecrafts Totem-Animation) |
+| `profitTracker` | `true` | Profit-Tracker für Bereiche, Slayer-Quests und den eigenen Tracker |
+| `profitHud` | `true` | Tracker-Panel auf dem Bildschirm |
+| `profitRows` | `8` | Items im Panel (3 bis 20) |
+| `profitInstaSell` | `false` | Bazaar-Items zum Sofortverkauf statt zum Sell-Order-Preis |
+| `profitAreasOff` | leer | Bereiche, deren Tracker aus ist, z. B. `["HUB"]` |
 | `worldParticles`, `confetti`, `screenFlash`, `lightRays`, `screenShake`, `totemAnimation`, `banner`, `edgeGlow` | `true` | einzelne Effekte |
 | `itemImageSource` | `AUTO` | Item-Bilder: `AUTO`, `RESOURCE_PACK`, `INTERNET`, `OFF` |
 | `internetAccess` | `true` | Itemliste, Item-Bilder und Preise laden |
@@ -780,8 +810,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 318 Unit-Tests: Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation; mit Screenshots
+./gradlew test                 # 328 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

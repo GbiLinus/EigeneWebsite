@@ -88,6 +88,7 @@ public final class RngCommands {
 						.then(literal("off").executes(context -> customUi(context.getSource(), false))))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
+				.then(profitCommand())
 				.then(literal("profile")
 						.executes(context -> profileExport(context.getSource()))
 						.then(literal("import").then(argument("code", StringArgumentType.greedyString())
@@ -202,7 +203,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "hud", "clip", "chatlog", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "hud", "clip", "chatlog", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -388,6 +389,59 @@ public final class RngCommands {
 			RngDropFxClient.toggleCustomHud(net.minecraft.client.Minecraft.getInstance(), false);
 		}
 		source.sendFeedback(Component.translatable(config.customHud ? "rngdropfx.hud.custom_on" : "rngdropfx.hud.custom_off"));
+		return 1;
+	}
+
+	/**
+	 * Your own profit tracker: {@code /rngfx profit} opens its page; start [name], pause, resume, finish [name]
+	 * (with a name it is saved at once, else the menu asks for one) and discard.
+	 */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> profitCommand() {
+		return literal("profit")
+				.executes(context -> {
+					RngDropFxClient.openMenuNextTick("profit_live");
+					return 1;
+				})
+				.then(literal("start")
+						.executes(context -> profitStart(context.getSource(), null))
+						.then(argument("name", StringArgumentType.greedyString())
+								.executes(context -> profitStart(context.getSource(), StringArgumentType.getString(context, "name")))))
+				.then(literal("pause").executes(context -> {
+					dev.rngdropfx.profit.ProfitTrackers.pause();
+					send(context.getSource(), tr("rngdropfx.cmd.profit.paused"));
+					return 1;
+				}))
+				.then(literal("resume").executes(context -> profitStart(context.getSource(), null)))
+				.then(literal("finish")
+						.executes(context -> profitFinish(context.getSource(), null))
+						.then(argument("name", StringArgumentType.greedyString())
+								.executes(context -> profitFinish(context.getSource(), StringArgumentType.getString(context, "name")))))
+				.then(literal("discard").executes(context -> {
+					dev.rngdropfx.profit.ProfitTrackers.resetCustom();
+					send(context.getSource(), tr("rngdropfx.cmd.profit.discarded"));
+					return 1;
+				}));
+	}
+
+	private static int profitStart(FabricClientCommandSource source, String name) {
+		dev.rngdropfx.profit.ProfitTrackers.start(name);
+		send(source, tr("rngdropfx.cmd.profit.started"));
+		return 1;
+	}
+
+	private static int profitFinish(FabricClientCommandSource source, String name) {
+		if (dev.rngdropfx.profit.ProfitTrackers.custom() == null) {
+			send(source, tr("rngdropfx.cmd.profit.none"));
+			return 0;
+		}
+		dev.rngdropfx.profit.ProfitTrackers.finish();
+		if (name != null && !name.isBlank()) {
+			dev.rngdropfx.profit.ProfitSession saved = dev.rngdropfx.profit.ProfitTrackers.savePending(name);
+			send(source, tr("rngdropfx.cmd.profit.saved", saved == null ? name : saved.name));
+		} else {
+			// Asks for a name in the menu.
+			RngDropFxClient.openMenuNextTick("profit_live");
+		}
 		return 1;
 	}
 

@@ -64,7 +64,7 @@ public final class DropPipeline {
 			}
 			return;
 		}
-		if (config.plinko && NucleusLoot.onMessage(styled)) {
+		if ((config.plinko || config.profitTracker) && NucleusLoot.onMessage(styled)) {
 			if (log) {
 				ChatLog.record(ChatLog.Outcome.NUCLEUS, message, styled.text(), null);
 			}
@@ -96,10 +96,14 @@ public final class DropPipeline {
 	public static void tick() {
 		NucleusLoot.tick();
 		List<NucleusReward> rewards = NucleusLoot.takeFinished();
-		if (rewards.isEmpty() || !RngConfig.get().enabled || !RngConfig.get().plinko) {
+		if (rewards.isEmpty() || !RngConfig.get().enabled) {
 			return;
 		}
-		playPlinko(rewards);
+		// Every run counts in the profit tracker, with or without the board.
+		dev.rngdropfx.profit.ProfitTrackers.onNucleusRun(rewards);
+		if (RngConfig.get().plinko) {
+			playPlinko(rewards);
+		}
 	}
 
 	/** Starts the Plinko board for these rewards, from a real loot bundle. */

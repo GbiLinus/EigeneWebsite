@@ -28,12 +28,17 @@ final class SceneFrame {
 
 	/** Fits the stage to the screen: the whole screen in fullscreen, a window of the HUD size otherwise. */
 	static SceneFrame fit(int width, int height, boolean fullscreen) {
+		return fit(width, height, fullscreen, 1.0F);
+	}
+
+	/** Like the other, with the window {@code boost} times bigger (as far as the screen allows). */
+	static SceneFrame fit(int width, int height, boolean fullscreen, float boost) {
 		if (fullscreen) {
 			float scale = Math.min(width / WIDTH, height / HEIGHT);
 			return new SceneFrame((width - WIDTH * scale) / 2.0F, (height - HEIGHT * scale) / 2.0F, scale, true);
 		}
 		RngConfig config = RngConfig.get();
-		float scale = Math.min(config.hudScaleValue() * 1.15F, Math.min((width - 12.0F) / WIDTH, (height - 12.0F) / HEIGHT));
+		float scale = Math.min(config.hudScaleValue() * 1.15F * boost, Math.min((width - 12.0F) / WIDTH, (height - 12.0F) / HEIGHT));
 		float top = Math.max(6.0F, Math.min(height * 0.08F + config.hudYOffset, height - HEIGHT * scale - 6.0F));
 		return new SceneFrame((width - WIDTH * scale) / 2.0F, top, scale, false);
 	}

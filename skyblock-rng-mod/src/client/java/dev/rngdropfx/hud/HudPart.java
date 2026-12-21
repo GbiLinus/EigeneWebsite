@@ -13,7 +13,9 @@ public enum HudPart {
 	/** The drop banner; its size is the "banner size" setting. */
 	BANNER("banner"),
 	/** The SkyBlock sidebar (scoreboard) in the menu's look. */
-	SIDEBAR("sidebar");
+	SIDEBAR("sidebar"),
+	/** The profit tracker: your own, or the one of the area you are in. */
+	PROFIT("profit");
 
 	private final String id;
 
@@ -30,6 +32,7 @@ public enum HudPart {
 			case DON_TIMER -> 0xFF8A3D;
 			case BANNER -> 0xFFC23D;
 			case SIDEBAR -> 0xC77DFF;
+			case PROFIT -> 0xF5C542;
 		};
 	}
 
@@ -51,6 +54,7 @@ public enum HudPart {
 			case DON_TIMER -> config.donTimer && config.donCountdown;
 			case BANNER -> config.banner;
 			case SIDEBAR -> config.showSidebarHud();
+			case PROFIT -> config.customHud && config.profitHud && config.profitTracker;
 		};
 	}
 }

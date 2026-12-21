@@ -204,8 +204,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.options.guiScale().set(2));
 			context.getInput().resizeWindow(1280, 720);
 			context.waitTicks(6);
-			for (String tab : new String[] {"general", "effects", "sounds", "cutscenes", "plinko", "categories", "images", "trophies", "clips", "design", "tools",
-					"profiles"}) {
+			for (String tab : new String[] {"general", "effects", "sounds", "cutscenes", "dragon", "dyes", "plinko", "categories", "images", "trophies", "clips",
+					"profit_live", "design", "tools", "profiles"}) {
 				context.runOnClient(client -> menu(client).openTab(tab));
 				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
@@ -1388,10 +1388,15 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("rngdropfx-97-dye-gathering");
 			context.waitTicks(7);
 			context.takeScreenshot("rngdropfx-97b-dye-splash");
-			context.waitTicks(16);
-			context.takeScreenshot("rngdropfx-97c-dye-flask");
+			// It flies in like a totem, spinning and swelling, then turns all the way round.
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-97d-dye-totem-flight");
+			context.waitTicks(10);
+			context.takeScreenshot("rngdropfx-97c-dye-landed");
 			context.waitTicks(30);
 			context.takeScreenshot("rngdropfx-98-dye-card");
+			context.waitTicks(25);
+			context.takeScreenshot("rngdropfx-98a-dye-turned");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 			// The flask is the other look; an animated dye runs through all its colours.
 			context.runOnClient(client -> RngConfig.get().dyeLook = "FLASK");
@@ -1836,6 +1841,71 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				RngConfig.get().nameStyle = false;
 			});
 			context.waitTicks(3);
+
+			// 46. Profit trackers. Your own tracker counts items picked up into the inventory (with Hypixel's item ID)
+			// and items that go into the sacks; finishing it asks for a name, and it is saved under that name.
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx profit start Gametest"));
+			context.waitTicks(10);
+			check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.customRunning()), "/rngfx profit start did not start the tracker");
+			world.getServer().runCommand("give @a minecraft:coal[minecraft:custom_data={id:\"ENCHANTED_COAL\"}] 32");
+			world.getServer().runCommand("give @a minecraft:diamond[minecraft:custom_data={id:\"JUDGEMENT_CORE\"}] 1");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(12);
+			check(context.computeOnClient(client -> {
+				dev.rngdropfx.profit.ProfitSession.Item coal = dev.rngdropfx.profit.ProfitTrackers.custom().items.get("ENCHANTED_COAL");
+				return coal != null && coal.count == 32;
+			}), "picked-up items were not counted: " + context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().items.keySet()));
+			long beforeSacks = context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().itemCount());
+			world.getServer().runCommand("tellraw @a {\"text\":\"[Sacks] +1,280 items.\",\"color\":\"gold\",\"hover_event\":{\"action\":\"show_text\","
+					+ "\"value\":\"Added items:\\n  +1,280 Enchanted Coal (Mining Sack)\"}}");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(4);
+			check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().itemCount()) == beforeSacks + 1280,
+					"the sack line was not counted");
+			// Items moved in a menu do not count: clearing and refilling while the inventory screen is open.
+			context.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player)));
+			context.waitTicks(6);
+			world.getServer().runCommand("give @a minecraft:coal[minecraft:custom_data={id:\"ENCHANTED_COAL\"}] 5");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(6);
+			context.runOnClient(client -> client.gui.setScreen(null));
+			context.waitTicks(10);
+			check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().itemCount()) == beforeSacks + 1280,
+					"items that came in while a menu was open were counted");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-99w-profit-hud-own");
+			context.runOnClient(client -> client.player.connection.sendCommand("rngfx profit finish"));
+			context.waitTicks(16);
+			check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.pending() != null), "finishing did not ask for a name");
+			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "finishing did not open the menu for the name");
+			context.takeScreenshot("rngdropfx-99x-profit-save-prompt");
+			int savedBefore = context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.saved().size());
+			context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.savePending("Gametest Lauf"));
+			check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.saved().size()) == savedBefore + 1, "the tracker was not saved");
+			check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.saved().get(0).name).equals("Gametest Lauf"),
+					"the tracker lost its name");
+			context.runOnClient(client -> menu(client).openTab("profit_saved"));
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-99y-profit-saved");
+			// The Crystal Hollows tracker counted the Nucleus run of section 5 by itself and shows up there.
+			check(context.computeOnClient(client -> {
+				dev.rngdropfx.profit.ProfitTrackers.AreaRecord record = dev.rngdropfx.profit.ProfitTrackers.record(dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS);
+				return record != null && dev.rngdropfx.profit.ProfitTrackers.total(dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS).runs >= 1;
+			}), "the Nucleus run was not counted in the Crystal Hollows tracker");
+			context.runOnClient(client -> menu(client).openTab("profit_areas"));
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-99z-profit-areas");
+			context.runOnClient(client -> {
+				client.gui.screen().onClose();
+				dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS);
+			});
+			context.waitTicks(30);
+			check(context.computeOnClient(client -> {
+				dev.rngdropfx.profit.ProfitTrackers.Shown shown = dev.rngdropfx.profit.ProfitTrackers.shown();
+				return shown != null && shown.area() == dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS;
+			}), "the area's tracker did not show up in its area");
+			context.takeScreenshot("rngdropfx-99z2-profit-hud-area");
+			context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(null));
 
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}

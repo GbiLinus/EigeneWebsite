@@ -54,8 +54,12 @@ public final class RngDropFxClient implements ClientModInitializer {
 		warmUp.start();
 		// Statistics and trophies are written in the background; the last of them before the game closes.
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
-				.register(client -> dev.rngdropfx.config.BackgroundWriter.flush(5000L));
+				.register(client -> {
+					dev.rngdropfx.profit.ProfitTrackers.save();
+					dev.rngdropfx.config.BackgroundWriter.flush(5000L);
+				});
 		DropStats.load();
+		dev.rngdropfx.profit.ProfitTrackers.load();
 		dev.rngdropfx.stats.Trophies.load();
 		cleanAlbumOnce();
 		// Item list for the item pictures; loads from the cache or downloads in the background.
@@ -70,6 +74,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			try {
 				dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis());
 				DropPipeline.onGameMessage(message);
+				dev.rngdropfx.profit.ProfitTrackers.onChat(message);
 			} catch (RuntimeException e) {
 				if (!chatErrorLogged) {
 					chatErrorLogged = true;
@@ -91,6 +96,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.INVENTORY, dev.rngdropfx.hud.InventoryHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "stats"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.STATS, dev.rngdropfx.hud.StatsHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "profit"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PROFIT, dev.rngdropfx.hud.ProfitHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.ANIMATIONS, AnimationManager.INSTANCE::render));
 		MovieHud.install();
@@ -134,6 +141,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			AnimationManager.INSTANCE.clear();
 			AreaDetector.reset();
 			NucleusLoot.reset();
+			dev.rngdropfx.profit.ProfitTrackers.resetSeen();
 			SummoningEyes.INSTANCE.reset();
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.reset();
 			dev.rngdropfx.hud.NetStats.reset();
@@ -324,6 +332,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
 				AreaDetector.tick(minecraft);
 			}
+			dev.rngdropfx.profit.ProfitTrackers.tick(minecraft);
 			AnimationManager.INSTANCE.tick(minecraft);
 		} catch (RuntimeException e) {
 			if (!tickErrorLogged) {

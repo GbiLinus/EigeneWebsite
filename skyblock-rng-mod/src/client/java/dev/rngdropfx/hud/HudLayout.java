@@ -231,6 +231,7 @@ public final class HudLayout {
 		return switch (part) {
 			case HOTBAR -> hotbarHome(screenWidth, screenHeight);
 			case STATS -> new float[] {MARGIN, MARGIN};
+			case PROFIT -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.22F, 0.0F, screenHeight - height))};
 			case DON_TIMER -> new float[] {screenWidth - width - 6, 6};
 			case SIDEBAR -> sidebarHome(config, screenWidth, screenHeight, width, height);
 			case BANNER -> new float[] {Math.round(screenWidth / 2.0F - width / 2.0F),
@@ -292,6 +293,7 @@ public final class HudLayout {
 			case DON_TIMER -> dev.rngdropfx.tools.DonExpresso.countdownWidth(minecraft.font);
 			case BANNER -> BANNER_WIDTH;
 			case SIDEBAR -> SidebarHud.width(minecraft);
+			case PROFIT -> ProfitHud.WIDTH;
 		};
 	}
 
@@ -303,6 +305,7 @@ public final class HudLayout {
 			case DON_TIMER -> 14;
 			case BANNER -> BANNER_HEIGHT;
 			case SIDEBAR -> SidebarHud.height(Minecraft.getInstance());
+			case PROFIT -> ProfitHud.height();
 		};
 	}
 

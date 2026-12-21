@@ -98,6 +98,9 @@ public final class ItemPrices {
 	private static final Map<String, Entry> BY_NAME = new ConcurrentHashMap<>();
 	/** Bazaar product ID → price to buy one; replaced as a whole. */
 	private static volatile Map<String, Double> bazaar = Map.of();
+	/** Bazaar product ID → what one brings when sold instantly (to the highest buy order). */
+	private static volatile Map<String, Double> bazaarInstaSell = Map.of();
+	private static volatile boolean bazaarLoading;
 	private static volatile long bazaarAt;
 	private static volatile long bazaarFailedAt;
 
@@ -199,7 +202,9 @@ public final class ItemPrices {
 		}
 		try {
 			byte[] body = Net.get(BAZAAR_URL);
-			bazaar = parseBazaar(new String(body, StandardCharsets.UTF_8));
+			String json = new String(body, StandardCharsets.UTF_8);
+			bazaar = parseBazaar(json);
+			bazaarInstaSell = parseBazaarInstaSell(json);
 			bazaarAt = now;
 		} catch (IOException | RuntimeException e) {
 			bazaarFailedAt = now;
@@ -228,6 +233,117 @@ public final class ItemPrices {
 			}
 		}
 		return prices;
+	}
+
+	/** Bazaar product ID → what one brings when sold instantly; products nobody buys are left out. */
+	static Map<String, Double> parseBazaarInstaSell(String json) {
+		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		Map<String, Double> prices = new HashMap<>();
+		if (!root.has("products")) {
+			return prices;
+		}
+		for (Map.Entry<String, JsonElement> product : root.getAsJsonObject("products").entrySet()) {
+			JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
+			if (status != null && status.has("sellPrice") && status.get("sellPrice").getAsDouble() > 0.0) {
+				prices.put(product.getKey(), status.get("sellPrice").getAsDouble());
+			}
+		}
+		return prices;
+	}
+
+	// ----- Quotes for the profit trackers -----
+
+	/**
+	 * What one item is worth on each market: on the Bazaar what a sell order brings (the lowest sell offer, the
+	 * price to buy one instantly) and what selling instantly brings; elsewhere the lowest Buy It Now.
+	 *
+	 * @param market where the item is sold, or null while unknown
+	 */
+	public record Quote(Market market, long sellOrder, long instaSell, long lowestBin, boolean loading) {
+		public static final Quote NONE = new Quote(null, 0L, 0L, 0L, false);
+		static final Quote WAITING = new Quote(null, 0L, 0L, 0L, true);
+
+		public boolean known() {
+			return market != null;
+		}
+
+		/** One item's worth: the Bazaar's sell order (or instant sell) price, or the lowest BIN. */
+		public long each(boolean instaSell) {
+			if (market == Market.BAZAAR) {
+				return instaSell && this.instaSell > 0 ? this.instaSell : sellOrder;
+			}
+			return market == Market.AUCTION ? lowestBin : 0L;
+		}
+	}
+
+	/**
+	 * The price of one item for the profit trackers, by its SkyBlock ID if known and else its name. Never waits;
+	 * what is missing loads in the background. Works without the price display switched on, but not without
+	 * internet access.
+	 */
+	public static Quote quote(String id, String displayName) {
+		RngConfig config = RngConfig.get();
+		if (!config.internetAccess) {
+			return Quote.NONE;
+		}
+		refreshBazaar();
+		Map<String, Double> products = bazaar;
+		// Hypixel's own ID is certain; the name only stands in for items without one (sack lines, loot bundles).
+		List<String> ids = new java.util.ArrayList<>();
+		if (id != null && !id.isEmpty()) {
+			ids.add(id);
+		} else if (displayName != null && !displayName.isEmpty()) {
+			ids.addAll(candidateIds(displayName));
+		}
+		for (String candidate : ids) {
+			Double sellOrder = products.get(candidate);
+			if (sellOrder != null && sellOrder > 0.0) {
+				Double insta = bazaarInstaSell.get(candidate);
+				return new Quote(Market.BAZAAR, Math.round(sellOrder), insta == null ? 0L : Math.round(insta), 0L, false);
+			}
+		}
+		if (bazaarAt == 0L) {
+			// Wait for the Bazaar list first: an item sold there must not be priced at the Auction House.
+			return Quote.WAITING;
+		}
+		String key = id != null && !id.isEmpty() ? "id:" + id : ItemNames.key(displayName == null ? "" : displayName);
+		if (key.isEmpty() || key.equals("id:")) {
+			return Quote.NONE;
+		}
+		long now = System.currentTimeMillis();
+		Entry entry = BY_NAME.get(key);
+		if (entry == null || !entry.loading() && now - entry.at() > (entry.market() == null ? RETRY_MS : MAX_AGE_MS)) {
+			Entry loading = new Entry(entry == null ? 0L : entry.each(), entry == null ? null : entry.market(), now, true);
+			if (entry == null ? BY_NAME.putIfAbsent(key, loading) == null : BY_NAME.replace(key, entry, loading)) {
+				String entryKey = key;
+				Rune rune = displayName == null ? null : rune(displayName);
+				EXECUTOR.execute(() -> load(entryKey, ids, "", rune));
+			}
+			entry = BY_NAME.get(key);
+		}
+		if (entry == null || entry.market() == null) {
+			return entry != null && !entry.loading() ? Quote.NONE : Quote.WAITING;
+		}
+		return entry.market() == Market.AUCTION ? new Quote(Market.AUCTION, 0L, 0L, entry.each(), false)
+				: new Quote(Market.BAZAAR, entry.each(), 0L, 0L, false);
+	}
+
+	/** Loads the Bazaar list in the background if it is missing or old. */
+	private static void refreshBazaar() {
+		long now = System.currentTimeMillis();
+		if (bazaarLoading || now - bazaarAt < MAX_AGE_MS || now - bazaarFailedAt < RETRY_MS) {
+			return;
+		}
+		bazaarLoading = true;
+		EXECUTOR.execute(() -> {
+			try {
+				bazaar();
+			} catch (IOException | RuntimeException e) {
+				RngDropFxClient.LOGGER.debug("No Bazaar list: {}", e.toString());
+			} finally {
+				bazaarLoading = false;
+			}
+		});
 	}
 
 	private static long lowestBin(String id, String rarity) throws IOException {

@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.DyeLook;
+import dev.rngdropfx.config.DyeTotem;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
@@ -38,6 +39,15 @@ final class DyeAnimation implements HudAnimation {
 	private static final float CARD_X = 210.0F;
 	private static final float CARD_Y = 30.0F;
 	private static final float CARD_WIDTH = 70.0F;
+	/** The head: where it settles, how big, and where its splash lies under it. */
+	private static final float HEAD_Y = 72.0F;
+	private static final float HEAD_SIZE = 58.0F;
+	private static final float HEAD_SPLASH_Y = 114.0F;
+	/** When the flight starts after the splash, and how long it takes. */
+	private static final float FLIGHT_START = 0.05F;
+	private static final float FLIGHT = 1.0F;
+	/** How much bigger the window is than other scenes', if the screen has room. */
+	private static final float BOOST = 1.3F;
 
 	private final DropEvent event;
 	private final Dyes.Dye dye;
@@ -46,6 +56,8 @@ final class DyeAnimation implements HudAnimation {
 	private final boolean fullscreen;
 	/** How the dye itself is drawn: its head (the default) or its flask. */
 	private final DyeLook look;
+	private final DyeTotem totem;
+	private boolean totemShown;
 	private final int seed;
 	private float durationSeconds;
 	private boolean hurried;
@@ -58,6 +70,7 @@ final class DyeAnimation implements HudAnimation {
 		this.startNanos = System.nanoTime();
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.DYE);
 		this.look = RngConfig.get().dyeLookValue();
+		this.totem = RngConfig.get().dyeTotemValue();
 		// Asks for the head's skin now, so it is there when the dye rises.
 		dev.rngdropfx.items.ItemImages.cube(event.itemName());
 		this.seed = event.itemName().hashCode() & 0xFFFF;
@@ -97,6 +110,11 @@ final class DyeAnimation implements HudAnimation {
 			WorldEffects.tick(minecraft, event, ticks);
 		}
 		ticks++;
+		// With the full totem: Minecraft's own totem animation with the dye, when the paint hits.
+		if (totem == DyeTotem.FULL && !totemShown && elapsed() >= IMPACT && minecraft.player != null) {
+			totemShown = true;
+			minecraft.gameRenderer.displayItemActivation(dev.rngdropfx.items.ItemImages.bestStack(event.itemName(), event.category().icon().copy()));
+		}
 	}
 
 	@Override
@@ -133,7 +151,7 @@ final class DyeAnimation implements HudAnimation {
 		int height = graphics.guiHeight();
 		DropTier tier = event.tier();
 		float cover = Math.min(FxMath.clamp01(time / 0.3F), FxMath.clamp01((duration - time) / OUTRO));
-		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
+		SceneFrame frame = SceneFrame.fit(width, height, fullscreen, BOOST);
 		int paint = dye.colorAt(time);
 		frame.drawBackdrop(graphics, 0.88F * cover, paint);
 		frame.push(graphics);
@@ -149,6 +167,11 @@ final class DyeAnimation implements HudAnimation {
 		drawBackground(graphics, time, cover, paint);
 		if (since < 0.0F) {
 			drawGathering(graphics, time, cover, tier);
+			if (time >= DROP_START) {
+				float fall = FxMath.clamp01((time - DROP_START) / (IMPACT - DROP_START));
+				float y = -10.0F + (splashY() + 10.0F) * fall * fall;
+				DyeArt.fallingDrop(graphics, dye, FLASK_X, y, 4.5F, fall, time, cover);
+			}
 		} else {
 			drawReveal(graphics, font, time, since, cover, paint);
 		}
@@ -177,50 +200,70 @@ final class DyeAnimation implements HudAnimation {
 		int tierColor = tier.color();
 		float charge = FxMath.clamp01(time / IMPACT);
 		float pulse = 0.7F + 0.3F * FxMath.pulse(time, 9.0F);
-		Shapes.softDisc(graphics, FLASK_X, SPLASH_Y, 6.0F + 30.0F * charge, FxMath.argb(0.12F * cover * pulse, tierColor), 2);
-		Shapes.disc(graphics, FLASK_X, SPLASH_Y, 2.0F + 5.0F * charge * pulse, FxMath.argb(0.8F * cover, FxMath.mix(tierColor, 0xFFFFFF, 0.5F)));
+		float middle = splashY();
+		Shapes.softDisc(graphics, FLASK_X, middle, 6.0F + 30.0F * charge, FxMath.argb(0.12F * cover * pulse, tierColor), 2);
+		Shapes.disc(graphics, FLASK_X, middle, 2.0F + 5.0F * charge * pulse, FxMath.argb(0.8F * cover, FxMath.mix(tierColor, 0xFFFFFF, 0.5F)));
 		for (int i = 0; i < 14; i++) {
 			float angle = (float) (Math.PI * 2.0 * Shapes.hash(seed + i * 3));
 			float phase = (time * 1.6F + Shapes.hash(seed + i * 3 + 1)) % 1.0F;
 			float distance = 70.0F * (1.0F - phase);
 			float x = FLASK_X + (float) Math.cos(angle) * distance;
-			float y = SPLASH_Y + (float) Math.sin(angle) * distance * 0.7F;
+			float y = middle + (float) Math.sin(angle) * distance * 0.7F;
 			float tailX = FLASK_X + (float) Math.cos(angle) * (distance + 8.0F);
-			float tailY = SPLASH_Y + (float) Math.sin(angle) * (distance + 8.0F) * 0.7F;
+			float tailY = middle + (float) Math.sin(angle) * (distance + 8.0F) * 0.7F;
 			Sprites.bar(graphics, tailX, tailY, x, y, 1.0F, FxMath.argb(0.7F * cover * phase, tierColor));
-		}
-		if (time >= DROP_START) {
-			float fall = FxMath.clamp01((time - DROP_START) / (IMPACT - DROP_START));
-			float y = -10.0F + (SPLASH_Y + 10.0F) * fall * fall;
-			DyeArt.fallingDrop(graphics, dye, FLASK_X, y, 4.5F, fall, time, cover);
 		}
 	}
 
-	/** From the splash on: the splash, rays, the flask rising, the card, the name and the lines under it. */
+	private float splashY() {
+		return look == DyeLook.HEAD ? HEAD_SPLASH_Y : SPLASH_Y;
+	}
+
+	/** From the splash on: the splash, rays, the dye arriving, the card, the name and the lines under it. */
 	private void drawReveal(GuiGraphicsExtractor graphics, Font font, float time, float since, float cover, int paint) {
-		DyeArt.splash(graphics, dye, FLASK_X, SPLASH_Y, 46.0F, since, time, cover, seed);
-		float rise = FxMath.clamp01((since - 0.05F) / RISE);
-		if (rise > 0.0F) {
+		boolean head = look == DyeLook.HEAD;
+		float restY = head ? HEAD_Y : FLASK_Y;
+		float splashY = splashY();
+		if (head) {
+			// Under the head the paint lies as a puddle on the floor, seen at a slant.
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(FLASK_X, splashY);
+			graphics.pose().scale(1.25F, 0.42F);
+			graphics.pose().translate(-FLASK_X, -splashY);
+			DyeArt.splash(graphics, dye, FLASK_X, splashY, 42.0F, since, time, cover, seed);
+			graphics.pose().popMatrix();
+		} else {
+			DyeArt.splash(graphics, dye, FLASK_X, splashY, 46.0F, since, time, cover, seed);
+		}
+		float flight = (since - FLIGHT_START) / FLIGHT;
+		if (totem != DyeTotem.OFF && flight >= 0.0F && flight < 1.0F) {
+			drawFlight(graphics, time, flight, cover, paint, head, restY);
+		} else if (flight >= 0.0F) {
+			// Without the flight it rises out of the splash; after the flight it stays where it landed.
+			float rise = totem == DyeTotem.OFF ? FxMath.clamp01(flight * FLIGHT / RISE) : 1.0F;
 			float pop = FxMath.easeOutBack(rise);
-			float flaskY = SPLASH_Y + 8.0F + (FLASK_Y - SPLASH_Y - 8.0F) * pop;
-			float size = FLASK_SIZE * (0.25F + 0.75F * pop);
-			DropAnimation.drawRays(graphics, FLASK_X, flaskY, time, cover * rise, Math.max(3, event.tier().level()), 0.55F, paint);
-			float settle = (float) Math.exp(-since * 1.6F);
-			float wobble = (float) Math.sin(since * 9.0F) * 0.22F * settle;
-			float bob = (float) Math.sin(time * 2.1F) * 1.5F * (1.0F - settle);
-			if (look == DyeLook.FLASK) {
-				graphics.pose().pushMatrix();
-				graphics.pose().translate(FLASK_X, flaskY + bob);
-				graphics.pose().rotate(wobble);
-				DyeArt.flask(graphics, dye, 0.0F, 0.0F, size, time, cover, Math.min(1.0F, settle * 1.4F));
-				graphics.pose().popMatrix();
+			float y = splashY + 8.0F + (restY - splashY - 8.0F) * pop;
+			float grow = 0.25F + 0.75F * pop;
+			float arrived = totem == DyeTotem.OFF ? since - FLIGHT_START : since - FLIGHT_START - FLIGHT;
+			DropAnimation.drawRays(graphics, FLASK_X, y, time, cover * rise, Math.max(3, event.tier().level()), 0.6F, paint);
+			float settle = (float) Math.exp(-arrived * 1.6F);
+			if (head) {
+				// Turning on from the front, rocking between seen from above and from below.
+				float spin = arrived * 1.15F;
+				float pitch = 0.45F * (float) Math.cos(arrived * 0.75F);
+				float tilt = (float) Math.sin(arrived * 1.3F) * 0.07F + settle * (float) Math.sin(arrived * 9.0F) * 0.12F;
+				DyeArt.headAt(graphics, dye, event.itemName(), event.category().icon(), FLASK_X, y, HEAD_SIZE * grow, time, cover, spin, pitch, tilt,
+						splashY - y, true, true);
 			} else {
-				// Its own head, a little smaller than the flask, dripping into the splash.
-				float head = size * 0.6F;
-				DyeArt.head(graphics, dye, event.itemName(), event.category().icon(), FLASK_X, flaskY + bob, head, time, cover, settle,
-						SPLASH_Y - flaskY - bob, true);
+				float wobble = (float) Math.sin(arrived * 9.0F) * 0.22F * settle;
+				float bob = (float) Math.sin(time * 2.1F) * 1.5F * (1.0F - settle);
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(FLASK_X, y + bob);
+				graphics.pose().rotate(wobble);
+				DyeArt.flask(graphics, dye, 0.0F, 0.0F, FLASK_SIZE * grow, time, cover, Math.min(1.0F, settle * 1.4F));
+				graphics.pose().popMatrix();
 			}
-			drawSparkles(graphics, time, cover * rise, paint);
+			drawSparkles(graphics, time, cover * rise, paint, restY);
 		}
 
 		// The colour card slides in from the right and lands a little tilted.
@@ -240,13 +283,62 @@ final class DyeAnimation implements HudAnimation {
 		drawText(graphics, font, time, since, cover);
 	}
 
-	/** Small four-point stars in the dye's colour around the flask. */
-	private void drawSparkles(GuiGraphicsExtractor graphics, float time, float alpha, int paint) {
+	/**
+	 * Like a totem going off: the dye starts small in the splash, rushes at you spinning three times until it
+	 * is three times its size, swings out and settles in its place facing front, while sparks in its colours
+	 * and the totem's burst out of it.
+	 *
+	 * @param u 0 to 1 through the flight
+	 */
+	private void drawFlight(GuiGraphicsExtractor graphics, float time, float u, float cover, int paint, boolean head, float restY) {
+		float rest = 1.0F - u;
+		float scale = TotemReveal.scale(u);
+		float spin = TotemReveal.spin(u);
+		float baseSize = head ? HEAD_SIZE : FLASK_SIZE;
+		float startY = splashY();
+		float y = restY + (startY - restY) * (1.0F - FxMath.easeOutCubic(Math.min(1.0F, u * 2.5F)));
+		float cx = FLASK_X + baseSize * 0.28F * (float) Math.sin(u * Math.PI * 1.5) * rest;
+		float cy = y - baseSize * 0.3F * (float) Math.sin(u * Math.PI) * rest;
+		float tilt = 0.35F * (float) Math.sin(u * Math.PI * 2.0) * rest;
+		Shapes.softDisc(graphics, cx, cy, baseSize * scale * 0.7F, FxMath.argb(0.2F * rest * cover, DyeArt.shade(paint, 0.4F)), 2);
+		// Sparks: the dye's colours, the totem's green and yellow, and white.
+		int[] totemColors = {0x7CFC3B, 0xFFE94A, 0xFFFFFF};
+		for (int i = 0; i < 40; i++) {
+			float born = 0.1F + 0.5F * Shapes.hash(seed + i * 5 + 3100);
+			float age = u * FLIGHT - born;
+			if (age < 0.0F || age > 1.1F) {
+				continue;
+			}
+			double angle = Math.PI * 2.0 * Shapes.hash(seed + i * 5 + 3101);
+			float speed = baseSize * (1.4F + 2.2F * Shapes.hash(seed + i * 5 + 3102));
+			float px = FLASK_X + (float) Math.cos(angle) * speed * age;
+			float py = restY + (float) Math.sin(angle) * speed * age * 0.8F + baseSize * 1.5F * age * age;
+			float fade = 1.0F - age / 1.1F;
+			float bit = Math.max(0.8F, baseSize * 0.035F * (0.6F + Shapes.hash(seed + i * 5 + 3103)));
+			int color = i % 2 == 0 ? DyeArt.color(dye, time, i * 0.1F) : totemColors[i % 3];
+			Sprites.quad(graphics, px - bit, py - bit, px + bit, py - bit, px + bit, py + bit, px - bit, py + bit, FxMath.argb(cover * fade, color));
+		}
+		if (head) {
+			DyeArt.headAt(graphics, dye, event.itemName(), event.category().icon(), cx, cy, baseSize * scale, time, cover, spin, 0.45F, tilt, 0.0F,
+					false, false);
+		} else {
+			float squeeze = Math.max(0.06F, Math.abs((float) Math.cos(spin)));
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(cx, cy);
+			graphics.pose().rotate(tilt);
+			graphics.pose().scale(squeeze, 1.0F);
+			DyeArt.flask(graphics, dye, 0.0F, 0.0F, baseSize * scale, time, cover, 1.0F);
+			graphics.pose().popMatrix();
+		}
+	}
+
+	/** Small four-point stars in the dye's colour around it. */
+	private void drawSparkles(GuiGraphicsExtractor graphics, float time, float alpha, int paint, float centerY) {
 		for (int i = 0; i < 12; i++) {
 			float angle = (float) (Math.PI * 2.0 * Shapes.hash(seed + 500 + i)) + time * 0.25F;
 			float distance = 34.0F + 22.0F * Shapes.hash(seed + 520 + i);
 			float x = FLASK_X + (float) Math.cos(angle) * distance;
-			float y = FLASK_Y + (float) Math.sin(angle) * distance * 0.75F;
+			float y = centerY + (float) Math.sin(angle) * distance * 0.75F;
 			float twinkle = FxMath.pulse(time + Shapes.hash(seed + 540 + i) * 3.0F, 4.0F);
 			float arm = 1.0F + 2.5F * twinkle;
 			int color = FxMath.argb(alpha * (0.3F + 0.7F * twinkle), i % 3 == 0 ? 0xFFFFFF : DyeArt.shade(paint, 0.35F));

@@ -118,8 +118,13 @@ final class TotemReveal {
 	 * a block in the inventory, so the front and one side show.
 	 */
 	static void drawCube(GuiGraphicsExtractor graphics, ItemImages.Cube cube, float cx, float cy, float size, float spin, float tilt) {
+		drawCube(graphics, cube, cx, cy, size, spin, tilt, CUBE_PITCH);
+	}
+
+	/** Like the other, seen from {@code pitch} radians above (negative: from below, so its bottom shows). */
+	static void drawCube(GuiGraphicsExtractor graphics, ItemImages.Cube cube, float cx, float cy, float size, float spin, float tilt, float pitch) {
 		// A cube seen from its edge is about 1.4 blocks wide: one block is a bit more than half the size.
-		Camera3D camera = new Camera3D(0.0F, 0.0F, 0.0F, 0.0F, CUBE_PITCH, tilt, size * 0.6F, cx, cy, 6.0F);
+		Camera3D camera = new Camera3D(0.0F, 0.0F, 0.0F, 0.0F, pitch, tilt, size * 0.6F, cx, cy, 6.0F);
 		// The front of a head looks along -z, away from this camera: half a turn shows it, an eighth more the side.
 		float angle = spin + (float) (Math.PI * 1.25);
 		// An upright model basis: in a mirrored one the head would show its inside (the bottom and back walls).

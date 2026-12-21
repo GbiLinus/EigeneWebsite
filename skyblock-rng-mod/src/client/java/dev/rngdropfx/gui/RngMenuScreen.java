@@ -61,7 +61,9 @@ public final class RngMenuScreen extends Screen {
 	/** The top groups of the sidebar: the open page's group shows its pages, the others fold away. */
 	private enum Category {
 		ANIMATIONS(Items.NETHER_STAR, 0xFF6BB5),
+		SCENES(Items.DRAGON_HEAD, 0xB06BFF),
 		COLLECTION(Items.BOOK, 0xFFC23D),
+		PROFIT(Items.GOLD_INGOT, 0xF5C542),
 		DISPLAY(Items.GLOW_ITEM_FRAME, 0x4FA8FF),
 		TOOLS(Items.ANVIL, 0x3FD9A0);
 
@@ -106,12 +108,23 @@ public final class RngMenuScreen extends Screen {
 		EFFECTS(Category.ANIMATIONS, Items.FIREWORK_ROCKET, 0xFF5C8A),
 		SOUNDS(Category.ANIMATIONS, Items.NOTE_BLOCK, 0x22D3EE),
 		CUTSCENES(Category.ANIMATIONS, Items.ENDER_EYE, 0x8A6BFF),
-		PLINKO(Category.ANIMATIONS, Items.AMETHYST_CLUSTER, 0xE86BFF),
 		CATEGORIES(Category.ANIMATIONS, Items.CHEST, 0x79D65A),
 		IMAGES(Category.ANIMATIONS, Items.ITEM_FRAME, 0xC77DFF),
+		DRAGON(Category.SCENES, Items.DRAGON_HEAD, 0xB04DFF),
+		PHOENIX(Category.SCENES, Items.BLAZE_POWDER, 0xFF8A3D),
+		DUNGEONS(Category.SCENES, Items.WITHER_SKELETON_SKULL, 0xE0475F),
+		VOIDGLOOM(Category.SCENES, Items.ENDER_PEARL, 0xC64DFF),
+		REVENANT(Category.SCENES, Items.ROTTEN_FLESH, 0x5FBF4A),
+		SCATHA(Category.SCENES, Items.AMETHYST_SHARD, 0xE070FF),
+		TIKI(Category.SCENES, Items.TROPICAL_FISH, 0x3FA9F5),
+		PLINKO(Category.SCENES, Items.AMETHYST_CLUSTER, 0xE86BFF),
+		DYES(Category.SCENES, Items.DYE.magenta(), 0xFF6BB5),
 		TROPHIES(Category.COLLECTION, Items.TOTEM_OF_UNDYING, 0xFFC23D),
 		CLIPS(Category.COLLECTION, Items.OBSERVER, 0xF97362),
 		SHARDS(Category.COLLECTION, Items.PRISMARINE_SHARD, 0x2EE6CF),
+		PROFIT_LIVE(Category.PROFIT, Items.CLOCK, 0xF5C542),
+		PROFIT_AREAS(Category.PROFIT, Items.FILLED_MAP, 0x79D65A),
+		PROFIT_SAVED(Category.PROFIT, Items.WRITABLE_BOOK, 0x6C8CFF),
 		HUD(Category.DISPLAY, Items.CLOCK, 0x4FA8FF),
 		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
 		TOOLS(Category.TOOLS, Items.SPYGLASS, 0x3FD9A0),
@@ -561,13 +574,6 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("world"), List.of(
 						toggle("world_particles", () -> c.worldParticles, v -> c.worldParticles = v),
 						toggle("totem", () -> c.totemAnimation, v -> c.totemAnimation = v))),
-				new Section(section("dyes"), List.of(
-						toggle("dye_animation", () -> c.dyeAnimation, v -> c.dyeAnimation = v),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.dye_look"), tr("rngdropfx.menu.option.dye_look.tip"),
-								Arrays.asList(DyeLook.values()), c::dyeLookValue, v -> c.dyeLook = v.name(), v -> tr(v.translationKey()), DyeLook::color),
-						new Rows.Buttons(tr("rngdropfx.menu.dye_test"), tr("rngdropfx.menu.dye_test.tip"), List.of(
-								new Button("Jade Dye", true, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Jade Dye", DropTier.CRAZY_RARE)))),
-								new Button("Aurora Dye", false, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Aurora Dye", DropTier.PRAY_RNGESUS)))))))),
 				new Section(section("special"), List.of(
 						toggle("spawn_events", () -> c.spawnEvents, v -> c.spawnEvents = v),
 						toggle("good_catch", () -> c.showGoodCatch, v -> c.showGoodCatch = v),
@@ -647,78 +653,6 @@ public final class RngMenuScreen extends Screen {
 						toggle("movie_film_look", () -> c.movieFilmLook, v -> c.movieFilmLook = v),
 						toggle("movie_skip_damage", () -> c.movieSkipOnDamage, v -> c.movieSkipOnDamage = v),
 						new Rows.Note(movieSkipNote()))),
-				new Section(section("dragon_crash"), List.of(
-						toggle("dragon_crash", () -> c.dragonCrash, v -> c.dragonCrash = v),
-						toggle("dragon_needs_eye", () -> c.dragonNeedsEye, v -> c.dragonNeedsEye = v),
-						new Rows.StatusList(tr("rngdropfx.menu.eyes_status"), RngMenuScreen::eyeStatus),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.dragon_crash_min"), tr("rngdropfx.menu.option.dragon_crash_min.tip"),
-								crashSteps(), c::dragonCrashMinValue, v -> c.dragonCrashMin = v,
-								v -> tr("rngdropfx.menu.crash_min", formatMultiplier(v)), RngMenuScreen::crashStepColor),
-						new Rows.Note(tr("rngdropfx.menu.dragon_crash.note")),
-						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
-						sceneDropGrid(c, AnimationKind.CRASH, DropCategory.END.icon()),
-						new Rows.Buttons(tr("rngdropfx.menu.test_crash"), tr("rngdropfx.menu.test_crash.tip"), List.of(
-								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
-								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
-								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot()))))))),
-				new Section(section("phoenix"), List.of(
-						toggle("phoenix", () -> c.phoenix, v -> c.phoenix = v),
-						new Rows.Note(tr("rngdropfx.menu.phoenix.note")),
-						new Rows.Buttons(tr("rngdropfx.menu.test_phoenix"), tr("rngdropfx.menu.test_phoenix.tip"), List.of(
-								new Button(tr("rngdropfx.menu.phoenix_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1))))))),
-				new Section(section("slots"), List.of(
-						toggle("slots", () -> c.slots, v -> c.slots = v),
-						tierChoice("slots_tier", c::slotsMinTierValue, v -> c.slotsMinTier = v.name()),
-						new Rows.Note(tr("rngdropfx.menu.slots.note")),
-						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
-						sceneDropGrid(c, AnimationKind.SLOTS, DropCategory.DUNGEONS.icon()),
-						new Rows.Buttons(tr("rngdropfx.menu.test_slots"), tr("rngdropfx.menu.test_slots.tip"), List.of(
-								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.total() + 1))))))),
-				new Section(section("voidgloom"), List.of(
-						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
-						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.film_quality"), tr("rngdropfx.menu.option.film_quality.tip"),
-								Arrays.asList(FilmQuality.values()), c::filmQualityValue, v -> c.filmQuality = v.name(),
-								v -> tr(v.translationKey()), FilmQuality::color),
-						tierChoice("voidgloom_tier", c::voidgloomMinTierValue, v -> c.voidgloomMinTier = v.name()),
-						new Rows.Note(tr("rngdropfx.menu.voidgloom.note")),
-						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
-						sceneDropGrid(c, AnimationKind.VOIDGLOOM, DropCategory.SLAYER_VOIDGLOOM.icon()),
-						new Rows.Buttons(tr("rngdropfx.menu.test_voidgloom"), tr("rngdropfx.menu.test_voidgloom.tip"), List.of(
-								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.total() + 1))))))),
-				new Section(section("revenant"), List.of(
-						toggle("revenant", () -> c.revenant, v -> c.revenant = v),
-						tierChoice("revenant_tier", c::revenantMinTierValue, v -> c.revenantMinTier = v.name()),
-						tierChoice("revenant_good_tier", c::revenantGoodTierValue, v -> c.revenantGoodTier = v.name()),
-						new Rows.Note(tr("rngdropfx.menu.revenant.note")),
-						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
-						sceneDropGrid(c, AnimationKind.REVENANT, DropCategory.SLAYER_REVENANT.icon()),
-						new Rows.Buttons(tr("rngdropfx.menu.test_revenant"), tr("rngdropfx.menu.test_revenant.tip"), List.of(
-								new Button(tr("rngdropfx.menu.revenant_good"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(true), DropStats.total() + 1, true))),
-								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.total() + 1,
-												false))))))),
-				new Section(section("scatha"), List.of(
-						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
-						new Rows.Note(tr("rngdropfx.menu.scatha.note")),
-						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
-								new Button(tr("rngdropfx.menu.scatha_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.total() + 1))))))),
-				new Section(section("tiki"), List.of(
-						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
-						toggle("tiki_song", () -> c.tikiSong, v -> c.tikiSong = v),
-						new Rows.Note(tr("rngdropfx.menu.tiki.note")),
-						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
-						sceneDropGrid(c, AnimationKind.TIKI, DropCategory.FISHING.icon()),
-						new Rows.Buttons(tr("rngdropfx.menu.test_tiki"), tr("rngdropfx.menu.test_tiki.tip"), List.of(
-								tikiButton(1, false),
-								tikiButton(2, false),
-								tikiButton(3, false),
-								tikiButton(4, true))))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_cutscene"), tr("rngdropfx.menu.info.cutscenes"), List.of(
 								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), false, () -> closeAndRun(() ->
@@ -734,6 +668,120 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.movie_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
 												DropStats.total() + 1)))))))));
+
+		pages.put(Tab.DRAGON, List.of(
+				scenePreview(() -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
+				new Section(section("dragon_crash"), List.of(
+						toggle("dragon_crash", () -> c.dragonCrash, v -> c.dragonCrash = v),
+						toggle("dragon_needs_eye", () -> c.dragonNeedsEye, v -> c.dragonNeedsEye = v),
+						new Rows.StatusList(tr("rngdropfx.menu.eyes_status"), RngMenuScreen::eyeStatus),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.dragon_crash_min"), tr("rngdropfx.menu.option.dragon_crash_min.tip"),
+								crashSteps(), c::dragonCrashMinValue, v -> c.dragonCrashMin = v,
+								v -> tr("rngdropfx.menu.crash_min", formatMultiplier(v)), RngMenuScreen::crashStepColor),
+						new Rows.Note(tr("rngdropfx.menu.dragon_crash.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.CRASH, DropCategory.END.icon()),
+						new Rows.Buttons(tr("rngdropfx.menu.test_crash"), tr("rngdropfx.menu.test_crash.tip"), List.of(
+								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
+								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
+								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot())))))))));
+		pages.put(Tab.PHOENIX, List.of(
+				scenePreview(() -> preview.playPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1)),
+				new Section(section("phoenix"), List.of(
+						toggle("phoenix", () -> c.phoenix, v -> c.phoenix = v),
+						new Rows.Note(tr("rngdropfx.menu.phoenix.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_phoenix"), tr("rngdropfx.menu.test_phoenix.tip"), List.of(
+								new Button(tr("rngdropfx.menu.phoenix_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1)))))))));
+		pages.put(Tab.DUNGEONS, List.of(
+				scenePreview(() -> preview.playSlots(RngCommands.slotsSample(), DropStats.total() + 1)),
+				new Section(section("slots"), List.of(
+						toggle("slots", () -> c.slots, v -> c.slots = v),
+						tierChoice("slots_tier", c::slotsMinTierValue, v -> c.slotsMinTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.slots.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.SLOTS, DropCategory.DUNGEONS.icon()),
+						new Rows.Buttons(tr("rngdropfx.menu.test_slots"), tr("rngdropfx.menu.test_slots.tip"), List.of(
+								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerSlots(RngCommands.slotsSample(), DropStats.total() + 1)))))))));
+		pages.put(Tab.VOIDGLOOM, List.of(
+				scenePreview(() -> preview.playVoidgloom(RngCommands.voidgloomSample(), DropStats.total() + 1)),
+				new Section(section("voidgloom"), List.of(
+						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
+						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.film_quality"), tr("rngdropfx.menu.option.film_quality.tip"),
+								Arrays.asList(FilmQuality.values()), c::filmQualityValue, v -> c.filmQuality = v.name(),
+								v -> tr(v.translationKey()), FilmQuality::color),
+						tierChoice("voidgloom_tier", c::voidgloomMinTierValue, v -> c.voidgloomMinTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.voidgloom.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.VOIDGLOOM, DropCategory.SLAYER_VOIDGLOOM.icon()),
+						new Rows.Buttons(tr("rngdropfx.menu.test_voidgloom"), tr("rngdropfx.menu.test_voidgloom.tip"), List.of(
+								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.total() + 1)))))))));
+		pages.put(Tab.REVENANT, List.of(
+				scenePreview(() -> preview.playRevenant(RngCommands.revenantSample(true), DropStats.total() + 1, true)),
+				new Section(section("revenant"), List.of(
+						toggle("revenant", () -> c.revenant, v -> c.revenant = v),
+						tierChoice("revenant_tier", c::revenantMinTierValue, v -> c.revenantMinTier = v.name()),
+						tierChoice("revenant_good_tier", c::revenantGoodTierValue, v -> c.revenantGoodTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.revenant.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.REVENANT, DropCategory.SLAYER_REVENANT.icon()),
+						new Rows.Buttons(tr("rngdropfx.menu.test_revenant"), tr("rngdropfx.menu.test_revenant.tip"), List.of(
+								new Button(tr("rngdropfx.menu.revenant_good"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(true), DropStats.total() + 1, true))),
+								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.total() + 1,
+												false)))))))));
+		pages.put(Tab.SCATHA, List.of(
+				scenePreview(() -> preview.playScatha(RngCommands.scathaSample(), DropStats.total() + 1)),
+				new Section(section("scatha"), List.of(
+						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
+						new Rows.Note(tr("rngdropfx.menu.scatha.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
+								new Button(tr("rngdropfx.menu.scatha_play"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.total() + 1)))))))));
+		pages.put(Tab.TIKI, List.of(
+				scenePreview(() -> preview.playTiki(RngCommands.tikiSample(3), DropStats.total() + 1)),
+				new Section(section("tiki"), List.of(
+						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
+						toggle("tiki_song", () -> c.tikiSong, v -> c.tikiSong = v),
+						new Rows.Note(tr("rngdropfx.menu.tiki.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.TIKI, DropCategory.FISHING.icon()),
+						new Rows.Buttons(tr("rngdropfx.menu.test_tiki"), tr("rngdropfx.menu.test_tiki.tip"), List.of(
+								tikiButton(1, false),
+								tikiButton(2, false),
+								tikiButton(3, false),
+								tikiButton(4, true)))))));
+		pages.put(Tab.DYES, List.of(
+				new Section(section("dyes"), List.of(
+						toggle("dye_animation", () -> c.dyeAnimation, v -> c.dyeAnimation = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.dye_look"), tr("rngdropfx.menu.option.dye_look.tip"),
+								Arrays.asList(DyeLook.values()), c::dyeLookValue, v -> c.dyeLook = v.name(), v -> tr(v.translationKey()), DyeLook::color),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.dye_totem"), tr("rngdropfx.menu.option.dye_totem.tip"),
+								Arrays.asList(dev.rngdropfx.config.DyeTotem.values()), c::dyeTotemValue, v -> c.dyeTotem = v.name(), v -> tr(v.translationKey()),
+								dev.rngdropfx.config.DyeTotem::color),
+						new Rows.Buttons(tr("rngdropfx.menu.dye_test"), tr("rngdropfx.menu.dye_test.tip"), List.of(
+								new Button("Jade Dye", true, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Jade Dye", DropTier.CRAZY_RARE)))),
+								new Button("Aurora Dye", false, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Aurora Dye", DropTier.PRAY_RNGESUS))))))))));
+
+		pages.put(Tab.PROFIT_LIVE, List.of(
+				new Section(section("profit_own"), List.of(new ProfitPanel.Controls(section("profit_own")))),
+				new Section(section("profit_now"), List.of(new ProfitPanel.Live(section("profit_now")))),
+				new Section(section("profit_settings"), List.of(
+						toggle("profit_tracker", () -> c.profitTracker, v -> c.profitTracker = v),
+						toggle("profit_hud", () -> c.profitHud, v -> c.profitHud = v),
+						slider("profit_rows", 3, 20, 1, () -> c.profitRows, v -> c.profitRows = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))),
+						toggle("profit_insta", () -> c.profitInstaSell, v -> c.profitInstaSell = v),
+						new Rows.Note(tr("rngdropfx.menu.profit.note"))))));
+		pages.put(Tab.PROFIT_AREAS, List.of(
+				new Section(section("profit_areas"), List.of(
+						new Rows.Note(tr("rngdropfx.menu.profit.areas.note")),
+						new ProfitPanel.Areas(section("profit_areas"))))));
+		pages.put(Tab.PROFIT_SAVED, List.of(
+				new Section(section("profit_saved"), List.of(new ProfitPanel.Saved(section("profit_saved"))))));
 
 		pages.put(Tab.PLINKO, List.of(
 				new Section(section("plinko"), List.of(
@@ -1256,6 +1304,15 @@ public final class RngMenuScreen extends Screen {
 	/** Shows this page of the sticker album; for the automated client test. */
 	public void showAlbumPage(DropCategory category) {
 		trophyAlbum.showPage(category);
+	}
+
+	/** A scene page's preview: the stage and a button that plays this scene on it, without leaving the menu. */
+	private Section scenePreview(Runnable play) {
+		return new Section(section("watch"), List.of(
+				new Rows.PreviewStage(section("watch"), preview),
+				new Rows.Buttons(tr("rngdropfx.menu.preview.this"), tr("rngdropfx.menu.preview.this.tip"), List.of(
+						new Button(tr("rngdropfx.menu.preview.play"), true, play),
+						new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop)))));
 	}
 
 	/** A dye drop for the test buttons. */

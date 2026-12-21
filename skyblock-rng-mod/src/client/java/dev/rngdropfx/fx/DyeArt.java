@@ -170,51 +170,76 @@ final class DyeArt {
 	// ----- The head -----
 
 	/**
-	 * The dye as its own SkyBlock head: a 3D cube with its skin that sways and turns a little, in a halo of its
-	 * colour, with drops of its paint orbiting it (behind it on the far side, in front on the near side) and
-	 * dripping from its bottom. Without its skin yet, its flat picture.
+	 * The dye as its own SkyBlock head: a 3D cube with its skin that turns all the way round and rocks up and
+	 * down, so every side shows, the top and the bottom too. Around it a ring of its colour, drops of its paint
+	 * on a tilted orbit (behind it on the far side, in front on the near side) and drops that fall from its
+	 * bottom. Kept crisp: one soft glow behind it, everything else with hard edges. Without its skin yet, its
+	 * flat picture.
 	 *
-	 * @param size     the cube's size, as in {@link TotemReveal#drawCube}
-	 * @param dripTo   how far below the middle the drips fall before they vanish; with {@code ripples} they land
-	 *                 there and send out rings
-	 * @param settle   0 at rest; up to 1 right after it arrived, when it swings more
+	 * @param size   the cube's size, as in {@link TotemReveal#drawCube}
+	 * @param dripTo how far below the middle the drips fall before they vanish; with {@code ripples} they land
+	 *               there and send out rings
+	 * @param settle 0 at rest; up to 1 right after it arrived, when it rocks more
 	 */
 	static void head(GuiGraphicsExtractor graphics, Dyes.Dye dye, String itemName, net.minecraft.world.item.ItemStack fallback, float cx, float cy,
 			float size, float time, float alpha, float settle, float dripTo, boolean ripples) {
+		// One whole turn every five and a half seconds; it rocks from seen from above to seen from below.
+		float spin = time * 1.15F;
+		float pitch = 0.42F * (float) Math.cos(time * 0.75F) + settle * 0.25F * (float) Math.sin(time * 8.0F);
+		float tilt = (float) Math.sin(time * 1.3F) * 0.07F + settle * (float) Math.sin(time * 9.0F) * 0.12F;
+		headAt(graphics, dye, itemName, fallback, cx, cy, size, time, alpha, spin, pitch, tilt, dripTo, ripples, true);
+	}
+
+	/**
+	 * The head as in {@link #head}, turned as given.
+	 *
+	 * @param spin     how far it has turned around its upright axis, in radians
+	 * @param pitch    how far the camera looks down onto it (negative: up from below), in radians
+	 * @param extras   false while it flies in: no orbit, drips or ring
+	 */
+	static void headAt(GuiGraphicsExtractor graphics, Dyes.Dye dye, String itemName, net.minecraft.world.item.ItemStack fallback, float cx, float cy,
+			float size, float time, float alpha, float spin, float pitch, float tilt, float dripTo, boolean ripples, boolean extras) {
 		if (alpha <= 0.01F || size <= 1.0F) {
 			return;
 		}
 		int paint = color(dye, time, 0.0F);
-		// A halo of its colour, breathing.
-		float breathe = 0.85F + 0.15F * (float) Math.sin(time * 2.4F);
-		Shapes.softDisc(graphics, cx, cy, size * 1.25F * breathe, FxMath.argb(0.10F * alpha, paint), 2);
-		Shapes.softDisc(graphics, cx, cy, size * 0.85F, FxMath.argb(0.16F * alpha, paint), 2);
-		Shapes.ring(graphics, cx, cy, size * (0.95F + 0.05F * breathe), Math.max(0.6F, size * 0.02F), FxMath.argb(0.35F * alpha, shade(paint, 0.3F)));
+		float bob = extras ? (float) Math.sin(time * 2.1F) * size * 0.04F : 0.0F;
+		if (extras) {
+			Shapes.softDisc(graphics, cx, cy, size * 0.95F, FxMath.argb(0.13F * alpha, paint), 2);
+			// A shadow under it, on the paint.
+			Sprites.quad(graphics, cx - size * 0.45F, cy + dripTo - size * 0.04F, cx + size * 0.45F, cy + dripTo - size * 0.04F,
+					cx + size * 0.38F, cy + dripTo + size * 0.04F, cx - size * 0.38F, cy + dripTo + size * 0.04F,
+					FxMath.argb(0.35F * alpha, 0x000000));
+			float turn = time * 0.6F;
+			for (int i = 0; i < 24; i++) {
+				// A dashed ring of its colour turning slowly.
+				if (i % 2 == 1) {
+					continue;
+				}
+				double a0 = Math.PI * 2.0 * i / 24.0 + turn;
+				double a1 = Math.PI * 2.0 * (i + 1) / 24.0 + turn;
+				float r = size * 0.84F;
+				Sprites.bar(graphics, cx + (float) Math.cos(a0) * r, cy + (float) Math.sin(a0) * r, cx + (float) Math.cos(a1) * r,
+						cy + (float) Math.sin(a1) * r, Math.max(1.0F, size * 0.03F), FxMath.argb(0.75F * alpha, shade(color(dye, time, i * 0.04F), 0.2F)));
+			}
+			drawOrbit(graphics, dye, cx, cy, size, time, alpha, false);
+			drawDrips(graphics, dye, cx, cy + bob, size, time, alpha, dripTo - bob, ripples);
+		}
 
-		drawOrbit(graphics, dye, cx, cy, size, time, alpha, false);
-		drawDrips(graphics, dye, cx, cy, size, time, alpha, dripTo, ripples);
-
-		float spin = (float) Math.sin(time * 0.9F) * 0.55F + settle * (float) Math.sin(time * 7.0F) * 0.6F;
-		float tilt = (float) Math.sin(time * 1.3F) * 0.06F + settle * (float) Math.sin(time * 9.0F) * 0.12F;
-		float bob = (float) Math.sin(time * 2.1F) * size * 0.04F;
 		dev.rngdropfx.items.ItemImages.Cube cube = dev.rngdropfx.items.ItemImages.cube(itemName);
 		if (cube != null) {
-			TotemReveal.drawCube(graphics, cube, cx, cy + bob, size, spin, tilt);
+			TotemReveal.drawCube(graphics, cube, cx, cy + bob, size, spin, tilt, pitch);
 		} else {
-			dev.rngdropfx.items.ItemImages.draw(graphics, itemName, fallback, cx, cy + bob, size);
+			float squeeze = Math.max(0.06F, Math.abs((float) Math.cos(spin)));
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(cx, cy + bob);
+			graphics.pose().rotate(tilt);
+			graphics.pose().scale(squeeze, 1.0F);
+			dev.rngdropfx.items.ItemImages.draw(graphics, itemName, fallback, 0.0F, 0.0F, size);
+			graphics.pose().popMatrix();
 		}
-		// Wet paint running down its front, glinting.
-		for (int i = 0; i < 3; i++) {
-			float run = ((time * 0.35F + i * 0.37F) % 1.0F);
-			float x = cx + (i - 1) * size * 0.22F + (float) Math.sin(i * 2.1F) * size * 0.05F;
-			float top = cy + bob - size * 0.25F;
-			float bottom = top + size * (0.18F + 0.45F * FxMath.easeOutCubic(run));
-			float width = size * 0.035F;
-			int drip = color(dye, time, i * 0.3F);
-			float fade = alpha * (1.0F - run * run);
-			Sprites.bar(graphics, x, top, x, bottom, width * 2.0F, FxMath.argb(0.85F * fade, drip));
-			Shapes.disc(graphics, x, bottom, width * 1.4F, FxMath.argb(0.85F * fade, drip));
-			Shapes.disc(graphics, x - width * 0.5F, bottom - width * 0.5F, width * 0.45F, FxMath.argb(0.6F * fade, 0xFFFFFF));
+		if (!extras) {
+			return;
 		}
 		drawOrbit(graphics, dye, cx, cy, size, time, alpha, true);
 		// Twinkles on its edges.
@@ -224,12 +249,12 @@ final class DyeArt {
 				continue;
 			}
 			double angle = Math.PI * 2.0 * Shapes.hash(i * 13 + 700) + time * 0.2F;
-			float x = cx + (float) Math.cos(angle) * size * 0.62F;
-			float y = cy + (float) Math.sin(angle) * size * 0.62F;
-			float arm = size * 0.08F * (twinkle - 0.4F);
+			float x = cx + (float) Math.cos(angle) * size * 0.66F;
+			float y = cy + (float) Math.sin(angle) * size * 0.66F;
+			float arm = size * 0.09F * (twinkle - 0.4F);
 			int color = FxMath.argb(alpha * twinkle, 0xFFFFFF);
-			Sprites.bar(graphics, x - arm, y, x + arm, y, Math.max(0.6F, size * 0.015F), color);
-			Sprites.bar(graphics, x, y - arm, x, y + arm, Math.max(0.6F, size * 0.015F), color);
+			Sprites.bar(graphics, x - arm, y, x + arm, y, Math.max(0.8F, size * 0.018F), color);
+			Sprites.bar(graphics, x, y - arm, x, y + arm, Math.max(0.8F, size * 0.018F), color);
 		}
 	}
 
@@ -246,18 +271,19 @@ final class DyeArt {
 			if ((depth > 0.0F) != front) {
 				continue;
 			}
-			float x = cx + (float) Math.cos(angle) * size * 0.95F;
+			float x = cx + (float) Math.cos(angle) * size * 0.9F;
 			float y = cy + depth * size * 0.28F - (float) Math.cos(angle) * size * 0.12F;
 			float near = 0.5F + 0.5F * depth;
 			float drop = size * (0.045F + 0.03F * near) * (0.8F + 0.4F * Shapes.hash(i + 760));
 			int paint = color(dye, time, i * 0.12F);
 			// A short trail behind each drop.
 			double back = angle - 0.25;
-			float tx = cx + (float) Math.cos(back) * size * 0.95F;
+			float tx = cx + (float) Math.cos(back) * size * 0.9F;
 			float ty = cy + (float) Math.sin(back) * size * 0.28F - (float) Math.cos(back) * size * 0.12F;
-			Sprites.bar(graphics, tx, ty, x, y, drop * 0.9F, FxMath.argb(0.3F * alpha * (0.5F + near), paint));
-			Shapes.disc(graphics, x, y, drop, FxMath.argb(alpha * (0.55F + 0.45F * near), shade(paint, -0.25F + 0.35F * near)));
-			Shapes.disc(graphics, x - drop * 0.35F, y - drop * 0.35F, drop * 0.3F, FxMath.argb(0.6F * alpha * near, 0xFFFFFF));
+			Sprites.bar(graphics, tx, ty, x, y, drop * 0.9F, FxMath.argb(0.35F * alpha * (0.5F + near), paint));
+			Shapes.disc(graphics, x, y, drop * 1.2F, FxMath.argb(alpha, shade(paint, -0.5F)));
+			Shapes.disc(graphics, x, y, drop, FxMath.argb(alpha, shade(paint, -0.2F + 0.3F * near)));
+			Shapes.disc(graphics, x - drop * 0.35F, y - drop * 0.35F, drop * 0.32F, FxMath.argb(0.85F * alpha, 0xFFFFFF));
 		}
 	}
 

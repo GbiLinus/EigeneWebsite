@@ -63,6 +63,8 @@ public final class AreaDetector {
 	private static DropCategory area;
 	private static DropCategory slayer;
 	private static String areaText = "";
+	/** Coins in the purse (or piggy bank) as the sidebar shows them; -1 if it shows none. */
+	private static long purse = -1L;
 	private static int ticksUntilUpdate;
 
 	private AreaDetector() {
@@ -80,6 +82,7 @@ public final class AreaDetector {
 		area = null;
 		slayer = null;
 		areaText = "";
+		purse = -1L;
 		ticksUntilUpdate = 0;
 	}
 
@@ -104,7 +107,39 @@ public final class AreaDetector {
 		}
 		slayer = foundSlayer;
 		area = firstMatch(all, AREAS);
+		purse = purse(sidebar);
 		areaText = areaBuilder.toString().trim();
+	}
+
+	/** The coins of the sidebar's "Purse:" or "Piggy:" line ("Purse: 12,345,678.5 (+50)"); -1 without one. */
+	static long purse(List<String> sidebar) {
+		for (String line : sidebar) {
+			String trimmed = line.trim();
+			String lower = trimmed.toLowerCase(Locale.ROOT);
+			if (!lower.startsWith("purse:") && !lower.startsWith("piggy:")) {
+				continue;
+			}
+			String value = trimmed.substring(trimmed.indexOf(':') + 1).trim();
+			int end = 0;
+			while (end < value.length() && (Character.isDigit(value.charAt(end)) || value.charAt(end) == ',' || value.charAt(end) == '.')) {
+				end++;
+			}
+			String number = value.substring(0, end).replace(",", "");
+			if (number.isEmpty()) {
+				return -1L;
+			}
+			try {
+				return (long) Math.floor(Double.parseDouble(number));
+			} catch (NumberFormatException e) {
+				return -1L;
+			}
+		}
+		return -1L;
+	}
+
+	/** Coins in the purse as the sidebar shows them, or -1. */
+	public static long purse() {
+		return purse;
 	}
 
 	private static DropCategory firstMatch(String text, String[][] table) {
