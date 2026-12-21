@@ -14,6 +14,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.DropSound;
+import dev.rngdropfx.config.DyeLook;
 import dev.rngdropfx.config.FilmQuality;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SceneDrops;
@@ -562,6 +563,8 @@ public final class RngMenuScreen extends Screen {
 						toggle("totem", () -> c.totemAnimation, v -> c.totemAnimation = v))),
 				new Section(section("dyes"), List.of(
 						toggle("dye_animation", () -> c.dyeAnimation, v -> c.dyeAnimation = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.dye_look"), tr("rngdropfx.menu.option.dye_look.tip"),
+								Arrays.asList(DyeLook.values()), c::dyeLookValue, v -> c.dyeLook = v.name(), v -> tr(v.translationKey()), DyeLook::color),
 						new Rows.Buttons(tr("rngdropfx.menu.dye_test"), tr("rngdropfx.menu.dye_test.tip"), List.of(
 								new Button("Jade Dye", true, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Jade Dye", DropTier.CRAZY_RARE)))),
 								new Button("Aurora Dye", false, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Aurora Dye", DropTier.PRAY_RNGESUS)))))))),

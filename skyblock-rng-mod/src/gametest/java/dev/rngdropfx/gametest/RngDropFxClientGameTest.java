@@ -1378,7 +1378,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			boolean dyeSkin = context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.cube("Jade Dye") != null);
 			System.out.println("RNG Drop FX test: Jade Dye skin loaded " + dyeSkin);
 			// A dye has its own animation: a light in the tier's colour gathers, a drop of paint falls and splashes,
-			// the dye rises as a flask and its colour card slides in. Animated dyes run through their colours.
+			// the dye rises out of it as its head (paint orbiting and dripping) and its colour card slides in.
 			context.runOnClient(client -> DropPipeline.playTest(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
 					"", "Jade Dye", 0xFFAA00, "+120% ✯ Magic Find", "Test")));
 			context.waitTicks(2);
@@ -1393,10 +1393,20 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(30);
 			context.takeScreenshot("rngdropfx-98-dye-card");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			// The flask is the other look; an animated dye runs through all its colours.
+			context.runOnClient(client -> RngConfig.get().dyeLook = "FLASK");
 			context.runOnClient(client -> DropPipeline.playTest(new DropEvent(DropTier.CRAZY_RARE, DropCategory.GENERAL,
 					"", "Aurora Dye", 0xFF55FF, "", "Test")));
 			context.waitTicks(70);
-			context.takeScreenshot("rngdropfx-98b-dye-animated");
+			context.takeScreenshot("rngdropfx-98b-dye-flask-animated");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().dyeLook = "HEAD";
+			});
+			context.runOnClient(client -> DropPipeline.playTest(new DropEvent(DropTier.CRAZY_RARE, DropCategory.GENERAL,
+					"", "Aurora Dye", 0xFF55FF, "", "Test")));
+			context.waitTicks(70);
+			context.takeScreenshot("rngdropfx-98d-dye-head-animated");
 			context.runOnClient(client -> {
 				AnimationManager.INSTANCE.clear();
 				RngConfig.get().dyeAnimation = false;
@@ -1408,6 +1418,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 					"the dye animation played while switched off");
 			context.waitTicks(40);
 			context.takeScreenshot("rngdropfx-98c-totem-dye-in-scene");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-98e-dye-in-scene-resting");
 			context.runOnClient(client -> {
 				AnimationManager.INSTANCE.clear();
 				RngConfig.get().dyeAnimation = true;

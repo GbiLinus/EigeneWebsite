@@ -1,5 +1,7 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.config.DyeLook;
+import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.items.Dyes;
 import dev.rngdropfx.items.ItemImages;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -84,8 +86,11 @@ final class TotemReveal {
 		drawSparks(graphics, x, y, size, since, length, alpha);
 		Dyes.Dye dye = Dyes.find(itemName);
 		if (dye != null) {
-			// A dye lands with a splash of its paint behind it and arrives as its flask, sloshing.
+			// A dye lands with a splash of its paint behind it.
 			DyeArt.splash(graphics, dye, x, y + size * 0.22F, size * 0.6F, since - length * 0.82F, since, alpha, itemName.hashCode() & 0xFFFF);
+		}
+		if (dye != null && RngConfig.get().dyeLookValue() == DyeLook.FLASK) {
+			// As its flask, sloshing.
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(cx, cy);
 			graphics.pose().rotate(tilt);
@@ -136,7 +141,12 @@ final class TotemReveal {
 	static void drawResting(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size) {
 		Dyes.Dye dye = Dyes.find(itemName);
 		if (dye != null) {
-			DyeArt.flask(graphics, dye, x, y, size * 1.15F, (System.nanoTime() % 3_600_000_000_000L) / 1.0E9F, 1.0F, 0.0F);
+			float time = (System.nanoTime() % 3_600_000_000_000L) / 1.0E9F;
+			if (RngConfig.get().dyeLookValue() == DyeLook.FLASK) {
+				DyeArt.flask(graphics, dye, x, y, size * 1.15F, time, 1.0F, 0.0F);
+			} else {
+				DyeArt.head(graphics, dye, itemName, fallback, x, y, size, time, 1.0F, 0.0F, size * 0.9F, false);
+			}
 			return;
 		}
 		ItemImages.Cube cube = ItemImages.cube(itemName);

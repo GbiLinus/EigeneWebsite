@@ -3,6 +3,7 @@ package dev.rngdropfx.fx;
 import java.util.Locale;
 
 import dev.rngdropfx.config.AnimationKind;
+import dev.rngdropfx.config.DyeLook;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
@@ -16,9 +17,10 @@ import net.minecraft.sounds.SoundEvents;
 /**
  * The animation of a dye drop. The stage darkens and a light in the tier's colour gathers in the middle,
  * so you know how rare it is before you know what it is. Then a drop of paint falls and bursts into a
- * splash of the dye's colour; a glass flask full of the dye rises out of it, sloshing, while a colour card
- * with its name, hex code and rarity slides in beside it. The name is written in the dye's own colours;
- * animated dyes run through all of theirs.
+ * splash of the dye's colour, and the dye rises out of it: by default its own SkyBlock head, turning in a
+ * halo of its colour with paint orbiting it and dripping from it into the splash; or, as an option, a glass
+ * flask full of its paint, sloshing. A colour card with its name, hex code and rarity slides in beside it.
+ * The name is written in the dye's own colours; animated dyes run through all of theirs.
  *
  * <p>The sound's hit lands on the splash.
  */
@@ -42,6 +44,8 @@ final class DyeAnimation implements HudAnimation {
 	private final int dropNumber;
 	private final long startNanos;
 	private final boolean fullscreen;
+	/** How the dye itself is drawn: its head (the default) or its flask. */
+	private final DyeLook look;
 	private final int seed;
 	private float durationSeconds;
 	private boolean hurried;
@@ -53,6 +57,9 @@ final class DyeAnimation implements HudAnimation {
 		this.dropNumber = dropNumber;
 		this.startNanos = System.nanoTime();
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.DYE);
+		this.look = RngConfig.get().dyeLookValue();
+		// Asks for the head's skin now, so it is there when the dye rises.
+		dev.rngdropfx.items.ItemImages.cube(event.itemName());
 		this.seed = event.itemName().hashCode() & 0xFFFF;
 		this.durationSeconds = Math.max(5.5F, event.tier().baseDurationMs() / 1000.0F) * Math.max(0.6F, durationMultiplier);
 	}
@@ -201,11 +208,18 @@ final class DyeAnimation implements HudAnimation {
 			float settle = (float) Math.exp(-since * 1.6F);
 			float wobble = (float) Math.sin(since * 9.0F) * 0.22F * settle;
 			float bob = (float) Math.sin(time * 2.1F) * 1.5F * (1.0F - settle);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(FLASK_X, flaskY + bob);
-			graphics.pose().rotate(wobble);
-			DyeArt.flask(graphics, dye, 0.0F, 0.0F, size, time, cover, Math.min(1.0F, settle * 1.4F));
-			graphics.pose().popMatrix();
+			if (look == DyeLook.FLASK) {
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(FLASK_X, flaskY + bob);
+				graphics.pose().rotate(wobble);
+				DyeArt.flask(graphics, dye, 0.0F, 0.0F, size, time, cover, Math.min(1.0F, settle * 1.4F));
+				graphics.pose().popMatrix();
+			} else {
+				// Its own head, a little smaller than the flask, dripping into the splash.
+				float head = size * 0.6F;
+				DyeArt.head(graphics, dye, event.itemName(), event.category().icon(), FLASK_X, flaskY + bob, head, time, cover, settle,
+						SPLASH_Y - flaskY - bob, true);
+			}
 			drawSparkles(graphics, time, cover * rise, paint);
 		}
 

@@ -73,6 +73,12 @@ public final class RngConfig {
 	 */
 	public boolean dyeAnimation = true;
 	/**
+	 * How the dye itself looks, a {@link DyeLook}: HEAD (its SkyBlock head as a turning cube, with paint
+	 * orbiting and dripping) or FLASK (a glass flask filled with its colour). Used in the dye animation and
+	 * in every scene's reveal.
+	 */
+	public String dyeLook = DyeLook.HEAD.name();
+	/**
 	 * Writes chat lines that look like drops into {@code .minecraft/rngdropfx/chat-log.txt}, those the mod
 	 * did not recognise and those it did, so a missed line can be added. Off by default.
 	 */
@@ -431,6 +437,10 @@ public final class RngConfig {
 
 	public DropTier slotsMinTierValue() {
 		return DropTier.parse(slotsMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DyeLook dyeLookValue() {
+		return DyeLook.parse(dyeLook, DyeLook.HEAD);
 	}
 
 	public DropSound dropSoundValue() {
@@ -859,6 +869,9 @@ public final class RngConfig {
 		}
 		if (dropSound == null) {
 			dropSound = DropSound.CRYSTAL.name();
+		}
+		if (dyeLook == null) {
+			dyeLook = DyeLook.HEAD.name();
 		}
 		if (voidgloomMinTier == null) {
 			voidgloomMinTier = "CRAZY_RARE";

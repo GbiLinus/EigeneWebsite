@@ -58,13 +58,28 @@ Den Bereich erkennt die Mod in dieser Reihenfolge:
 
 | Stufe | Effekte |
 |---|---|
-| Selten | Banner, Pling, Partikel-Helix |
+| Selten | Banner, kurzer Sound, Partikel-Helix |
 | Sehr selten | + Randleuchten, Konfetti, Arpeggio |
 | Extrem selten | + Bildschirmblitz, Lichtstrahlen, Totem-Fontäne, größerer Banner |
 | Pray RNGesus | + Wackeln, Feuerwerk über dem Kopf, Konfetti-Regen, Totem-Item-Animation |
 | RNGesus Incarnate | + Regenbogen-Schrift, Portal-Säule, mehrere Blitze, End-Portal-Sound |
 
 Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RARE, PRAY RNGESUS, INSANE, ...). Bekannte Top-Items heben die Stufe an. Ein Judgement Core bekommt also immer die große Animation.
+
+Ab „Sehr selten“ baut sich der Banner erst auf: Wo er gleich erscheint, sammelt sich ein Licht in der Farbe der Stufe, Funken werden hineingezogen und eine Linie wächst auf Bannerbreite. Du siehst also zuerst, wie selten der Drop ist, und erst dann, was es ist. Der Aufbau dauert so lange wie der Anstieg des Sounds (bis knapp eine Sekunde), der Banner springt genau auf dem Treffer des Sounds auf, mit einem Ring, der nach außen läuft, und einem Lichtstreifen, der einmal über den Banner zieht. Mit dem Sound-Stil „Klassisch“ und bei „Selten“ erscheint der Banner sofort.
+
+## Sounds
+
+Unter Animationen → Sounds wählst du, wie ein Drop klingt. Alle Klänge sind Minecraft-Sounds, nur du hörst sie, und sie folgen den Lautstärkereglern des Spiels.
+
+| Stil | Klang |
+|---|---|
+| Kristall (Standard) | Amethyst- und Glockenspiel-Töne steigen an, kurze Pause, dann ein Glocken-Akkord auf klingendem Amethyst, ab „Pray RNGesus“ mit tiefem Schlag, danach hohe Töne, die ausklingen |
+| Klassisch | die Jingles der früheren Versionen |
+| Arcade | Chiptune: schnelle Läufe und Arpeggien auf dem Bit-Notenblock, Trommel unter dem Treffer, für die zwei höchsten Stufen eine kurze Siegesschleife |
+| Orchester | Trommelwirbel, der anschwillt, dann Harfe, Flöte, Glocken und Blech, für die höchsten Stufen mit Schlusskadenz |
+
+Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben kurz. In den Cutscenes landet der Treffer genau auf dem Einschlag des Items, im Banner auf dem Aufspringen, in der Dye-Animation auf dem Farbklecks. Auch der Reveal in jeder Szene (Totem-Sound plus Akkord) folgt dem Stil. Die **Hörprobe** im selben Reiter spielt jede Stufe und den Reveal zum Anhören, die Balken der Taste tanzen dabei.
 
 ## Menü
 
@@ -74,24 +89,27 @@ Die Stufe kommt aus den Wörtern der Hypixel-Meldung (RARE, VERY RARE, CRAZY RAR
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
-- In kleinen Fenstern zeigt die Seitenleiste nur Symbole. Passen nicht alle Reiter hinein (kleines Fenster, große GUI-Skalierung), rücken sie enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
+- **Gruppen:** Die Seitenleiste ist in vier Gruppen geordnet: Animationen, Sammlung, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
+- In kleinen Fenstern zeigt die Seitenleiste nur Symbole (die Gruppe als Symbol, der Name als Tooltip). Passt die größte Gruppe nicht hinein (kleines Fenster, große GUI-Skalierung), rücken die Reiter enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
 
-| Reiter | Inhalt |
-|---|---|
-| Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Sounds, Lautstärke |
-| Trophäen | Trophäenschrank mit Gesamtwert und Clips, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
-| Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
-| HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
-| Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
-| Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
-| Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
-| Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
-| Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
-| Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
-| Leistung | live gemessen: wie viel die Mod von jedem Frame braucht, Verlauf der letzten Frames, jeder Teil einzeln, Speicher |
-| Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
-| Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
-| Profile | Einstellungen über alle Instanzen und Versionen behalten, Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
+| Gruppe | Reiter | Inhalt |
+|---|---|---|
+| Animationen | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Chat-Mitschnitt |
+| | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, Dye-Animation mit Ausprobieren, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
+| | Sounds | Sound-Stil (Kristall, Klassisch, Arcade, Orchester), Hörprobe für jede Stufe und den Reveal, Sounds an/aus, Lautstärke, Totem-Sound, Fanfare |
+| | Cutscenes | Vorschau-Bühne, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Dragon Crash mit Summoning-Eye-Regel, Phönix-Pet, Dungeon-Slots, Voidgloom, Revenant, Scatha, Wiki Tiki, Drops pro Szene, Test-Knöpfe |
+| | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
+| | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
+| | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
+| Sammlung | Trophäen | das Sammelalbum: eine Seite pro Event, ein Sticker pro Drop |
+| | Clips | deine Clips als Karten, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
+| | Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
+| Anzeige | HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
+| | Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
+| Werkzeuge | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
+| | Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
+| | Leistung | live gemessen: wie viel die Mod von jedem Frame braucht, Verlauf der letzten Frames, jeder Teil einzeln, Speicher |
+| | Profile | Einstellungen über alle Instanzen und Versionen behalten, Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
 
 ### Design und Akzentfarbe
 
@@ -285,9 +303,25 @@ Alle Animationen zeichnen schräge Kanten, Kreise und Dreiecke als je eine Form,
 
 In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems. Erst danach erscheinen Name und Preis.
 
-Köpfe und Blöcke drehen sich dabei als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Andere Items bleiben ein flaches Bild, das sich dreht. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich das flache Bild.
+Wenn eine Dye landet, platzt hinter ihr ein Klecks ihrer Farbe, und sie bleibt als Kopf mit kreisenden Farbtropfen stehen (oder als Flasche, siehe [Dyes](#dyes)). Köpfe und Blöcke drehen sich als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Andere Items bleiben ein flaches Bild, das sich dreht. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich das flache Bild.
 
-Dazu spielt der Totem-Sound. Im Hintergrund läuft die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Unter Allgemein → Sound haben Totem-Sound und Fanfare je einen eigenen Regler (0 bis 200 %, 0 % schaltet aus). Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
+Dazu spielt der Totem-Sound und darunter ein Akkord im gewählten [Sound-Stil](#sounds); beim Stil „Klassisch“ ist es die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Unter Animationen → Sounds haben Totem-Sound und Fanfare (der Akkord) je einen eigenen Regler (0 bis 200 %, 0 % schaltet aus). Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
+
+## Dyes
+
+Dyes haben eine eigene Animation, egal welche Stufe:
+
+1. Die Bühne wird dunkel, in der Mitte sammelt sich ein Licht in der Farbe der Stufe, Funken fliegen hinein. Ein Tropfen Farbe fällt von oben.
+2. Er platzt zu einem Klecks in der Farbe der Dye, mit Spritzern, die davonfliegen, und Tropfen, die langsam nach unten laufen. Die Bühne blitzt kurz in der Farbe auf und wackelt.
+3. Aus dem Klecks steigt die Dye auf, Lichtstrahlen und Funken in ihrer Farbe drehen sich dahinter. Wie sie aussieht, stellst du unter „Aussehen der Dye“ ein:
+   - **Kopf** (Standard): ihr SkyBlock-Kopf als 3D-Würfel, der sich wiegt und leicht dreht, in einem atmenden Schein und Ring ihrer Farbe. Farbtropfen kreisen auf einer schrägen Bahn um ihn, hinter und vor ihm vorbei, nasse Farbe läuft an ihm herunter, unten sammeln sich Tropfen, fallen in den Klecks und ziehen dort Ringe. An seinen Kanten blitzt es.
+   - **Flasche**: eine runde Glasflasche mit Korken, gefüllt mit ihrer Farbe. Die Farbe schwappt und kommt zur Ruhe, Bläschen steigen auf.
+4. Daneben landet ihre Farbkarte wie ein Farbmuster: ein großes Feld in ihrer Farbe, über das einmal ein Lichtstreifen zieht, darunter Name, Hex-Code und Seltenheit.
+5. Ihr Name steht groß in ihren eigenen Farben darunter, dann Bereich, Magic Find, Preis und Drop-Nummer.
+
+Animierte Dyes (Aurora, Portal, Warden, ...) laufen dabei durch alle ihre Farben: die Tropfen, die Flasche, der Klecks, die Karte und der Name. Die Farben aller 70 Dyes stammen aus dem [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Dyes), bei animierten Dyes die Farbfolge von ihrer Wiki-Seite. Der Treffer des Sounds liegt auf dem Klecks, dazu platscht die Farbe, die Flasche füllt sich und die Karte wird hingelegt.
+
+An- und ausschalten unter Animationen → Effekte → Dyes; dort spielen „Jade Dye“ und „Aurora Dye“ die Animation zum Ausprobieren (ohne zu zählen). Ausgeschaltet läuft eine Dye wie jeder andere Drop. In den Szenen (Plinko-Jackpot, Tiki-Turm, Cutscene) landet sie immer mit einem Klecks ihrer Farbe und bleibt im gewählten Aussehen stehen: als Kopf mit kreisenden Tropfen oder als Flasche. Vollbild und Chat ausblenden gibt es für die Dye-Animation wie für jede andere.
 
 ## Sammelalbum und Clips
 
@@ -553,7 +587,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.4.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-4.5.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -564,7 +598,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.4.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.5.jar`.
 
 ## Befehle
 
@@ -612,6 +646,9 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `hudYOffset` | `0` | Banner nach oben (negativ) oder unten (positiv) |
 | `durationMultiplier` | `1.0` | Animationsdauer (0.3 bis 3.0) |
 | `sounds`, `soundVolume` | `true`, `1.0` | Sounds und deren Lautstärke (0 bis 2) |
+| `dropSound` | `CRYSTAL` | Sound-Stil: `CRYSTAL`, `CLASSIC`, `ARCADE`, `ORCHESTRA` |
+| `dyeAnimation` | `true` | eigene Animation für Dyes (Farbklecks, die Dye, Farbkarte) |
+| `dyeLook` | `HEAD` | Aussehen der Dye: `HEAD` (Kopf mit kreisenden Farbtropfen) oder `FLASK` (Glasflasche) |
 | `worldParticles`, `confetti`, `screenFlash`, `lightRays`, `screenShake`, `totemAnimation`, `banner`, `edgeGlow` | `true` | einzelne Effekte |
 | `itemImageSource` | `AUTO` | Item-Bilder: `AUTO`, `RESOURCE_PACK`, `INTERNET`, `OFF` |
 | `internetAccess` | `true` | Itemliste, Item-Bilder und Preise laden |
@@ -743,8 +780,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 155 Unit-Tests: Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Suche, echten Mausklicks auf Schalter und Vorschau, Akzentfarbe; mit Screenshots
+./gradlew test                 # 318 Unit-Tests: Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation; mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
