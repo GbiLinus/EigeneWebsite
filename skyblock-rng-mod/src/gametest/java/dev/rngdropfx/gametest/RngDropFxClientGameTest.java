@@ -1901,8 +1901,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			});
 			context.waitTicks(30);
 			check(context.computeOnClient(client -> {
-				dev.rngdropfx.profit.ProfitTrackers.Shown shown = dev.rngdropfx.profit.ProfitTrackers.shown();
-				return shown != null && shown.area() == dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS;
+				dev.rngdropfx.profit.ProfitTrackers.Shown profitShown = dev.rngdropfx.profit.ProfitTrackers.shown();
+				return profitShown != null && profitShown.area() == dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS;
 			}), "the area's tracker did not show up in its area");
 			context.takeScreenshot("rngdropfx-99z2-profit-hud-area");
 			context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(null));
