@@ -99,7 +99,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			// 4. A banner with an item picture, started directly.
 			context.runOnClient(client -> DropPipeline.play(new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_SVEN,
 					"", "Overflux Capacitor", 0xAA00AA, "+180% ✯ Magic Find", "Test")));
-			context.waitTicks(30);
+			// First the build-up in the tier's colour while the sound rises; the banner pops on its hit.
+			context.waitTicks(7);
+			context.takeScreenshot("rngdropfx-05a-banner-build-up");
+			context.waitTicks(8);
+			context.takeScreenshot("rngdropfx-05b-banner-pop");
+			context.waitTicks(15);
 			context.takeScreenshot("rngdropfx-05-banner-crazy-rare");
 			context.waitTicks(100);
 
@@ -199,7 +204,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.options.guiScale().set(2));
 			context.getInput().resizeWindow(1280, 720);
 			context.waitTicks(6);
-			for (String tab : new String[] {"general", "trophies", "tools", "effects", "images", "cutscenes", "plinko", "categories", "design", "profiles"}) {
+			for (String tab : new String[] {"general", "effects", "sounds", "cutscenes", "plinko", "categories", "images", "trophies", "clips", "design", "tools",
+					"profiles"}) {
 				context.runOnClient(client -> menu(client).openTab(tab));
 				context.waitTicks(tab.equals("images") ? 40 : 8);
 				context.takeScreenshot("rngdropfx-11-menu-" + tab);
@@ -210,6 +216,35 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 					context.takeScreenshot("rngdropfx-11-menu-" + tab + "-scrolled");
 				}
 			}
+
+			// 7b. The sidebar is grouped: a click on a group's header opens the page last used in that group (the
+			// clips, from the round above), the group unfolds and the others fold away.
+			context.runOnClient(client -> menu(client).openTab("sounds"));
+			context.waitTicks(8);
+			clickCategory(context, "collection");
+			context.waitTicks(4);
+			context.takeScreenshot("rngdropfx-11b-menu-group-unfolding");
+			context.waitTicks(10);
+			check(context.computeOnClient(client -> menu(client).openTabName()).equals("CLIPS"), "the collection header did not open its last page");
+			check(context.computeOnClient(client -> menu(client).tabVisible("trophies")), "the collection group did not unfold");
+			check(!context.computeOnClient(client -> menu(client).tabVisible("sounds")), "the animations group did not fold away");
+			clickCategory(context, "animations");
+			context.waitTicks(14);
+			check(context.computeOnClient(client -> menu(client).openTabName()).equals("SOUNDS"), "the animations header did not go back to its last page");
+			// The listen pads play a tier's sound in the chosen style.
+			context.runOnClient(client -> RngConfig.get().dropSound = "CRYSTAL");
+			double[] pad = context.computeOnClient(client -> {
+				int[] gui = menu(client).locateRow(Component.translatable("rngdropfx.menu.sound_pads").getString());
+				double scale = client.getWindow().getGuiScale();
+				// The upper row of pads: the middle of the row is the gap between the two rows.
+				return gui == null ? null : new double[] {(gui[0] + 0.5) * scale, (gui[1] - 16.5) * scale};
+			});
+			check(pad != null, "the listen pads are not visible");
+			context.getInput().setCursorPos(pad[0], pad[1]);
+			context.waitTicks(2);
+			context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+			context.waitTicks(6);
+			context.takeScreenshot("rngdropfx-11c-menu-sounds-listen");
 
 			// 8. Typing starts a search; clicking a result switches it, like a player would.
 			context.runOnClient(client -> menu(client).openTab("general"));
@@ -1033,6 +1068,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			check(context.computeOnClient(client -> client.gui.screen() instanceof RngMenuScreen), "/rngfx trophies did not open the menu");
 			context.takeScreenshot("rngdropfx-82-trophies");
+			// Recording and the clip cards have their own page in the collection group.
+			context.runOnClient(client -> menu(client).openTab("clips"));
+			context.waitTicks(14);
+			context.takeScreenshot("rngdropfx-82b-clips");
 			context.getInput().setCursorPos(760, 420);
 			context.getInput().scroll(-14);
 			context.waitTicks(14);
@@ -1338,13 +1377,41 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			boolean dyeSkin = context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.cube("Jade Dye") != null);
 			System.out.println("RNG Drop FX test: Jade Dye skin loaded " + dyeSkin);
-			context.runOnClient(client -> DropPipeline.play(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
+			// A dye has its own animation: a light in the tier's colour gathers, a drop of paint falls and splashes,
+			// the dye rises as a flask and its colour card slides in. Animated dyes run through their colours.
+			context.runOnClient(client -> DropPipeline.playTest(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
 					"", "Jade Dye", 0xFFAA00, "+120% ✯ Magic Find", "Test")));
-			context.waitTicks(42);
-			context.takeScreenshot("rngdropfx-97-totem-dye-turning");
-			context.waitTicks(40);
-			context.takeScreenshot("rngdropfx-98-totem-dye-settled");
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentAnimationKind()) == dev.rngdropfx.config.AnimationKind.DYE,
+					"the Jade Dye did not get the dye animation");
+			context.waitTicks(9);
+			context.takeScreenshot("rngdropfx-97-dye-gathering");
+			context.waitTicks(7);
+			context.takeScreenshot("rngdropfx-97b-dye-splash");
+			context.waitTicks(16);
+			context.takeScreenshot("rngdropfx-97c-dye-flask");
+			context.waitTicks(30);
+			context.takeScreenshot("rngdropfx-98-dye-card");
 			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.runOnClient(client -> DropPipeline.playTest(new DropEvent(DropTier.CRAZY_RARE, DropCategory.GENERAL,
+					"", "Aurora Dye", 0xFF55FF, "", "Test")));
+			context.waitTicks(70);
+			context.takeScreenshot("rngdropfx-98b-dye-animated");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().dyeAnimation = false;
+			});
+			context.runOnClient(client -> DropPipeline.playTest(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
+					"", "Jade Dye", 0xFFAA00, "+120% ✯ Magic Find", "Test")));
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentAnimationKind()) != dev.rngdropfx.config.AnimationKind.DYE,
+					"the dye animation played while switched off");
+			context.waitTicks(40);
+			context.takeScreenshot("rngdropfx-98c-totem-dye-in-scene");
+			context.runOnClient(client -> {
+				AnimationManager.INSTANCE.clear();
+				RngConfig.get().dyeAnimation = true;
+			});
 			context.runOnClient(client -> DropPipeline.play(new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.MINING,
 					"", "Enchanted Diamond Block", 0x55FFFF, "", "Test")));
 			context.waitTicks(82);
@@ -1876,6 +1943,23 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			return menu;
 		}
 		throw new AssertionError("the menu is not open");
+	}
+
+	/** Moves the real mouse to a sidebar group's header and clicks it. */
+	private static void clickCategory(ClientGameTestContext context, String name) {
+		double[] point = context.computeOnClient(client -> {
+			int[] gui = menu(client).locateCategory(name);
+			if (gui == null) {
+				return null;
+			}
+			double scale = client.getWindow().getGuiScale();
+			return new double[] {(gui[0] + 0.5) * scale, (gui[1] + 0.5) * scale};
+		});
+		check(point != null, "sidebar group not visible: " + name);
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
 	}
 
 	/** Moves the real mouse to the row with this title and clicks it. */

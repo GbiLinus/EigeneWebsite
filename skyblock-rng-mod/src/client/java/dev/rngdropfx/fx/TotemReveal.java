@@ -1,5 +1,6 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.items.Dyes;
 import dev.rngdropfx.items.ItemImages;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
@@ -81,6 +82,18 @@ final class TotemReveal {
 			Shapes.softDisc(graphics, cx, cy, drawn * 0.75F, FxMath.argb(0.18F * rest * alpha, 0xFFF6C8), 2);
 		}
 		drawSparks(graphics, x, y, size, since, length, alpha);
+		Dyes.Dye dye = Dyes.find(itemName);
+		if (dye != null) {
+			// A dye lands with a splash of its paint behind it and arrives as its flask, sloshing.
+			DyeArt.splash(graphics, dye, x, y + size * 0.22F, size * 0.6F, since - length * 0.82F, since, alpha, itemName.hashCode() & 0xFFFF);
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(cx, cy);
+			graphics.pose().rotate(tilt);
+			graphics.pose().scale(squeeze, 1.0F);
+			DyeArt.flask(graphics, dye, 0.0F, 0.0F, drawn * 1.15F, since, alpha, 0.4F + 0.6F * rest);
+			graphics.pose().popMatrix();
+			return;
+		}
 		ItemImages.Cube cube = ItemImages.cube(itemName);
 		if (cube != null) {
 			drawCube(graphics, cube, cx, cy, drawn, spin(u), tilt);
@@ -121,6 +134,11 @@ final class TotemReveal {
 	 * are their picture. For the scenes that keep showing the drop once the totem flight is over.
 	 */
 	static void drawResting(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size) {
+		Dyes.Dye dye = Dyes.find(itemName);
+		if (dye != null) {
+			DyeArt.flask(graphics, dye, x, y, size * 1.15F, (System.nanoTime() % 3_600_000_000_000L) / 1.0E9F, 1.0F, 0.0F);
+			return;
+		}
 		ItemImages.Cube cube = ItemImages.cube(itemName);
 		if (cube != null) {
 			drawCube(graphics, cube, x, y, size, 0.0F, 0.0F);

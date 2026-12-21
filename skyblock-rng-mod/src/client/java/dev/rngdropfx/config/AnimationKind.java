@@ -28,7 +28,9 @@ public enum AnimationKind {
 	/** The gemstone wall the Scatha breaks through, for the Scatha pet. */
 	SCATHA(true, true),
 	/** The Tiki tower for Wiki Tiki drops, a game board like the slot machine. */
-	TIKI(false, true);
+	TIKI(false, true),
+	/** A dye drop: a splash of its paint, the dye in a glass flask and its colour card. */
+	DYE(false, true);
 
 	private final boolean defaultFullscreen;
 	private final boolean defaultHideChat;

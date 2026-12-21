@@ -84,7 +84,8 @@ final class Cutscene implements HudAnimation {
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		RngConfig config = RngConfig.get();
 		if (config.sounds) {
-			sounds.playFor(event);
+			// The jingle builds up so that its hit lands on the impact, with the totem.
+			sounds.playFor(event.tier(), event.category().sound(), Math.round(IMPACT * 20.0F));
 		}
 		if (!preview && !fullscreen && config.cutsceneCamera && minecraft.player != null) {
 			previousCamera = minecraft.options.getCameraType();

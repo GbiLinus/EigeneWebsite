@@ -62,6 +62,17 @@ public final class RngConfig {
 	/** Volume of the challenge fanfare at every scene's reveal, 0 to 2 (times the master volume). */
 	public float fanfareVolume = 1.0F;
 	/**
+	 * How a drop sounds, a {@link DropSound}: CRYSTAL (rising chimes, a pause, then a bell chord with a
+	 * sparkling tail), CLASSIC (the jingles of the first versions), ARCADE or ORCHESTRA. Also sets the
+	 * sound of the reveal in every scene.
+	 */
+	public String dropSound = DropSound.CRYSTAL.name();
+	/**
+	 * Dyes get their own animation, whatever their tier: a splash of their paint, the dye in a glass flask
+	 * and a colour card with its name and hex code. Off: a dye plays like any other drop.
+	 */
+	public boolean dyeAnimation = true;
+	/**
 	 * Writes chat lines that look like drops into {@code .minecraft/rngdropfx/chat-log.txt}, those the mod
 	 * did not recognise and those it did, so a missed line can be added. Off by default.
 	 */
@@ -420,6 +431,10 @@ public final class RngConfig {
 
 	public DropTier slotsMinTierValue() {
 		return DropTier.parse(slotsMinTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropSound dropSoundValue() {
+		return DropSound.parse(dropSound, DropSound.CRYSTAL);
 	}
 
 	public FilmQuality filmQualityValue() {
@@ -841,6 +856,9 @@ public final class RngConfig {
 		}
 		if (filmQuality == null) {
 			filmQuality = FilmQuality.AUTO.name();
+		}
+		if (dropSound == null) {
+			dropSound = DropSound.CRYSTAL.name();
 		}
 		if (voidgloomMinTier == null) {
 			voidgloomMinTier = "CRAZY_RARE";

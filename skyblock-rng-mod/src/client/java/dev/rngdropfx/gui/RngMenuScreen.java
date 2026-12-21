@@ -13,6 +13,7 @@ import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.command.RngCommands;
 import dev.rngdropfx.config.AnimationKind;
+import dev.rngdropfx.config.DropSound;
 import dev.rngdropfx.config.FilmQuality;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SceneDrops;
@@ -56,27 +57,73 @@ import org.lwjgl.glfw.GLFW;
  * Everything is drawn by the mod itself; changes are saved when the menu closes.
  */
 public final class RngMenuScreen extends Screen {
-	/** The pages; with colourful areas on, each has its own colour (-1: the accent from the Design tab). */
-	private enum Tab {
-		GENERAL(Items.COMPARATOR, 0x6C8CFF),
-		TROPHIES(Items.TOTEM_OF_UNDYING, 0xFFC23D),
-		TOOLS(Items.SPYGLASS, 0x3FD9A0),
-		HUD(Items.CLOCK, 0x4FA8FF),
-		SHARDS(Items.PRISMARINE_SHARD, 0x2EE6CF),
-		COMMANDS(Items.COMMAND_BLOCK, 0xFF8A3D),
-		PERFORMANCE(Items.REDSTONE, 0xA3E635),
-		EFFECTS(Items.FIREWORK_ROCKET, 0xFF5C8A),
-		IMAGES(Items.ITEM_FRAME, 0xC77DFF),
-		CUTSCENES(Items.ENDER_EYE, 0x8A6BFF),
-		PLINKO(Items.AMETHYST_CLUSTER, 0xE86BFF),
-		CATEGORIES(Items.CHEST, 0x79D65A),
-		DESIGN(Items.PAINTING, -1),
-		PROFILES(Items.NAME_TAG, 0xFF7A7A);
+	/** The top groups of the sidebar: the open page's group shows its pages, the others fold away. */
+	private enum Category {
+		ANIMATIONS(Items.NETHER_STAR, 0xFF6BB5),
+		COLLECTION(Items.BOOK, 0xFFC23D),
+		DISPLAY(Items.GLOW_ITEM_FRAME, 0x4FA8FF),
+		TOOLS(Items.ANVIL, 0x3FD9A0);
 
 		private final ItemStack icon;
 		private final int color;
+		private List<Tab> tabs;
 
-		Tab(Item icon, int color) {
+		Category(Item icon, int color) {
+			this.icon = new ItemStack(icon);
+			this.color = color;
+		}
+
+		int tint() {
+			return RngConfig.get().colorfulMenu ? color : Theme.accent();
+		}
+
+		String key() {
+			return "rngdropfx.menu.category." + name().toLowerCase(Locale.ROOT);
+		}
+
+		/** The pages of this group, in sidebar order; worked out once. */
+		List<Tab> tabs() {
+			if (tabs == null) {
+				List<Tab> list = new ArrayList<>();
+				for (Tab candidate : Tab.values()) {
+					if (candidate.category == this) {
+						list.add(candidate);
+					}
+				}
+				tabs = List.copyOf(list);
+			}
+			return tabs;
+		}
+	}
+
+	/**
+	 * The pages, in sidebar order and grouped by {@link Category}; with colourful areas on, each has its own
+	 * colour (-1: the accent from the Design tab).
+	 */
+	private enum Tab {
+		GENERAL(Category.ANIMATIONS, Items.COMPARATOR, 0x6C8CFF),
+		EFFECTS(Category.ANIMATIONS, Items.FIREWORK_ROCKET, 0xFF5C8A),
+		SOUNDS(Category.ANIMATIONS, Items.NOTE_BLOCK, 0x22D3EE),
+		CUTSCENES(Category.ANIMATIONS, Items.ENDER_EYE, 0x8A6BFF),
+		PLINKO(Category.ANIMATIONS, Items.AMETHYST_CLUSTER, 0xE86BFF),
+		CATEGORIES(Category.ANIMATIONS, Items.CHEST, 0x79D65A),
+		IMAGES(Category.ANIMATIONS, Items.ITEM_FRAME, 0xC77DFF),
+		TROPHIES(Category.COLLECTION, Items.TOTEM_OF_UNDYING, 0xFFC23D),
+		CLIPS(Category.COLLECTION, Items.OBSERVER, 0xF97362),
+		SHARDS(Category.COLLECTION, Items.PRISMARINE_SHARD, 0x2EE6CF),
+		HUD(Category.DISPLAY, Items.CLOCK, 0x4FA8FF),
+		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
+		TOOLS(Category.TOOLS, Items.SPYGLASS, 0x3FD9A0),
+		COMMANDS(Category.TOOLS, Items.COMMAND_BLOCK, 0xFF8A3D),
+		PERFORMANCE(Category.TOOLS, Items.REDSTONE, 0xA3E635),
+		PROFILES(Category.TOOLS, Items.NAME_TAG, 0xFF7A7A);
+
+		private final Category category;
+		private final ItemStack icon;
+		private final int color;
+
+		Tab(Category category, Item icon, int color) {
+			this.category = category;
 			this.icon = new ItemStack(icon);
 			this.color = color;
 		}
@@ -91,13 +138,22 @@ public final class RngMenuScreen extends Screen {
 		}
 	}
 
+	/** One row of the sidebar: a group's header ({@code tab} null) or a page, at a height from the list's top. */
+	private record SideEntry(Category category, Tab tab, int y, int height) {
+	}
+
 	private static final String[] PREVIEW_ITEMS = {"Divan's Alloy", "Jade Dye", "Judgement Core", "Necron's Handle", "Flawless Jasper Gemstone",
 			"Overflux Capacitor"};
 	private static final Random RANDOM = new Random();
 	private static final int HEADER = 34;
 	private static final int TAB_HEIGHT_MAX = 22;
+	/** Height of a group's header row in the sidebar, and the room after each group. */
+	private static final int GROUP_HEIGHT = 18;
+	private static final int GROUP_GAP = 3;
 	private static final int RADIUS = 8;
 	private static Tab lastTab = Tab.GENERAL;
+	/** The page last open in each group: clicking a group's header goes back there. */
+	private static final Map<Category, Tab> lastInCategory = new EnumMap<>(Category.class);
 
 	private final Screen parent;
 	private final Map<Tab, List<Section>> pages = new EnumMap<>(Tab.class);
@@ -127,6 +183,12 @@ public final class RngMenuScreen extends Screen {
 	private float previousScroll;
 	private int pageDirection = 1;
 	private final float[] tabHover = new float[Tab.values().length];
+	private final float[] categoryHover = new float[Category.values().length];
+	/** How far each group of the sidebar is unfolded, from 0 to 1; only the open page's group unfolds. */
+	private final float[] categoryOpen = new float[Category.values().length];
+	private boolean categoriesPlaced;
+	/** The sidebar's rows as last laid out, for clicks. */
+	private List<SideEntry> sideEntries = List.of();
 	private float closeHover;
 	private float testHover;
 	private float demoHover;
@@ -152,7 +214,6 @@ public final class RngMenuScreen extends Screen {
 	private float tabScroll;
 	private int tabScrollMax;
 	private int tabsBottom;
-	private boolean menuLabel = true;
 	private Tab scrolledFor;
 	private int closeX;
 	private int closeY;
@@ -240,11 +301,36 @@ public final class RngMenuScreen extends Screen {
 	public boolean tabVisible(String name) {
 		for (Tab candidate : Tab.values()) {
 			if (candidate.name().equalsIgnoreCase(name)) {
-				int top = tabsTop + candidate.ordinal() * tabHeight - Math.round(tabScroll);
+				if (candidate.category != tab.category) {
+					return false;
+				}
+				int top = tabsTop + restingTop(candidate) - Math.round(tabScroll);
 				return top >= tabsTop && top + tabHeight <= tabsBottom + 1;
 			}
 		}
 		return false;
+	}
+
+	/** The open tab's name, e.g. "TROPHIES". Used by the automated client test. */
+	public String openTabName() {
+		return tab.name();
+	}
+
+	/**
+	 * The middle of a sidebar group's header, e.g. "collection", in GUI pixels; null when it is out of view.
+	 * Used by the automated client test.
+	 */
+	public int[] locateCategory(String name) {
+		for (SideEntry entry : sideEntries) {
+			if (entry.tab() == null && entry.category().name().equalsIgnoreCase(name)) {
+				int top = tabsTop + entry.y() - Math.round(tabScroll);
+				if (top < tabsTop || top + entry.height() > tabsBottom) {
+					return null;
+				}
+				return new int[] {wx + sideWidth / 2, top + entry.height() / 2};
+			}
+		}
+		return null;
 	}
 
 	/** The current search text. Used by the automated client test. */
@@ -265,6 +351,7 @@ public final class RngMenuScreen extends Screen {
 		pageDirection = target.ordinal() > tab.ordinal() ? 1 : -1;
 		tab = target;
 		lastTab = target;
+		lastInCategory.put(target.category, target);
 		scroll = 0.0F;
 		scrollTarget = 0.0F;
 		pageNanos = System.nanoTime();
@@ -438,13 +525,6 @@ public final class RngMenuScreen extends Screen {
 						slider("duration", 0.3, 3.0, 0.05, c::durationMultiplierValue, v -> c.durationMultiplier = (float) v,
 								v -> String.format(Locale.ROOT, "%.2f×", v)))),
 				new Section(section("animations"), animationSwitches(c)),
-				new Section(section("sound"), List.of(
-						toggle("sounds", () -> c.sounds, v -> c.sounds = v),
-						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%"),
-						slider("totem_volume", 0.0, 2.0, 0.05, c::totemSoundVolumeValue, v -> c.totemSoundVolume = (float) v,
-								v -> Math.round(v * 100) + "%"),
-						slider("fanfare_volume", 0.0, 2.0, 0.05, c::fanfareVolumeValue, v -> c.fanfareVolume = (float) v,
-								v -> Math.round(v * 100) + "%"))),
 				new Section(section("diagnostics"), List.of(
 						toggle("chat_log", () -> c.chatLog, v -> c.chatLog = v),
 						new Rows.StatusList(tr("rngdropfx.menu.chat_log_status"), RngMenuScreen::chatLogStatus),
@@ -453,7 +533,9 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.chat_log_clear"), false, dev.rngdropfx.detect.ChatLog::clear))),
 						new Rows.Note(tr("rngdropfx.menu.chat_log.note"))))));
 
-		pages.put(Tab.TROPHIES, trophyPage(c));
+		pages.put(Tab.SOUNDS, soundPage(c));
+		pages.put(Tab.TROPHIES, List.of(new Section(section("cabinet"), List.of(trophyAlbum))));
+		pages.put(Tab.CLIPS, clipPage(c));
 		pages.put(Tab.TOOLS, toolsPage(c));
 		pages.put(Tab.HUD, hudPage(c));
 		pages.put(Tab.SHARDS, shardPage(c));
@@ -478,6 +560,11 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("world"), List.of(
 						toggle("world_particles", () -> c.worldParticles, v -> c.worldParticles = v),
 						toggle("totem", () -> c.totemAnimation, v -> c.totemAnimation = v))),
+				new Section(section("dyes"), List.of(
+						toggle("dye_animation", () -> c.dyeAnimation, v -> c.dyeAnimation = v),
+						new Rows.Buttons(tr("rngdropfx.menu.dye_test"), tr("rngdropfx.menu.dye_test.tip"), List.of(
+								new Button("Jade Dye", true, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Jade Dye", DropTier.CRAZY_RARE)))),
+								new Button("Aurora Dye", false, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Aurora Dye", DropTier.PRAY_RNGESUS)))))))),
 				new Section(section("special"), List.of(
 						toggle("spawn_events", () -> c.spawnEvents, v -> c.spawnEvents = v),
 						toggle("good_catch", () -> c.showGoodCatch, v -> c.showGoodCatch = v),
@@ -1168,7 +1255,29 @@ public final class RngMenuScreen extends Screen {
 		trophyAlbum.showPage(category);
 	}
 
-	private List<Section> trophyPage(RngConfig c) {
+	/** A dye drop for the test buttons. */
+	private static dev.rngdropfx.detect.DropEvent dyeSample(String name, DropTier tier) {
+		return new dev.rngdropfx.detect.DropEvent(tier, DropCategory.MINING, "", name, 0xFFAA00, "+120% ✯ Magic Find", "Test");
+	}
+
+	private List<Section> soundPage(RngConfig c) {
+		return List.of(
+				new Section(section("sound_style"), List.of(
+						new Rows.Choice<>(tr("rngdropfx.menu.option.drop_sound"), tr("rngdropfx.menu.option.drop_sound.tip"),
+								Arrays.asList(DropSound.values()), c::dropSoundValue, v -> c.dropSound = v.name(),
+								v -> tr(v.translationKey()), DropSound::color),
+						new SoundPads(tr("rngdropfx.menu.sound_pads")),
+						new Rows.Note(tr("rngdropfx.menu.sound_style.note")))),
+				new Section(section("sound"), List.of(
+						toggle("sounds", () -> c.sounds, v -> c.sounds = v),
+						slider("volume", 0.0, 2.0, 0.05, c::soundVolumeValue, v -> c.soundVolume = (float) v, v -> Math.round(v * 100) + "%"),
+						slider("totem_volume", 0.0, 2.0, 0.05, c::totemSoundVolumeValue, v -> c.totemSoundVolume = (float) v,
+								v -> Math.round(v * 100) + "%"),
+						slider("fanfare_volume", 0.0, 2.0, 0.05, c::fanfareVolumeValue, v -> c.fanfareVolume = (float) v,
+								v -> Math.round(v * 100) + "%"))));
+	}
+
+	private List<Section> clipPage(RngConfig c) {
 		List<String> microphones = new ArrayList<>();
 		microphones.add("");
 		microphones.addAll(dev.rngdropfx.clips.ClipRecorder.microphones());
@@ -1180,7 +1289,6 @@ public final class RngMenuScreen extends Screen {
 		List<Integer> rates = List.of(20, 30, 60);
 		ClipItemGrid clipItems = new ClipItemGrid(section("clip_items"));
 		return List.of(
-				new Section(section("cabinet"), List.of(trophyAlbum)),
 				new Section(section("clip_cards"), List.of(new TrophyShelf(section("clip_cards"), true))),
 				new Section(section("clips"), List.of(
 						toggle("clips", () -> c.clips, v -> c.clips = v),
@@ -1355,12 +1463,64 @@ public final class RngMenuScreen extends Screen {
 		return mouseX >= closeX && mouseX < closeX + 18 && mouseY >= closeY && mouseY < closeY + 18;
 	}
 
-	private int tabAt(double mouseX, double mouseY) {
+	/** The sidebar row under the mouse: a group's header or a page; null for none. */
+	private SideEntry sideEntryAt(double mouseX, double mouseY) {
 		if (mouseX < wx + 4 || mouseX >= wx + sideWidth - 4 || mouseY < tabsTop || mouseY >= tabsBottom) {
-			return -1;
+			return null;
 		}
-		int index = (int) ((mouseY - tabsTop + Math.round(tabScroll)) / tabHeight);
-		return index < Tab.values().length ? index : -1;
+		double y = mouseY - tabsTop + Math.round(tabScroll);
+		for (SideEntry entry : sideEntries) {
+			if (y >= entry.y() && y < entry.y() + entry.height()) {
+				return entry;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Where a page's row sits, from the top of the sidebar's list, with its group unfolded and the others
+	 * folded: the place it settles at.
+	 */
+	private int restingTop(Tab target) {
+		int y = 0;
+		for (Category category : Category.values()) {
+			y += GROUP_HEIGHT;
+			if (category == target.category) {
+				return y + category.tabs().indexOf(target) * tabHeight;
+			}
+			y += GROUP_GAP;
+		}
+		return y;
+	}
+
+	/** The height of the sidebar's list with its biggest group unfolded. */
+	private int restingHeight() {
+		int most = 0;
+		for (Category category : Category.values()) {
+			most = Math.max(most, category.tabs().size());
+		}
+		return Category.values().length * (GROUP_HEIGHT + GROUP_GAP) + most * tabHeight;
+	}
+
+	/** Lays the sidebar's rows out as the groups are unfolded now. */
+	private List<SideEntry> layOutSide() {
+		List<SideEntry> entries = new ArrayList<>();
+		int y = 0;
+		for (Category category : Category.values()) {
+			entries.add(new SideEntry(category, null, y, GROUP_HEIGHT));
+			y += GROUP_HEIGHT;
+			float open = FxEase.inOut(categoryOpen[category.ordinal()]);
+			if (open > 0.001F) {
+				int child = y;
+				for (Tab candidate : category.tabs()) {
+					entries.add(new SideEntry(category, candidate, child, tabHeight));
+					child += tabHeight;
+				}
+				y += Math.round((child - y) * open);
+			}
+			y += GROUP_GAP;
+		}
+		return entries;
 	}
 
 	private boolean inSideButton(int buttonY, double mouseX, double mouseY) {
@@ -1406,10 +1566,16 @@ public final class RngMenuScreen extends Screen {
 			onClose();
 			return true;
 		}
-		int index = tabAt(mouseX, mouseY);
-		if (index >= 0) {
+		SideEntry entry = sideEntryAt(mouseX, mouseY);
+		if (entry != null) {
 			clickSound(1.0F);
-			switchTab(Tab.values()[index]);
+			if (entry.tab() != null) {
+				switchTab(entry.tab());
+			} else if (entry.category() != tab.category || !search.value().isBlank()) {
+				// A group's header opens the page last used in that group.
+				List<Tab> tabs = entry.category().tabs();
+				switchTab(lastInCategory.getOrDefault(entry.category(), tabs.get(0)));
+			}
 			return true;
 		}
 		if (inSideButton(testY, mouseX, mouseY)) {
@@ -1658,23 +1824,26 @@ public final class RngMenuScreen extends Screen {
 		contentTop = wy + HEADER + 1;
 		contentRight = wx + ww - 1;
 		contentBottom = wy + wh - 1;
-		int count = Tab.values().length;
-		tabsBottom = wy + wh - 6;
-		tabsTop = wy + HEADER + (compact ? 8 : 26);
-		menuLabel = !compact;
-		if (!compact && (tabsBottom - tabsTop) / count < 18) {
-			// Short windows: the "Menu" label makes room for the tabs.
-			tabsTop = wy + HEADER + 6;
-			menuLabel = false;
+		int most = 0;
+		for (Category category : Category.values()) {
+			most = Math.max(most, category.tabs().size());
 		}
-		// Squeeze the tabs so they stay inside the window; if even that is not enough, the sidebar scrolls.
-		tabHeight = Math.max(16, Math.min(TAB_HEIGHT_MAX, (tabsBottom - tabsTop) / count));
-		tabScrollMax = Math.max(0, count * tabHeight - (tabsBottom - tabsTop));
+		tabsBottom = wy + wh - 6;
+		tabsTop = wy + HEADER + 8;
+		// Squeeze the pages so the biggest group stays inside the window; if even that is not enough, the sidebar scrolls.
+		int groups = Category.values().length * (GROUP_HEIGHT + GROUP_GAP);
+		tabHeight = Math.max(16, Math.min(TAB_HEIGHT_MAX, (tabsBottom - tabsTop - groups) / most));
+		if (!categoriesPlaced) {
+			categoriesPlaced = true;
+			categoryOpen[tab.category.ordinal()] = 1.0F;
+		}
+		tabScrollMax = Math.max(0, restingTop(tab) + (tab.category.tabs().size() - tab.category.tabs().indexOf(tab)) * tabHeight
+				+ (Category.values().length - tab.category.ordinal() - 1) * (GROUP_HEIGHT + GROUP_GAP) + GROUP_GAP - (tabsBottom - tabsTop));
 		tabScroll = Math.max(0.0F, Math.min(tabScrollMax, tabScroll));
 		if (scrolledFor != tab) {
 			// The open tab is always in view.
 			scrolledFor = tab;
-			int top = tab.ordinal() * tabHeight;
+			int top = restingTop(tab);
 			int visible = tabsBottom - tabsTop;
 			if (top < tabScroll) {
 				tabScroll = top;
@@ -1757,62 +1926,144 @@ public final class RngMenuScreen extends Screen {
 
 	private boolean drawSidebar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		boolean clickable = false;
-		Tab[] tabs = Tab.values();
 		boolean searching = !search.value().isBlank();
-		if (menuLabel) {
-			UiDraw.label(graphics, font, tr("rngdropfx.menu.section.menu"), wx + 14, wy + HEADER + 11, Theme.argb(1.0F, Theme.TEXT_FAINT));
+		boolean colourful = RngConfig.get().colorfulMenu;
+		// The open page's group unfolds, the others fold away.
+		for (Category category : Category.values()) {
+			float target = category == tab.category ? 1.0F : 0.0F;
+			float now = categoryOpen[category.ordinal()];
+			categoryOpen[category.ordinal()] = now < target ? Math.min(target, now + dt / 0.28F) : Math.max(target, now - dt / 0.28F);
 		}
+		sideEntries = layOutSide();
 		int scroll = Math.round(tabScroll);
 		if (tabScrollMax > 0) {
 			graphics.enableScissor(wx + 1, tabsTop, wx + sideWidth, tabsBottom);
 		}
-		float target = tabsTop + tab.ordinal() * tabHeight;
-		moveIndicator(target);
 		int left = wx + 6;
 		int right = wx + sideWidth - 6;
+		int indent = compact ? 0 : 10;
+		float target = tabsTop + restingTop(tab);
+		for (SideEntry entry : sideEntries) {
+			if (entry.tab() == tab) {
+				target = tabsTop + entry.y();
+			}
+		}
+		moveIndicator(target);
 		int iy = Math.round(indicatorY) - scroll;
 		// Stretched along the way it moves, the trailing edge lagging behind.
 		int stretch = Math.round(Math.min(10.0F, Math.abs(indicatorSpeed) * 0.025F));
 		int indicatorTop = indicatorSpeed > 0.0F ? iy - stretch : iy;
 		int indicatorBottom = indicatorSpeed < 0.0F ? iy + tabHeight - 2 + stretch : iy + tabHeight - 2;
-		float selectedAlpha = searching ? 0.35F : 1.0F;
-		UiDraw.roundRect(graphics, left, indicatorTop, right, indicatorBottom, 5, Theme.argb(selectedAlpha, Theme.HOVER));
-		graphics.fillGradient(left + 1, indicatorTop + 1, right - 1, indicatorBottom - 1, Theme.argb(0.16F * selectedAlpha, palette.accent()),
+		float selectedAlpha = (searching ? 0.35F : 1.0F) * FxEase.inOut(categoryOpen[tab.category.ordinal()]);
+		int rowLeft = left + indent;
+		UiDraw.roundRect(graphics, rowLeft, indicatorTop, right, indicatorBottom, 5, Theme.argb(selectedAlpha, Theme.HOVER));
+		graphics.fillGradient(rowLeft + 1, indicatorTop + 1, right - 1, indicatorBottom - 1, Theme.argb(0.16F * selectedAlpha, palette.accent()),
 				Theme.argb(0.03F * selectedAlpha, palette.accent()));
-		UiDraw.roundBorder(graphics, left, indicatorTop, right, indicatorBottom, 5, Theme.argb(0.35F * selectedAlpha, Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.5F)));
-		UiDraw.roundRect(graphics, left - 1, indicatorTop + 4, left + 3, indicatorBottom - 4, 2, Theme.argb(0.25F * selectedAlpha, palette.accent()));
-		UiDraw.roundRect(graphics, left, indicatorTop + 5, left + 2, indicatorBottom - 5, 1, Theme.argb(selectedAlpha, palette.accent()));
+		UiDraw.roundBorder(graphics, rowLeft, indicatorTop, right, indicatorBottom, 5,
+				Theme.argb(0.35F * selectedAlpha, Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.5F)));
+		UiDraw.roundRect(graphics, rowLeft - 1, indicatorTop + 4, rowLeft + 3, indicatorBottom - 4, 2, Theme.argb(0.25F * selectedAlpha, palette.accent()));
+		UiDraw.roundRect(graphics, rowLeft, indicatorTop + 5, rowLeft + 2, indicatorBottom - 5, 1, Theme.argb(selectedAlpha, palette.accent()));
 
-		int hoveredTab = tabAt(mouseX, mouseY);
-		for (int i = 0; i < tabs.length; i++) {
-			Tab candidate = tabs[i];
-			int ty = tabsTop + i * tabHeight - scroll;
-			boolean selected = candidate == tab && !searching;
-			tabHover[i] = UiDraw.approach(tabHover[i], hoveredTab == i ? 1.0F : 0.0F, dt, 16.0F);
-			if (!selected && tabHover[i] > 0.01F) {
-				UiDraw.roundRect(graphics, left, ty, right, ty + tabHeight - 2, 5, Theme.argb(0.55F * tabHover[i], Theme.HOVER));
-			}
-			int iconX = compact ? wx + (sideWidth - 16) / 2 : left + 8;
-			int iconY = ty + (tabHeight - 2 - 16) / 2;
-			boolean colourful = RngConfig.get().colorfulMenu;
-			int tabColor = candidate.tint();
-			if (colourful) {
-				// A small tile in the page's colour behind its icon.
-				float strength = selected ? 0.42F : 0.16F + 0.14F * tabHover[i];
-				UiDraw.roundRect(graphics, iconX - 2, iconY - 2, iconX + 18, iconY + 18, 4, Theme.argb(strength, tabColor));
-			}
-			graphics.item(candidate.icon, iconX, iconY);
-			String label = tr(candidate.key());
-			if (!compact) {
-				int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, tabColor, 0.35F) : Theme.TEXT_MUTED;
-				int color = selected ? palette.text() : Theme.mix(idle, Theme.TEXT_SUB, tabHover[i]);
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, label, right - left - 34), left + 30, ty + (tabHeight - 2 - 8) / 2,
-						Theme.argb(1.0F, color));
-			} else if (hoveredTab == i) {
-				graphics.setTooltipForNextFrame(font, Component.literal(label), mouseX, mouseY);
-			}
+		SideEntry hovered = sideEntryAt(mouseX, mouseY);
+		for (Category category : Category.values()) {
+			float hover = categoryHover[category.ordinal()];
+			categoryHover[category.ordinal()] = UiDraw.approach(hover,
+					hovered != null && hovered.tab() == null && hovered.category() == category ? 1.0F : 0.0F, dt, 16.0F);
 		}
-		clickable |= hoveredTab >= 0;
+		for (Tab candidate : Tab.values()) {
+			tabHover[candidate.ordinal()] = UiDraw.approach(tabHover[candidate.ordinal()], hovered != null && hovered.tab() == candidate ? 1.0F : 0.0F,
+					dt, 16.0F);
+		}
+		for (SideEntry entry : sideEntries) {
+			if (entry.tab() != null) {
+				continue;
+			}
+			Category category = entry.category();
+			int groupColor = category.tint();
+			boolean active = category == tab.category;
+			float hover = categoryHover[category.ordinal()];
+			float open = FxEase.inOut(categoryOpen[category.ordinal()]);
+			int hy = tabsTop + entry.y() - scroll;
+			if (hover > 0.01F) {
+				UiDraw.roundRect(graphics, left, hy, right, hy + GROUP_HEIGHT - 2, 5, Theme.argb(0.45F * hover, Theme.HOVER));
+			}
+			if (compact) {
+				int iconX = wx + (sideWidth - 16) / 2;
+				UiDraw.roundRect(graphics, iconX - 2, hy - 1, iconX + 18, hy + 17, 4, Theme.argb(active ? 0.5F : 0.22F + 0.2F * hover, groupColor));
+				graphics.item(category.icon, iconX, hy);
+				if (hovered == entry) {
+					graphics.setTooltipForNextFrame(font, Component.literal(tr(category.key())), mouseX, mouseY);
+				}
+			} else {
+				// The group's icon, small, on a tile in its colour; then its name and a fold arrow.
+				UiDraw.roundRect(graphics, left + 1, hy + 1, left + 15, hy + 15, 4, Theme.argb(active ? 0.42F : 0.18F + 0.16F * hover, groupColor));
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(left + 2.5F, hy + 2.5F);
+				graphics.pose().scale(0.6875F, 0.6875F);
+				graphics.item(category.icon, 0, 0);
+				graphics.pose().popMatrix();
+				String name = tr(category.key());
+				int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, groupColor, 0.45F) : Theme.TEXT_MUTED;
+				int nameColor = active ? (colourful ? Theme.mix(Theme.TEXT, groupColor, 0.35F) : Theme.TEXT) : Theme.mix(idle, Theme.TEXT_SUB, hover);
+				UiDraw.label(graphics, font, UiDraw.ellipsize(font, name, right - left - 34), left + 20, hy + 4, Theme.argb(1.0F, nameColor));
+				String arrow = open > 0.5F ? "▾" : "▸";
+				UiDraw.text(graphics, font, arrow, right - 9, hy + 4, Theme.argb(0.55F + 0.45F * Math.max(hover, open), active ? groupColor : Theme.TEXT_FAINT));
+			}
+			if (open <= 0.001F) {
+				continue;
+			}
+			// The group's pages, uncovered as it unfolds.
+			List<Tab> tabs = category.tabs();
+			int childTop = hy + GROUP_HEIGHT;
+			int shown = Math.round(tabs.size() * tabHeight * open);
+			int clipTop = Math.max(childTop, tabScrollMax > 0 ? tabsTop : childTop);
+			int clipBottom = Math.min(childTop + shown, tabScrollMax > 0 ? tabsBottom : childTop + shown);
+			if (clipBottom <= clipTop) {
+				continue;
+			}
+			graphics.enableScissor(wx + 1, clipTop, wx + sideWidth, clipBottom);
+			// A thin line in the group's colour joins its pages, with a tick to each.
+			int guideX = compact ? wx + 3 : left + 6;
+			int lastCenter = childTop + (tabs.size() - 1) * tabHeight + (tabHeight - 2) / 2;
+			graphics.fill(guideX, childTop - 1, guideX + 1, lastCenter + 1, Theme.argb(0.32F, groupColor));
+			for (int i = 0; i < tabs.size(); i++) {
+				Tab candidate = tabs.get(i);
+				int ty = childTop + i * tabHeight;
+				boolean selected = candidate == tab && !searching;
+				float tabHoverNow = tabHover[candidate.ordinal()];
+				int center = ty + (tabHeight - 2) / 2;
+				if (!compact) {
+					graphics.fill(guideX + 1, center, rowLeft - 1, center + 1, Theme.argb(selected ? 0.9F : 0.32F, groupColor));
+				}
+				if (selected) {
+					graphics.fill(guideX, ty, guideX + 1, ty + tabHeight - 2, Theme.argb(0.95F, groupColor));
+				}
+				if (!selected && tabHoverNow > 0.01F) {
+					UiDraw.roundRect(graphics, rowLeft, ty, right, ty + tabHeight - 2, 5, Theme.argb(0.55F * tabHoverNow, Theme.HOVER));
+				}
+				int iconX = compact ? wx + (sideWidth - 16) / 2 + 1 : rowLeft + 6;
+				int iconY = ty + (tabHeight - 2 - 16) / 2;
+				int tabColor = candidate.tint();
+				if (colourful) {
+					// A small tile in the page's colour behind its icon; flush with the icon when the rows are tight.
+					float strength = selected ? 0.42F : 0.16F + 0.14F * tabHoverNow;
+					int pad = tabHeight >= 20 ? 2 : 0;
+					UiDraw.roundRect(graphics, iconX - pad, iconY - pad, iconX + 16 + pad, iconY + 16 + pad, pad > 0 ? 4 : 3, Theme.argb(strength, tabColor));
+				}
+				graphics.item(candidate.icon, iconX, iconY);
+				String label = tr(candidate.key());
+				if (!compact) {
+					int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, tabColor, 0.35F) : Theme.TEXT_MUTED;
+					int color = selected ? palette.text() : Theme.mix(idle, Theme.TEXT_SUB, tabHoverNow);
+					UiDraw.text(graphics, font, UiDraw.ellipsize(font, label, right - rowLeft - 30), rowLeft + 27, ty + (tabHeight - 2 - 8) / 2,
+							Theme.argb(1.0F, color));
+				} else if (hovered != null && hovered.tab() == candidate) {
+					graphics.setTooltipForNextFrame(font, Component.literal(label), mouseX, mouseY);
+				}
+			}
+			graphics.disableScissor();
+		}
+		clickable |= hovered != null && (hovered.tab() != null || hovered.category() != tab.category || searching);
 		if (tabScrollMax > 0) {
 			graphics.disableScissor();
 			// Fades at the edges that have more tabs behind them.
@@ -1830,7 +2081,7 @@ public final class RngMenuScreen extends Screen {
 		}
 
 		// Quick test buttons at the bottom, if there is room.
-		int tabsEnd = tabsTop + tabs.length * tabHeight;
+		int tabsEnd = tabsTop + restingHeight();
 		int bottom = wy + wh;
 		int buttonsTop = bottom - (compact ? 50 : 72);
 		if (buttonsTop < tabsEnd + 6) {
@@ -1909,8 +2160,8 @@ public final class RngMenuScreen extends Screen {
 			int span = contentRight - contentLeft;
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(-pageDirection * span * 0.3F * swipe, 0.0F);
-			drawPage(graphics, pages.getOrDefault(previousTab, List.of()), tr(previousTab.key()), tr(previousTab.key() + ".desc"), previousScroll,
-					-10_000, -10_000, false, false, 1.0F);
+			drawPage(graphics, pages.getOrDefault(previousTab, List.of()), previousTab.category, tr(previousTab.key()), tr(previousTab.key() + ".desc"),
+					previousScroll, -10_000, -10_000, false, false, 1.0F);
 			graphics.pose().popMatrix();
 			fillContentShape(graphics, Theme.argb(0.6F * swipe, Theme.BG_DEEP));
 			float offset = pageDirection * span * (1.0F - swipe);
@@ -1918,7 +2169,7 @@ public final class RngMenuScreen extends Screen {
 			graphics.pose().translate(offset, 0.0F);
 			drawSheetEdge(graphics, 1.0F - swipe);
 			fillContentShape(graphics, Theme.argb(1.0F, Theme.BG));
-			clickable = drawPage(graphics, sections, tr(tab.key()), tr(tab.key() + ".desc"), scroll, -10_000, -10_000, false, true, age);
+			clickable = drawPage(graphics, sections, tab.category, tr(tab.key()), tr(tab.key() + ".desc"), scroll, -10_000, -10_000, false, true, age);
 			graphics.pose().popMatrix();
 		} else {
 			String title;
@@ -1934,7 +2185,8 @@ public final class RngMenuScreen extends Screen {
 				title = tr(tab.key());
 				description = tr(tab.key() + ".desc");
 			}
-			clickable = drawPage(graphics, sections, title, description, scroll, mouseX, mouseY, mouseInContent, true, age);
+			clickable = drawPage(graphics, sections, searching ? null : tab.category, title, description, scroll, mouseX, mouseY, mouseInContent, true,
+					age);
 			// A search result fades in from the background colour.
 			if (previousTab == null && pageIn < 1.0F) {
 				fillContentShape(graphics, Theme.argb(1.0F - pageIn, Theme.BG));
@@ -1978,13 +2230,14 @@ public final class RngMenuScreen extends Screen {
 	 * Draws one page: its title, its description and its sections as cards. Fresh pages let their cards
 	 * rise into place one after another.
 	 *
+	 * @param group       the sidebar group the page belongs to, shown as a small tag after the title; null for none
 	 * @param interactive whether the rows react to the mouse
 	 * @param measure     whether this page's height sets the scroll range
 	 * @param age         seconds since the page was opened, for the cards rising in
 	 * @return whether the mouse is over something clickable
 	 */
-	private boolean drawPage(GuiGraphicsExtractor graphics, List<Section> sections, String title, String description, float pageScroll, int mouseX,
-			int mouseY, boolean interactive, boolean measure, float age) {
+	private boolean drawPage(GuiGraphicsExtractor graphics, List<Section> sections, Category group, String title, String description,
+			float pageScroll, int mouseX, int mouseY, boolean interactive, boolean measure, float age) {
 		int viewHeight = contentBottom - contentTop;
 		int padLeft = 14;
 		int padRight = scrollbarVisible ? 18 : 14;
@@ -1999,6 +2252,18 @@ public final class RngMenuScreen extends Screen {
 		int underline = Math.round(Math.min(titleWidth, 28) * FxEase.out(Theme.clamp01((age - 0.08F) / 0.35F)));
 		if (underline > 0) {
 			UiDraw.roundRect(graphics, left, y + 10, left + underline, y + 12, 1, Theme.argb(0.9F, palette.accent()));
+		}
+		if (group != null) {
+			// Where the page sits: a small tag with its group's name after the title.
+			String groupName = tr(group.key());
+			int tagLeft = left + titleWidth + 8;
+			int tagWidth = UiDraw.labelWidth(font, groupName) + 10;
+			if (tagLeft + tagWidth < left + innerWidth) {
+				int groupColor = group.tint();
+				UiDraw.roundRect(graphics, tagLeft, y - 2, tagLeft + tagWidth, y + 9, 5, Theme.argb(0.16F, groupColor));
+				UiDraw.roundBorder(graphics, tagLeft, y - 2, tagLeft + tagWidth, y + 9, 5, Theme.argb(0.4F, groupColor));
+				UiDraw.label(graphics, font, groupName, tagLeft + 5, y, Theme.argb(1.0F, Theme.mix(Theme.TEXT_SUB, groupColor, 0.5F)));
+			}
 		}
 		y += 15;
 		for (String line : Rows.wrap(font, description, innerWidth, 4)) {
@@ -2097,6 +2362,12 @@ public final class RngMenuScreen extends Screen {
 		static float out(float x) {
 			float k = 1.0F - Theme.clamp01(x);
 			return 1.0F - k * k * k;
+		}
+
+		/** Slow at both ends: for a group of the sidebar folding open or shut. */
+		static float inOut(float x) {
+			float t = Theme.clamp01(x);
+			return t < 0.5F ? 4.0F * t * t * t : 1.0F - (float) Math.pow(-2.0F * t + 2.0F, 3) / 2.0F;
 		}
 
 		/** A swipe: fast, then a long soft landing. */

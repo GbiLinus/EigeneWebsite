@@ -34,6 +34,12 @@ final class DropAnimation implements HudAnimation {
 	/** Plays big in the middle of a dark stage instead of over the world. */
 	private final boolean fullscreen;
 	private float durationSeconds;
+	/**
+	 * Seconds of build-up before the banner pops: a light in the tier's colour gathers while the sound
+	 * rises, so its hit lands on the pop. None for the classic sound and the smallest tier.
+	 */
+	private final float charge;
+	private boolean activated;
 	private boolean hurried;
 	private boolean burstSpawned;
 	private int ticks;
@@ -47,6 +53,7 @@ final class DropAnimation implements HudAnimation {
 		this.seed = startNanos ^ event.itemName().hashCode();
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.BANNER);
 		this.durationSeconds = event.tier().baseDurationMs() / 1000.0F * durationMultiplier;
+		this.charge = Math.min(1.0F, SoundScheduler.hitTicks(event.tier()) / 20.0F);
 	}
 
 	DropEvent event() {
@@ -64,19 +71,25 @@ final class DropAnimation implements HudAnimation {
 		if (config.sounds) {
 			sounds.playFor(event);
 		}
-		if (config.totemAnimation && event.tier().atLeast(config.totemMinTierValue()) && minecraft.player != null) {
-			minecraft.gameRenderer.displayItemActivation(ItemImages.bestStack(event.itemName(), event.category().icon().copy()));
-		}
 	}
 
 	@Override
 	public void tick(Minecraft minecraft) {
+		// The totem of the item goes off when the banner pops.
+		RngConfig config = RngConfig.get();
+		if (!activated && elapsed() >= 0.0F) {
+			activated = true;
+			if (config.totemAnimation && event.tier().atLeast(config.totemMinTierValue()) && minecraft.player != null) {
+				minecraft.gameRenderer.displayItemActivation(ItemImages.bestStack(event.itemName(), event.category().icon().copy()));
+			}
+		}
 		WorldEffects.tick(minecraft, event, ticks);
 		ticks++;
 	}
 
+	/** Seconds since the banner popped; negative during the build-up. */
 	private float elapsed() {
-		return (System.nanoTime() - startNanos) / 1.0E9F;
+		return (System.nanoTime() - startNanos) / 1.0E9F - charge;
 	}
 
 	@Override
@@ -114,6 +127,17 @@ final class DropAnimation implements HudAnimation {
 		int tierLevel = tier.level();
 		boolean rainbow = tier == DropTier.RNGESUS_INCARNATE;
 		int accent = rainbow ? FxMath.hsv(time * 0.35F, 0.85F, 1.0F) : tier.color();
+		if (time < 0.0F) {
+			dev.rngdropfx.hud.HudLayout.Box place = dev.rngdropfx.hud.HudLayout.box(dev.rngdropfx.hud.HudPart.BANNER, Minecraft.getInstance(), width,
+					height);
+			float scale = fullscreen ? FullscreenStage.fit(width, height, 330.0F, 130.0F, 12.0F) : config.hudScaleValue();
+			if (fullscreen) {
+				FullscreenStage.draw(graphics, FxMath.clamp01((time + charge) / 0.2F), accent, time + charge);
+			}
+			drawCharge(graphics, fullscreen ? width / 2.0F : place.centerX(), fullscreen ? height * 0.5F : place.centerY(), scale,
+					1.0F + time / Math.max(0.05F, charge), time, accent);
+			return;
+		}
 
 		float intro = FxMath.clamp01(time / INTRO_SECONDS);
 		float outro = FxMath.clamp01((durationSeconds - time) / OUTRO_SECONDS);
@@ -138,6 +162,12 @@ final class DropAnimation implements HudAnimation {
 		}
 		if (config.lightRays && tierLevel >= 3) {
 			drawRays(graphics, centerX, centerY, time, visible, tierLevel, bannerScale, accent);
+		}
+		if (charge > 0.0F && time < 0.55F) {
+			// The pop sends out a ring.
+			float wave = time / 0.55F;
+			Shapes.ring(graphics, centerX, centerY, (16.0F + 170.0F * FxMath.easeOutCubic(wave)) * baseScale, 3.0F * (1.0F - wave) + 0.5F,
+					FxMath.argb(0.55F * (1.0F - wave), FxMath.mix(accent, 0xFFFFFF, 0.3F)));
 		}
 
 		// Shake for the two rarest tiers, fading out after the pop.
@@ -173,6 +203,36 @@ final class DropAnimation implements HudAnimation {
 				}
 			}
 		}
+	}
+
+	/**
+	 * The build-up before the pop: a light in the tier's colour gathers where the banner will be, sparks are
+	 * drawn into it and a thin line grows to the banner's width.
+	 *
+	 * @param progress 0 at the start of the build-up, 1 at the pop
+	 */
+	static void drawCharge(GuiGraphicsExtractor graphics, float cx, float cy, float scale, float progress, float time, int color) {
+		float p = FxMath.clamp01(progress);
+		float pulse = 0.75F + 0.25F * FxMath.pulse(time, 10.0F);
+		Shapes.softDisc(graphics, cx, cy, (10.0F + 46.0F * p) * scale, FxMath.argb(0.13F * p, color), 2);
+		Shapes.softDisc(graphics, cx, cy, (4.0F + 18.0F * p) * scale, FxMath.argb(0.3F * p * pulse, color), 2);
+		Shapes.disc(graphics, cx, cy, (1.5F + 4.0F * p * pulse) * scale, FxMath.argb(0.4F + 0.5F * p, FxMath.mix(color, 0xFFFFFF, 0.6F)));
+		for (int i = 0; i < 16; i++) {
+			float angle = (float) (Math.PI * 2.0 * Shapes.hash(i * 3 + 900));
+			float phase = (time * 1.8F + Shapes.hash(i * 3 + 901)) % 1.0F;
+			if (phase < 0.0F) {
+				phase += 1.0F;
+			}
+			float distance = 120.0F * scale * (1.0F - phase);
+			float x = cx + (float) Math.cos(angle) * distance;
+			float y = cy + (float) Math.sin(angle) * distance * 0.55F;
+			float tx = cx + (float) Math.cos(angle) * (distance + 12.0F * scale);
+			float ty = cy + (float) Math.sin(angle) * (distance + 12.0F * scale) * 0.55F;
+			Sprites.bar(graphics, tx, ty, x, y, Math.max(0.6F, scale), FxMath.argb(0.75F * p * phase, color));
+		}
+		float half = 85.0F * scale * FxMath.easeOutCubic(p);
+		graphics.fillGradient(Math.round(cx - half), Math.round(cy), Math.round(cx + half), Math.round(cy + Math.max(1.0F, scale)),
+				FxMath.argb(0.7F * p, FxMath.mix(color, 0xFFFFFF, 0.5F)), FxMath.argb(0.7F * p, FxMath.mix(color, 0xFFFFFF, 0.5F)));
 	}
 
 	static void drawFlash(GuiGraphicsExtractor graphics, int width, int height, float time, int tierLevel, int color) {
@@ -291,6 +351,7 @@ final class DropAnimation implements HudAnimation {
 			graphics.fill(right - 1, top, right, bottom, border);
 		}
 		drawRunningLights(graphics, left, top, right, bottom, time, visible, themed ? FxMath.mix(chrome, 0xFFFFFF, 0.35F) : 0xFFFFFF);
+		drawSheen(graphics, left, top, right, bottom, time, visible);
 		drawSparkles(graphics, left, top, right, bottom, time, visible, accent, 4 + 2 * tierLevel);
 
 		float y = top + 8;
@@ -350,6 +411,22 @@ final class DropAnimation implements HudAnimation {
 			graphics.fill(barLeft, barTop, barRight, barTop + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
 			graphics.fill(barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(0.9F * visible, accent));
 		}
+	}
+
+	/** Once the banner has popped, a slanted band of light passes over it from left to right. */
+	private static void drawSheen(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, float time, float visible) {
+		float u = (time - INTRO_SECONDS * 0.7F) / 0.75F;
+		if (u <= 0.0F || u >= 1.0F) {
+			return;
+		}
+		float height = bottom - top;
+		float x = left - height + (right - left + 2.0F * height) * FilmRig.smooth(u);
+		float strength = 0.22F * visible * (float) Math.sin(Math.PI * u);
+		graphics.enableScissor(left + 1, top + 1, right - 1, bottom - 1);
+		Sprites.quad(graphics, x, top, x + 16.0F, top, x + 16.0F - height * 0.6F, bottom, x - height * 0.6F, bottom, FxMath.argb(strength, 0xFFFFFF));
+		Sprites.quad(graphics, x + 20.0F, top, x + 25.0F, top, x + 25.0F - height * 0.6F, bottom, x + 20.0F - height * 0.6F, bottom,
+				FxMath.argb(strength * 0.6F, 0xFFFFFF));
+		graphics.disableScissor();
 	}
 
 	/** Two bright dots that run around the border of the panel. */

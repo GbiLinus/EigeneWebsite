@@ -19,6 +19,7 @@ import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import net.minecraft.client.DeltaTracker;
+import dev.rngdropfx.items.Dyes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -89,6 +90,13 @@ public final class AnimationManager {
 					crash(event, kind, multiplier, eyes);
 					return;
 				}
+			}
+		}
+		if (settings.dyeAnimation && !settings.isAntiDowntime(event.category())) {
+			Dyes.Dye dye = Dyes.find(event.itemName());
+			if (dye != null) {
+				enqueue(AnimationKind.DYE, () -> new DyeAnimation(event, dye, dropNumber, RngConfig.get().durationMultiplierValue()));
+				return;
 			}
 		}
 		if (!settings.isAntiDowntime(event.category()) && scene(settings, event, dropNumber)) {
@@ -282,6 +290,19 @@ public final class AnimationManager {
 			current.tick(minecraft);
 		}
 		sounds.tick(minecraft);
+		SoundScheduler.tickShared(minecraft);
+	}
+
+	/** Plays a tier's drop sound in the chosen style, for the listen pads in the menu. */
+	public void previewSound(dev.rngdropfx.detect.DropTier tier) {
+		sounds.clear();
+		sounds.playFor(tier, dev.rngdropfx.detect.DropCategory.GENERAL.sound());
+	}
+
+	/** Plays the sound of the reveal in every scene, for the menu. */
+	public void previewReveal() {
+		sounds.clear();
+		SoundScheduler.playTotemReveal(Minecraft.getInstance());
 	}
 
 	/** HUD layer: draws the running animation and the confetti. */
