@@ -472,6 +472,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(java.util.List.of("IN", "OTS").contains(context.computeOnClient(client -> menu(client).preview().phase())), "the classic film did not play when chosen");
 		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the Voidgloom preview failed to render");
 		context.runOnClient(client -> menu(client).preview().stop());
+		context.getInput().setCursorPos(760, 420);
+		context.getInput().scroll(-9);
+		context.waitTicks(14);
+		context.takeScreenshot("rngdropfx-90o-menu-voidgloom-style");
 		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
 		context.waitTicks(3);
 		context.runOnClient(client -> {
