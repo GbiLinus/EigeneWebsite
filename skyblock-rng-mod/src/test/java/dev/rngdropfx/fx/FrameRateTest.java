@@ -67,6 +67,24 @@ class FrameRateTest {
 	}
 
 	@Test
+	void framesAsLongAsAPauseAreSlowWhenTheyComeInARow() {
+		FilmGovernor governor = new FilmGovernor();
+		run(governor, 1L, 30, 600.0F, FilmGovernor.UNLIMITED);
+		assertTrue(governor.level() > 0, "a film at less than two frames per second kept its full look");
+	}
+
+	@Test
+	void shortPausesBetweenFastScenesAreNoFrames() {
+		FilmGovernor governor = new FilmGovernor();
+		long now = 1L;
+		for (int scene = 0; scene < 40; scene++) {
+			now = run(governor, now, 25, 10.0F, FilmGovernor.UNLIMITED);
+			now = run(governor, now, 1, 800.0F, FilmGovernor.UNLIMITED);
+		}
+		assertEquals(0, governor.level());
+	}
+
+	@Test
 	void theQualityComesBackSlowerAfterEachFailure() {
 		FilmGovernor governor = new FilmGovernor();
 		long now = run(governor, 1L, 11, 30.0F, FilmGovernor.UNLIMITED);

@@ -18,8 +18,10 @@ final class FilmGovernor {
 	static final float FAST_MS = 1000.0F / 58.0F;
 	/** A frame rate limit of this or more means no limit, as in the video settings. */
 	static final int UNLIMITED = 260;
-	/** A pause longer than this is not a frame: the scene was not shown in between. */
+	/** A pause longer than this is not a frame, unless the one before was as long: the scene was not shown in between. */
 	private static final float GAP_MS = 250.0F;
+	/** A pause longer than this is never a frame. */
+	private static final float LONG_GAP_MS = 1500.0F;
 	private static final int WINDOW = 10;
 	/** Of the frames in one window, this many slow ones step the quality down. */
 	private static final int SLOW_TO_DROP = 6;
@@ -36,6 +38,7 @@ final class FilmGovernor {
 	private int fastFrames;
 	private float windowMs;
 	private int goodWindows;
+	private boolean afterGap;
 
 	/** The level to film at now. */
 	int level() {
@@ -56,7 +59,11 @@ final class FilmGovernor {
 			return level;
 		}
 		float ms = (nanos - previous) / 1.0E6F;
-		if (ms <= 0.0F || ms > GAP_MS) {
+		// One long pause lies between two scenes; one after the other are the frames of a very slow computer.
+		boolean gap = ms > GAP_MS;
+		boolean pause = gap && (!afterGap || ms > LONG_GAP_MS);
+		afterGap = gap;
+		if (ms <= 0.0F || pause) {
 			startWindow();
 			return level;
 		}
