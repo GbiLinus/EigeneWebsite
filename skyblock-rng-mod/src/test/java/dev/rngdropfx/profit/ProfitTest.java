@@ -159,4 +159,29 @@ class ProfitTest {
 		assertEquals("12:34", ProfitTable.duration(754_000L));
 		assertEquals("1:02:03", ProfitTable.duration(3_723_000L));
 	}
+
+	@Test
+	void whatIsSavedDoesNotChangeWhileItIsWritten() {
+		ProfitTrackers.Data data = new ProfitTrackers.Data();
+		ProfitTrackers.AreaRecord record = new ProfitTrackers.AreaRecord();
+		record.session = new ProfitSession("MINING", "", 1000L);
+		record.session.add("COAL", "COAL", "Coal", 5, 1000L);
+		record.history.add(new ProfitSession("MINING", "old", 10L));
+		data.areas.put("MINING", record);
+		data.custom = new ProfitSession(ProfitTrackers.CUSTOM, "mine", 1000L);
+		data.customRunning = true;
+
+		ProfitTrackers.Data copy = ProfitTrackers.snapshot(data);
+		record.session.add("COAL", "COAL", "Coal", 7, 2000L);
+		record.history.clear();
+		data.custom.addCoins(50, 2000L);
+		data.areas.clear();
+
+		ProfitTrackers.AreaRecord saved = copy.areas.get("MINING");
+		assertEquals(5L, saved.session.items.get("COAL").count);
+		assertEquals(1, saved.history.size());
+		assertEquals("old", saved.history.get(0).name);
+		assertEquals(0L, copy.custom.coins);
+		assertTrue(copy.customRunning);
+	}
 }

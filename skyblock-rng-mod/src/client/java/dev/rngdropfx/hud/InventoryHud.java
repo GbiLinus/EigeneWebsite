@@ -73,6 +73,13 @@ public final class InventoryHud {
 				int sx = PAD + column * SLOT;
 				int sy = top + row * SLOT;
 				HudStyle.slot(graphics, sx, sy, sx + SLOT - 1, sy + SLOT - 1);
+			}
+		}
+		// The items after all the slots: so the slots stay one batch.
+		for (int row = 0; row < ROWS; row++) {
+			for (int column = 0; column < COLUMNS; column++) {
+				int sx = PAD + column * SLOT;
+				int sy = top + row * SLOT;
 				ItemStack stack = inventory.getItem(Inventory.getSelectionSize() + row * COLUMNS + column);
 				if (!stack.isEmpty()) {
 					graphics.item(stack, sx + 1, sy + 1);

@@ -11,18 +11,19 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 import dev.rngdropfx.RngDropFxClient;
 
 /**
  * Writes files on a thread of its own, so a drop never waits for the disk: the statistics and the trophy
- * cabinet are saved the moment a drop comes in, while its animation starts. The text is made on the
- * caller's thread; only the writing waits. If a file is saved again before the last version was written,
+ * cabinet are saved the moment a drop comes in, while its animation starts. The text of
+ * small files is made on the caller's thread; only the writing waits. If a file is saved again before the last version was written,
  * only the newest is written. Every file is written to a temporary file first and then moved into place,
  * so a crash never leaves half a file. {@link #flush} waits for everything when the game closes.
  */
 public final class BackgroundWriter {
-	private static final Map<Path, String> PENDING = new LinkedHashMap<>();
+	private static final Map<Path, Supplier<String>> PENDING = new LinkedHashMap<>();
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "RNG Drop FX saver");
 		thread.setDaemon(true);
@@ -38,6 +39,14 @@ public final class BackgroundWriter {
 
 	/** Saves {@code text} to {@code path} soon, on the writer's thread. */
 	public static void write(Path path, String text) {
+		write(path, () -> text);
+	}
+
+	/**
+	 * Like the other, but the text is made on the writer's thread too: for big files. What the text is made of
+	 * must not change any more once it is handed in.
+	 */
+	public static void write(Path path, Supplier<String> text) {
 		synchronized (PENDING) {
 			PENDING.put(path, text);
 			if (!busy) {
@@ -50,21 +59,21 @@ public final class BackgroundWriter {
 	private static void drain() {
 		while (true) {
 			Path path;
-			String text;
+			Supplier<String> text;
 			synchronized (PENDING) {
-				Iterator<Map.Entry<Path, String>> next = PENDING.entrySet().iterator();
+				Iterator<Map.Entry<Path, Supplier<String>>> next = PENDING.entrySet().iterator();
 				if (!next.hasNext()) {
 					busy = false;
 					PENDING.notifyAll();
 					return;
 				}
-				Map.Entry<Path, String> entry = next.next();
+				Map.Entry<Path, Supplier<String>> entry = next.next();
 				path = entry.getKey();
 				text = entry.getValue();
 				next.remove();
 			}
 			try {
-				writeNow(path, text);
+				writeNow(path, text.get());
 				WRITTEN.incrementAndGet();
 			} catch (IOException | RuntimeException e) {
 				RngDropFxClient.LOGGER.error("Could not save {}", path, e);

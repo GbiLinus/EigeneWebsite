@@ -84,6 +84,7 @@ public final class ProfitTrackers {
 
 	private static Data data;
 	private static final InventoryDiff DIFF = new InventoryDiff();
+	private static final Scan SCAN = new Scan();
 	private static final Map<ProfitSession, SessionLedger> LEDGERS = new IdentityHashMap<>();
 	/** Items of loot bundles not picked up yet, by key, and when they came. */
 	private static final Map<String, Long> EXPECTED = new HashMap<>();
@@ -172,7 +173,28 @@ public final class ProfitTrackers {
 		}
 		dirty = false;
 		lastSaveAt = System.currentTimeMillis();
-		BackgroundWriter.write(path(), GSON.toJson(data));
+		// Hundreds of sessions are slow to turn into text: from a copy, on the writer's thread.
+		Data copy = snapshot(data);
+		BackgroundWriter.write(path(), () -> GSON.toJson(copy));
+	}
+
+	/** A copy of everything that still changes. Finished sessions do not, so those are shared. */
+	static Data snapshot(Data data) {
+		Data copy = new Data();
+		for (Map.Entry<String, AreaRecord> entry : data.areas.entrySet()) {
+			AreaRecord from = entry.getValue();
+			AreaRecord to = new AreaRecord();
+			to.session = from.session == null ? null : from.session.copy();
+			to.total = from.total.copy();
+			to.history = new ArrayList<>(from.history);
+			to.lastSeen = from.lastSeen;
+			copy.areas.put(entry.getKey(), to);
+		}
+		copy.custom = data.custom == null ? null : data.custom.copy();
+		copy.customRunning = data.customRunning;
+		copy.pendingSave = data.pendingSave == null ? null : data.pendingSave.copy();
+		copy.saved = new ArrayList<>(data.saved);
+		return copy;
 	}
 
 	private static void changed() {
@@ -294,6 +316,56 @@ public final class ProfitTrackers {
 		return sessions;
 	}
 
+	/**
+	 * What the inventory's slots held at the last look. An item's SkyBlock ID sits in its data, which is copied
+	 * whole to be read; so it is read only when a slot holds other data than before.
+	 */
+	private static final class Scan {
+		private int size;
+		private CustomData[] data = new CustomData[0];
+		private String[] ids = new String[0];
+		private int[] counts = new int[0];
+
+		/** Looks at every slot; false if nothing is different. */
+		boolean changed(Inventory inventory) {
+			boolean changed = false;
+			if (size != inventory.getContainerSize()) {
+				size = inventory.getContainerSize();
+				data = new CustomData[size];
+				ids = new String[size];
+				java.util.Arrays.fill(ids, "");
+				counts = new int[size];
+				changed = true;
+			}
+			for (int slot = 0; slot < size; slot++) {
+				ItemStack stack = inventory.getItem(slot);
+				CustomData custom = stack.isEmpty() ? null : stack.get(DataComponents.CUSTOM_DATA);
+				int count = custom == null ? 0 : stack.getCount();
+				if (custom != data[slot]) {
+					data[slot] = custom;
+					String id = custom == null ? "" : skyblockId(stack);
+					changed |= !id.equals(ids[slot]);
+					ids[slot] = id;
+				}
+				if (count != counts[slot]) {
+					counts[slot] = count;
+					changed = true;
+				}
+			}
+			return changed;
+		}
+
+		/** The name of the item with this ID, from the first slot that holds one. */
+		String name(Inventory inventory, String id) {
+			for (int slot = 0; slot < size; slot++) {
+				if (ids[slot].equals(id)) {
+					return ItemNames.clean(inventory.getItem(slot).getHoverName().getString());
+				}
+			}
+			return id;
+		}
+	}
+
 	private static void checkInventory(Minecraft minecraft, long now) {
 		if (minecraft.gui.screen() instanceof AbstractContainerScreen<?>) {
 			// Items moved in a menu (chests, the Bazaar, crafting, the player's own inventory) are no profit.
@@ -306,25 +378,19 @@ public final class ProfitTrackers {
 			containerClosedAt = now;
 			DIFF.reset();
 		}
-		Map<String, Integer> counts = new HashMap<>();
-		Map<String, String> names = new HashMap<>();
-		Map<String, String> ids = new HashMap<>();
 		Inventory inventory = minecraft.player.getInventory();
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			ItemStack stack = inventory.getItem(slot);
-			if (stack.isEmpty()) {
-				continue;
+		if (!SCAN.changed(inventory) && DIFF.started()) {
+			return;
+		}
+		Map<String, Integer> counts = new HashMap<>();
+		for (int slot = 0; slot < SCAN.size; slot++) {
+			String id = SCAN.ids[slot];
+			if (!id.isEmpty() && !id.equals("SKYBLOCK_MENU")) {
+				counts.merge(id, SCAN.counts[slot], Integer::sum);
 			}
-			String id = skyblockId(stack);
-			if (id.isEmpty() || id.equals("SKYBLOCK_MENU")) {
-				continue;
-			}
-			counts.merge(id, stack.getCount(), Integer::sum);
-			names.putIfAbsent(id, ItemNames.clean(stack.getHoverName().getString()));
-			ids.putIfAbsent(id, id);
 		}
 		for (InventoryDiff.Change change : DIFF.update(counts)) {
-			String name = names.getOrDefault(change.key(), change.key());
+			String name = change.delta() > 0 ? SCAN.name(inventory, change.key()) : change.key();
 			if (change.delta() > 0) {
 				gain(change.key(), change.key(), name, change.delta(), now);
 			} else {

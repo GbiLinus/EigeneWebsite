@@ -7,7 +7,7 @@ import java.util.Locale;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
-import dev.rngdropfx.ui.Paint;
+import dev.rngdropfx.ui.DrawList;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.DeltaTracker;
@@ -41,42 +41,63 @@ public final class StatsHud {
 		if (!HudEditorScreen.isOpen() && (AnimationManager.INSTANCE.playsScene() || minecraft.getDebugOverlay().showDebugScreen())) {
 			return;
 		}
-		List<Part> parts = currentParts(minecraft);
-		if (parts.isEmpty()) {
+		refresh(minecraft);
+		if (cachedParts.isEmpty()) {
 			return;
 		}
 		Font font = minecraft.font;
-		int width = width(font, parts);
 		HudLayout.Box box = HudLayout.box(HudPart.STATS, minecraft, graphics.guiWidth(), graphics.guiHeight());
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(box.x(), box.y());
 		graphics.pose().scale(box.scale(), box.scale());
-		HudStyle.panel(graphics, 0, 0, width, HEIGHT, 7);
+		HudStyle.panel(graphics, 0, 0, cachedWidth, HEIGHT, 7);
+		int left = 7;
+		for (Part part : cachedParts) {
+			UiDraw.circle(graphics, left + 2.0F, 7.5F, 2.0F, Theme.argb(1.0F, part.color()));
+			left += 7 + font.width(part.value()) + 2 + font.width(part.unit()) + GAP;
+		}
+		cachedList.draw(graphics, font, 1.0F);
+		graphics.pose().popMatrix();
+	}
+
+	/** The values are read and laid out ten times a second. */
+	private static final long KEEP_NANOS = 100_000_000L;
+	private static List<Part> cachedParts = List.of();
+	private static DrawList cachedList = new DrawList();
+	private static int cachedWidth;
+	private static long cachedAt;
+
+	private static void refresh(Minecraft minecraft) {
+		long now = System.nanoTime();
+		if (cachedAt != 0L && now - cachedAt < KEEP_NANOS) {
+			return;
+		}
+		cachedAt = now;
+		Font font = minecraft.font;
+		List<Part> parts = currentParts(minecraft);
+		DrawList list = new DrawList();
 		int cursor = 7;
 		for (int i = 0; i < parts.size(); i++) {
 			Part part = parts.get(i);
-			UiDraw.circle(graphics, cursor + 2.0F, 7.5F, 2.0F, Theme.argb(1.0F, part.color()));
 			cursor += 7;
-			UiDraw.text(graphics, font, part.value(), cursor, 4, Theme.argb(1.0F, Theme.TEXT));
+			list.text(part.value(), cursor, 4, Theme.TEXT);
 			cursor += font.width(part.value()) + 2;
-			UiDraw.text(graphics, font, part.unit(), cursor, 4, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			list.text(part.unit(), cursor, 4, Theme.TEXT_MUTED);
 			cursor += font.width(part.unit());
 			if (i < parts.size() - 1) {
-				Paint.fill(graphics, cursor + GAP / 2, 4, cursor + GAP / 2 + 1, HEIGHT - 4, Theme.argb(1.0F, Theme.LINE_STRONG));
+				list.bar(cursor + GAP / 2, 4, cursor + GAP / 2 + 1, HEIGHT - 4, Theme.LINE_STRONG, 1.0F);
 				cursor += GAP;
 			}
 		}
-		graphics.pose().popMatrix();
+		cachedParts = parts;
+		cachedList = list;
+		cachedWidth = parts.isEmpty() ? width(font, parts(new RngConfig(), minecraft.getFps(), 0, 20.0F)) : width(font, parts);
 	}
 
 	/** Width of the bar now, before scaling; with every value switched off, the width it would have with all three. */
 	static int width(Minecraft minecraft) {
-		List<Part> parts = currentParts(minecraft);
-		if (parts.isEmpty()) {
-			RngConfig all = new RngConfig();
-			parts = parts(all, minecraft.getFps(), 0, 20.0F);
-		}
-		return width(minecraft.font, parts);
+		refresh(minecraft);
+		return cachedWidth;
 	}
 
 	private static List<Part> currentParts(Minecraft minecraft) {

@@ -1,9 +1,16 @@
 package dev.rngdropfx.ui;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Drawing helpers for the flat, rounded look of the menu and the HUD panels.
@@ -171,28 +178,47 @@ public final class UiDraw {
 		}
 	}
 
-	/** Small uppercase label with letter spacing, as used for section titles. */
-	public static void label(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int argb) {
-		String upper = text.toUpperCase(Locale.ROOT);
-		int cursor = x;
-		for (int i = 0; i < upper.length(); ) {
-			int codePoint = upper.codePointAt(i);
-			String ch = new String(Character.toChars(codePoint));
-			i += Character.charCount(codePoint);
-			text(graphics, font, ch, cursor, y, argb);
-			cursor += font.width(ch) + 1;
-		}
+	/** A label's text, ready to draw, and its width. */
+	private record Label(FormattedCharSequence text, int width) {
 	}
 
-	public static int labelWidth(Font font, String text) {
+	/** The mod's font for labels: the game's own, with a character that is one pixel wide and draws nothing. */
+	private static final FontDescription LABEL_FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("rngdropfx", "label"));
+	private static final char LABEL_GAP = '\uE010';
+	private static final Map<String, Label> LABELS = new HashMap<>();
+
+	/** The label in capitals with a one pixel gap after every letter, as a single text; most are drawn frame after frame. */
+	private static Label label(Font font, String text) {
+		Label known = LABELS.get(text);
+		if (known != null) {
+			return known;
+		}
 		String upper = text.toUpperCase(Locale.ROOT);
+		StringBuilder spaced = new StringBuilder(upper.length() * 2);
 		int width = 0;
 		for (int i = 0; i < upper.length(); ) {
 			int codePoint = upper.codePointAt(i);
 			i += Character.charCount(codePoint);
-			width += font.width(new String(Character.toChars(codePoint))) + 1;
+			spaced.appendCodePoint(codePoint).append(LABEL_GAP);
+			width += font.width(Character.toString(codePoint)) + 1;
 		}
-		return Math.max(0, width - 1);
+		Label made = new Label(Component.literal(spaced.toString()).withStyle(Style.EMPTY.withFont(LABEL_FONT)).getVisualOrderText(), Math.max(0, width - 1));
+		if (LABELS.size() > 500) {
+			LABELS.clear();
+		}
+		LABELS.put(text, made);
+		return made;
+	}
+
+	/** Small uppercase label with letter spacing, as used for section titles. */
+	public static void label(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int argb) {
+		if ((argb >>> 24) > 3 && !text.isEmpty()) {
+			graphics.text(font, label(font, text).text, x, y, argb, false);
+		}
+	}
+
+	public static int labelWidth(Font font, String text) {
+		return label(font, text).width;
 	}
 
 	/** Cuts the text to fit {@code maxWidth}, adding "…" if anything was cut. */

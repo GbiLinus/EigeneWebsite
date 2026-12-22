@@ -11,9 +11,9 @@ import java.util.regex.Pattern;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.ui.DrawList;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
-import dev.rngdropfx.ui.UiDraw;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.ChatFormatting;
@@ -51,13 +51,18 @@ public final class SidebarHud {
 	private static final Pattern TIME = Pattern.compile(".*\\d{1,2}:\\d{2}\\s*(am|pm).*");
 	private static final Pattern DATE = Pattern.compile("^(early |late )?(spring|summer|autumn|winter) \\d+(st|nd|rd|th)$");
 	/** The sidebar is read again at most this often; between, every frame draws the last one read. */
-	private static final long REFRESH_NANOS = 50_000_000L;
+	private static final long REFRESH_NANOS = 100_000_000L;
 	private static Board cachedBoard;
 	private static Object cachedLevel;
 	private static long cachedAt;
 	/** Size of the board last read, measured once per read. */
 	private static int cachedWidth;
 	private static int cachedHeight;
+	/** The last board drawn, laid out, and the accent colour it was laid out with. */
+	private static DrawList layout;
+	private static Board layoutBoard;
+	private static int layoutAccent;
+	private static long layoutAt;
 
 	/** What a line is about; it decides the picture and the colour of the value. */
 	enum Kind {
@@ -131,9 +136,13 @@ public final class SidebarHud {
 		if (cachedLevel == minecraft.level && now - cachedAt < REFRESH_NANOS) {
 			return cachedBoard;
 		}
-		cachedBoard = read(minecraft);
+		Board read = read(minecraft);
 		cachedLevel = minecraft.level;
 		cachedAt = now;
+		if (read != null && read.equals(cachedBoard)) {
+			return cachedBoard;
+		}
+		cachedBoard = read;
 		if (cachedBoard != null) {
 			cachedWidth = width(minecraft.font, cachedBoard);
 			cachedHeight = height(cachedBoard);
@@ -158,7 +167,10 @@ public final class SidebarHud {
 		List<Line> lines = new ArrayList<>();
 		scoreboard.listPlayerScores(objective).stream().filter(entry -> !entry.isHidden()).sorted(ORDER).limit(15).forEach(entry -> {
 			Component text = PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(entry.owner()), entry.ownerName());
-			lines.add(line(text));
+			// Most lines are as they were: then the last look at them holds.
+			int index = lines.size();
+			Line before = cachedBoard != null && index < cachedBoard.lines().size() ? cachedBoard.lines().get(index) : null;
+			lines.add(before != null && before.text().equals(text) ? before : line(text));
 		});
 		return new Board(objective.getDisplayName(), lines);
 	}
@@ -341,55 +353,65 @@ public final class SidebarHud {
 		int accent = Theme.accent();
 		HudStyle.panel(graphics, 0, 0, width, height, 7);
 		// The title, centred, with a band of the accent colour fading out to both sides under it.
-		int titleWidth = font.width(board.title());
-		graphics.text(font, board.title(), (width - titleWidth) / 2, PAD, 0xFFFFFFFF, true);
 		int band = PAD + 11;
-		int half = width / 2;
-		for (int x = 6; x < width - 6; x++) {
-			float fade = 1.0F - Math.abs(x - half) / (float) (half - 6);
-			Paint.fill(graphics, x, band, x + 1, band + 1, Theme.argb(0.85F * fade * fade, accent));
+		float half = width / 2.0F;
+		float reach = half - 6.0F;
+		float[] fades = {0.0F, 0.33F, 0.67F, 1.0F};
+		for (int i = 0; i < fades.length - 1; i++) {
+			int outer = Theme.argb(0.85F * fades[i] * fades[i], accent);
+			int inner = Theme.argb(0.85F * fades[i + 1] * fades[i + 1], accent);
+			Paint.fillAcross(graphics, half - reach * (1.0F - fades[i]), band, half - reach * (1.0F - fades[i + 1]), band + 1, outer, inner);
+			Paint.fillAcross(graphics, half + reach * (1.0F - fades[i + 1]), band, half + reach * (1.0F - fades[i]), band + 1, inner, outer);
 		}
+		if (layout == null || layoutBoard != board || layoutAccent != accent && System.nanoTime() - layoutAt > REFRESH_NANOS) {
+			layout = layOut(font, board, width);
+			layoutBoard = board;
+			layoutAccent = accent;
+			layoutAt = System.nanoTime();
+		}
+		layout.draw(graphics, font, 1.0F);
+	}
 
+	private static DrawList layOut(Font font, Board board, int width) {
+		DrawList list = new DrawList();
+		list.text(board.title(), (width - font.width(board.title())) / 2, PAD, 0xFFFFFF, true);
 		int y = PAD + TITLE;
 		for (Line line : board.lines()) {
 			if (line.kind() == Kind.EMPTY) {
 				y += EMPTY;
 				continue;
 			}
-			drawLine(graphics, font, line, width, y);
+			layOutLine(list, font, line, width, y);
 			y += LINE;
 		}
+		return list;
 	}
 
-	private static void drawLine(GuiGraphicsExtractor graphics, Font font, Line line, int width, int y) {
+	private static void layOutLine(DrawList list, Font font, Line line, int width, int y) {
 		switch (line.kind()) {
-			case SERVER -> UiDraw.text(graphics, font, line.plain(), (width - font.width(line.plain())) / 2, y, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			case SERVER -> list.text(line.plain(), (width - font.width(line.plain())) / 2, y, Theme.TEXT_FAINT);
 			case FOOTER -> {
 				int accent = Theme.accent();
-				UiDraw.text(graphics, font, line.plain(), (width - font.width(line.plain())) / 2, y, Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, accent, 0.5F)));
+				list.text(line.plain(), (width - font.width(line.plain())) / 2, y, Theme.mix(Theme.TEXT_MUTED, accent, 0.5F));
 			}
 			default -> {
 				int x = PAD;
 				Kind kind = line.kind();
 				if (kind.icon != null) {
-					graphics.pose().pushMatrix();
-					graphics.pose().translate(x, y - 1);
-					graphics.pose().scale(0.5625F, 0.5625F);
-					graphics.item(new ItemStack(kind.icon.get()), 0, 0);
-					graphics.pose().popMatrix();
+					list.item(new ItemStack(kind.icon.get()), x, y - 1, 0.5625F);
 				}
 				x += ICON;
 				String[] pair = kind == Kind.OTHER || kind == Kind.LOCATION || kind == Kind.TIME || kind == Kind.DATE ? null : labelValue(line.plain());
 				if (pair != null && kind.color != 0) {
 					String label = pair[0] + ": ";
-					UiDraw.text(graphics, font, label, x, y, Theme.argb(1.0F, Theme.TEXT_SUB));
-					UiDraw.text(graphics, font, pair[1], x + font.width(label), y, Theme.argb(1.0F, kind.color));
+					list.text(label, x, y, Theme.TEXT_SUB);
+					list.text(pair[1], x + font.width(label), y, kind.color);
 				} else if (kind.color != 0 && kind != Kind.OBJECTIVE && kind != Kind.SLAYER) {
-					UiDraw.text(graphics, font, line.plain(), x, y, Theme.argb(1.0F, kind.color));
+					list.text(line.plain(), x, y, kind.color);
 				} else if (kind == Kind.OBJECTIVE || kind == Kind.SLAYER) {
-					UiDraw.text(graphics, font, line.plain(), x, y, Theme.argb(1.0F, Theme.mix(kind.color, Theme.accent(), 0.35F)));
+					list.text(line.plain(), x, y, Theme.mix(kind.color, Theme.accent(), 0.35F));
 				} else {
-					graphics.text(font, line.text(), x, y, 0xFFFFFFFF, true);
+					list.text(line.text(), x, y, 0xFFFFFF, true);
 				}
 			}
 		}

@@ -40,4 +40,24 @@ class BackgroundWriterTest {
 	void flushWithNothingToDoReturnsAtOnce() {
 		assertTrue(BackgroundWriter.flush(10L));
 	}
+
+	@Test
+	void textMadeOnTheWritersThread() throws IOException {
+		Thread caller = Thread.currentThread();
+		Path file = dir.resolve("big.json");
+		BackgroundWriter.write(file, () -> Thread.currentThread() == caller ? "caller" : "writer");
+		assertTrue(BackgroundWriter.flush(5000L));
+		assertEquals("writer", Files.readString(file, StandardCharsets.UTF_8));
+	}
+
+	@Test
+	void textThatCannotBeMadeStopsNothing() throws IOException {
+		BackgroundWriter.write(dir.resolve("broken.json"), () -> {
+			throw new IllegalStateException("on purpose");
+		});
+		BackgroundWriter.write(dir.resolve("after.json"), "after");
+		assertTrue(BackgroundWriter.flush(5000L));
+		assertFalse(Files.exists(dir.resolve("broken.json")));
+		assertEquals("after", Files.readString(dir.resolve("after.json"), StandardCharsets.UTF_8));
+	}
 }
