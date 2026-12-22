@@ -315,7 +315,7 @@ final class VoidSepulture {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(p[0], p[1]);
 		graphics.pose().scale(q[0] < p[0] ? -scale : scale, scale);
-		DragonSprite.draw(graphics, t, (float) Math.sin(t * 5.0F), 0.85F, 0.0F, 0.0F, 0.8F, VOID_LIGHT, 0.25F);
+		DragonSprite.draw(graphics, t * 0.8F, 0.85F, 0.0F, 0.8F, VOID_LIGHT, 0.45F);
 		graphics.pose().popMatrix();
 	}
 

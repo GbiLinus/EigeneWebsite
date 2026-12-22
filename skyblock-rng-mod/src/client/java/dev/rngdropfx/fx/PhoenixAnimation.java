@@ -4,6 +4,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -18,16 +19,24 @@ import net.minecraft.world.item.Items;
  * a long flame tail and a trail of embers behind it. The embers gather and catch fire, and the pet
  * rises from the flames between two wings of fire.
  *
- * <p>The phoenix is drawn from shapes: every feather is a turned, tapering strip that glows from
- * white-gold at the root to red at the tip.
+ * <p>The phoenix is a film of one wing beat, modelled in Blender feather by feather; so are the two
+ * wings behind the pet, the flames around it and the fireball it rises from.
  */
 final class PhoenixAnimation implements HudAnimation {
 	/** Fire colours from the hottest to the coolest. */
 	private static final int[] FIRE = {0xFFF7D6, 0xFFE07A, 0xFFB238, 0xFF7A1A, 0xE8401C, 0xA81F2E};
 	private static final int EMBERS = 110;
 	private static final float EMBER_LIFE = 1.7F;
-	/** Sub-pixel steps per GUI pixel for the feathers, so thin shapes stay smooth. */
-	private static final float SUB = 4.0F;
+	/** The picture of the phoenix: how wide it is for a phoenix of size 1, and where in it the bird's breast is. */
+	private static final float PICTURE_WIDTH = 2.35F;
+	private static final float PICTURE_HEIGHT = PICTURE_WIDTH * 15.0F / 16.0F;
+	private static final float BREAST_X = 0.585F;
+	private static final float BREAST_Y = 0.602F;
+
+	private static final Atlas.Flipbook PHOENIX = Atlas.book("phoenix");
+	private static final Atlas.Flipbook WINGS = Atlas.book("wings");
+	private static final Atlas.Flipbook FLAME = Atlas.book("flame");
+	private static final Atlas.Flipbook FIREBALL = Atlas.book("fireball");
 
 	private final DropEvent event;
 	private final int dropNumber;
@@ -90,7 +99,7 @@ final class PhoenixAnimation implements HudAnimation {
 		}
 		if (phase == PhoenixTimeline.Phase.FLIGHT) {
 			// One wing beat sound for every down-stroke.
-			int beats = (int) (timeline.sinceFlight(t) * 1.7F + 0.25F);
+			int beats = (int) (timeline.sinceFlight(t) * PhoenixTimeline.BEATS + 0.25F);
 			while (flaps < beats) {
 				flaps++;
 				if (sound) {
@@ -185,7 +194,7 @@ final class PhoenixAnimation implements HudAnimation {
 			float x = PhoenixTimeline.pathX(p) * width;
 			float y = PhoenixTimeline.pathY(p) * height;
 			float angle = PhoenixTimeline.heading(p, width, height);
-			drawPhoenix(graphics, x, y, unit * 0.3F, angle, PhoenixTimeline.flap(t), t, darkness);
+			drawPhoenix(graphics, x, y, unit * 0.3F, angle, t, darkness);
 		} else if (phase == PhoenixTimeline.Phase.IGNITE) {
 			drawIgnite(graphics, t, cx, cy, unit, darkness);
 		} else if (phase == PhoenixTimeline.Phase.REVEAL || phase == PhoenixTimeline.Phase.OUTRO) {
@@ -217,157 +226,22 @@ final class PhoenixAnimation implements HudAnimation {
 	// ----- The phoenix -----
 
 	/**
-	 * Draws the phoenix centred on ({@code x}, {@code y}), looking along {@code angle}.
+	 * Draws the phoenix with its breast at ({@code x}, {@code y}), looking along {@code angle}.
 	 *
-	 * @param size  about half its wingspan
-	 * @param flap  wing beat, -1 = down, 1 = up
+	 * @param size about half its wingspan
 	 */
-	private static void drawPhoenix(GuiGraphicsExtractor graphics, float x, float y, float size, float angle, float flap, float t, float alpha) {
+	private static void drawPhoenix(GuiGraphicsExtractor graphics, float x, float y, float size, float angle, float t, float alpha) {
+		float flicker = 0.92F + 0.08F * (float) Math.sin(t * 19.0F);
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().rotate(angle);
-
-		// Light around it.
-		Shapes.halo(graphics, 0.0F, 0.0F, size * 1.35F, FxMath.argb(0.05F * alpha, FIRE[3]));
-		Shapes.halo(graphics, 0.0F, 0.0F, size * 0.8F, FxMath.argb(0.07F * alpha, FIRE[2]));
-
-		drawTail(graphics, size, t, alpha);
-		// The far wing, a little behind in the beat and darker.
-		drawWing(graphics, size * 0.02F, -size * 0.05F, size * 0.92F, (float) Math.sin(t * Math.PI * 2.0 * 1.7 - 0.35), t, alpha * 0.8F, true, false);
-		drawBody(graphics, size, t, alpha);
-		drawWing(graphics, size * 0.06F, -size * 0.06F, size, flap, t, alpha, false, false);
-
-		graphics.pose().popMatrix();
-	}
-
-	/** Five streamers of flame that wave behind it. */
-	private static void drawTail(GuiGraphicsExtractor graphics, float size, float t, float alpha) {
-		int points = 36;
-		for (int i = 0; i < 5; i++) {
-			float length = size * (1.25F + 0.25F * (i == 2 ? 1.0F : 0.0F));
-			for (int j = points - 1; j >= 0; j--) {
-				float u = j / (float) (points - 1);
-				float px = -size * 0.3F - u * length;
-				float py = size * 0.04F + (i - 2) * size * 0.075F * u
-						+ (float) Math.sin(t * 7.0F - u * 6.0F + i * 1.3F) * size * 0.1F * u;
-				float radius = size * 0.055F * (1.0F - u * 0.85F) + 0.6F;
-				int color = fire(0.15F + u * 0.85F);
-				float a = alpha * 0.85F * (float) Math.pow(1.0F - u, 1.1F);
-				Shapes.disc(graphics, px, py, radius, FxMath.argb(a, color));
-			}
-			// A brighter eye of flame at the end of the middle streamers.
-			if (i >= 1 && i <= 3) {
-				float u = 0.92F;
-				float px = -size * 0.3F - u * length;
-				float py = size * 0.04F + (i - 2) * size * 0.075F * u + (float) Math.sin(t * 7.0F - u * 6.0F + i * 1.3F) * size * 0.1F * u;
-				Shapes.disc(graphics, px, py, size * 0.035F, FxMath.argb(alpha * 0.6F, FIRE[2]));
-			}
-		}
-	}
-
-	/** Body, head, beak, eye and crest. */
-	private static void drawBody(GuiGraphicsExtractor graphics, float size, float t, float alpha) {
-		int parts = 20;
-		// First the whole body, then a bright stripe along its back, so no single disc stands out.
-		for (int k = 0; k < parts; k++) {
-			float u = k / (float) (parts - 1);
-			float bx = -size * 0.32F + u * size * 0.66F;
-			float by = size * 0.05F - u * size * 0.11F;
-			float radius = size * (0.06F + 0.075F * (float) Math.sin(Math.PI * u));
-			Shapes.disc(graphics, bx, by, radius, FxMath.argb(alpha, FxMath.mix(FIRE[4], FIRE[2], u)));
-		}
-		for (int k = 0; k < parts; k++) {
-			float u = k / (float) (parts - 1);
-			float bx = -size * 0.32F + u * size * 0.66F;
-			float by = size * 0.05F - u * size * 0.11F;
-			float radius = size * (0.06F + 0.075F * (float) Math.sin(Math.PI * u));
-			Shapes.disc(graphics, bx, by - radius * 0.3F, radius * 0.5F, FxMath.argb(alpha * 0.9F, FxMath.mix(FIRE[1], FIRE[0], u)));
-		}
-		float hx = size * 0.42F;
-		float hy = -size * 0.1F;
-		// Crest: three flames that point back over the head.
-		for (int i = 0; i < 3; i++) {
-			float flicker = 0.85F + 0.15F * (float) Math.sin(t * 17.0F + i * 2.1F);
-			feather(graphics, hx - size * 0.02F, hy - size * 0.05F, (float) Math.PI + 0.55F + i * 0.3F, size * (0.2F + 0.05F * i) * flicker,
-					size * 0.035F, FIRE[1], FIRE[4], alpha);
-		}
-		Shapes.disc(graphics, hx, hy, size * 0.085F, FxMath.argb(alpha, FIRE[3]));
-		Shapes.disc(graphics, hx + size * 0.01F, hy - size * 0.01F, size * 0.055F, FxMath.argb(alpha, FIRE[1]));
-		// Beak.
-		feather(graphics, hx + size * 0.07F, hy + size * 0.01F, 0.12F, size * 0.1F, size * 0.04F, 0xFFD23F, 0xC07010, alpha);
-		// Eye with a glint.
-		Shapes.disc(graphics, hx + size * 0.03F, hy - size * 0.02F, size * 0.018F + 0.4F, FxMath.argb(alpha, 0x3A0A00));
-		Shapes.disc(graphics, hx + size * 0.036F, hy - size * 0.026F, size * 0.007F + 0.2F, FxMath.argb(alpha, 0xFFFFFF));
-	}
-
-	/**
-	 * One wing, pointing backwards: up when {@code flap} is 1, down when it is -1. In front of the
-	 * body unless {@code far}. {@code mirror} turns it to point forwards (+x) instead; it is mirrored
-	 * by its angles, not by a negative scale, because mirrored shapes are not drawn on the GUI.
-	 */
-	private static void drawWing(GuiGraphicsExtractor graphics, float sx, float sy, float size, float flap, float t, float alpha, boolean far,
-			boolean mirror) {
-		float lift = (flap + 1.0F) / 2.0F;
-		float arm = (float) Math.PI + (-0.75F + 2.0F * lift);
-		float armLength = size * 0.6F;
-		float dx = (float) Math.cos(arm);
-		float dy = (float) Math.sin(arm);
-		float deviation = arm - (float) Math.PI;
-		int feathers = 9;
-		for (int i = 0; i < feathers; i++) {
-			float u = i / (float) (feathers - 1);
-			float rootX = sx + dx * armLength * (0.2F + 0.8F * u);
-			float rootY = sy + dy * armLength * (0.2F + 0.8F * u);
-			float direction = (float) Math.PI + deviation * (0.35F + 0.85F * u);
-			float flicker = 0.9F + 0.1F * (float) Math.sin(t * 19.0F + i * 1.9F + (far ? 1.0F : 0.0F));
-			float length = size * (0.32F + 0.4F * u) * flicker;
-			int root = far ? FxMath.mix(FIRE[2], 0x5A0A12, 0.35F) : FIRE[1];
-			int tip = far ? FxMath.mix(FIRE[5], 0x2A0508, 0.4F) : FIRE[4];
-			feather(graphics, mirrorX(sx, rootX, mirror), rootY, mirrorAngle(direction, mirror), length, size * (0.1F - 0.03F * u), root, tip, alpha);
-			// Flame licks at the tips.
-			float tipX = rootX + (float) Math.cos(direction) * length;
-			float tipY = rootY + (float) Math.sin(direction) * length;
-			Shapes.disc(graphics, mirrorX(sx, tipX, mirror), tipY, size * 0.022F * flicker, FxMath.argb(alpha * 0.45F, FIRE[3]));
-		}
-		// The arm itself and short bright coverts along it.
-		feather(graphics, sx, sy, mirrorAngle(arm, mirror), armLength * 1.05F, size * 0.1F, far ? FIRE[2] : FIRE[0], far ? FIRE[4] : FIRE[2], alpha);
-		for (int i = 0; i < 6; i++) {
-			float u = i / 5.0F;
-			float rootX = sx + dx * armLength * (0.15F + 0.75F * u);
-			float rootY = sy + dy * armLength * (0.15F + 0.75F * u);
-			float direction = (float) Math.PI + deviation * (0.5F + 0.6F * u);
-			feather(graphics, mirrorX(sx, rootX, mirror), rootY, mirrorAngle(direction, mirror), size * (0.16F + 0.08F * u), size * 0.06F,
-					far ? FIRE[2] : FIRE[0], FIRE[3], alpha * 0.9F);
-		}
-	}
-
-	private static float mirrorX(float originX, float x, boolean mirror) {
-		return mirror ? 2.0F * originX - x : x;
-	}
-
-	private static float mirrorAngle(float angle, boolean mirror) {
-		return mirror ? (float) Math.PI - angle : angle;
-	}
-
-	/** A tapering strip from ({@code x}, {@code y}) along {@code angle}: wide and bright at the root, thin and red at the tip. */
-	private static void feather(GuiGraphicsExtractor graphics, float x, float y, float angle, float length, float width, int root, int tip, float alpha) {
-		if (alpha <= 0.01F || length <= 0.5F) {
-			return;
-		}
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		// After this turn the strip runs along +y.
-		graphics.pose().rotate(angle - (float) (Math.PI / 2.0));
-		graphics.pose().scale(1.0F / SUB, 1.0F / SUB);
-		int len = Math.round(length * SUB);
-		int half = Math.max(1, Math.round(width * SUB / 2.0F));
-		int split = Math.round(len * 0.55F);
-		int mid = FxMath.mix(root, tip, 0.5F);
-		Paint.fillGradient(graphics, -half, 0, half, split, FxMath.argb(alpha, root), FxMath.argb(alpha * 0.95F, mid));
-		int narrow = Math.max(1, Math.round(half * 0.55F));
-		Paint.fillGradient(graphics, -narrow, split, narrow, len, FxMath.argb(alpha * 0.9F, mid), FxMath.argb(0.0F, tip));
-		int shaft = Math.max(1, Math.round(half * 0.25F));
-		Paint.fillGradient(graphics, -shaft, 0, shaft, Math.round(len * 0.8F), FxMath.argb(alpha * 0.6F, FIRE[0]), FxMath.argb(0.0F, FIRE[0]));
+		Shapes.light(graphics, -size * 0.2F, 0.0F, size * 2.1F * flicker, FxMath.argb(0.34F * alpha, FIRE[4]));
+		Shapes.light(graphics, 0.0F, 0.0F, size * 1.2F, FxMath.argb(0.30F * alpha, FIRE[2]));
+		float width = PICTURE_WIDTH * size;
+		float height = PICTURE_HEIGHT * size;
+		float left = -BREAST_X * width;
+		float top = -BREAST_Y * height;
+		Paint.film(graphics, PHOENIX, t * PhoenixTimeline.BEATS, left, top, left + width, top + height, FxMath.argb(alpha, 0xFFFFFF));
 		graphics.pose().popMatrix();
 	}
 
@@ -391,8 +265,8 @@ final class PhoenixAnimation implements HudAnimation {
 			float u = k / (float) steps;
 			float x = PhoenixTimeline.pathX(q) * width - 0.2F * unit * 0.3F;
 			float y = PhoenixTimeline.pathY(q) * height + (float) Math.sin(t * 13.0F + k) * 1.2F;
-			float radius = unit * 0.022F * (1.0F - u * 0.7F) * (0.85F + 0.15F * (float) Math.sin(t * 21.0F + k * 1.7F));
-			Shapes.disc(graphics, x, y, radius, FxMath.argb(alpha * 0.55F * (1.0F - u), fire(0.3F + 0.7F * u)));
+			float radius = unit * 0.075F * (1.0F - u * 0.6F) * (0.8F + 0.2F * (float) Math.sin(t * 21.0F + k * 1.7F));
+			Shapes.light(graphics, x, y, radius, FxMath.argb(alpha * 0.34F * (1.0F - u), fire(0.25F + 0.75F * u)));
 		}
 	}
 
@@ -436,10 +310,8 @@ final class PhoenixAnimation implements HudAnimation {
 				y = cy + ry * (1.0F - pull);
 			}
 			float fade = timeline.sinceIgnite(t) >= 0.0F ? 1.0F - gone : 1.0F - life / EMBER_LIFE;
-			int px = Math.round(x);
-			int py = Math.round(y);
-			int size = h2 > 0.7F ? 2 : 1;
-			Paint.fill(graphics, px, py, px + size, py + size, FxMath.argb(alpha * fade, fire(h3 * 0.8F)));
+			float size = unit * (h2 > 0.7F ? 0.013F : 0.007F) * (0.75F + 0.25F * (float) Math.sin(t * 17.0F + j));
+			Shapes.light(graphics, x, y, size, FxMath.argb(alpha * fade, fire(0.15F + h3 * 0.7F)));
 		}
 	}
 
@@ -448,9 +320,9 @@ final class PhoenixAnimation implements HudAnimation {
 		float e = FxMath.clamp01(timeline.sinceIgnite(t) / PhoenixTimeline.IGNITE);
 		float grow = e * e;
 		float flicker = 0.9F + 0.1F * (float) Math.sin(t * 30.0F);
-		Shapes.halo(graphics, cx, cy, unit * (0.06F + 0.2F * grow) * flicker, FxMath.argb(0.12F * alpha, FIRE[3]));
-		Shapes.disc(graphics, cx, cy, unit * (0.02F + 0.07F * grow) * flicker, FxMath.argb(0.8F * alpha, FIRE[2]));
-		Shapes.disc(graphics, cx, cy, unit * (0.01F + 0.04F * grow) * flicker, FxMath.argb(alpha, FIRE[0]));
+		Shapes.light(graphics, cx, cy, unit * (0.10F + 0.42F * grow) * flicker, FxMath.argb(0.8F * alpha, FIRE[3]));
+		Shapes.light(graphics, cx, cy, unit * (0.05F + 0.20F * grow) * flicker, FxMath.argb(alpha, FIRE[1]));
+		Shapes.spark(graphics, cx, cy, unit * (0.1F + 0.7F * grow) * flicker, t * 0.7F, FxMath.argb(alpha, FIRE[0]));
 	}
 
 	/** The pet between two wings of fire, a ring of flames, rising sparks and the texts. */
@@ -466,26 +338,33 @@ final class PhoenixAnimation implements HudAnimation {
 		if (rays) {
 			DropAnimation.drawRays(graphics, cx, cy, t, alpha * in, 5, unit / 170.0F, FIRE[2]);
 		}
-		Shapes.halo(graphics, cx, cy, unit * 0.42F * in, FxMath.argb(0.06F * alpha, FIRE[4]));
-		Shapes.halo(graphics, cx, cy, unit * 0.26F * in, FxMath.argb(0.08F * alpha, FIRE[2]));
+		Shapes.light(graphics, cx, cy, unit * 0.62F * in, FxMath.argb(0.38F * alpha, FIRE[4]));
 
-		// Two wings of fire, slowly beating, opened from the middle.
-		float wingSize = unit * 0.38F * in;
-		float flap = 0.35F + 0.2F * (float) Math.sin(t * 1.6F);
-		for (int side = -1; side <= 1; side += 2) {
-			// The wing points backwards (-x): the left one as it is, the right one mirrored.
-			drawWing(graphics, cx + side * unit * 0.03F, cy + unit * 0.02F, wingSize, flap, t, alpha * 0.85F, false, side > 0);
+		// Flames that shoot up behind it, like a tail spread out.
+		int flames = 9;
+		for (int i = 0; i < flames; i++) {
+			float fan = i / (float) (flames - 1) * 2.0F - 1.0F;
+			float angle = fan * 1.25F + 0.05F * (float) Math.sin(t * 1.3F + i);
+			float tall = unit * (0.34F - 0.09F * fan * fan) * in * (0.94F + 0.06F * (float) Math.sin(t * 5.0F + i * 1.9F));
+			float reach = unit * 0.03F + tall * 0.42F;
+			Paint.sprite(graphics, FLAME.loop(t * 1.4F + i * 0.37F), cx + (float) Math.sin(angle) * reach, cy - (float) Math.cos(angle) * reach, tall * 0.62F, tall,
+					angle, FxMath.argb(alpha * 0.75F, 0xFFFFFF), false);
 		}
 
-		// A ring of flames that turns around the pet.
-		float ring = unit * 0.13F * in;
-		int flames = 30;
-		for (int i = 0; i < flames; i++) {
-			double angle = t * 0.9 + Math.PI * 2.0 * i / flames;
-			float flicker = 0.7F + 0.3F * (float) Math.sin(t * 14.0F + i * 2.3F);
-			float x = cx + (float) Math.cos(angle) * ring;
-			float y = cy + (float) Math.sin(angle) * ring;
-			Shapes.disc(graphics, x, y, unit * 0.012F * flicker + 0.6F, FxMath.argb(alpha * 0.8F, fire(0.2F + 0.4F * (i % 3) / 2.0F)));
+		// Two wings of fire, slowly beating, opened from the middle.
+		float wingWidth = unit * 0.98F * (0.35F + 0.65F * FxMath.easeOutBack(FxMath.clamp01(since / 0.7F)));
+		float wingHeight = wingWidth / 2.0F;
+		float wingTop = cy - wingHeight * 0.68F;
+		Paint.film(graphics, WINGS, t * 0.42F, cx - wingWidth / 2.0F, wingTop, cx + wingWidth / 2.0F, wingTop + wingHeight, FxMath.argb(alpha * in, 0xFFFFFF));
+		// Darker where the texts will be.
+		Shapes.shadow(graphics, cx, cy + unit * 0.24F, unit * 0.5F, unit * 0.2F, 0.75F * alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F));
+
+		// The fireball the pet comes out of.
+		if (since < 1.3F) {
+			float ball = unit * (0.75F + 0.12F * since);
+			float ballY = cy - unit * 0.05F * since;
+			Paint.sprite(graphics, FIREBALL.at(since / 1.3F), cx - ball / 2.0F, ballY - ball / 2.0F, cx + ball / 2.0F, ballY + ball / 2.0F,
+					FxMath.argb(alpha, 0xFFFFFF));
 		}
 
 		// Sparks that rise over the whole screen.
@@ -495,9 +374,7 @@ final class PhoenixAnimation implements HudAnimation {
 			float rise = 18.0F + 40.0F * h2;
 			float y = height + 6.0F - ((h1 * height + since * rise) % (height + 12.0F));
 			float x = Shapes.hash(j * 7 + 103) * width + (float) Math.sin(since * 2.0F + j) * 4.0F;
-			int px = Math.round(x);
-			int py = Math.round(y);
-			Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(alpha * (0.4F + 0.6F * h2), fire(h1 * 0.7F)));
+			Shapes.light(graphics, x, y, 1.4F + 1.6F * h2, FxMath.argb(alpha * (0.4F + 0.6F * h2), fire(0.1F + h1 * 0.7F)));
 		}
 
 		// The pet itself, rising from the flames.

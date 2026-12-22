@@ -400,7 +400,8 @@ final class TikiAnimation implements HudAnimation {
 			Paint.fill(graphics, Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(alpha * twinkle * 0.6F, 0xFFFFFF));
 		}
 		// The moon over the swamp.
-		Shapes.halo(graphics, 292.0F, 30.0F, 30.0F, FxMath.argb(0.07F * alpha, 0xE8F4D8));
+		Shapes.light(graphics, 292.0F, 30.0F, 62.0F, FxMath.argb(0.24F * alpha, 0xC0DCD8));
+		Shapes.light(graphics, 292.0F, 30.0F, 24.0F, FxMath.argb(0.35F * alpha, 0xE8F4D8));
 		Shapes.disc(graphics, 292.0F, 30.0F, 11.0F, FxMath.argb(alpha, 0xE8EED2));
 		Shapes.disc(graphics, 288.0F, 27.0F, 2.5F, FxMath.argb(alpha * 0.35F, 0xB8BE9C));
 		Shapes.disc(graphics, 295.0F, 34.0F, 1.8F, FxMath.argb(alpha * 0.35F, 0xB8BE9C));
@@ -437,8 +438,8 @@ final class TikiAnimation implements HudAnimation {
 			float x = (Shapes.hash(i + 500) * w + (float) Math.sin(t * 0.7F + i) * 12.0F) % w;
 			float y = 40.0F + Shapes.hash(i + 510) * 120.0F + (float) Math.cos(t * 0.9F + i * 2.0F) * 6.0F;
 			float glow = 0.5F + 0.5F * (float) Math.sin(t * 3.0F + i * 1.7F);
-			Shapes.halo(graphics, x, y, 3.0F, FxMath.argb(0.25F * glow * alpha, 0xD8FF6A));
-			Paint.fill(graphics, Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(glow * alpha, 0xF4FFB0));
+			Shapes.light(graphics, x, y, 7.0F, FxMath.argb(0.55F * glow * alpha, 0xC8F050));
+			Shapes.light(graphics, x, y, 1.8F, FxMath.argb(glow * alpha, 0xF4FFB0));
 		}
 	}
 
@@ -454,9 +455,8 @@ final class TikiAnimation implements HudAnimation {
 		// A torch on top.
 		Paint.fill(graphics, Math.round(TOTEM_X - 1), 56, Math.round(TOTEM_X + 2), 70, FxMath.argb(alpha, 0x4A2E16));
 		float flicker = 0.8F + 0.2F * (float) Math.sin(t * 13.0F) * (float) Math.sin(t * 7.1F);
-		Shapes.halo(graphics, TOTEM_X + 0.5F, 52.0F, 16.0F, FxMath.argb(0.12F * flicker * alpha, ACCENT));
-		Sprites.triangle(graphics, TOTEM_X - 3.0F, 57.0F, TOTEM_X + 4.0F, 57.0F, TOTEM_X + 0.5F, 47.0F - 2.0F * flicker, FxMath.argb(alpha, 0xFF8A2A));
-		Sprites.triangle(graphics, TOTEM_X - 1.5F, 57.0F, TOTEM_X + 2.5F, 57.0F, TOTEM_X + 0.5F, 51.0F - flicker, FxMath.argb(alpha, 0xFFE27A));
+		Flames.flame(graphics, TOTEM_X + 0.5F, 58.0F, 27.0F, t * 1.1F, alpha);
+		Shapes.light(graphics, TOTEM_X + 0.5F, 50.0F, 46.0F, FxMath.argb(0.34F * flicker * alpha, 0xFF9A3A));
 	}
 
 	private void drawTitle(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
@@ -575,13 +575,13 @@ final class TikiAnimation implements HudAnimation {
 		float cx = x + BOX / 2.0F;
 		float cy = y + BOX / 2.0F;
 		float flare = since < 0.3F ? 1.0F - since / 0.3F : 0.0F;
-		Shapes.halo(graphics, cx, cy, (14.0F + 8.0F * flare) * pop, FxMath.argb(alpha * (0.35F + 0.3F * flare), aura));
+		Shapes.light(graphics, cx, cy, (22.0F + 14.0F * flare) * pop, FxMath.argb(alpha * (0.6F + 0.4F * flare), aura));
 		// Aura flames rising.
 		for (int i = 0; i < 5; i++) {
 			float phase = (t * 0.9F + i / 5.0F + box * 0.13F) % 1.0F;
 			float fx = cx - 9.0F + 18.0F * Shapes.hash(row * 16 + box * 4 + i + 600);
 			float fy = cy + 10.0F - 22.0F * phase;
-			Paint.fill(graphics, Math.round(fx), Math.round(fy), Math.round(fx) + 1, Math.round(fy) + 2, FxMath.argb(alpha * (1.0F - phase) * 0.8F, aura));
+			Shapes.light(graphics, fx, fy, 1.6F + 1.4F * (1.0F - phase), FxMath.argb(alpha * (1.0F - phase), FxMath.mix(aura, 0xFFFFFF, 0.3F)));
 		}
 		float glow = dim ? 0.4F : 0.7F + 0.3F * (float) Math.sin(t * 5.0F + row);
 		drawMask(graphics, cx, cy, MASK_SCALE * Math.max(0.05F, pop), tower.eyeColor(row, box), glow + flare, alpha, dim ? 0.7F : 1.0F);
@@ -686,7 +686,9 @@ final class TikiAnimation implements HudAnimation {
 				float dx = side * 2.5F * MASK_SCALE;
 				float ex = from[0] + dx + (to[0] - from[0]) * grow;
 				float ey = from[1] + (to[1] - from[1]) * grow;
+				Sprites.bar(graphics, from[0] + dx, from[1], ex, ey, 3.0F, FxMath.argb((color >>> 24) / 255.0F * 0.3F, color & 0xFFFFFF));
 				Sprites.bar(graphics, from[0] + dx, from[1], ex, ey, 1.0F, color);
+				Shapes.light(graphics, ex, ey, 5.0F, color);
 			}
 		}
 	}

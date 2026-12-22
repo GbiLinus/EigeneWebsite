@@ -613,8 +613,8 @@ final class RevenantAnimation implements HudAnimation {
 		// The moon, high behind the guillotine.
 		float mx = skyX(camera, Math.PI + 0.45);
 		float my = horizon - 0.42F * 200.0F;
-		Shapes.halo(graphics, mx, my, 34.0F, FxMath.argb(0.06F * alpha, 0xE8F0D8));
-		Shapes.halo(graphics, mx, my, 20.0F, FxMath.argb(0.08F * alpha, 0xE8F0D8));
+		Shapes.light(graphics, mx, my, 74.0F, FxMath.argb(0.22F * alpha, 0xC8E0C8));
+		Shapes.light(graphics, mx, my, 30.0F, FxMath.argb(0.35F * alpha, 0xE8F0D8));
 		Shapes.disc(graphics, mx, my, 12.0F, FxMath.argb(alpha, 0xE6EBD2));
 		Shapes.disc(graphics, mx - 4.0F, my - 3.0F, 3.0F, FxMath.argb(alpha * 0.35F, 0xB0B69C));
 		Shapes.disc(graphics, mx + 4.0F, my + 4.0F, 2.0F, FxMath.argb(alpha * 0.35F, 0xB0B69C));
@@ -685,7 +685,7 @@ final class RevenantAnimation implements HudAnimation {
 			graphics.pose().translate(p[0], p[1]);
 			graphics.pose().scale(1.0F, 0.3F);
 			graphics.pose().scale(1.6F, 1.0F);
-			Shapes.halo(graphics, 0.0F, 0.0F, size, FxMath.argb((front ? 0.025F : 0.04F) * alpha, 0xB8D8C8));
+			Shapes.glow(graphics, 0.0F, 0.0F, size * 1.5F, FxMath.argb((front ? 0.045F : 0.075F) * alpha, 0xB8D8C8));
 			graphics.pose().popMatrix();
 		}
 	}
@@ -823,8 +823,8 @@ final class RevenantAnimation implements HudAnimation {
 		float[] p = new float[3];
 		camera.project(x, 3.89F, 0.0F, p);
 		float size = camera.zoom * p[2] * 0.09F;
-		Shapes.disc(graphics, p[0], p[1], size + 0.6F, FxMath.argb(alpha * flicker, LANTERN));
-		Shapes.disc(graphics, p[0], p[1], size * 0.55F + 0.3F, FxMath.argb(alpha, 0xFFF0C0));
+		Shapes.glow(graphics, p[0], p[1], size * 2.0F, FxMath.argb(alpha * flicker * 0.9F, LANTERN));
+		Flames.flame(graphics, p[0], p[1] + size * 1.45F, size * 4.4F, t * 0.9F + x, alpha);
 	}
 
 	private static void drawLanternGlow(GuiGraphicsExtractor graphics, Camera3D camera, float t, float alpha) {
@@ -832,7 +832,8 @@ final class RevenantAnimation implements HudAnimation {
 		for (int side = -1; side <= 1; side += 2) {
 			float flicker = 0.85F + 0.15F * (float) Math.sin(t * 13.0F + side * 4.75F);
 			camera.project(side * 0.95F, 3.89F, 0.0F, p);
-			Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * 0.9F, FxMath.argb(0.07F * flicker * alpha, LANTERN));
+			Shapes.light(graphics, p[0], p[1], camera.zoom * p[2] * 1.9F, FxMath.argb(0.30F * flicker * alpha, LANTERN));
+			Shapes.light(graphics, p[0], p[1], camera.zoom * p[2] * 0.6F, FxMath.argb(0.45F * flicker * alpha, 0xFFD890));
 		}
 	}
 
@@ -898,6 +899,15 @@ final class RevenantAnimation implements HudAnimation {
 				confetti.burst(frame.screenX(p[0]), frame.screenY(p[1]), 50, new int[] {SAUCE, SAUCE_LIGHT, SAUCE_DARK}, 0.7F);
 			}
 		}
+		// Dust where the blade strikes the board.
+		if (cut < 0.9F) {
+			camera.project(0.0F, PLATFORM_TOP + 0.35F, BLADE_Z, p);
+			float reach = camera.zoom * p[2];
+			for (int side = -1; side <= 1; side += 2) {
+				Flames.puff(graphics, p[0] + side * reach * (0.45F + 0.5F * FxMath.easeOutCubic(cut / 0.9F)), p[1] - reach * 0.05F, reach * (0.8F + 0.6F * cut), 0.0F,
+						cut / 0.9F, FxMath.argb(alpha * 0.38F, 0x8FA392));
+			}
+		}
 		// A splash of green from the neck, falling onto the platform.
 		float splash = FxMath.clamp01(cut / 0.6F);
 		if (splash < 1.0F) {
@@ -929,8 +939,8 @@ final class RevenantAnimation implements HudAnimation {
 			if (f > 0.85F) {
 				for (int i = 0; i < 6; i++) {
 					double angle = t * 3.0 + Math.PI * 2.0 * i / 6.0;
-					Shapes.disc(graphics, p[0] + (float) Math.cos(angle) * size * 0.7F, p[1] + (float) Math.sin(angle) * size * 0.5F, 1.0F,
-							FxMath.argb(alpha, 0xFFF3B0));
+					Shapes.spark(graphics, p[0] + (float) Math.cos(angle) * size * 0.7F, p[1] + (float) Math.sin(angle) * size * 0.5F, 8.0F,
+							0.0F, FxMath.argb(alpha, 0xFFF3B0));
 				}
 			}
 		}
@@ -942,14 +952,17 @@ final class RevenantAnimation implements HudAnimation {
 		// Sparks where the blade hit the neck.
 		if (clang >= 0.0F && clang < 0.5F) {
 			float f = clang / 0.5F;
+			camera.project(0.0F, BODY_Y + 0.2F, BLADE_Z, p);
+			float flare = camera.zoom * p[2];
+			Shapes.light(graphics, p[0], p[1], flare * (0.8F + f), FxMath.argb(alpha * 0.8F * (1.0F - f) * (1.0F - f), 0xFFC060));
+			Shapes.spark(graphics, p[0], p[1], flare * 2.2F * (1.0F - f), 0.3F, FxMath.argb(alpha * (1.0F - f), 0xFFFFFF));
 			for (int i = 0; i < 18; i++) {
 				int side = i % 2 == 0 ? -1 : 1;
 				double angle = Math.PI * 2.0 * Shapes.hash(i + 980);
 				float out = 0.9F * FxMath.easeOutCubic(f) * (0.4F + 0.6F * Shapes.hash(i + 990));
 				camera.project(side * 0.2F + (float) Math.cos(angle) * out, BODY_Y + 0.2F + 0.6F * f * Shapes.hash(i + 995) - 1.2F * f * f,
 						BLADE_Z + (float) Math.sin(angle) * out * 0.5F, p);
-				Paint.fill(graphics, Math.round(p[0]), Math.round(p[1]), Math.round(p[0]) + 1, Math.round(p[1]) + 1,
-						FxMath.argb(alpha * (1.0F - f), i % 3 == 0 ? 0xFFFFFF : 0xFFC040));
+				Shapes.light(graphics, p[0], p[1], 1.2F + 2.0F * (1.0F - f), FxMath.argb(alpha * (1.0F - f * 0.7F), i % 3 == 0 ? 0xFFFFFF : 0xFFB030));
 			}
 		}
 		float ooze = since("OOZE", t);

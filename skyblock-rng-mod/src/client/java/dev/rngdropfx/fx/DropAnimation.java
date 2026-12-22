@@ -271,24 +271,14 @@ final class DropAnimation implements HudAnimation {
 
 	static void drawRays(GuiGraphicsExtractor graphics, float centerX, float centerY, float time, float visible,
 			int tierLevel, float bannerScale, int accent) {
-		float alpha = visible * 0.16F * (0.7F + 0.3F * FxMath.pulse(time, 3.0F));
+		float alpha = visible * (0.30F + 0.06F * tierLevel) * (0.8F + 0.2F * FxMath.pulse(time, 3.0F));
 		if (alpha <= 0.004F) {
 			return;
 		}
-		int rays = 8 + 4 * tierLevel;
-		int length = Math.round((90.0F + 25.0F * tierLevel) * bannerScale);
-		float step = (float) (Math.PI * 2.0 / rays);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(centerX, centerY);
-		graphics.pose().rotate(time * 0.35F);
-		for (int i = 0; i < rays; i++) {
-			graphics.pose().rotate(step);
-			int color = i % 2 == 0 ? accent : 0xFFFFFF;
-			// The ray points along +y; the gradient fades it out towards its end.
-			Paint.fillGradient(graphics, -3, 10, 3, length, FxMath.argb(alpha, color), FxMath.argb(0.0F, color));
-			Paint.fillGradient(graphics, -1, 10, 1, Math.round(length * 0.85F), FxMath.argb(alpha * 1.8F, 0xFFFFFF), FxMath.argb(0.0F, 0xFFFFFF));
-		}
-		graphics.pose().popMatrix();
+		// Two layers of beams that turn against each other: the wide one in the drop's colour, a white one inside.
+		float length = (110.0F + 28.0F * tierLevel) * bannerScale;
+		Shapes.rays(graphics, centerX, centerY, length, time * 0.22F, FxMath.argb(alpha, accent));
+		Shapes.rays(graphics, centerX, centerY, length * 0.8F, 1.3F - time * 0.16F, FxMath.argb(alpha * 0.6F, FxMath.mix(accent, 0xFFFFFF, 0.6F)));
 	}
 
 	private void drawBanner(GuiGraphicsExtractor graphics, Font font, float time, float visible, int accent) {
@@ -498,12 +488,7 @@ final class DropAnimation implements HudAnimation {
 				}
 			}
 			float twinkle = FxMath.pulse(time + phase, 7.0F);
-			int size = 1 + Math.round(twinkle * 2.0F);
-			int color = FxMath.argb(visible * (0.35F + 0.65F * twinkle), i % 3 == 0 ? accent : 0xFFFFFF);
-			int ix = Math.round(x);
-			int iy = Math.round(y);
-			Paint.fill(graphics, ix - size, iy, ix + size + 1, iy + 1, color);
-			Paint.fill(graphics, ix, iy - size, ix + 1, iy + size + 1, color);
+			Shapes.spark(graphics, x, y, 4.0F + twinkle * 8.0F, 0.0F, FxMath.argb(visible * (0.3F + 0.7F * twinkle), i % 3 == 0 ? accent : 0xFFFFFF));
 		}
 	}
 

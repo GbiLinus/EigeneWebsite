@@ -13,6 +13,7 @@ import dev.rngdropfx.fx.Boxes3D.Piece;
 import dev.rngdropfx.fx.Boxes3D.Skin;
 import dev.rngdropfx.items.IconTextures;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
  * on the gems. The scope, the loot list and the titles lie sharp over the film.
  */
 final class ScathaAnimation implements HudAnimation {
+	private static final Atlas.Flipbook GEM = Atlas.book("gem");
 	private static final String[] PARTS = {"IN", "INTRO", "SCOPE", "SHOT1", "SHOT2", "SHOT3", "SHOT4", "AIM", "BULLET", "HEADSHOT", "REVEAL", "OUTRO"};
 	private static final float[] LENGTHS = {0.35F, 1.45F, 0.8F, 0.8F, 0.8F, 0.8F, 0.8F, 0.85F, 1.1F, 1.0F, 2.6F, 0.5F};
 	/** The scene fades in during IN; INTRO is the Scatha crawling out of the dark. */
@@ -768,8 +770,25 @@ final class ScathaAnimation implements HudAnimation {
 			camera.project(cx, cy, cz, p);
 			float size = camera.zoom * p[2];
 			float pulse = 0.75F + 0.25F * (float) Math.sin(t * 2.0F + i * 1.3F);
-			Shapes.halo(graphics, p[0], p[1], size * 0.8F, FxMath.argb(0.05F * pulse, vein.color()));
-			Shapes.halo(graphics, p[0], p[1], size * 0.4F, FxMath.argb(0.1F * pulse, vein.color()));
+			drawCrystals(graphics, i, vein, p[0], p[1], size, bright);
+			Shapes.light(graphics, p[0], p[1], size * 1.3F, FxMath.argb(0.22F * pulse, vein.color()));
+			Shapes.spark(graphics, p[0] + size * 0.14F, p[1] - size * 0.2F, size * 0.8F * pulse * pulse, 0.0F,
+					FxMath.argb(0.55F * (float) Math.pow(0.5 + 0.5 * Math.sin(t * 1.7F + i * 2.6F), 6.0), 0xFFFFFF));
+		}
+	}
+
+	/** Crystals growing out of a vein: three in different sizes, leaning apart, in the gemstone's colour. */
+	private static void drawCrystals(GuiGraphicsExtractor graphics, int index, Vein vein, float x, float y, float size, int color) {
+		// They stand on the side walls and hang from the ceiling.
+		float out = vein.side() == 2 ? (float) Math.PI : vein.side() == 0 ? 0.5F : -0.5F;
+		for (int i = 0; i < 3; i++) {
+			float lean = (i - 1) * 0.55F + (Shapes.hash(index * 5 + i + 810) - 0.5F) * 0.3F;
+			float tall = size * (i == 1 ? 0.95F : 0.62F) * (0.85F + 0.3F * Shapes.hash(index * 5 + i + 820));
+			float angle = out + lean;
+			float cx = x + (float) Math.sin(angle) * tall * 0.32F;
+			float cy = y - (float) Math.cos(angle) * tall * 0.32F;
+			Atlas.Sprite picture = GEM.at((Shapes.hash(index * 5 + i + 830) * 0.97F));
+			Paint.sprite(graphics, picture, cx, cy, tall, tall, angle, FxMath.argb(1.0F, i == 1 ? color : FxMath.mix(color, 0x000000, 0.22F)), false);
 		}
 	}
 
@@ -886,11 +905,14 @@ final class ScathaAnimation implements HudAnimation {
 				float size = camera.zoom * scale * HEAD;
 				int color = lootColor(part);
 				float f = FxMath.clamp01(hitSince / 0.45F);
-				Shapes.halo(graphics, tx, ty, size * (0.4F + 0.8F * f), FxMath.argb(0.2F * (1.0F - f), color));
+				Shapes.light(graphics, tx, ty, size * (0.9F + 1.2F * f), FxMath.argb(0.5F * (1.0F - f), color));
+				float cloud = FxMath.clamp01(hitSince / 0.6F);
+				Flames.puff(graphics, tx, ty, size * (1.5F + 1.1F * cloud), shot * 2.1F, cloud, FxMath.argb(0.62F, FxMath.mix(0x8A8494, color, 0.25F)));
 				Shapes.ring(graphics, tx, ty, size * (0.25F + 1.1F * FxMath.easeOutCubic(f)), 1.4F * (1.0F - f) + 0.3F, FxMath.argb(0.75F * (1.0F - f), color));
 				float white = 1.0F - FxMath.clamp01(hitSince / 0.1F);
 				if (white > 0.0F) {
-					Shapes.disc(graphics, tx, ty, size * 0.28F * white, FxMath.argb(white, 0xFFFFFF));
+					Shapes.light(graphics, tx, ty, size * 0.9F * white, FxMath.argb(white, 0xFFFFFF));
+					Shapes.spark(graphics, tx, ty, size * 2.4F * white, 0.4F, FxMath.argb(white, 0xFFFFFF));
 				}
 			}
 		}
@@ -943,7 +965,7 @@ final class ScathaAnimation implements HudAnimation {
 			camera.project(trail[0], trail[1], trail[2], p);
 			Sprites.bar(graphics, p[0], p[1], bx, by, Math.min(3.0F, Math.max(1.2F, size * 0.06F)), FxMath.argb(0.35F, 0xFFB050));
 		}
-		Shapes.halo(graphics, bx, by, Math.min(10.0F, Math.max(4.0F, size * 0.25F)), FxMath.argb(0.3F, 0xFFC070));
+		Shapes.light(graphics, bx, by, Math.min(20.0F, Math.max(8.0F, size * 0.5F)), FxMath.argb(0.6F, 0xFFB45A));
 		Shapes.disc(graphics, bx, by, Math.min(2.4F, Math.max(1.2F, size * 0.05F)), 0xFFFFF4E0);
 	}
 
@@ -964,7 +986,16 @@ final class ScathaAnimation implements HudAnimation {
 		float since = sinceHit(ScathaPet.HEAD, t);
 		if (since > 0.0F) {
 			float f = FxMath.clamp01(since / 0.6F);
-			Shapes.halo(graphics, p[0], p[1], size * (0.35F + 0.5F * f), FxMath.argb(0.18F * (1.0F - f), ACCENT));
+			Shapes.light(graphics, p[0], p[1], size * (1.0F + 1.0F * f), FxMath.argb(0.5F * (1.0F - f), ACCENT));
+			// The bang itself, then the dust it leaves, spreading to three sides.
+			float cloud = FxMath.clamp01(since / 1.1F);
+			for (int i = 0; i < 3; i++) {
+				double side = Math.PI * 2.0 * i / 3.0 + 0.5;
+				float out = size * 0.45F * FxMath.easeOutCubic(cloud);
+				Flames.puff(graphics, p[0] + (float) Math.cos(side) * out, p[1] + (float) Math.sin(side) * out * 0.6F, size * (1.3F + 0.9F * cloud), (float) side,
+						cloud, FxMath.argb(0.6F, 0x6E6684));
+			}
+			Flames.fireball(graphics, p[0], p[1], size * 2.5F, 0.0F, since / 0.8F, 1.0F);
 			Shapes.ring(graphics, p[0], p[1], size * (0.3F + 0.9F * FxMath.easeOutCubic(f)), 2.0F * (1.0F - f) + 0.4F, FxMath.argb(0.85F * (1.0F - f), 0xFFFFFF));
 		}
 		if (since > 0.0F && !headConfetti && confetti != null && RngConfig.get().confetti) {
@@ -976,7 +1007,7 @@ final class ScathaAnimation implements HudAnimation {
 		if (rise > 0.0F) {
 			camera.project(head[0], head[1] + 0.5F * rise, head[2], p);
 			float itemSize = Math.min(34.0F, camera.zoom * p[2] * 0.6F) * FxMath.easeOutBack(FxMath.clamp01((s - 0.35F) / 0.45F));
-			Shapes.halo(graphics, p[0], p[1], itemSize * 0.9F, FxMath.argb(0.2F * rise, 0xFFFFFF));
+			Shapes.light(graphics, p[0], p[1], itemSize * 1.7F, FxMath.argb(0.45F * rise, FxMath.mix(ACCENT, 0xFFFFFF, 0.5F)));
 			if (itemSize > 0.5F) {
 				ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, p[0], p[1], itemSize);
 			}

@@ -16,6 +16,7 @@ import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -44,6 +45,9 @@ final class PlinkoAnimation implements HudAnimation {
 	private static final float DX = 18.0F;
 	private static final float DY = 14.0F;
 	private static final float BALL_RADIUS = 5.0F;
+	private static final float PIN_RADIUS = 1.7F;
+	private static final Atlas.Flipbook BALL = Atlas.book("ball");
+	private static final Atlas.Sprite PIN = Atlas.sprite("peg");
 
 	private static final float INTRO = 0.7F;
 	private static final float ENTRY = 0.3F;
@@ -56,7 +60,7 @@ final class PlinkoAnimation implements HudAnimation {
 	/** Colours of the five rings, from the jackpot outwards. */
 	static final int[] RING_COLORS = {0xFFD700, 0xC040FF, 0x5577FF, 0x55FF55, 0xAAAAAA};
 	/** Every ball has this colour while it falls, so it does not give its reward away. */
-	static final int MYSTERY = 0xD9DEEA;
+	private static final int SHINE = 0xFFD98A;
 	/** How long the reveal of a landed reward takes: it jumps out of its slot and settles. */
 	private static final float REVEAL = 0.55F;
 
@@ -392,7 +396,7 @@ final class PlinkoAnimation implements HudAnimation {
 	}
 
 	private void drawPins(GuiGraphicsExtractor graphics, float visible, float time) {
-		int pinColor = FxMath.argb(0.85F * visible, Theme.hudThemed() ? Theme.TEXT_SUB : 0xD8D0E8);
+		int pinColor = FxMath.argb(visible, 0xFFFFFF);
 		float limit = (MIDDLE + 0.3F) * DX;
 		for (int row = 0; row < ROWS; row++) {
 			float y = BOARD_TOP + row * DY;
@@ -401,9 +405,7 @@ final class PlinkoAnimation implements HudAnimation {
 				if (Math.abs(x) > limit) {
 					continue;
 				}
-				int px = round(BOARD_CENTER + x);
-				int py = round(y);
-				Paint.fill(graphics, px - 1, py - 1, px + 1, py + 1, pinColor);
+				pin(graphics, BOARD_CENTER + x, y, PIN_RADIUS, pinColor);
 			}
 		}
 		// Pins light up for a moment when a ball hits them.
@@ -418,14 +420,16 @@ final class PlinkoAnimation implements HudAnimation {
 					continue;
 				}
 				float glow = 1.0F - since / 0.3F;
-				int color = FxMath.argb(glow * visible, MYSTERY);
-				int px = round(BOARD_CENTER + ball.xAt(row));
-				int py = round(BOARD_TOP + row * DY);
-				Paint.fill(graphics, px - 2, py - 2, px + 2, py + 2, color);
-				Paint.fill(graphics, px - 1, py - 3, px + 1, py + 3, FxMath.argb(glow * 0.6F * visible, 0xFFFFFF));
-				Paint.fill(graphics, px - 3, py - 1, px + 3, py + 1, FxMath.argb(glow * 0.6F * visible, 0xFFFFFF));
+				float x = BOARD_CENTER + ball.xAt(row);
+				float y = BOARD_TOP + row * DY;
+				Shapes.light(graphics, x, y, 9.0F, FxMath.argb(glow * visible, SHINE));
+				pin(graphics, x, y, PIN_RADIUS * (1.0F + 0.5F * glow), FxMath.argb(visible, 0xFFFFFF));
 			}
 		}
+	}
+
+	private static void pin(GuiGraphicsExtractor graphics, float x, float y, float radius, int color) {
+		Paint.sprite(graphics, PIN, x - radius, y - radius, x + radius, y + radius, color);
 	}
 
 	private void drawSlots(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
@@ -482,12 +486,12 @@ final class PlinkoAnimation implements HudAnimation {
 			}
 			float ringSize = 4.0F + 16.0F * FxMath.easeOutCubic(f) * (ring <= 1 ? 1.4F : 1.0F);
 			float ringAlpha = (1.0F - f) * visible;
-			for (int k = 0; k < 12; k++) {
-				double angle = Math.PI * 2.0 * k / 12.0;
-				float px = cx + (float) Math.cos(angle) * ringSize;
-				float py = slotTop + 7.0F + (float) Math.sin(angle) * ringSize * 0.7F;
-				Paint.fill(graphics, Math.round(px) - 1, Math.round(py) - 1, Math.round(px) + 1, Math.round(py) + 1, FxMath.argb(ringAlpha, color));
-			}
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(cx, slotTop + 7.0F);
+			graphics.pose().scale(1.0F, 0.7F);
+			Shapes.ring(graphics, 0.0F, 0.0F, ringSize, 0.6F + 1.8F * (1.0F - f), FxMath.argb(ringAlpha, color));
+			graphics.pose().popMatrix();
+			Shapes.light(graphics, cx, slotTop + 7.0F, ringSize * 1.8F, FxMath.argb(0.6F * ringAlpha, color));
 		}
 		// Up out of the slot and back, a bit bigger on the way.
 		float jump = (float) Math.sin(Math.PI * f) * 11.0F;
@@ -508,33 +512,31 @@ final class PlinkoAnimation implements HudAnimation {
 		};
 	}
 
-	/** The falling balls. They all look alike, a "?" on silver: the reward stays a secret until it lands. */
+	/** The falling balls. They all look alike, a "?" on gold: the reward stays a secret until it lands. */
 	private void drawBalls(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
 		for (Ball ball : balls) {
 			float local = time - ball.start;
 			if (local < 0.0F || ball.landed && local > FALL + 0.05F) {
 				continue;
 			}
-			int color = MYSTERY;
-			// A short fading trail.
-			for (int k = 3; k >= 1; k--) {
-				float earlier = local - k * 0.035F;
+			// A short trail of light.
+			for (int k = 4; k >= 1; k--) {
+				float earlier = local - k * 0.03F;
 				if (earlier < 0.0F) {
 					continue;
 				}
 				float[] trail = position(ball, earlier);
-				circle(graphics, trail[0], trail[1], BALL_RADIUS - k, FxMath.argb(visible * 0.18F / k, color));
+				Shapes.light(graphics, trail[0], trail[1], BALL_RADIUS * (2.0F - 0.25F * k), FxMath.argb(visible * 0.5F / k, SHINE));
 			}
 			float[] pos = position(ball, local);
-			circle(graphics, pos[0], pos[1], BALL_RADIUS + 1.0F, FxMath.argb(visible * 0.9F, FxMath.mix(color, 0x000000, 0.45F)));
-			circle(graphics, pos[0], pos[1], BALL_RADIUS, FxMath.argb(visible, color));
-			// A small highlight and the question mark.
-			Paint.fill(graphics, Math.round(pos[0]) - 3, Math.round(pos[1]) - 4, Math.round(pos[0]) - 1, Math.round(pos[1]) - 3,
-					FxMath.argb(0.9F * visible, 0xFFFFFF));
+			// It rolls the way it goes: a turn for every length of its rim.
+			float r = BALL_RADIUS * 1.12F;
+			float turns = pos[0] / (float) (Math.PI * 2.0 * BALL_RADIUS) + local * 0.4F;
+			Paint.sprite(graphics, BALL.loop(turns), pos[0] - r, pos[1] - r, pos[0] + r, pos[1] + r, FxMath.argb(visible, 0xFFFFFF));
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(pos[0], pos[1]);
 			graphics.pose().scale(0.75F, 0.75F);
-			graphics.text(font, "?", -font.width("?") / 2 + 1, -font.lineHeight / 2 + 1, FxMath.argb(visible, 0x3A3F55), false);
+			graphics.text(font, "?", -font.width("?") / 2 + 1, -font.lineHeight / 2 + 1, FxMath.argb(visible, 0x3A1E05), false);
 			graphics.pose().popMatrix();
 		}
 	}
@@ -561,20 +563,6 @@ final class PlinkoAnimation implements HudAnimation {
 			y = from + (to - from) * f * f;
 		}
 		return new float[] {BOARD_CENTER + x, y};
-	}
-
-	private static void circle(GuiGraphicsExtractor graphics, float x, float y, float radius, int color) {
-		if (radius <= 0.5F) {
-			return;
-		}
-		int r = Math.round(radius);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		for (int dy = -r; dy <= r; dy++) {
-			int half = (int) Math.round(Math.sqrt(Math.max(0, radius * radius - dy * dy)));
-			Paint.fill(graphics, -half, dy, half + 1, dy + 1, color);
-		}
-		graphics.pose().popMatrix();
 	}
 
 	private void drawList(GuiGraphicsExtractor graphics, Font font, float visible, float time) {

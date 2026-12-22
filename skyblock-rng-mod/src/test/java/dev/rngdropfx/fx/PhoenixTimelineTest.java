@@ -81,9 +81,5 @@ class PhoenixTimelineTest {
 		}
 		assertTrue(PhoenixTimeline.heading(0.1F, 1280.0F, 720.0F) < 0.0F, "rises at the start");
 		assertTrue(PhoenixTimeline.heading(0.9F, 1280.0F, 720.0F) > 0.0F, "sinks at the end");
-		for (int i = 0; i < 50; i++) {
-			float flap = PhoenixTimeline.flap(i * 0.07F);
-			assertTrue(flap >= -1.0F && flap <= 1.0F);
-		}
 	}
 }

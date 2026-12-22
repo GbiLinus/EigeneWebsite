@@ -9,13 +9,22 @@ import sys
 
 # Which film goes onto which sheet. A scene's own sheet is only read when the scene plays.
 SHEETS = {
-    "common": ["disc", "disc_big", "glow", "spark", "streak", "shadow", "rays"],
+    "common": ["disc", "disc_big", "glow", "spark", "streak", "shadow", "rays", "confetti", "cone", "flask"],
+    "paint": ["crown", "splat", "drop", "tear"],
+    "slosh": ["slosh", "calm"],
+    "fire": ["fireball", "puff", "flame"],
+    "dragon": ["dragon", "dragon_rim"],
+    "phoenix": ["phoenix", "wings"],
+    "casino": ["ball", "peg", "bulb", "coin", "lever", "slots"],
+    "cave": ["gem"],
 }
-SCRIPTS = ["light"]
+# Sheets of paint: red is how light falls on it, green its gloss. The game's shader adds the colour.
+WET = {"paint", "slosh"}
+SCRIPTS = ["light", "paint", "fire", "creatures", "casino"]
 
 if __name__ == "__main__":
     wanted = [a for a in sys.argv[1:] if not a.startswith("--")] or SCRIPTS
     for script in wanted:
         importlib.import_module(script).bake("--quick" in sys.argv)
     import pack
-    pack.pack(SHEETS)
+    pack.pack(SHEETS, WET)

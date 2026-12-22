@@ -15,6 +15,7 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -51,7 +52,7 @@ final class CrashAnimation implements HudAnimation {
 	private static final int HISTORY_SIZE = 5;
 	private static final int CRASH_RED = 0xFF4A3D;
 	/** Size of the Ender Dragon that flies the line: about 44 pixels from tail to snout. */
-	private static final float DRAGON_SCALE = 1.0F;
+	private static final Atlas.Flipbook FIREBALL = Atlas.book("fireball");
 	/** How far the flame trail starts behind the dragon's chest, so it burns behind the tail and not under the body. */
 	private static final float TRAIL_OFFSET = 25.0F;
 
@@ -649,24 +650,20 @@ final class CrashAnimation implements HudAnimation {
 				float backX = GRAPH_LEFT + graphWidth * FxMath.clamp01(back / axisSeconds);
 				float backY = lineY(Math.min(timeline.target(), CrashTimeline.multiplierAfter(back)), axisTop);
 				if (headX - backX > 0.5F) {
-					tilt = 0.7F * Math.max(-0.7F, Math.min(0.0F, (float) Math.atan2(headY - backY, headX - backX)));
+					tilt = 0.85F * Math.max(-0.8F, Math.min(0.0F, (float) Math.atan2(headY - backY, headX - backX)));
 				}
 			}
 			// The dragon beats its wings faster the higher it climbs; on the ground it hovers and waits.
 			float heat = flying ? FxMath.clamp01((float) Math.log(multiplier) / (float) Math.log(25.0)) : 0.0F;
 			float beat = flying ? t * (8.0F + 5.0F * heat) : t * 4.5F;
-			float flap = (float) Math.sin(beat);
 			// The body rises a little on each down stroke.
 			float bob = flying ? (float) Math.cos(beat) * 1.3F : (float) Math.sin(t * 2.2F) * 0.9F - 6.0F;
 			float glowY = headY + bob - 3.0F;
-			Shapes.halo(graphics, headX - 4.0F, glowY, 20.0F, FxMath.argb(0.07F * visible, color));
-			Shapes.disc(graphics, headX, glowY, 9.0F, FxMath.argb(0.1F * visible, color));
+			Shapes.light(graphics, headX - 2.0F, glowY, 34.0F, FxMath.argb((0.22F + 0.18F * heat) * visible, color));
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(headX - 1.0F, headY + bob - 3.0F);
 			graphics.pose().rotate(tilt);
-			graphics.pose().scale(DRAGON_SCALE, DRAGON_SCALE);
-			DragonSprite.draw(graphics, t, flap, visible, 0.0F, flying ? 0.25F + 0.25F * heat : 0.0F, 0.6F + 0.4F * heat, color,
-					0.35F + 0.2F * heat);
+			DragonSprite.draw(graphics, beat / (float) (Math.PI * 2.0), visible, 0.0F, 0.6F + 0.4F * heat, color, 0.7F + 0.3F * heat);
 			graphics.pose().popMatrix();
 		}
 
@@ -890,8 +887,8 @@ final class CrashAnimation implements HudAnimation {
 			float flicker = 0.75F + 0.25F * (float) Math.sin(t * 31.0F + placed * 1.7F);
 			float f = (placed - 1) / (float) (flames - 1);
 			float radius = (4.4F - 3.6F * f) * flicker;
-			Shapes.disc(graphics, x, y + (float) Math.sin(t * 23.0F + placed) * 0.8F, radius,
-					FxMath.argb(visible * 0.75F * (1.0F - f * 0.8F), gradient(FIRE, f)));
+			Shapes.light(graphics, x, y + (float) Math.sin(t * 23.0F + placed) * 0.8F, radius * 2.4F,
+					FxMath.argb(visible * 0.42F * (1.0F - f * 0.8F), gradient(FIRE, 0.25F + 0.75F * f)));
 		}
 		for (int i = 0; i < 16; i++) {
 			float life = wrap(t * (1.1F + 0.6F * Shapes.hash(i + 40)) + Shapes.hash(i + 60), 1.0F);
@@ -900,7 +897,7 @@ final class CrashAnimation implements HudAnimation {
 			if (emberX < GRAPH_LEFT) {
 				continue;
 			}
-			Shapes.disc(graphics, emberX, emberY, 0.4F + 1.2F * (1.0F - life), FxMath.argb(visible * (1.0F - life) * 0.9F, gradient(FIRE, life)));
+			Shapes.light(graphics, emberX, emberY, 1.2F + 2.4F * (1.0F - life), FxMath.argb(visible * (1.0F - life), gradient(FIRE, life)));
 		}
 		float streak = FxMath.clamp01((multiplier - 1.5F) / 8.0F);
 		if (streak > 0.01F) {
@@ -914,30 +911,24 @@ final class CrashAnimation implements HudAnimation {
 		}
 	}
 
-	/** The flash and the two shock waves of the crash, drawn over the frame of the graph. */
+	/** The fireball, the flash and the two shock waves of the crash, drawn over the frame of the graph. */
 	private static void drawCrashBurst(GuiGraphicsExtractor graphics, float visible, float since, float x, float y) {
 		float flash = 1.0F - FxMath.clamp01(since / 0.3F);
+		if (since < 1.5F) {
+			float size = 84.0F + 14.0F * since;
+			Paint.sprite(graphics, FIREBALL.at(since / 1.5F), x - size / 2.0F, y - size / 2.0F - 10.0F * since, x + size / 2.0F, y + size / 2.0F - 10.0F * since,
+					FxMath.argb(visible, 0xFFFFFF));
+		}
 		if (flash > 0.0F) {
-			float grow = FxMath.easeOutCubic(FxMath.clamp01(since / 0.15F));
-			Shapes.disc(graphics, x, y, 4.0F + 16.0F * grow * flash, FxMath.argb(visible * 0.8F * flash, 0xFFE6B0));
-			Shapes.disc(graphics, x, y, 3.0F + 7.0F * flash, FxMath.argb(visible * flash, 0xFFFFFF));
+			Shapes.light(graphics, x, y, 60.0F, FxMath.argb(visible * flash, 0xFFE6B0));
+			Shapes.spark(graphics, x, y, 90.0F * flash + 20.0F, 0.4F, FxMath.argb(visible * flash, 0xFFFFFF));
 		}
 		drawShockwave(graphics, x, y, since, 0.0F, 0.7F, 44.0F, CRASH_RED, visible);
 		drawShockwave(graphics, x, y, since, 0.12F, 0.9F, 66.0F, 0xFFC040, visible);
 	}
 
-	/** The crash inside the graph: cracks, smoke, debris, and the dragon tumbles down. */
+	/** The crash inside the graph: cracks, debris, and the dragon tumbles down. */
 	private void drawCrash(GuiGraphicsExtractor graphics, float visible, float since, float x, float y) {
-		float smoke = FxMath.clamp01((since - 0.05F) / 1.3F);
-		if (smoke > 0.0F) {
-			for (int i = 0; i < 7; i++) {
-				double angle = Math.PI * 2.0 * i / 7.0 + 0.4;
-				float distance = 6.0F + 18.0F * FxMath.easeOutCubic(smoke) * (0.6F + 0.4F * Shapes.hash(i + 300));
-				float px = x + (float) Math.cos(angle) * distance;
-				float py = y + (float) Math.sin(angle) * distance * 0.7F - 8.0F * smoke;
-				Shapes.halo(graphics, px, py, 4.0F + 7.0F * smoke, FxMath.argb(visible * 0.35F * (1.0F - smoke), 0x3A2440));
-			}
-		}
 		drawCracks(graphics, x, y, since, visible);
 		float debris = FxMath.clamp01(since / 1.2F);
 		for (int i = 0; i < 18; i++) {
@@ -954,13 +945,12 @@ final class CrashAnimation implements HudAnimation {
 		float fy = y - 3.0F - 30.0F * since + 0.5F * 300.0F * since * since;
 		if (fy < GRAPH_BOTTOM + 24.0F) {
 			float hurt = 1.0F - 0.6F * FxMath.clamp01(since / 0.6F);
-			float fold = 0.9F - 1.4F * FxMath.clamp01(since / 0.35F);
+			// Its wings go up from the blow and stay there, dragged behind the fall.
+			float beats = 0.05F + 0.24F * FxMath.easeOutCubic(FxMath.clamp01(since / 0.35F)) + 0.03F * (float) Math.sin(since * 17.0F);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(fx, fy);
 			graphics.pose().rotate(since * 4.2F);
-			graphics.pose().scale(DRAGON_SCALE, DRAGON_SCALE);
-			DragonSprite.draw(graphics, since * 0.3F, fold, visible, hurt, 1.0F, 1.0F - FxMath.clamp01(since / 0.4F), CRASH_RED,
-					0.6F * (1.0F - FxMath.clamp01(since / 1.2F)));
+			DragonSprite.draw(graphics, beats, visible, hurt, 1.0F - FxMath.clamp01(since / 0.4F), CRASH_RED, 1.0F - FxMath.clamp01(since / 1.2F));
 			graphics.pose().popMatrix();
 		}
 	}
@@ -973,38 +963,8 @@ final class CrashAnimation implements HudAnimation {
 		}
 		float radius = 4.0F + size * FxMath.easeOutCubic(f);
 		float alpha = visible * (1.0F - f);
-		int dots = Math.max(24, round((float) (Math.PI * 2.0 * radius / 2.0)));
-		int ring = FxMath.argb(alpha, color);
-		int inner = FxMath.argb(alpha * 0.35F, FxMath.mix(color, 0xFFFFFF, 0.4F));
-		// All dots of one ring are one shape for the GUI: hundreds of tiny rectangles cost a lot of time.
-		float[] outerDots = new float[dots * 8];
-		float[] innerDots = new float[dots * 8];
-		for (int i = 0; i < dots; i++) {
-			double angle = Math.PI * 2.0 * i / dots;
-			float cos = (float) Math.cos(angle);
-			float sin = (float) Math.sin(angle);
-			int px = round(x + cos * radius);
-			int py = round(y + sin * radius);
-			square(outerDots, i, px - 1, py - 1, 2);
-			int ix = round(x + cos * (radius - 3.0F));
-			int iy = round(y + sin * (radius - 3.0F));
-			square(innerDots, i, ix, iy, 1);
-		}
-		Polygons.quads(graphics, outerDots, dots, ring);
-		Polygons.quads(graphics, innerDots, dots, inner);
-	}
-
-	/** Writes the corners of a square of {@code size} with its top left corner at (x, y) as shape number {@code index}. */
-	private static void square(float[] corners, int index, float x, float y, float size) {
-		int k = index * 8;
-		corners[k] = x;
-		corners[k + 1] = y;
-		corners[k + 2] = x + size;
-		corners[k + 3] = y;
-		corners[k + 4] = x + size;
-		corners[k + 5] = y + size;
-		corners[k + 6] = x;
-		corners[k + 7] = y + size;
+		Shapes.ring(graphics, x, y, radius, 2.6F * (1.0F - f) + 0.6F, FxMath.argb(alpha, color));
+		Shapes.ring(graphics, x, y, radius - 3.0F, 1.0F, FxMath.argb(alpha * 0.35F, FxMath.mix(color, 0xFFFFFF, 0.4F)));
 	}
 
 	private static void drawCracks(GuiGraphicsExtractor graphics, float x, float y, float since, float visible) {
@@ -1022,21 +982,11 @@ final class CrashAnimation implements HudAnimation {
 				angle += (Shapes.hash(crack * 13 + segment + 420) - 0.5F) * 0.9F;
 				float nx = px + (float) Math.cos(angle) * length / 5.0F;
 				float ny = py + (float) Math.sin(angle) * length / 5.0F;
-				line(graphics, px, py, nx, ny, FxMath.argb(alpha * (1.0F - segment * 0.15F), segment < 2 ? 0xFFF0D0 : 0xFF9A50));
+				Sprites.bar(graphics, px, py, nx, ny, 1.3F - 0.18F * segment, FxMath.argb(alpha * (1.0F - segment * 0.15F), segment < 2 ? 0xFFF0D0 : 0xFF9A50));
 				px = nx;
 				py = ny;
 			}
 		}
-	}
-
-	/** A pixel line from one point to another, as one shape. */
-	private static void line(GuiGraphicsExtractor graphics, float x1, float y1, float x2, float y2, int argb) {
-		int steps = Math.max(1, round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))));
-		float[] pixels = new float[(steps + 1) * 8];
-		for (int i = 0; i <= steps; i++) {
-			square(pixels, i, round(x1 + (x2 - x1) * i / steps), round(y1 + (y2 - y1) * i / steps), 1);
-		}
-		Polygons.quads(graphics, pixels, steps + 1, argb);
 	}
 
 	/** The "CRASHED!" stamp that slams onto the graph. */

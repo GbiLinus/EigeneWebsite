@@ -96,6 +96,11 @@ final class Shapes {
 		Paint.sprite(graphics, rays, cx, cy, radius * 2.0F, radius * 2.0F, angle, argb, true);
 	}
 
+	/** A soft shadow on the ground, {@code rx} and {@code ry} wide and high from its middle. */
+	static void shadow(GuiGraphicsExtractor graphics, float cx, float cy, float rx, float ry, float strength) {
+		Paint.sprite(graphics, glowSprite(), cx - rx, cy - ry, cx + rx, cy + ry, FxMath.argb(strength, 0x000000));
+	}
+
 	/** How many screen pixels one unit is in the current pose, before the GUI scale. */
 	static float scale(GuiGraphicsExtractor graphics) {
 		Matrix3x2fc pose = graphics.pose();

@@ -3,6 +3,7 @@ package dev.rngdropfx.fx;
 import java.util.Locale;
 
 import dev.rngdropfx.items.Dyes;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -17,11 +18,32 @@ import net.minecraft.network.chat.Component;
  * <p>Everything is a pure function of its arguments, in the units of the current pose.
  */
 final class DyeArt {
-	private static final int COLUMNS = 22;
-	private static final int STOPPER = 0x8A5A34;
-	private static final int GLASS = 0xE8F4FF;
+	/** Where things are in the baked pictures, measured in the units of their Blender scenes. */
+	private static final float CROWN_WIDTH = 2.9F;
+	private static final float CROWN_GROUND = 0.674F;
+	private static final float SPLAT_WIDTH = 2.9F;
+	private static final float SPLAT_MIDDLE = 0.459F;
+	private static final float TEAR_WIDTH = 2.23F;
+	private static final float TEAR_HEIGHT = 3.9F;
+	private static final float TEAR_MIDDLE = 0.685F;
+	private static final float FLASK_FILLS = 0.935F;
+	private static final float FLASK_BELLY = 0.651F;
+	private static final float FLASK_RADIUS = 0.303F;
+
+	private static final Atlas.Flipbook CROWN = Atlas.book("crown");
+	private static final Atlas.Flipbook SPLAT = Atlas.book("splat");
+	private static final Atlas.Flipbook SLOSH = Atlas.book("slosh");
+	private static final Atlas.Flipbook CALM = Atlas.book("calm");
+	private static final Atlas.Sprite DROP = Atlas.sprite("drop");
+	private static final Atlas.Sprite TEAR = Atlas.sprite("tear");
+	private static final Atlas.Sprite FLASK = Atlas.sprite("flask");
 
 	private DyeArt() {
+	}
+
+	/** Reads the pictures of the paint, so they are there when the first drop falls. */
+	static void prepare() {
+		Atlas.prepare("paint", "slosh");
 	}
 
 	/** The dye's colour at a moment, a little ahead or behind for {@code offset}: animated dyes flow. */
@@ -58,123 +80,48 @@ final class DyeArt {
 		if (alpha <= 0.01F || size <= 1.0F) {
 			return;
 		}
-		float radius = size * 0.34F;
-		float bodyY = cy + size * 0.14F;
-		float neckHalf = size * 0.105F;
-		float neckTop = cy - size * 0.36F;
-		float neckBottom = bodyY - radius * 0.8F;
+		// The picture is a little higher than the flask in it.
+		float height = size / FLASK_FILLS;
+		float width = height * 0.75F;
+		float top = cy - height * 0.49F;
+		float left = cx - width / 2.0F;
+		float bodyY = top + height * FLASK_BELLY;
+		float radius = height * FLASK_RADIUS;
 		int paint = color(dye, time, 0.0F);
 
-		// A glow of its colour around it.
-		Shapes.halo(graphics, cx, bodyY, radius * 1.9F, FxMath.argb(0.10F * alpha, paint));
-		Shapes.halo(graphics, cx, bodyY, radius * 1.35F, FxMath.argb(0.16F * alpha, paint));
+		// A glow of its colour around it, and the glass dark inside.
+		Shapes.light(graphics, cx, bodyY, radius * 2.6F, FxMath.argb(0.35F * alpha, paint));
+		Shapes.disc(graphics, cx, bodyY, radius * 0.97F, FxMath.argb(0.55F * alpha, 0x0B0F1C));
 
-		// The glass, dark inside.
-		Shapes.disc(graphics, cx, bodyY, radius, FxMath.argb(0.55F * alpha, 0x0B0F1C));
-		Sprites.quad(graphics, cx - neckHalf, neckTop, cx + neckHalf, neckTop, cx + neckHalf, neckBottom + 2.0F, cx - neckHalf, neckBottom + 2.0F,
-				FxMath.argb(0.55F * alpha, 0x0B0F1C));
-
-		drawPaint(graphics, dye, cx, bodyY, radius * 0.88F, size, time, alpha, slosh);
+		// The paint: a film of it at rest, and one of it sloshing drawn over that as long as it is jolted.
+		int fill = FxMath.argb(alpha, paint);
+		float jolt = FxMath.clamp01(slosh * 1.5F);
+		if (jolt < 0.98F) {
+			Paint.film(graphics, CALM, time * 0.45F, left, top, left + width, top + height, fill);
+		}
+		if (jolt > 0.02F) {
+			Paint.film(graphics, SLOSH, time * 0.95F, left, top, left + width, top + height, FxMath.argb(alpha * jolt, paint));
+		}
 
 		// Bubbles that rise through the paint.
-		for (int i = 0; i < 5; i++) {
+		for (int i = 0; i < 6; i++) {
 			float period = 1.4F + Shapes.hash(i * 7 + 400) * 1.2F;
 			float phase = ((time + Shapes.hash(i * 7 + 401) * period) % period) / period;
 			float bx = cx + (Shapes.hash(i * 7 + 402) - 0.5F) * radius * 1.1F + (float) Math.sin(time * 3.0F + i) * radius * 0.05F;
-			float by = bodyY + radius * 0.75F - phase * radius * 0.95F;
-			float bubble = size * (0.018F + 0.014F * Shapes.hash(i * 7 + 403));
-			Shapes.ring(graphics, bx, by, bubble, Math.max(0.5F, bubble * 0.5F), FxMath.argb(0.5F * alpha * (1.0F - phase), 0xFFFFFF));
+			float by = bodyY + radius * 0.75F - phase * radius * 0.72F;
+			float bubble = size * (0.010F + 0.010F * Shapes.hash(i * 7 + 403)) * (0.6F + 0.4F * phase);
+			Shapes.disc(graphics, bx, by, bubble, FxMath.argb(0.35F * alpha * (1.0F - phase), 0xFFFFFF));
 		}
-
-		// The glass: its rim, the neck's sides, the lip and the cork.
-		float line = Math.max(0.75F, size * 0.026F);
-		Shapes.ring(graphics, cx, bodyY, radius, line, FxMath.argb(0.8F * alpha, GLASS));
-		Sprites.bar(graphics, cx - neckHalf, neckTop, cx - neckHalf, neckBottom + line, line, FxMath.argb(0.8F * alpha, GLASS));
-		Sprites.bar(graphics, cx + neckHalf, neckTop, cx + neckHalf, neckBottom + line, line, FxMath.argb(0.8F * alpha, GLASS));
-		float lipHalf = size * 0.14F;
-		float lipTop = neckTop - size * 0.02F;
-		Sprites.quad(graphics, cx - lipHalf, lipTop, cx + lipHalf, lipTop, cx + lipHalf, lipTop + size * 0.055F, cx - lipHalf, lipTop + size * 0.055F,
-				FxMath.argb(0.9F * alpha, GLASS));
-		float corkHalf = size * 0.085F;
-		float corkTop = lipTop - size * 0.1F;
-		Sprites.quad(graphics, cx - corkHalf, corkTop, cx + corkHalf, corkTop, cx + corkHalf * 0.92F, lipTop + size * 0.01F,
-				cx - corkHalf * 0.92F, lipTop + size * 0.01F, FxMath.argb(alpha, STOPPER));
-		Sprites.quad(graphics, cx - corkHalf, corkTop, cx - corkHalf * 0.3F, corkTop, cx - corkHalf * 0.3F, lipTop, cx - corkHalf * 0.92F, lipTop,
-				FxMath.argb(0.5F * alpha, shade(STOPPER, 0.35F)));
-
-		// Light on the glass: a bright curve at the top left, a soft one at the bottom right.
-		for (int i = 0; i < 7; i++) {
-			double angle = Math.toRadians(198.0 + i * 8.0);
-			float hx = cx + (float) Math.cos(angle) * radius * 0.74F;
-			float hy = bodyY + (float) Math.sin(angle) * radius * 0.74F;
-			Shapes.disc(graphics, hx, hy, size * (0.03F - 0.0025F * Math.abs(i - 3)), FxMath.argb(0.6F * alpha, 0xFFFFFF));
-		}
-		Shapes.disc(graphics, cx - radius * 0.38F, bodyY - radius * 0.5F, size * 0.026F, FxMath.argb(0.9F * alpha, 0xFFFFFF));
-		for (int i = 0; i < 6; i++) {
-			double angle = Math.toRadians(20.0 + i * 10.0);
-			Shapes.disc(graphics, cx + (float) Math.cos(angle) * radius * 0.8F, bodyY + (float) Math.sin(angle) * radius * 0.8F, size * 0.018F,
-					FxMath.argb(0.2F * alpha, 0xFFFFFF));
-		}
-		Sprites.bar(graphics, cx - neckHalf * 0.45F, neckTop + size * 0.04F, cx - neckHalf * 0.45F, neckBottom, Math.max(0.5F, size * 0.02F),
-				FxMath.argb(0.45F * alpha, 0xFFFFFF));
-	}
-
-	/** The paint in the round body, in columns so its surface can wave; darker towards the bottom. */
-	private static void drawPaint(GuiGraphicsExtractor graphics, Dyes.Dye dye, float cx, float cy, float inner, float size, float time, float alpha,
-			float slosh) {
-		float level = cy - inner * 0.22F;
-		float amplitude = size * (0.012F + 0.045F * slosh);
-		float tilt = 0.18F * slosh * (float) Math.sin(time * 5.0F);
-		float step = inner * 2.0F / COLUMNS;
-		for (int pass = 0; pass < 3; pass++) {
-			for (int i = 0; i < COLUMNS; i++) {
-				float x0 = cx - inner + i * step;
-				float x1 = x0 + step;
-				float top0 = surface(x0, cx, level, amplitude, tilt, time, size);
-				float top1 = surface(x1, cx, level, amplitude, tilt, time, size);
-				float half0 = (float) Math.sqrt(Math.max(0.0F, inner * inner - (x0 - cx) * (x0 - cx)));
-				float half1 = (float) Math.sqrt(Math.max(0.0F, inner * inner - (x1 - cx) * (x1 - cx)));
-				float bottom0 = cy + half0;
-				float bottom1 = cy + half1;
-				top0 = Math.max(top0, cy - half0);
-				top1 = Math.max(top1, cy - half1);
-				int base = color(dye, time, (x0 - cx) / Math.max(1.0F, size) * 0.9F);
-				int argb;
-				if (pass == 0) {
-					argb = FxMath.argb(alpha, base);
-				} else if (pass == 1) {
-					// The lower part in shadow.
-					float shadowTop = cy + inner * 0.2F;
-					top0 = Math.max(top0, shadowTop);
-					top1 = Math.max(top1, shadowTop);
-					argb = FxMath.argb(0.3F * alpha, 0x000000);
-				} else {
-					// A bright line along the surface.
-					bottom0 = Math.min(bottom0, top0 + Math.max(0.6F, size * 0.03F));
-					bottom1 = Math.min(bottom1, top1 + Math.max(0.6F, size * 0.03F));
-					argb = FxMath.argb(0.8F * alpha, shade(base, 0.55F));
-				}
-				if (bottom0 - top0 < 0.05F && bottom1 - top1 < 0.05F) {
-					continue;
-				}
-				Sprites.quad(graphics, x0, top0, x1, top1, x1, Math.max(top1, bottom1), x0, Math.max(top0, bottom0), argb);
-			}
-		}
-	}
-
-	private static float surface(float x, float cx, float level, float amplitude, float tilt, float time, float size) {
-		float u = (x - cx) / Math.max(1.0F, size);
-		return level + (float) Math.sin(u * 14.0F + time * 4.2F) * amplitude + (float) Math.sin(u * 23.0F - time * 6.1F) * amplitude * 0.4F
-				+ (x - cx) * tilt;
+		Paint.sprite(graphics, FLASK, left, top, left + width, top + height, FxMath.argb(alpha, 0xFFFFFF));
 	}
 
 	// ----- The head -----
 
 	/**
 	 * The dye as its own SkyBlock head: a 3D cube with its skin that turns all the way round and rocks up and
-	 * down, so every side shows, the top and the bottom too. Around it a ring of its colour, drops of its paint
-	 * on a tilted orbit (behind it on the far side, in front on the near side) and drops that fall from its
-	 * bottom. Kept crisp: one soft glow behind it, everything else with hard edges. Without its skin yet, its
+	 * down, so every side shows, the top and the bottom too. Around it streams of its paint on a tilted orbit
+	 * (behind it on the far side, in front on the near side) and drops that fall from its bottom. Kept crisp:
+	 * one soft glow behind it, everything else with hard edges. Without its skin yet, its
 	 * flat picture.
 	 *
 	 * @param size   the cube's size, as in {@link TotemReveal#drawCube}
@@ -206,23 +153,9 @@ final class DyeArt {
 		int paint = color(dye, time, 0.0F);
 		float bob = extras ? (float) Math.sin(time * 2.1F) * size * 0.04F : 0.0F;
 		if (extras) {
-			Shapes.halo(graphics, cx, cy, size * 0.95F, FxMath.argb(0.13F * alpha, paint));
+			Shapes.light(graphics, cx, cy, size * 1.2F, FxMath.argb(0.22F * alpha, paint));
 			// A shadow under it, on the paint.
-			Sprites.quad(graphics, cx - size * 0.45F, cy + dripTo - size * 0.04F, cx + size * 0.45F, cy + dripTo - size * 0.04F,
-					cx + size * 0.38F, cy + dripTo + size * 0.04F, cx - size * 0.38F, cy + dripTo + size * 0.04F,
-					FxMath.argb(0.35F * alpha, 0x000000));
-			float turn = time * 0.6F;
-			for (int i = 0; i < 24; i++) {
-				// A dashed ring of its colour turning slowly.
-				if (i % 2 == 1) {
-					continue;
-				}
-				double a0 = Math.PI * 2.0 * i / 24.0 + turn;
-				double a1 = Math.PI * 2.0 * (i + 1) / 24.0 + turn;
-				float r = size * 0.84F;
-				Sprites.bar(graphics, cx + (float) Math.cos(a0) * r, cy + (float) Math.sin(a0) * r, cx + (float) Math.cos(a1) * r,
-						cy + (float) Math.sin(a1) * r, Math.max(1.0F, size * 0.03F), FxMath.argb(0.75F * alpha, shade(color(dye, time, i * 0.04F), 0.2F)));
-			}
+			Shapes.shadow(graphics, cx, cy + dripTo, size * 0.62F, size * 0.13F, 0.55F * alpha);
 			drawOrbit(graphics, dye, cx, cy, size, time, alpha, false);
 			drawDrips(graphics, dye, cx, cy + bob, size, time, alpha, dripTo - bob, ripples);
 		}
@@ -243,49 +176,50 @@ final class DyeArt {
 			return;
 		}
 		drawOrbit(graphics, dye, cx, cy, size, time, alpha, true);
-		// Twinkles on its edges.
+		// Glints on its edges.
 		for (int i = 0; i < 5; i++) {
 			float twinkle = FxMath.pulse(time * 0.8F + i * 0.61F, 3.0F);
-			if (twinkle < 0.55F) {
+			if (twinkle < 0.45F) {
 				continue;
 			}
 			double angle = Math.PI * 2.0 * Shapes.hash(i * 13 + 700) + time * 0.2F;
-			float x = cx + (float) Math.cos(angle) * size * 0.66F;
-			float y = cy + (float) Math.sin(angle) * size * 0.66F;
-			float arm = size * 0.09F * (twinkle - 0.4F);
-			int color = FxMath.argb(alpha * twinkle, 0xFFFFFF);
-			Sprites.bar(graphics, x - arm, y, x + arm, y, Math.max(0.8F, size * 0.018F), color);
-			Sprites.bar(graphics, x, y - arm, x, y + arm, Math.max(0.8F, size * 0.018F), color);
+			Shapes.spark(graphics, cx + (float) Math.cos(angle) * size * 0.62F, cy + (float) Math.sin(angle) * size * 0.62F,
+					size * 0.55F * (twinkle - 0.35F), 0.0F, FxMath.argb(alpha * twinkle, 0xFFFFFF));
 		}
 	}
 
 	/**
-	 * Drops of paint on a tilted ring around the head. Drawn twice: the far half before the head, the near half
-	 * after it, so they pass behind and in front of it.
+	 * Three streams of paint on a tilted ring around the head, each a big drop with smaller ones after it. Drawn
+	 * twice: the far half before the head, the near half after it, so they pass behind and in front of it.
 	 */
 	private static void drawOrbit(GuiGraphicsExtractor graphics, Dyes.Dye dye, float cx, float cy, float size, float time, float alpha,
 			boolean front) {
-		int count = 9;
-		for (int i = 0; i < count; i++) {
-			double angle = Math.PI * 2.0 * i / count + time * 1.1F;
-			float depth = (float) Math.sin(angle);
-			if ((depth > 0.0F) != front) {
-				continue;
+		int streams = 3;
+		int drops = 9;
+		for (int stream = 0; stream < streams; stream++) {
+			double head = Math.PI * 2.0 * stream / streams + time * 1.5F;
+			// The last drop first, so the big one lies on top.
+			for (int k = drops - 1; k >= 0; k--) {
+				float u = k / (float) (drops - 1);
+				double angle = head - u * 0.85F;
+				float depth = (float) Math.sin(angle);
+				if (depth > 0.0F != front) {
+					continue;
+				}
+				float wave = (float) Math.sin(angle * 3.0 + time * 2.0F) * size * 0.03F * u;
+				float x = cx + (float) Math.cos(angle) * size * 0.92F;
+				float y = cy + depth * size * 0.28F - (float) Math.cos(angle) * size * 0.12F + wave;
+				float near = 0.72F + 0.28F * depth;
+				float drop = size * 0.115F * near * (1.0F - 0.80F * u);
+				drop(graphics, x, y, drop, FxMath.argb(alpha, shade(color(dye, time, stream * 0.33F + u * 0.2F), depth < 0.0F ? 0.3F * depth : 0.0F)));
 			}
-			float x = cx + (float) Math.cos(angle) * size * 0.9F;
-			float y = cy + depth * size * 0.28F - (float) Math.cos(angle) * size * 0.12F;
-			float near = 0.5F + 0.5F * depth;
-			float drop = size * (0.045F + 0.03F * near) * (0.8F + 0.4F * Shapes.hash(i + 760));
-			int paint = color(dye, time, i * 0.12F);
-			// A short trail behind each drop.
-			double back = angle - 0.25;
-			float tx = cx + (float) Math.cos(back) * size * 0.9F;
-			float ty = cy + (float) Math.sin(back) * size * 0.28F - (float) Math.cos(back) * size * 0.12F;
-			Sprites.bar(graphics, tx, ty, x, y, drop * 0.9F, FxMath.argb(0.35F * alpha * (0.5F + near), paint));
-			Shapes.disc(graphics, x, y, drop * 1.2F, FxMath.argb(alpha, shade(paint, -0.5F)));
-			Shapes.disc(graphics, x, y, drop, FxMath.argb(alpha, shade(paint, -0.2F + 0.3F * near)));
-			Shapes.disc(graphics, x - drop * 0.35F, y - drop * 0.35F, drop * 0.32F, FxMath.argb(0.85F * alpha, 0xFFFFFF));
 		}
+	}
+
+	/** A round drop of paint. */
+	private static void drop(GuiGraphicsExtractor graphics, float x, float y, float radius, int argb) {
+		float r = radius * 1.1F;
+		Paint.sprite(graphics, DROP, x - r, y - r, x + r, y + r, argb);
 	}
 
 	/** Drops that gather under the head, fall and, with {@code ripples}, land in rings. */
@@ -298,114 +232,87 @@ final class DyeArt {
 			float phase = ((time + i * 0.43F) % period) / period;
 			float x = cx + (i - 1) * size * 0.28F;
 			int paint = color(dye, time, i * 0.25F);
-			float drop = size * 0.04F;
+			float drop = size * 0.045F;
 			if (phase < 0.45F) {
 				// The drop gathers at the bottom edge.
 				float grow = phase / 0.45F;
-				Shapes.disc(graphics, x, start + drop * grow, drop * (0.4F + 0.6F * grow), FxMath.argb(alpha, paint));
+				tear(graphics, x, start + drop * grow, drop * (0.4F + 0.6F * grow), 0.7F, FxMath.argb(alpha, paint));
 			} else if (phase < 0.8F) {
 				float u = (phase - 0.45F) / 0.35F;
-				float y = start + drop + fall * u * u;
-				float fade = ripples ? 1.0F : 1.0F - u;
-				Sprites.bar(graphics, x, y - drop * 2.5F, x, y, drop * 0.9F, FxMath.argb(0.5F * alpha * fade, paint));
-				Shapes.disc(graphics, x, y, drop, FxMath.argb(alpha * fade, paint));
+				tear(graphics, x, start + drop + fall * u * u, drop, 0.8F + 0.5F * u, FxMath.argb(alpha * (ripples ? 1.0F : 1.0F - u), paint));
 			} else if (ripples) {
 				float u = (phase - 0.8F) / 0.2F;
-				float y = start + drop + fall;
-				Shapes.ring(graphics, x, y, size * (0.05F + 0.18F * u), Math.max(0.5F, size * 0.015F), FxMath.argb(0.6F * alpha * (1.0F - u), shade(paint, 0.3F)));
+				float reach = size * (0.05F + 0.18F * u);
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(x, start + drop + fall);
+				graphics.pose().scale(1.0F, 0.42F);
+				Shapes.ring(graphics, 0.0F, 0.0F, reach, Math.max(0.5F, size * 0.02F), FxMath.argb(0.7F * alpha * (1.0F - u), shade(paint, 0.45F)));
+				graphics.pose().popMatrix();
 			}
 		}
+	}
+
+	/** A drop that hangs or falls, its round part at ({@code x}, {@code y}); {@code length} 1 is a drop at rest. */
+	private static void tear(GuiGraphicsExtractor graphics, float x, float y, float radius, float length, int argb) {
+		float width = TEAR_WIDTH * radius;
+		float height = TEAR_HEIGHT * radius * length;
+		// The point is drawn out upwards; the round part stays where it is.
+		float top = y - TEAR_MIDDLE * height;
+		Paint.sprite(graphics, TEAR, x - width / 2.0F, top, x + width / 2.0F, top + height, argb);
 	}
 
 	// ----- The splash -----
 
 	/**
-	 * A splash of the dye's paint: it bursts open, throws drops, and drips run down from it.
+	 * The drop lands: a crown of the dye's paint rises, throws off drops and falls back into a puddle that stays.
+	 * Seen at a slant from above.
+	 *
+	 * @param cy     where the ground is
+	 * @param radius the radius of the puddle
+	 * @param since  seconds since the drop landed; before 0 nothing is drawn
+	 */
+	static void crown(GuiGraphicsExtractor graphics, Dyes.Dye dye, float cx, float cy, float radius, float since, float time, float alpha) {
+		if (since < 0.0F || alpha <= 0.01F) {
+			return;
+		}
+		float width = CROWN_WIDTH * radius;
+		float height = width * 0.75F;
+		float top = cy - CROWN_GROUND * height;
+		// Up fast, down slower.
+		float progress = (float) Math.pow(FxMath.clamp01(since / 1.05F), 0.85);
+		painted(graphics, dye, CROWN.at(progress), cx - width / 2.0F, top, cx + width / 2.0F, top + height, time, alpha);
+	}
+
+	/**
+	 * A splash of the dye's paint on a wall: it bursts open and drips run down from it.
 	 *
 	 * @param size  the radius of the splash
 	 * @param since seconds since the paint hit; before 0 nothing is drawn
 	 */
-	static void splash(GuiGraphicsExtractor graphics, Dyes.Dye dye, float cx, float cy, float size, float since, float time, float alpha,
-			int seed) {
+	static void splash(GuiGraphicsExtractor graphics, Dyes.Dye dye, float cx, float cy, float size, float since, float time, float alpha) {
 		if (since < 0.0F || alpha <= 0.01F) {
 			return;
 		}
-		float grow = FxMath.easeOutBack(FxMath.clamp01(since / 0.22F));
-		float core = size * 0.42F * grow;
-		for (int pass = 0; pass < 2; pass++) {
-			// First a darker rim a little bigger, then the paint over it.
-			float extra = pass == 0 ? size * 0.035F : 0.0F;
-			float strength = pass == 0 ? 0.85F : 1.0F;
-			for (int i = 0; i < 12; i++) {
-				float angle = (float) (Math.PI * 2.0 * i / 12.0) + (Shapes.hash(seed + i * 5) - 0.5F) * 0.5F;
-				float reach = size * (0.55F + 0.5F * Shapes.hash(seed + i * 5 + 1)) * grow;
-				float width = size * (0.05F + 0.05F * Shapes.hash(seed + i * 5 + 2));
-				int paint = shade(color(dye, time, i * 0.11F), pass == 0 ? -0.35F : 0.0F);
-				float tipX = cx + (float) Math.cos(angle) * reach;
-				float tipY = cy + (float) Math.sin(angle) * reach;
-				float sideX = (float) -Math.sin(angle) * (width + extra);
-				float sideY = (float) Math.cos(angle) * (width + extra);
-				Sprites.triangle(graphics, cx + sideX * 2.2F, cy + sideY * 2.2F, cx - sideX * 2.2F, cy - sideY * 2.2F, tipX, tipY,
-						FxMath.argb(strength * alpha, paint));
-				Shapes.disc(graphics, tipX, tipY, width * 1.25F + extra, FxMath.argb(strength * alpha, paint));
-			}
-			for (int i = 0; i < 9; i++) {
-				float angle = (float) (Math.PI * 2.0 * (i + 0.5F) / 9.0) + Shapes.hash(seed + 90 + i) * 0.4F;
-				float distance = core * (0.45F + 0.4F * Shapes.hash(seed + 100 + i));
-				float lobe = size * (0.14F + 0.1F * Shapes.hash(seed + 110 + i)) * grow + extra;
-				int paint = shade(color(dye, time, 0.3F + i * 0.13F), pass == 0 ? -0.35F : 0.0F);
-				Shapes.disc(graphics, cx + (float) Math.cos(angle) * distance, cy + (float) Math.sin(angle) * distance, lobe,
-						FxMath.argb(strength * alpha, paint));
-			}
-			int middle = shade(color(dye, time, 0.0F), pass == 0 ? -0.35F : 0.0F);
-			Shapes.disc(graphics, cx, cy, core + extra, FxMath.argb(strength * alpha, middle));
-		}
-		// Gloss: the paint is wet.
-		Shapes.disc(graphics, cx - core * 0.35F, cy - core * 0.4F, core * 0.22F, FxMath.argb(0.22F * alpha, 0xFFFFFF));
-		Shapes.disc(graphics, cx - core * 0.48F, cy - core * 0.52F, core * 0.08F, FxMath.argb(0.5F * alpha, 0xFFFFFF));
+		float side = SPLAT_WIDTH * size * 0.95F;
+		float top = cy - SPLAT_MIDDLE * side;
+		// The burst is the first third of the film; the drips take their time.
+		float progress = since < 0.2F ? since / 0.2F * 0.3F : 0.3F + 0.7F * FxMath.clamp01((since - 0.2F) / 2.4F);
+		painted(graphics, dye, SPLAT.at(progress), cx - side / 2.0F, top, cx + side / 2.0F, top + side, time, alpha);
+	}
 
-		// Drips that run down from its lower half, slowing as they go.
-		for (int i = 0; i < 6; i++) {
-			float start = 0.15F + 0.25F * Shapes.hash(seed + 200 + i);
-			float run = FxMath.easeOutCubic(FxMath.clamp01((since - start) / 2.6F));
-			if (run <= 0.0F) {
-				continue;
-			}
-			float dx = (Shapes.hash(seed + 210 + i) - 0.5F) * core * 1.5F;
-			float topY = cy + (float) Math.sqrt(Math.max(0.0F, core * core - dx * dx)) * 0.8F;
-			float length = size * (0.25F + 0.55F * Shapes.hash(seed + 220 + i)) * run;
-			float width = size * (0.035F + 0.03F * Shapes.hash(seed + 230 + i));
-			int paint = color(dye, time, 0.5F + i * 0.2F);
-			Sprites.bar(graphics, cx + dx, topY - width, cx + dx, topY + length, width * 2.0F, FxMath.argb(alpha, paint));
-			Shapes.disc(graphics, cx + dx, topY + length, width * 1.35F, FxMath.argb(alpha, paint));
-			Shapes.disc(graphics, cx + dx - width * 0.4F, topY + length - width * 0.4F, width * 0.4F, FxMath.argb(0.4F * alpha, 0xFFFFFF));
-		}
-
-		// Drops thrown out, falling as they fly.
-		if (since < 1.1F) {
-			for (int i = 0; i < 18; i++) {
-				float angle = (float) (Math.PI * (1.05 + 0.9 * Shapes.hash(seed + 300 + i)));
-				if (i % 3 == 0) {
-					angle += (float) Math.PI * 0.9F;
-				}
-				float speed = size * (2.0F + 2.6F * Shapes.hash(seed + 310 + i));
-				float age = since;
-				float px = cx + (float) Math.cos(angle) * speed * age;
-				float py = cy + (float) Math.sin(angle) * speed * age + size * 4.5F * age * age;
-				float fade = 1.0F - since / 1.1F;
-				float drop = size * (0.025F + 0.035F * Shapes.hash(seed + 320 + i)) * (0.5F + 0.5F * fade);
-				Shapes.disc(graphics, px, py, drop, FxMath.argb(alpha * fade, color(dye, time, i * 0.07F)));
-			}
+	/** A picture of paint in the dye's colour; the colours of an animated dye flow through it from left to right. */
+	private static void painted(GuiGraphicsExtractor graphics, Dyes.Dye dye, Atlas.Sprite picture, float x1, float y1, float x2, float y2, float time,
+			float alpha) {
+		if (dye.animated()) {
+			Paint.spriteAcross(graphics, picture, x1, y1, x2, y2, FxMath.argb(alpha, color(dye, time, 0.0F)), FxMath.argb(alpha, color(dye, time, 0.8F)));
+		} else {
+			Paint.sprite(graphics, picture, x1, y1, x2, y2, FxMath.argb(alpha, color(dye, time, 0.0F)));
 		}
 	}
 
-	/** A falling drop of paint, longer the faster it falls; its tip at ({@code x}, {@code y}). */
+	/** A falling drop of paint, longer the faster it falls; its round part at ({@code x}, {@code y}). */
 	static void fallingDrop(GuiGraphicsExtractor graphics, Dyes.Dye dye, float x, float y, float size, float stretch, float time, float alpha) {
-		int paint = color(dye, time, 0.0F);
-		float tail = size * (1.0F + 2.5F * stretch);
-		Sprites.triangle(graphics, x - size * 0.8F, y - size * 0.2F, x + size * 0.8F, y - size * 0.2F, x, y - tail, FxMath.argb(alpha, paint));
-		Shapes.disc(graphics, x, y, size, FxMath.argb(alpha, paint));
-		Shapes.disc(graphics, x - size * 0.35F, y - size * 0.3F, size * 0.3F, FxMath.argb(0.6F * alpha, 0xFFFFFF));
+		tear(graphics, x, y, size, 0.7F + 0.7F * stretch, FxMath.argb(alpha, color(dye, time, 0.0F)));
 	}
 
 	// ----- The colour card -----

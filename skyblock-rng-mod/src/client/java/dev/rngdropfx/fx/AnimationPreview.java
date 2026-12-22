@@ -81,6 +81,7 @@ public final class AnimationPreview {
 	private void start(Kind newKind, HudAnimation animation) {
 		stop();
 		current = animation;
+		Sheets.prepare(animation.kind());
 		kind = newKind;
 		current.begin(Minecraft.getInstance(), sounds);
 	}

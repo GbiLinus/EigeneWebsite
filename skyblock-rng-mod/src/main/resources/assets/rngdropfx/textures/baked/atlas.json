@@ -3,6 +3,36 @@
 		"common": {
 			"width": 1024,
 			"height": 832
+		},
+		"paint": {
+			"width": 2048,
+			"height": 3072,
+			"wet": true
+		},
+		"slosh": {
+			"width": 1024,
+			"height": 1984,
+			"wet": true
+		},
+		"fire": {
+			"width": 2048,
+			"height": 1472
+		},
+		"dragon": {
+			"width": 1024,
+			"height": 1856
+		},
+		"phoenix": {
+			"width": 2048,
+			"height": 2432
+		},
+		"casino": {
+			"width": 2048,
+			"height": 704
+		},
+		"cave": {
+			"width": 512,
+			"height": 320
 		}
 	},
 	"pictures": {
@@ -13,9 +43,16 @@
 			"w": 512,
 			"h": 512
 		},
-		"disc_big": {
+		"flask": {
 			"page": "common",
 			"x": 522,
+			"y": 2,
+			"w": 240,
+			"h": 320
+		},
+		"disc_big": {
+			"page": "common",
+			"x": 764,
 			"y": 2,
 			"w": 256,
 			"h": 256
@@ -27,33 +64,235 @@
 			"w": 256,
 			"h": 256
 		},
-		"spark": {
+		"cone": {
 			"page": "common",
 			"x": 260,
+			"y": 516,
+			"w": 128,
+			"h": 256
+		},
+		"confetti": {
+			"page": "common",
+			"x": 390,
+			"y": 516,
+			"w": 32,
+			"h": 32,
+			"frames": 16,
+			"columns": 4,
+			"step": 2
+		},
+		"spark": {
+			"page": "common",
+			"x": 526,
 			"y": 516,
 			"w": 128,
 			"h": 128
 		},
 		"shadow": {
 			"page": "common",
-			"x": 390,
+			"x": 656,
 			"y": 516,
 			"w": 96,
 			"h": 96
 		},
 		"disc": {
 			"page": "common",
-			"x": 488,
+			"x": 754,
 			"y": 516,
 			"w": 64,
 			"h": 64
 		},
 		"streak": {
 			"page": "common",
-			"x": 554,
-			"y": 516,
+			"x": 2,
+			"y": 774,
 			"w": 256,
 			"h": 16
+		},
+		"crown": {
+			"page": "paint",
+			"x": 8,
+			"y": 2,
+			"w": 352,
+			"h": 264,
+			"frames": 26,
+			"columns": 5,
+			"step": 2
+		},
+		"splat": {
+			"page": "paint",
+			"x": 2,
+			"y": 1598,
+			"w": 288,
+			"h": 288,
+			"frames": 22,
+			"columns": 5,
+			"step": 2
+		},
+		"tear": {
+			"page": "paint",
+			"x": 1452,
+			"y": 1598,
+			"w": 64,
+			"h": 112
+		},
+		"drop": {
+			"page": "paint",
+			"x": 1518,
+			"y": 1598,
+			"w": 64,
+			"h": 64
+		},
+		"slosh": {
+			"page": "slosh",
+			"x": 8,
+			"y": 2,
+			"w": 180,
+			"h": 240,
+			"frames": 16,
+			"columns": 5,
+			"step": 2
+		},
+		"calm": {
+			"page": "slosh",
+			"x": 2,
+			"y": 970,
+			"w": 180,
+			"h": 240,
+			"frames": 16,
+			"columns": 5,
+			"step": 2
+		},
+		"fireball": {
+			"page": "fire",
+			"x": 8,
+			"y": 2,
+			"w": 224,
+			"h": 224,
+			"frames": 20,
+			"columns": 5,
+			"step": 2
+		},
+		"flame": {
+			"page": "fire",
+			"x": 1138,
+			"y": 2,
+			"w": 120,
+			"h": 192,
+			"frames": 16,
+			"columns": 6,
+			"step": 2
+		},
+		"puff": {
+			"page": "fire",
+			"x": 2,
+			"y": 906,
+			"w": 128,
+			"h": 128,
+			"frames": 14,
+			"columns": 4,
+			"step": 2
+		},
+		"dragon": {
+			"page": "dragon",
+			"x": 8,
+			"y": 2,
+			"w": 224,
+			"h": 224,
+			"frames": 16,
+			"columns": 4,
+			"step": 2
+		},
+		"dragon_rim": {
+			"page": "dragon",
+			"x": 2,
+			"y": 906,
+			"w": 224,
+			"h": 224,
+			"frames": 16,
+			"columns": 4,
+			"step": 2
+		},
+		"phoenix": {
+			"page": "phoenix",
+			"x": 8,
+			"y": 2,
+			"w": 448,
+			"h": 420,
+			"frames": 8,
+			"columns": 3,
+			"step": 2
+		},
+		"wings": {
+			"page": "phoenix",
+			"x": 2,
+			"y": 1268,
+			"w": 576,
+			"h": 288,
+			"frames": 8,
+			"columns": 2,
+			"step": 2
+		},
+		"slots": {
+			"page": "casino",
+			"x": 8,
+			"y": 2,
+			"w": 812,
+			"h": 700
+		},
+		"lever": {
+			"page": "casino",
+			"x": 822,
+			"y": 2,
+			"w": 96,
+			"h": 192,
+			"frames": 12,
+			"columns": 5,
+			"step": 2
+		},
+		"ball": {
+			"page": "casino",
+			"x": 1312,
+			"y": 2,
+			"w": 64,
+			"h": 64,
+			"frames": 24,
+			"columns": 5,
+			"step": 2
+		},
+		"coin": {
+			"page": "casino",
+			"x": 1642,
+			"y": 2,
+			"w": 64,
+			"h": 64,
+			"frames": 12,
+			"columns": 4,
+			"step": 2
+		},
+		"peg": {
+			"page": "casino",
+			"x": 1906,
+			"y": 2,
+			"w": 32,
+			"h": 32
+		},
+		"bulb": {
+			"page": "casino",
+			"x": 1940,
+			"y": 2,
+			"w": 32,
+			"h": 32
+		},
+		"gem": {
+			"page": "cave",
+			"x": 8,
+			"y": 2,
+			"w": 96,
+			"h": 96,
+			"frames": 12,
+			"columns": 4,
+			"step": 2
 		}
 	}
 }

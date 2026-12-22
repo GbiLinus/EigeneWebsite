@@ -82,13 +82,13 @@ final class TotemReveal {
 		// a mirrored picture is culled, so the back half of each turn shows the front again.
 		float squeeze = Math.max(0.06F, Math.abs(turn));
 		if (rest > 0.01F) {
-			Shapes.halo(graphics, cx, cy, drawn * 0.75F, FxMath.argb(0.18F * rest * alpha, 0xFFF6C8));
+			Shapes.light(graphics, cx, cy, drawn * 1.05F, FxMath.argb(0.4F * rest * alpha, 0xFFF0B8));
 		}
 		drawSparks(graphics, x, y, size, since, length, alpha);
 		Dyes.Dye dye = Dyes.find(itemName);
 		if (dye != null) {
 			// A dye lands with a splash of its paint behind it.
-			DyeArt.splash(graphics, dye, x, y + size * 0.22F, size * 0.6F, since - length * 0.82F, since, alpha, itemName.hashCode() & 0xFFFF);
+			DyeArt.splash(graphics, dye, x, y + size * 0.22F, size * 0.6F, since - length * 0.82F, since, alpha);
 		}
 		if (dye != null && RngConfig.get().dyeLookValue() == DyeLook.FLASK) {
 			// As its flask, sloshing.
@@ -176,11 +176,14 @@ final class TotemReveal {
 			float px = x + (float) Math.cos(angle) * speed * age;
 			float py = y + (float) Math.sin(angle) * speed * age * 0.8F + 0.5F * size * 3.0F * age * age;
 			float fade = 1.0F - age / 1.1F;
-			int bit = Math.max(1, Math.round(size * 0.05F * (0.6F + Shapes.hash(i * 5 + 3103))));
+			float bit = Math.max(1.0F, size * 0.045F * (0.6F + Shapes.hash(i * 5 + 3103))) * (0.5F + 0.5F * fade);
 			int color = SPARK_COLORS[i % SPARK_COLORS.length];
-			int sx = Math.round(px);
-			int sy = Math.round(py);
-			Paint.fill(graphics, sx - bit, sy - bit, sx + bit, sy + bit, FxMath.argb(alpha * fade, color));
+			// A little square that tumbles as it flies, with its own shine.
+			float turn = age * (4.0F + 5.0F * Shapes.hash(i * 5 + 3104)) * (i % 2 == 0 ? 1.0F : -1.0F);
+			float c = (float) Math.cos(turn) * bit;
+			float s = (float) Math.sin(turn) * bit;
+			Paint.quad(graphics, px - c + s, py - s - c, px - c - s, py - s + c, px + c - s, py + s + c, px + c + s, py + s - c, FxMath.argb(alpha * fade, color));
+			Shapes.light(graphics, px, py, bit * 3.2F, FxMath.argb(0.4F * alpha * fade, color));
 		}
 	}
 }

@@ -260,6 +260,7 @@ public final class AnimationManager {
 	}
 
 	private void enqueue(AnimationKind kind, Supplier<HudAnimation> factory) {
+		Sheets.prepare(kind);
 		if (queue.size() >= MAX_QUEUE) {
 			queue.pollFirst();
 		}

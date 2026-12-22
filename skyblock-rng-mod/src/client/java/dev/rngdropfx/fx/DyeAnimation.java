@@ -41,9 +41,9 @@ final class DyeAnimation implements HudAnimation {
 	private static final float CARD_Y = 30.0F;
 	private static final float CARD_WIDTH = 70.0F;
 	/** The head: where it settles, how big, and where its splash lies under it. */
-	private static final float HEAD_Y = 72.0F;
+	private static final float HEAD_Y = 67.0F;
 	private static final float HEAD_SIZE = 58.0F;
-	private static final float HEAD_SPLASH_Y = 114.0F;
+	private static final float HEAD_SPLASH_Y = 105.0F;
 	/** When the flight starts after the splash, and how long it takes. */
 	private static final float FLIGHT_START = 0.05F;
 	private static final float FLIGHT = 1.0F;
@@ -74,6 +74,7 @@ final class DyeAnimation implements HudAnimation {
 		this.totem = RngConfig.get().dyeTotemValue();
 		// Asks for the head's skin now, so it is there when the dye rises.
 		dev.rngdropfx.items.ItemImages.cube(event.itemName());
+		DyeArt.prepare();
 		this.seed = event.itemName().hashCode() & 0xFFFF;
 		this.durationSeconds = Math.max(5.5F, event.tier().baseDurationMs() / 1000.0F) * Math.max(0.6F, durationMultiplier);
 	}
@@ -191,8 +192,7 @@ final class DyeAnimation implements HudAnimation {
 		Paint.fillGradient(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.5F * cover, 0x07070D),
 				FxMath.argb(0.5F * cover, FxMath.mix(0x07070D, paint, 0.18F * lit)));
 		if (lit > 0.0F) {
-			Shapes.halo(graphics, FLASK_X, FLASK_Y, 120.0F, FxMath.argb(0.08F * lit * cover, paint));
-			Shapes.halo(graphics, FLASK_X, FLASK_Y, 70.0F, FxMath.argb(0.08F * lit * cover, paint));
+			Shapes.light(graphics, FLASK_X, FLASK_Y, 170.0F, FxMath.argb(0.30F * lit * cover, paint));
 		}
 	}
 
@@ -225,16 +225,16 @@ final class DyeAnimation implements HudAnimation {
 		boolean head = look == DyeLook.HEAD;
 		float restY = head ? HEAD_Y : FLASK_Y;
 		float splashY = splashY();
+		if (since > FLIGHT_START) {
+			// Beams of light from where the dye will rest; the paint and the dye lie over them.
+			DropAnimation.drawRays(graphics, FLASK_X, restY, time, cover * FxMath.clamp01((since - FLIGHT_START) / 0.5F), Math.max(3, event.tier().level()),
+					0.62F, paint);
+		}
 		if (head) {
-			// Under the head the paint lies as a puddle on the floor, seen at a slant.
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(FLASK_X, splashY);
-			graphics.pose().scale(1.25F, 0.42F);
-			graphics.pose().translate(-FLASK_X, -splashY);
-			DyeArt.splash(graphics, dye, FLASK_X, splashY, 42.0F, since, time, cover, seed);
-			graphics.pose().popMatrix();
+			// Where the drop lands a crown of paint rises; it falls back into a puddle under the head.
+			DyeArt.crown(graphics, dye, FLASK_X, splashY, 46.0F, since, time, cover);
 		} else {
-			DyeArt.splash(graphics, dye, FLASK_X, splashY, 46.0F, since, time, cover, seed);
+			DyeArt.splash(graphics, dye, FLASK_X, splashY - 6.0F, 50.0F, since, time, cover);
 		}
 		float flight = (since - FLIGHT_START) / FLIGHT;
 		if (totem != DyeTotem.OFF && flight >= 0.0F && flight < 1.0F) {
@@ -246,7 +246,6 @@ final class DyeAnimation implements HudAnimation {
 			float y = splashY + 8.0F + (restY - splashY - 8.0F) * pop;
 			float grow = 0.25F + 0.75F * pop;
 			float arrived = totem == DyeTotem.OFF ? since - FLIGHT_START : since - FLIGHT_START - FLIGHT;
-			DropAnimation.drawRays(graphics, FLASK_X, y, time, cover * rise, Math.max(3, event.tier().level()), 0.6F, paint);
 			float settle = (float) Math.exp(-arrived * 1.6F);
 			if (head) {
 				// Turning on from the front, rocking between seen from above and from below.
@@ -341,10 +340,8 @@ final class DyeAnimation implements HudAnimation {
 			float x = FLASK_X + (float) Math.cos(angle) * distance;
 			float y = centerY + (float) Math.sin(angle) * distance * 0.75F;
 			float twinkle = FxMath.pulse(time + Shapes.hash(seed + 540 + i) * 3.0F, 4.0F);
-			float arm = 1.0F + 2.5F * twinkle;
-			int color = FxMath.argb(alpha * (0.3F + 0.7F * twinkle), i % 3 == 0 ? 0xFFFFFF : DyeArt.shade(paint, 0.35F));
-			Sprites.bar(graphics, x - arm, y, x + arm, y, 0.8F, color);
-			Sprites.bar(graphics, x, y - arm, x, y + arm, 0.8F, color);
+			Shapes.spark(graphics, x, y, 5.0F + 9.0F * twinkle, 0.0F,
+					FxMath.argb(alpha * (0.3F + 0.7F * twinkle), i % 3 == 0 ? 0xFFFFFF : DyeArt.shade(paint, 0.35F)));
 		}
 	}
 
@@ -374,8 +371,10 @@ final class DyeAnimation implements HudAnimation {
 		}
 		float nameY = 128.0F;
 		// A dark band behind the text so it reads over the splash.
-		Paint.fillGradient(graphics, 0, Math.round(nameY - 6.0F), Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
-				FxMath.argb(0.0F, 0x000000), FxMath.argb(0.55F * cover * nameIn, 0x000000));
+		Paint.fillGradient(graphics, 0, Math.round(nameY - 14.0F), Math.round(SceneFrame.WIDTH), Math.round(nameY + 6.0F),
+				FxMath.argb(0.0F, 0x05060B), FxMath.argb(0.82F * cover * nameIn, 0x05060B));
+		Paint.fill(graphics, 0, Math.round(nameY + 6.0F), Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
+				FxMath.argb(0.82F * cover * nameIn, 0x05060B));
 		DropAnimation.drawChars(graphics, font, name, SceneFrame.WIDTH / 2.0F - nameWidth / 2.0F, nameY, nameScale, true, cover * nameIn, 0.6F, time,
 				DyeArt.nameColors(dye, time));
 

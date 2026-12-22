@@ -1,5 +1,15 @@
 package dev.rngdropfx.ui;
 
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.rngdropfx.RngDropFxClient;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -7,16 +17,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
-
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.rngdropfx.RngDropFxClient;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -25,6 +28,9 @@ import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fc;
 
@@ -48,6 +54,9 @@ import org.joml.Matrix3x2fc;
 public final class Paint {
 	/** Shapes and baked pictures: the colours already multiplied with their alpha, whichever way round the corners go. */
 	private static final RenderPipeline BAKED = pipeline("paint_baked", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
+	/** Wet paint: a baked picture of its light and gloss, coloured by the corners. */
+	private static final RenderPipeline WET = pipeline("paint_wet", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA,
+			Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/paint_wet"));
 	/** Pieces of ordinary textures, their colours not multiplied. */
 	private static final RenderPipeline TEXTURED = pipeline("paint_textured", BlendFunction.TRANSLUCENT);
 	/** How many things drawn in between are remembered; with more, a new batch starts. */
@@ -87,6 +96,10 @@ public final class Paint {
 	private static boolean watched;
 	private static final float[] BETWEEN = new float[MAX_BETWEEN * 4];
 	private static int between;
+	private static final Map<Identifier, Region> BLOCKS = new HashMap<>();
+	private static TextureAtlas blockSheet;
+	private static GpuTextureView blockView;
+	private static TextureSetup blockTexture;
 	private static final List<Batch> LIVE = new ArrayList<>();
 	private static final List<Batch> FREE = new ArrayList<>();
 
@@ -101,12 +114,16 @@ public final class Paint {
 	}
 
 	private static RenderPipeline pipeline(String name, BlendFunction blend) {
+		return pipeline(name, blend, Identifier.withDefaultNamespace("core/position_tex_color"));
+	}
+
+	private static RenderPipeline pipeline(String name, BlendFunction blend, Identifier fragmentShader) {
 		return RenderPipeline.builder()
 				.withLocation(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "pipeline/" + name))
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
 				.withVertexShader("core/position_tex_color")
-				.withFragmentShader("core/position_tex_color")
+				.withFragmentShader(fragmentShader)
 				.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 				.withColorTargetState(new ColorTargetState(blend))
 				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
@@ -119,6 +136,11 @@ public final class Paint {
 	public static void warmUp() {
 		RenderSystem.getDevice().precompilePipeline(BAKED);
 		RenderSystem.getDevice().precompilePipeline(TEXTURED);
+	}
+
+	/** The same for wet paint, once its first sheet is there. */
+	static void warmUpWet() {
+		RenderSystem.getDevice().precompilePipeline(WET);
 	}
 
 	// ----- Told by the mixin -----
@@ -223,6 +245,23 @@ public final class Paint {
 		sprite(graphics, sprite, x1, y1, x2, y1, x2, y2, x1, y2, premultiply(argb));
 	}
 
+	/** Like {@link #sprite}, its tint running from {@code left} to {@code right}. */
+	public static void spriteAcross(GuiGraphicsExtractor graphics, Atlas.Sprite sprite, float x1, float y1, float x2, float y2, int left, int right) {
+		sprite(graphics, sprite, x1, y1, x2, y1, x2, y2, x1, y2, premultiply(left), premultiply(right));
+	}
+
+	/**
+	 * A film that starts over again and again, {@code cycles} films in. The next picture is faded in over each, so a
+	 * slow film does not jump from one to the next.
+	 */
+	public static void film(GuiGraphicsExtractor graphics, Atlas.Flipbook book, float cycles, float x1, float y1, float x2, float y2, int argb) {
+		sprite(graphics, book.loop(cycles), x1, y1, x2, y2, argb);
+		float next = book.toNext(cycles);
+		if (book.length() > 1 && next > 0.02F) {
+			sprite(graphics, book.next(cycles), x1, y1, x2, y2, Math.round((argb >>> 24) * next) << 24 | argb & 0xFFFFFF);
+		}
+	}
+
 	/** Like {@link #sprite}, but as light: it brightens what is below instead of covering it. */
 	public static void light(GuiGraphicsExtractor graphics, Atlas.Sprite sprite, float x1, float y1, float x2, float y2, int argb) {
 		sprite(graphics, sprite, x1, y1, x2, y1, x2, y2, x1, y2, glow(argb));
@@ -246,7 +285,12 @@ public final class Paint {
 	/** A baked picture on a four-cornered shape: its top left, top right, bottom right and bottom left corner. */
 	public static void sprite(GuiGraphicsExtractor graphics, Atlas.Sprite sprite, float x1, float y1, float x2, float y2, float x3, float y3, float x4,
 			float y4, int premultiplied) {
-		if (sprite == null || premultiplied == 0 || !place(graphics, x1, y1, x2, y2, x3, y3, x4, y4)) {
+		sprite(graphics, sprite, x1, y1, x2, y2, x3, y3, x4, y4, premultiplied, premultiplied);
+	}
+
+	private static void sprite(GuiGraphicsExtractor graphics, Atlas.Sprite sprite, float x1, float y1, float x2, float y2, float x3, float y3, float x4,
+			float y4, int left, int right) {
+		if (sprite == null || (left | right) == 0 || !place(graphics, x1, y1, x2, y2, x3, y3, x4, y4)) {
 			return;
 		}
 		TextureSetup page = sprite.page().texture();
@@ -257,7 +301,7 @@ public final class Paint {
 		if (batch != null) {
 			int k = batch.quad();
 			batch.uv(k, sprite.u0(), sprite.v0(), sprite.u1(), sprite.v0(), sprite.u1(), sprite.v1(), sprite.u0(), sprite.v1());
-			batch.colors(k, premultiplied, premultiplied, premultiplied, premultiplied);
+			batch.colors(k, left, right, right, left);
 		}
 	}
 
@@ -272,6 +316,22 @@ public final class Paint {
 		if ((argb >>> 24) == 0 || !place(graphics, x, y, x + w, y, x + w, y + h, x, y + h)) {
 			return;
 		}
+		Region region = block(texture);
+		if (region != Region.NONE) {
+			Batch batch = join(graphics, Region.class);
+			if (batch != null) {
+				int k = batch.quad();
+				float du = (region.u1 - region.u0) / textureWidth;
+				float dv = (region.v1 - region.v0) / textureHeight;
+				float u0 = region.u0 + u * du;
+				float v0 = region.v0 + v * dv;
+				float u1 = u0 + w * du;
+				float v1 = v0 + h * dv;
+				batch.uv(k, u0, v0, u1, v0, u1, v1, u0, v1);
+				batch.colors(k, argb, argb, argb, argb);
+			}
+			return;
+		}
 		AbstractTexture found = Minecraft.getInstance().getTextureManager().getTexture(texture);
 		Batch batch = join(graphics, found);
 		if (batch != null) {
@@ -282,6 +342,57 @@ public final class Paint {
 			float v1 = (v + h) / textureHeight;
 			batch.uv(k, u0, v0, u1, v0, u1, v1, u0, v1);
 			batch.colors(k, argb, argb, argb, argb);
+		}
+	}
+
+	/** Where a block's picture lies on the sheet with all of them, 0..1. */
+	private record Region(float u0, float v0, float u1, float v1) {
+		static final Region NONE = new Region(0.0F, 0.0F, 0.0F, 0.0F);
+	}
+
+	/**
+	 * Blocks are drawn from the game's own sheet of all block pictures: walls and floors made of different
+	 * blocks then go into one batch instead of a new one at every change of block.
+	 *
+	 * @return {@link Region#NONE} if the texture is no still picture on that sheet
+	 */
+	private static Region block(Identifier texture) {
+		Region known = BLOCKS.get(texture);
+		if (known != null && blockSheet != null && blockSheet.getTextureView() == blockView) {
+			return known;
+		}
+		String path = texture.getPath();
+		if (!path.startsWith("textures/block/") || !path.endsWith(".png")) {
+			BLOCKS.put(texture, Region.NONE);
+			if (blockSheet == null) {
+				findBlockSheet();
+			}
+			return Region.NONE;
+		}
+		if (blockSheet == null || blockSheet.getTextureView() != blockView) {
+			// The first block, or the resource packs were loaded anew.
+			BLOCKS.clear();
+			if (!findBlockSheet()) {
+				return Region.NONE;
+			}
+		}
+		TextureAtlasSprite sprite = blockSheet.getSprite(texture.withPath(path.substring("textures/".length(), path.length() - ".png".length())));
+		Region region = sprite == blockSheet.missingSprite() || sprite.isAnimated() ? Region.NONE
+				: new Region(sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1());
+		BLOCKS.put(texture, region);
+		return region;
+	}
+
+	private static boolean findBlockSheet() {
+		try {
+			blockSheet = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+			blockView = blockSheet.getTextureView();
+			blockTexture = TextureSetup.singleTexture(blockView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+			return true;
+		} catch (RuntimeException e) {
+			// Not stitched yet.
+			blockSheet = null;
+			return false;
 		}
 	}
 
@@ -346,7 +457,8 @@ public final class Paint {
 	/**
 	 * The batch the placed shape goes into.
 	 *
-	 * @param source an {@link Atlas.Page}, a texture, or null for a plain shape, which fits any page
+	 * @param source an {@link Atlas.Page}, a texture, {@code Region.class} for the sheet of blocks, or null for a plain shape,
+	 *               which fits any page
 	 */
 	private static Batch join(GuiGraphicsExtractor graphics, Object source) {
 		if (STATE == null) {
@@ -425,9 +537,15 @@ public final class Paint {
 					return false;
 				}
 				this.source = page;
-				pipeline = BAKED;
+				pipeline = page.wet() ? WET : BAKED;
 				whiteU = page.whiteU();
 				whiteV = page.whiteV();
+				return true;
+			}
+			if (source == Region.class) {
+				this.source = source;
+				pipeline = TEXTURED;
+				texture = blockTexture;
 				return true;
 			}
 			AbstractTexture plain = (AbstractTexture) source;
@@ -437,7 +555,7 @@ public final class Paint {
 			return true;
 		}
 
-		/** Plain shapes go into any page: each has a white spot. */
+		/** Plain shapes go into any page that is not paint: each has a white spot. */
 		boolean takes(Object other) {
 			return other == null ? pipeline == BAKED : other == source;
 		}

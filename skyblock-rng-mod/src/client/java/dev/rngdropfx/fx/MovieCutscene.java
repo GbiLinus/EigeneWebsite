@@ -11,6 +11,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -35,6 +36,7 @@ import net.minecraft.sounds.SoundEvents;
  * The schedule lives in {@link MovieTimeline}; the reveal itself is drawn by {@link Cutscene}.
  */
 final class MovieCutscene implements HudAnimation {
+	private static final Atlas.Sprite STREAK = Atlas.sprite("streak");
 	private static final String DIRECTOR = "RNGesus";
 	private static final String PRODUCER = "RNG Drop FX";
 	/** Film grain changes 24 times a second, like the frames of a film. */
@@ -405,13 +407,10 @@ final class MovieCutscene implements HudAnimation {
 		int cx = width / 2;
 		int blue = FxMath.mix(0x5FA8FF, accent, 0.3F);
 		float reach = width * (0.3F + 0.45F * FxMath.clamp01(strength));
-		UiDraw.glowLine(graphics, Math.round(cx - reach), Math.round(cx + reach), cy, strength, 0xFFFFFF);
-		for (int i = 1; i <= 4; i++) {
-			float spread = reach * (1.0F + 0.12F * i);
-			float alpha = strength * 0.6F / i;
-			UiDraw.glowLine(graphics, Math.round(cx - spread), Math.round(cx + spread), cy - i, alpha, blue);
-			UiDraw.glowLine(graphics, Math.round(cx - spread), Math.round(cx + spread), cy + i, alpha, blue);
-		}
+		float thick = height * 0.02F * (0.6F + strength);
+		Paint.light(graphics, STREAK, cx - reach * 1.25F, cy - thick * 2.2F, cx + reach * 1.25F, cy + thick * 2.2F, FxMath.argb(strength * 0.6F, blue));
+		Paint.light(graphics, STREAK, cx - reach, cy - thick, cx + reach, cy + thick, FxMath.argb(Math.min(1.0F, strength), 0xFFFFFF));
+		Shapes.light(graphics, cx, cy, height * 0.42F * burst + height * 0.1F, FxMath.argb(0.55F * strength, blue));
 		// Ghosts: soft discs along the streak, the way real lenses reflect a bright light.
 		float unit = height / 360.0F;
 		float[] positions = {-0.62F, -0.34F, 0.21F, 0.47F, 0.8F};
@@ -419,7 +418,9 @@ final class MovieCutscene implements HudAnimation {
 		for (int i = 0; i < positions.length; i++) {
 			float x = cx + positions[i] * width * 0.5F;
 			float y = cy + positions[i] * 10.0F * unit;
-			UiDraw.circle(graphics, x, y, radii[i] * unit, FxMath.argb(strength * 0.09F, i % 2 == 0 ? blue : accent));
+			int ghost = i % 2 == 0 ? blue : accent;
+			Shapes.disc(graphics, x, y, radii[i] * unit, FxMath.argb(strength * 0.07F, ghost));
+			Shapes.ring(graphics, x, y, radii[i] * unit, 0.8F * unit, FxMath.argb(strength * 0.12F, ghost));
 		}
 	}
 

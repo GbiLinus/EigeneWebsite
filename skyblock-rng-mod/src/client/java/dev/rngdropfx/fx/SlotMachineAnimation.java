@@ -10,6 +10,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -58,14 +59,28 @@ final class SlotMachineAnimation implements HudAnimation {
 	private static final float BODY_LEFT = -112.0F;
 	private static final float BODY_RIGHT = 112.0F;
 	private static final float SIGN_BOTTOM = 38.0F;
+	private static final float SIGN_BULBS_X = 98.0F;
+	private static final float SIGN_BULBS_TOP = 7.0F;
+	private static final float SIGN_BULBS_BOTTOM = 33.0F;
 	private static final float WINDOW_TOP = 52.0F;
 	private static final float CELL = 28.0F;
 	private static final float WINDOW_BOTTOM = WINDOW_TOP + CELL * 2.8F;
 	private static final float PAY_LINE = (WINDOW_TOP + WINDOW_BOTTOM) / 2.0F;
 	private static final float REEL_WIDTH = 56.0F;
 	private static final float REEL_GAP = 6.0F;
-	private static final float LEVER_X = 124.0F;
+	private static final float LEVER_X = 119.0F;
 	private static final float LEVER_Y = 92.0F;
+	/** The baked cabinet in panel units; its window, text plate and tray are where the reels, the text and the coins are. */
+	private static final float CABINET_HALF = 116.0F;
+	private static final float CABINET_TOP = -2.0F;
+	private static final float CABINET_BOTTOM = 198.0F;
+	/** The baked lever: half its picture's width and height; it turns around the middle. */
+	private static final float LEVER_HALF = 30.0F;
+
+	private static final Atlas.Sprite CABINET = Atlas.sprite("slots");
+	private static final Atlas.Flipbook LEVER = Atlas.book("lever");
+	private static final Atlas.Flipbook COIN = Atlas.book("coin");
+	private static final Atlas.Sprite BULB = Atlas.sprite("bulb");
 	private static final int GOLD = 0xE8B04A;
 	private static final int CRIMSON = 0xC72C48;
 
@@ -316,36 +331,28 @@ final class SlotMachineAnimation implements HudAnimation {
 		int left = round(BODY_LEFT);
 		int right = round(BODY_RIGHT);
 
-		// Body.
+		// The reels turn behind the window of the cabinet, the lever sits at its side.
 		UiDraw.shadow(graphics, left, bodyTop, right, bodyBottom, 10, visible);
-		UiDraw.roundRect(graphics, left, bodyTop, right, bodyBottom, 10, FxMath.argb(0.97F * visible, 0x1C0B12));
-		Paint.fillGradient(graphics, left + 2, bodyTop + 2, right - 2, bodyBottom - 2, FxMath.argb(0.5F * visible, 0x4A1422), FxMath.argb(0.0F, 0x4A1422));
-		int trim = party ? FxMath.hsv(t * 0.8F, 0.55F, 1.0F) : GOLD;
-		UiDraw.roundBorder(graphics, left, bodyTop, right, bodyBottom, 10, FxMath.argb(visible, trim));
-		UiDraw.roundBorder(graphics, left + 3, bodyTop + 3, right - 3, bodyBottom - 3, 8, FxMath.argb(0.35F * visible, trim));
-
+		if (party) {
+			Shapes.light(graphics, 0.0F, PAY_LINE, 190.0F, FxMath.argb(0.45F * visible, FxMath.hsv(t * 0.8F, 0.55F, 1.0F)));
+		}
 		drawLever(graphics, t, visible);
-		drawSign(graphics, font, t, visible, party);
 		drawReels(graphics, t, visible);
+		Paint.sprite(graphics, CABINET, -CABINET_HALF, CABINET_TOP, CABINET_HALF, CABINET_BOTTOM, FxMath.argb(visible, 0xFFFFFF));
+		drawPayLine(graphics, t, visible);
+		drawSign(graphics, font, t, visible, party);
 		drawInfo(graphics, font, t, visible);
 		drawTray(graphics, t, visible);
 	}
 
 	private void drawSign(GuiGraphicsExtractor graphics, Font font, float t, float visible, boolean party) {
-		int left = round(BODY_LEFT + 8.0F);
-		int right = round(BODY_RIGHT - 8.0F);
-		int bottom = round(SIGN_BOTTOM);
-		UiDraw.roundRect(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, 0x3A0F18));
-		Paint.fillGradient(graphics, left + 2, 2, right - 2, bottom / 2, FxMath.argb(0.35F * visible, 0xFF6A7E), FxMath.argb(0.0F, 0xFF6A7E));
-		UiDraw.roundBorder(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, GOLD));
-
 		// Light bulbs around the sign: they chase while the reels spin and blink wildly on a win.
 		int bulbs = 30;
-		float perimeter = 2.0F * ((right - left) + bottom);
+		float perimeter = 2.0F * (SIGN_BULBS_X * 2.0F + SIGN_BULBS_BOTTOM - SIGN_BULBS_TOP);
 		float spin = spinTime(t);
 		for (int i = 0; i < bulbs; i++) {
 			float along = perimeter * i / bulbs;
-			float[] p = onRect(left + 3, 3, right - 3, bottom - 3, along);
+			float[] p = onRect(-SIGN_BULBS_X, SIGN_BULBS_TOP, SIGN_BULBS_X, SIGN_BULBS_BOTTOM, along);
 			boolean lit;
 			int color;
 			if (party) {
@@ -358,11 +365,10 @@ final class SlotMachineAnimation implements HudAnimation {
 				lit = i % 2 == 0;
 				color = 0xFFF1B0;
 			}
-			int c = lit ? color : FxMath.mix(GOLD, 0x000000, 0.6F);
+			Paint.sprite(graphics, BULB, p[0] - 2.7F, p[1] - 2.7F, p[0] + 2.7F, p[1] + 2.7F, FxMath.argb(visible, lit ? 0xFFFFFF : 0x7A6458));
 			if (lit) {
-				Shapes.disc(graphics, p[0], p[1], 2.6F, FxMath.argb(0.3F * visible, color));
+				Shapes.light(graphics, p[0], p[1], 7.5F, FxMath.argb(0.85F * visible, color));
 			}
-			Shapes.disc(graphics, p[0], p[1], 1.3F, FxMath.argb(visible, c));
 		}
 
 		String title = Component.translatable("rngdropfx.slots.title").getString();
@@ -409,7 +415,6 @@ final class SlotMachineAnimation implements HudAnimation {
 		int windowRight = round(reelCenter(2) + REEL_WIDTH / 2.0F + 4.0F);
 		int top = round(WINDOW_TOP);
 		int bottom = round(WINDOW_BOTTOM);
-		Paint.fill(graphics, windowLeft - 2, top - 2, windowRight + 2, bottom + 2, FxMath.argb(visible, GOLD));
 		Paint.fill(graphics, windowLeft, top, windowRight, bottom, FxMath.argb(visible, 0x0A0508));
 
 		for (int reel = 0; reel < SlotReels.REELS; reel++) {
@@ -459,14 +464,17 @@ final class SlotMachineAnimation implements HudAnimation {
 			}
 		}
 
-		// The pay line with an arrow on each side.
-		int lineColor = sinceWin >= 0.0F ? FxMath.hsv(t * 1.2F, 0.7F, 1.0F) : 0xFF3B4E;
-		int y = round(PAY_LINE);
-		Paint.fill(graphics, windowLeft, y, windowRight, y + 1, FxMath.argb(0.8F * visible, lineColor));
-		Sprites.triangle(graphics, windowLeft - 9.0F, PAY_LINE - 5.0F, windowLeft - 9.0F, PAY_LINE + 6.0F, windowLeft - 2.0F, PAY_LINE + 0.5F,
-				FxMath.argb(visible, lineColor));
-		Sprites.triangle(graphics, windowRight + 9.0F, PAY_LINE - 5.0F, windowRight + 9.0F, PAY_LINE + 6.0F, windowRight + 2.0F, PAY_LINE + 0.5F,
-				FxMath.argb(visible, lineColor));
+	}
+
+	/** The pay line across the reels, with an arrow on each side. */
+	private void drawPayLine(GuiGraphicsExtractor graphics, float t, float visible) {
+		float sinceWin = clock.since(WIN, t);
+		float left = reelCenter(0) - REEL_WIDTH / 2.0F - 3.0F;
+		float right = reelCenter(2) + REEL_WIDTH / 2.0F + 3.0F;
+		int color = FxMath.argb(visible, sinceWin >= 0.0F ? FxMath.hsv(t * 1.2F, 0.7F, 1.0F) : 0xFF3B4E);
+		Paint.rect(graphics, left, PAY_LINE, right, PAY_LINE + 0.8F, color);
+		Paint.triangle(graphics, left - 4.0F, PAY_LINE - 5.0F, left - 4.0F, PAY_LINE + 6.0F, left + 4.0F, PAY_LINE + 0.4F, color);
+		Paint.triangle(graphics, right + 4.0F, PAY_LINE - 5.0F, right + 4.0F, PAY_LINE + 6.0F, right - 4.0F, PAY_LINE + 0.4F, color);
 	}
 
 	private void drawLever(GuiGraphicsExtractor graphics, float t, float visible) {
@@ -481,27 +489,12 @@ final class SlotMachineAnimation implements HudAnimation {
 			float back = FxMath.clamp01((pull - 0.35F) / 0.5F);
 			down = 1.0F - FxMath.easeOutBack(back);
 		}
-		float angle = (float) (-Math.PI / 2.0 + Math.PI * 0.85 * down);
-		float length = 46.0F;
-		float knobX = LEVER_X + (float) Math.cos(angle) * length * 0.35F;
-		float knobY = LEVER_Y + (float) Math.sin(angle) * length;
-		// Housing on the side of the machine.
-		UiDraw.roundRect(graphics, round(BODY_RIGHT - 2.0F), round(LEVER_Y - 10.0F), round(LEVER_X + 6.0F), round(LEVER_Y + 10.0F), 4,
-				FxMath.argb(visible, 0x3A0F18));
-		UiDraw.roundBorder(graphics, round(BODY_RIGHT - 2.0F), round(LEVER_Y - 10.0F), round(LEVER_X + 6.0F), round(LEVER_Y + 10.0F), 4,
-				FxMath.argb(visible, GOLD));
-		Sprites.bar(graphics, LEVER_X, LEVER_Y, knobX, knobY, 3.0F, FxMath.argb(visible, 0xC8C8D0));
-		Sprites.bar(graphics, LEVER_X - 0.6F, LEVER_Y, knobX - 0.6F, knobY, 1.0F, FxMath.argb(visible, 0xFFFFFF));
-		Shapes.disc(graphics, knobX, knobY, 6.5F, FxMath.argb(visible, 0x8A0F20));
-		Shapes.disc(graphics, knobX, knobY, 5.5F, FxMath.argb(visible, 0xE0283C));
-		Shapes.disc(graphics, knobX - 1.8F, knobY - 1.8F, 1.8F, FxMath.argb(0.9F * visible, 0xFFB0B8));
+		Paint.sprite(graphics, LEVER.at(FxMath.clamp01(down)), LEVER_X - LEVER_HALF, LEVER_Y - LEVER_HALF * 2.0F, LEVER_X + LEVER_HALF,
+				LEVER_Y + LEVER_HALF * 2.0F, FxMath.argb(visible, 0xFFFFFF));
 	}
 
 	private void drawInfo(GuiGraphicsExtractor graphics, Font font, float t, float visible) {
-		float y = WINDOW_BOTTOM + 10.0F;
-		int left = round(-86.0F);
-		int right = round(86.0F);
-		UiDraw.roundRect(graphics, left, round(y - 4.0F), right, round(y + 12.0F), 4, FxMath.argb(visible, 0x0A0508));
+		float y = WINDOW_BOTTOM + 12.2F;
 		String text;
 		int color;
 		if (clock.since(WIN, t) >= 0.0F) {
@@ -519,8 +512,6 @@ final class SlotMachineAnimation implements HudAnimation {
 
 	private void drawTray(GuiGraphicsExtractor graphics, float t, float visible) {
 		float y = PANEL_HEIGHT - 20.0F;
-		UiDraw.roundRect(graphics, -56, round(y), 56, round(y + 12.0F), 4, FxMath.argb(visible, 0x090306));
-		UiDraw.roundBorder(graphics, -56, round(y), 56, round(y + 12.0F), 4, FxMath.argb(0.8F * visible, GOLD));
 		// Coins pour out on a win and pile up.
 		float since = clock.since(WIN, t);
 		if (since < 0.0F) {
@@ -533,9 +524,9 @@ final class SlotMachineAnimation implements HudAnimation {
 			float x = (Shapes.hash(i * 3 + 7) - 0.5F) * 96.0F;
 			float pileY = y + 8.0F - (i % 5) * 1.2F;
 			float cy = (y - 30.0F) + (pileY - (y - 30.0F)) * fall * fall;
-			int color = i % 3 == 0 ? 0xFFF3B0 : 0xFFC93C;
-			Shapes.disc(graphics, x, cy, 2.6F, FxMath.argb(visible, 0xB07A10));
-			Shapes.disc(graphics, x - 0.3F, cy - 0.3F, 2.0F, FxMath.argb(visible, color));
+			// It turns over as it falls and lies still on the pile.
+			Atlas.Sprite coin = COIN.loop(Shapes.hash(i + 70) * 0.25F + (1.0F - fall) * 1.6F);
+			Paint.sprite(graphics, coin, x - 3.4F, cy - 3.4F, x + 3.4F, cy + 3.4F, FxMath.argb(visible, 0xFFFFFF));
 		}
 	}
 }

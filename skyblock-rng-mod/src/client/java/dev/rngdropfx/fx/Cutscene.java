@@ -7,6 +7,7 @@ import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -23,6 +24,7 @@ import net.minecraft.network.chat.Component;
  * camera view is changed only if the player turned that on.
  */
 final class Cutscene implements HudAnimation {
+	private static final Atlas.Sprite CONE = Atlas.sprite("cone");
 	private static final float BARS_IN = 0.45F;
 	private static final float RISE_START = 0.35F;
 	private static final float IMPACT = 1.5F;
@@ -180,11 +182,16 @@ final class Cutscene implements HudAnimation {
 		// Spotlight from above.
 		float beam = FxMath.clamp01((time - RISE_START) / 0.6F) * outro * (0.75F + 0.25F * FxMath.pulse(time, 2.0F));
 		if (beam > 0.01F) {
-			int beamHalf = Math.round(itemSize * 0.7F);
-			Paint.fillGradient(graphics, Math.round(centerX) - beamHalf, 0, Math.round(centerX) + beamHalf, Math.round(centerY),
-					FxMath.argb(0.0F, accent), FxMath.argb(0.22F * beam, accent));
-			Paint.fillGradient(graphics, Math.round(centerX) - beamHalf / 3, 0, Math.round(centerX) + beamHalf / 3, Math.round(centerY),
-					FxMath.argb(0.0F, 0xFFFFFF), FxMath.argb(0.2F * beam, 0xFFFFFF));
+			// It sways a little, with two weaker ones beside it.
+			float reach = centerY + itemSize * 1.3F;
+			for (int i = -1; i <= 1; i++) {
+				float sway = 0.05F * (float) Math.sin(time * 0.9F + i * 1.7F) + i * -0.30F;
+				float strength = (i == 0 ? 0.62F : 0.32F) * beam;
+				float x = centerX + i * itemSize * 1.9F + (float) Math.sin(sway) * reach * -0.5F * (i == 0 ? 1.0F : 0.0F);
+				Paint.sprite(graphics, CONE, x, -itemSize * 0.2F + reach * 0.5F, itemSize * (i == 0 ? 2.6F : 2.0F), reach, i == 0 ? 0.0F : i * 0.30F,
+						FxMath.argb(strength, FxMath.mix(accent, 0xFFFFFF, i == 0 ? 0.45F : 0.15F)), true);
+			}
+			Shapes.shadow(graphics, centerX, centerY + itemSize * 0.78F, itemSize * 0.75F, itemSize * 0.13F, 0.4F * beam);
 		}
 
 		if (config.lightRays && afterImpact > 0.0F) {
@@ -268,21 +275,14 @@ final class Cutscene implements HudAnimation {
 		}
 		float progress = afterImpact / 0.8F;
 		float radius = FxMath.easeOutCubic(progress) * width * 0.55F;
-		float alpha = (1.0F - progress) * 0.9F;
-		int points = 72;
-		for (int ring = 0; ring < 2; ring++) {
-			float r = radius - ring * 6.0F;
-			if (r <= 2.0F) {
-				continue;
-			}
-			int color = FxMath.argb(alpha * (ring == 0 ? 1.0F : 0.5F), ring == 0 ? 0xFFFFFF : accent);
-			for (int i = 0; i < points; i++) {
-				double angle = Math.PI * 2.0 * i / points;
-				int x = Math.round(centerX + (float) Math.cos(angle) * r);
-				int y = Math.round(centerY + (float) Math.sin(angle) * r * 0.6F);
-				Paint.fill(graphics, x - 2, y - 1, x + 2, y + 1, color);
-			}
-		}
+		float fade = 1.0F - progress;
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(centerX, centerY);
+		graphics.pose().scale(1.0F, 0.6F);
+		Shapes.ring(graphics, 0.0F, 0.0F, radius, 1.0F + 5.0F * fade, FxMath.argb(0.85F * fade, 0xFFFFFF));
+		Shapes.ring(graphics, 0.0F, 0.0F, radius * 0.88F, 1.0F + 12.0F * fade, FxMath.argb(0.4F * fade, accent));
+		graphics.pose().popMatrix();
+		Shapes.light(graphics, centerX, centerY, radius * 0.9F, FxMath.argb(0.35F * fade * fade, accent));
 	}
 
 	private static void drawHalo(GuiGraphicsExtractor graphics, float centerX, float centerY, float itemSize, float time, float afterImpact,
@@ -291,23 +291,24 @@ final class Cutscene implements HudAnimation {
 		if (visible <= 0.01F) {
 			return;
 		}
-		// Soft glow: stacked squares that fade outwards.
-		for (int i = 6; i >= 1; i--) {
-			float half = itemSize * 0.35F + i * itemSize * 0.09F;
-			Paint.fill(graphics, Math.round(centerX - half), Math.round(centerY - half), Math.round(centerX + half), Math.round(centerY + half),
-					FxMath.argb(visible * 0.05F, accent));
-		}
-		// Two dotted rings turning in opposite directions.
+		Shapes.light(graphics, centerX, centerY, itemSize * 1.25F, FxMath.argb(visible * (0.32F + 0.08F * FxMath.pulse(time, 3.0F)), accent));
+		// Two rings of lights turning in opposite directions, seen a little from above like orbits: those further away are smaller.
 		for (int ring = 0; ring < 2; ring++) {
-			float radius = itemSize * (0.75F + ring * 0.22F) * (0.9F + 0.1F * FxMath.pulse(time, 3.0F));
-			int dots = 18 + ring * 8;
+			float radius = itemSize * (0.86F + ring * 0.24F);
+			int dots = 14 + ring * 6;
 			float turn = time * (ring == 0 ? 0.9F : -0.6F);
 			for (int i = 0; i < dots; i++) {
 				double angle = turn + Math.PI * 2.0 * i / dots;
-				int x = Math.round(centerX + (float) Math.cos(angle) * radius);
-				int y = Math.round(centerY + (float) Math.sin(angle) * radius);
-				int size = i % 3 == 0 ? 2 : 1;
-				Paint.fill(graphics, x - size, y - size, x + size, y + size, FxMath.argb(visible * (i % 2 == 0 ? 0.9F : 0.5F), i % 3 == 0 ? 0xFFFFFF : accent));
+				float near = 0.65F + 0.35F * (float) Math.sin(angle);
+				float x = centerX + (float) Math.cos(angle) * radius;
+				float y = centerY + (float) Math.sin(angle) * radius * 0.86F;
+				boolean star = i % 3 == 0;
+				float size = itemSize * (star ? 0.17F : 0.10F) * near;
+				if (star) {
+					Shapes.spark(graphics, x, y, size * 1.5F, 0.0F, FxMath.argb(visible * near, 0xFFFFFF));
+				} else {
+					Shapes.light(graphics, x, y, size, FxMath.argb(visible * near, FxMath.mix(accent, 0xFFFFFF, 0.35F)));
+				}
 			}
 		}
 	}
@@ -341,14 +342,11 @@ final class Cutscene implements HudAnimation {
 		}
 		Random random = new Random(seed);
 		for (int i = 0; i < 40; i++) {
-			int x = Math.round(random.nextFloat() * width);
-			int y = Math.round(random.nextFloat() * height);
+			float x = random.nextFloat() * width;
+			float y = random.nextFloat() * height;
 			float phase = random.nextFloat() * 6.28F;
 			float twinkle = FxMath.pulse(time + phase, 5.0F + random.nextFloat() * 4.0F);
-			int size = 1 + Math.round(twinkle * 2.0F);
-			int color = FxMath.argb(visible * twinkle * 0.8F, i % 4 == 0 ? accent : 0xFFFFFF);
-			Paint.fill(graphics, x - size, y, x + size + 1, y + 1, color);
-			Paint.fill(graphics, x, y - size, x + 1, y + size + 1, color);
+			Shapes.spark(graphics, x, y, 4.0F + twinkle * 9.0F, 0.0F, FxMath.argb(visible * twinkle * 0.9F, i % 4 == 0 ? accent : 0xFFFFFF));
 		}
 	}
 

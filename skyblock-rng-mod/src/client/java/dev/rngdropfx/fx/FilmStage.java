@@ -132,6 +132,7 @@ public final class FilmStage {
 	private TextureTarget film;
 	private TextureTarget glow;
 	private TextureTarget near;
+	private TextureTarget nearSoft;
 	private boolean broken;
 	private RenderTarget recording;
 
@@ -200,24 +201,24 @@ public final class FilmStage {
 		// being drawn again for each: always when it is drawn for the blur anyway and only one picture is
 		// taken, and from level 1 on also when the background then moves less smoothly.
 		boolean sharpOnce = (!layered || look.focusBlur() < 0.99F) && (layered ? level >= 1 || samples == 1 : level >= 1 && samples > 1);
-		if (layered) {
-			clear(background);
-			draw(minecraft, background, graphics -> scene.draw(graphics, t, Layer.BACKGROUND));
-			if (sharpOnce) {
-				clear(sharp);
-				draw(minecraft, sharp, graphics -> blit(guiWidth, guiHeight, background, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
-			}
-			process(minecraft, BLUR, background);
-		} else if (sharpOnce) {
+		if (layered || sharpOnce) {
 			clear(sharp);
 			draw(minecraft, sharp, graphics -> scene.draw(graphics, t, Layer.BACKGROUND));
+		}
+		if (layered) {
+			// Blurred at half the size: a quarter of the work, and out of focus nobody sees the difference.
+			clear(background);
+			draw(minecraft, background, graphics -> blit(guiWidth, guiHeight, sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
+			process(minecraft, BLUR, background);
 		}
 
 		// 2. The scene, averaged over the open shutter.
 		for (int i = 0; i < samples; i++) {
 			float sampleTime = samples == 1 ? t : t - look.shutter() * i / (samples - 1.0F);
-			clear(frame);
-			draw(minecraft, frame, graphics -> {
+			// A single picture goes straight onto the film; several are averaged there.
+			TextureTarget picture = samples == 1 ? film : frame;
+			clear(picture);
+			draw(minecraft, picture, graphics -> {
 				if (sharpOnce) {
 					blit(guiWidth, guiHeight, sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF);
 					graphics.nextStratum();
@@ -240,12 +241,16 @@ public final class FilmStage {
 				// The foreground alone on a clear picture, blurred, then laid over the scene.
 				clear(near, 0.0F);
 				draw(minecraft, near, graphics -> scene.draw(graphics, sampleTime, Layer.FOREGROUND));
-				process(minecraft, BLUR, near);
-				draw(minecraft, frame, graphics -> blit(guiWidth, guiHeight, near, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				clear(nearSoft, 0.0F);
+				draw(minecraft, nearSoft, graphics -> blit(guiWidth, guiHeight, near, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				process(minecraft, BLUR, nearSoft);
+				draw(minecraft, picture, graphics -> blit(guiWidth, guiHeight, nearSoft, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
 			}
-			int weight = i;
-			draw(minecraft, film, graphics -> blit(guiWidth, guiHeight, frame, RenderPipelines.GUI_TEXTURED,
-					FxMath.argb(1.0F / (weight + 1.0F), 0xFFFFFF)));
+			if (samples > 1) {
+				int weight = i;
+				draw(minecraft, film, graphics -> blit(guiWidth, guiHeight, frame, RenderPipelines.GUI_TEXTURED,
+						FxMath.argb(1.0F / (weight + 1.0F), 0xFFFFFF)));
+			}
 		}
 
 		// 3. Bloom.
@@ -287,12 +292,13 @@ public final class FilmStage {
 	}
 
 	private void prepareTargets(int width, int height) {
-		background = sized(background, "background", width, height);
+		background = sized(background, "background", Math.max(1, width / 2), Math.max(1, height / 2));
 		sharp = sized(sharp, "sharp", width, height);
 		frame = sized(frame, "frame", width, height);
 		film = sized(film, "film", width, height);
 		glow = sized(glow, "glow", Math.max(1, width / 2), Math.max(1, height / 2));
 		near = sized(near, "near", width, height);
+		nearSoft = sized(nearSoft, "near soft", Math.max(1, width / 2), Math.max(1, height / 2));
 	}
 
 	private static TextureTarget sized(TextureTarget target, String name, int width, int height) {

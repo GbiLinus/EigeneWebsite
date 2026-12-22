@@ -26,6 +26,8 @@ final class PhoenixTimeline {
 	/** A hurried reveal still lasts this long. */
 	static final float MIN_REVEAL = 2.2F;
 	static final float OUTRO = 0.9F;
+	/** Wing beats per second. */
+	static final float BEATS = 1.7F;
 
 	private final float flightStart = DARKEN;
 	private final float igniteStart = flightStart + FLIGHT;
@@ -142,10 +144,5 @@ final class PhoenixTimeline {
 		float dx = (pathX(b) - pathX(a)) * width;
 		float dy = (pathY(b) - pathY(a)) * height;
 		return (float) Math.atan2(dy, dx);
-	}
-
-	/** Wing beat: -1 = wings down, 1 = wings up. About 1.7 beats per second. */
-	static float flap(float t) {
-		return (float) Math.sin(t * Math.PI * 2.0 * 1.7);
 	}
 }

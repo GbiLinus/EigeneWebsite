@@ -5,17 +5,19 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
+import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * 2D confetti on the HUD: small spinning paper pieces with gravity and air drag.
+ * Confetti on the HUD: small scraps of paper that tumble, with gravity and air drag.
  * Time-based, so it moves smoothly at any frame rate.
  */
 final class Confetti {
 	private static final int MAX_PIECES = 450;
 	private static final float GRAVITY = 260.0F;
 	private static final float DRAG = 0.985F;
+	private static final Atlas.Flipbook SCRAP = Atlas.book("confetti");
 
 	private static final class Piece {
 		float x;
@@ -26,8 +28,7 @@ final class Confetti {
 		float spin;
 		float age;
 		float life;
-		float width;
-		float height;
+		float size;
 		int color;
 		float wobble;
 	}
@@ -65,11 +66,9 @@ final class Confetti {
 	private Piece newPiece(int[] palette) {
 		Piece piece = new Piece();
 		piece.rotation = random.nextFloat() * (float) Math.PI * 2.0F;
-		piece.spin = (random.nextFloat() - 0.5F) * 14.0F;
+		piece.spin = (random.nextFloat() - 0.5F) * 7.0F;
 		piece.life = 2.2F + random.nextFloat() * 1.8F;
-		// Half sizes: a piece is drawn from -1 to 1, so it ends up 2 to 5 by 1.2 to 2.8 GUI pixels.
-		piece.width = 1.0F + random.nextFloat() * 1.5F;
-		piece.height = 0.6F + random.nextFloat() * 0.8F;
+		piece.size = 3.4F + random.nextFloat() * 3.6F;
 		piece.color = palette[random.nextInt(palette.length)];
 		piece.wobble = random.nextFloat() * 10.0F;
 		return piece;
@@ -110,14 +109,9 @@ final class Confetti {
 				continue;
 			}
 			float alpha = 1.0F - FxMath.clamp01((piece.age - piece.life + 0.6F) / 0.6F);
-			// Paper flips: the visible width follows a cosine.
-			float flip = Math.abs((float) Math.cos(piece.age * 8.0F + piece.wobble));
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(piece.x, piece.y);
-			graphics.pose().rotate(piece.rotation);
-			graphics.pose().scale(Math.max(0.15F, flip) * piece.width, piece.height);
-			Paint.fill(graphics, -1, -1, 1, 1, FxMath.argb(alpha, piece.color));
-			graphics.pose().popMatrix();
+			// The paper turns over as it falls; the pictures of that are baked.
+			Paint.sprite(graphics, SCRAP.loop(piece.age * 1.3F + piece.wobble), piece.x, piece.y, piece.size, piece.size, piece.rotation,
+					FxMath.argb(alpha, piece.color), false);
 		}
 	}
 }

@@ -58,7 +58,7 @@ public final class Atlas {
 		} catch (IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.error("The baked pictures could not be read", e);
 		}
-		COMMON = PAGES.computeIfAbsent("common", name -> new Page(name, 1, 1, 0.5F, 0.5F));
+		COMMON = PAGES.computeIfAbsent("common", name -> new Page(name, 1, 1, 0.5F, 0.5F, false));
 	}
 
 	private Atlas() {
@@ -69,7 +69,7 @@ public final class Atlas {
 			JsonObject page = entry.getValue().getAsJsonObject();
 			int width = page.get("width").getAsInt();
 			int height = page.get("height").getAsInt();
-			PAGES.put(entry.getKey(), new Page(entry.getKey(), width, height, 2.0F / width, 2.0F / height));
+			PAGES.put(entry.getKey(), new Page(entry.getKey(), width, height, 2.0F / width, 2.0F / height, page.has("wet")));
 		}
 		for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("pictures").entrySet()) {
 			JsonObject picture = entry.getValue().getAsJsonObject();
@@ -111,6 +111,16 @@ public final class Atlas {
 		public Sprite loop(float cycles) {
 			float part = cycles - (float) Math.floor(cycles);
 			return frames[Math.min(frames.length - 1, (int) (part * frames.length))];
+		}
+
+		/** The picture after {@link #loop}'s, and how far the film is on its way to it, 0 to 1. */
+		Sprite next(float cycles) {
+			return loop(cycles + 1.0F / frames.length);
+		}
+
+		float toNext(float cycles) {
+			float at = (cycles - (float) Math.floor(cycles)) * frames.length;
+			return at - (float) Math.floor(at);
 		}
 
 		public Sprite first() {
@@ -179,6 +189,7 @@ public final class Atlas {
 		private final int height;
 		private final float whiteU;
 		private final float whiteV;
+		private final boolean wet;
 		private volatile NativeImage decoded;
 		private volatile boolean reading;
 		private boolean failed;
@@ -187,12 +198,18 @@ public final class Atlas {
 		private TextureSetup setup;
 		private long usedAt;
 
-		private Page(String name, int width, int height, float whiteU, float whiteV) {
+		private Page(String name, int width, int height, float whiteU, float whiteV, boolean wet) {
 			this.name = name;
 			this.width = width;
 			this.height = height;
 			this.whiteU = whiteU;
 			this.whiteV = whiteV;
+			this.wet = wet;
+		}
+
+		/** Whether it holds paint, which {@link Paint} colours with its own shader. */
+		boolean wet() {
+			return wet;
 		}
 
 		float whiteU() {
@@ -244,6 +261,9 @@ public final class Atlas {
 				device.createCommandEncoder().writeToTexture(texture, image);
 				setup = TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				usedAt = System.nanoTime();
+				if (wet) {
+					Paint.warmUpWet();
+				}
 			} catch (RuntimeException e) {
 				failed = true;
 				RngDropFxClient.LOGGER.error("The baked picture sheet {} could not be used", name, e);
