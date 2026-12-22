@@ -255,7 +255,43 @@ Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Nec
 
 ## Voidgloom Seraph
 
-Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**, gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand (ohne Item ein Diamantschwert). Es gibt kein Namensschild und keine Lebensleiste.
+Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**. Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand gegen den Seraph. Den Film gibt es in zwei Fassungen, umschaltbar im Menü (Szenen → Voidgloom → **Stil**):
+
+- **Anime** (voreingestellt): neu ab Version 5.1, gezeichnet wie ein Anime.
+- **Klassisch**: der Film aus den Versionen davor, unverändert.
+
+### Anime
+
+Die Handlung folgt dem klassischen Film, ist aber neu inszeniert:
+
+1. **Blickduell**: Du stehst groß im Vordergrund, der Seraph mit lila Aura vor dem zerbrochenen Mond. Zwei schräge Panels schieben sich ins Bild und zeigen eure Augen, dazwischen sein Name.
+2. **Sprint**: Du rennst auf ihn zu, mit Nachbildern und Speedlines.
+3. **Schlagabtausch**: gezeichnete Klingenbögen, jeder Treffer hält das Bild an. Der erste und der letzte sind ein **Impact Frame**: das Bild steht für einen Moment nur in Schwarz, Weiß und Violett. Danach schneidet die Ferocity in Rot, mit roten Schadenszahlen.
+4. **Verschwinden**: Du springst in Blitzen um ihn herum und hängst dann als Silhouette mit erhobener Klinge vor dem Mond.
+5. **Der Schnitt**: Das Bild wird schwarz, eine einzige Linie zieht hindurch, und das ganze Bild rutscht an ihr auseinander. Du stehst schon hinter ihm und steckst die Klinge weg.
+6. **Explosion**: Er platzt in einer gezeichneten Wolke.
+
+Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) kommt davor der Schnitt auf Schwarz, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 9 Sekunden, bei großen Drops etwa 10,5.
+
+Den Look machen sieben eigene Shader (`assets/rngdropfx/shaders/core/anime_*.fsh`):
+
+| Shader | Was er macht |
+|---|---|
+| `anime_paint` | malt den Hintergrund: glättet die Texturen zu Farbflächen wie mit einem breiten Pinsel und taucht sie in Dämmerung |
+| `anime_cel` | färbt Figuren in wenigen harten Stufen, mit dunkler Umrisslinie und hellem Rand zum Licht hin; auch die Silhouette |
+| `anime_ink` | zieht Tuschelinien um alles, was hell auf dunkel oder dunkel auf hell steht |
+| `anime_impact` | macht aus dem Bild einen Impact Frame in drei Tönen |
+| `anime_zoom` | zieht das Bild zum Treffer hin und trennt kurz die Farben |
+| `anime_split` | schneidet das Bild an einer Linie und schiebt die Hälften auseinander |
+| `anime_grade` | Farblook zum Schluss: Kontrast, Sättigung, dunkler Rand, etwas Korn |
+
+Mond, Wolken, Klingenbögen, Explosion und Aura sind dafür in Blender als Cel-Shading mit Umrisslinien gerendert (siehe [Bilder aus Blender](#bilder-aus-blender)).
+
+Der Menüpunkt **Film-Look** schaltet die Shader ab; dann läuft der Film schlicht gezeichnet. Die **Filmqualität** gilt auch hier: Auf Automatisch lässt die Mod erst das Glühen weg, dann den gemalten Hintergrund, dann die Farbsäume, wenn die Bilder langsamer als 45 FPS werden.
+
+### Klassisch
+
+Gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Ohne Item in der Hand kämpfst du in beiden Fassungen mit einem Diamantschwert. Es gibt kein Namensschild und keine Lebensleiste.
 
 Das Set ist eine Insel des Ends im Stil der Void Sepulture, gebaut aus den echten Blocktexturen des Spiels:
 
@@ -283,7 +319,7 @@ Die Szene läuft standardmäßig als Vollbild. Im Menü (Cutscenes → Voidgloom
 
 ### Film-Look
 
-Der Voidgloom-Film wird nicht direkt auf den Bildschirm gezeichnet, sondern in ein eigenes Bild, das danach wie bei einer echten Kamera und im Schnittraum bearbeitet wird:
+Der klassische Voidgloom-Film wird nicht direkt auf den Bildschirm gezeichnet, sondern in ein eigenes Bild, das danach wie bei einer echten Kamera und im Schnittraum bearbeitet wird:
 
 - **Tiefenunschärfe**: Himmel und Säulen hinter den Figuren werden weich, im Über-die-Schulter-Shot auch deine Schulter vor der Linse. Beim Drop wandert die Schärfe zum Item.
 - **Bewegungsunschärfe**: Bei schnellen Bewegungen wird jedes Bild aus mehreren Momenten einer offenen Blende gemittelt, am stärksten beim Reißschwenk.
@@ -610,7 +646,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -621,11 +657,11 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.1.jar`.
 
 ### Bilder aus Blender
 
-Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, Ender-Drache, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, Edelsteine. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
+Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, Ender-Drache, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, Edelsteine, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
 
 ```bash
 pip install bpy numpy scipy pillow     # Blender als Python-Paket
@@ -716,6 +752,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `slotsMinTier` | `PRAY_RNGESUS` | Slots ab dieser Stufe |
 | `voidgloom` | `true` | Voidgloom-Film für Voidgloom-Drops |
 | `voidgloomMinTier` | `CRAZY_RARE` | Voidgloom-Film ab dieser Stufe |
+| `voidgloomStyle` | `ANIME` | Fassung des Voidgloom-Films: `ANIME` oder `CLASSIC` |
 | `filmLook` | `true` | Film-Look für die 3D-Szenen: Tiefen- und Bewegungsunschärfe, Glühen, Farblook |
 | `filmQuality` | `AUTO` | `AUTO` hält die 3D-Szenen bei 45 bis 60 FPS; `HIGH`, `MEDIUM`, `LOW` legen die Stufe fest |
 | `revenant` | `true` | Guillotine für Revenant-Drops |
@@ -823,7 +860,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 330 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 333 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stil des Voidgloom-Anime, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 

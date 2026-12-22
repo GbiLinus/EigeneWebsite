@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -722,25 +721,6 @@ final class VoidgloomAnimation implements HudAnimation {
 	}
 
 	/** Draws a model standing at a world point, turned and sized as the camera sees it. */
-	private static void model(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, HumanoidRenderState state, Actor actor, float pivot,
-			float reach) {
-		if (state == null) {
-			return;
-		}
-		float[] p = new float[3];
-		camera.project(actor.x(), actor.y() + pivot, actor.z(), p);
-		Models3D.draw(graphics, state, frame.screenX(p[0]), frame.screenY(p[1]), camera.zoom * p[2] * frame.scale,
-				camera.modelRotation(actor.facing(), actor.tilt()), pivot, reach);
-	}
-
-	private static void mainArmPose(HumanoidRenderState state, HumanoidModel.ArmPose pose) {
-		if (state.mainArm == HumanoidArm.LEFT) {
-			state.leftArmPose = pose;
-		} else {
-			state.rightArmPose = pose;
-		}
-	}
-
 	private void drawPlayer(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you) {
 		HumanoidRenderState state = Models3D.player(minecraft);
 		if (state == null) {
@@ -760,18 +740,18 @@ final class VoidgloomAnimation implements HudAnimation {
 			}
 		} else if (part == TELEPORT) {
 			if (clock.since(TELEPORT, t) >= APPEAR) {
-				mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
+				Models3D.mainArm(state, HumanoidModel.ArmPose.THROW_TRIDENT);
 			}
 		} else if (part == KILL) {
 			float k = killStory(t);
 			float since = k - (KILL_CONTACT - SWING_LEAD);
 			if (since < 0.0F) {
-				mainArmPose(state, HumanoidModel.ArmPose.THROW_TRIDENT);
+				Models3D.mainArm(state, HumanoidModel.ArmPose.THROW_TRIDENT);
 			} else {
 				state.attackTime = Math.max(0.12F, swing(since));
 			}
 		}
-		model(graphics, frame, camera, state, you, PLAYER_PIVOT, 2.2F);
+		Models3D.stand(graphics, frame, camera, state, you.x(), you.y(), you.z(), you.facing(), you.tilt(), PLAYER_PIVOT, 2.2F);
 	}
 
 	private void drawBoss(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you,
@@ -807,7 +787,7 @@ final class VoidgloomAnimation implements HudAnimation {
 						-0.25F * FxMath.easeOutCubic(FxMath.clamp01((k - KILL_CONTACT) / 0.12F)));
 			}
 		}
-		model(graphics, frame, camera, state, boss, BOSS_PIVOT, 2.6F);
+		Models3D.stand(graphics, frame, camera, state, boss.x(), boss.y(), boss.z(), boss.facing(), boss.tilt(), BOSS_PIVOT, 2.6F);
 	}
 
 	// ----- Hits, Ferocity, the teleport and the explosion -----

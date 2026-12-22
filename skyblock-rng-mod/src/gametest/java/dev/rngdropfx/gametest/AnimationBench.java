@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.command.RngCommands;
@@ -14,6 +15,7 @@ import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.SceneTime;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.perf.ModProfiler;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -24,7 +26,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
  * Measures what every animation costs per frame. Only runs when asked to, instead of the test:
  * {@code -Drngdropfx.bench=all} or a comma-separated list of names, e.g. {@code crash,dye_head}. Each result is
  * one line that starts with BENCH; see {@link FrameCost}. With {@code -Drngdropfx.bench.shots=<ticks>} it also
- * takes a screenshot every so many ticks.
+ * takes a screenshot every so many ticks; with {@code -Drngdropfx.bench.times=0.5,1.2} it measures nothing and only
+ * takes pictures of these moments of each animation, in seconds since its start.
  */
 public class AnimationBench implements FabricClientGameTest {
 	private static DropEvent drop(DropTier tier, DropCategory category, String name) {
@@ -56,9 +59,21 @@ public class AnimationBench implements FabricClientGameTest {
 		map.put("slots", () -> manager.triggerSlots(RngCommands.slotsSample(), 1));
 		map.put("crash", () -> manager.triggerCrash(RngCommands.dragonSample(DragonLoot.Kind.PET_LEGENDARY), 4));
 		map.put("phoenix", () -> manager.triggerPhoenix(RngCommands.phoenixSample(), 1));
-		map.put("voidgloom", () -> manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1));
+		map.put("voidgloom", () -> {
+			config.voidgloomStyle = "ANIME";
+			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
+		});
+		map.put("voidgloom_small", () -> {
+			config.voidgloomStyle = "ANIME";
+			manager.triggerVoidgloom(RngCommands.voidgloomSample("small"), 1);
+		});
 		map.put("voidgloom_plain", () -> {
+			config.voidgloomStyle = "ANIME";
 			config.filmLook = false;
+			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
+		});
+		map.put("voidgloom_classic", () -> {
+			config.voidgloomStyle = "CLASSIC";
 			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
 		});
 		map.put("revenant", () -> manager.triggerRevenant(RngCommands.revenantSample(true), 1, true));
@@ -100,6 +115,27 @@ public class AnimationBench implements FabricClientGameTest {
 		context.waitTicks(120);
 	}
 
+	/** Pictures of one animation at given moments: its clock is set to each and stands still for the picture. */
+	private static void pictures(ClientGameTestContext context, String name, String[] times) {
+		AtomicLong now = new AtomicLong(1_000_000_000L);
+		context.runOnClient(client -> {
+			SceneTime.setSourceForTest(now::get);
+			RngConfig.get().filmLook = true;
+			animations().get(name).run();
+		});
+		context.waitTicks(3);
+		for (String time : times) {
+			now.set(1_000_000_000L + (long) (Float.parseFloat(time.trim()) * 1.0E9F));
+			context.waitTicks(1);
+			context.takeScreenshot("at-" + name + "-" + time.trim());
+		}
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			SceneTime.setSourceForTest(null);
+		});
+		context.waitTicks(4);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		String wanted = System.getProperty("rngdropfx.bench", "");
@@ -107,6 +143,7 @@ public class AnimationBench implements FabricClientGameTest {
 			return;
 		}
 		int shots = Integer.getInteger("rngdropfx.bench.shots", 0);
+		String times = System.getProperty("rngdropfx.bench.times", "");
 		context.runOnClient(client -> {
 			RngConfig config = RngConfig.get();
 			config.onlyOnHypixel = false;
@@ -121,6 +158,10 @@ public class AnimationBench implements FabricClientGameTest {
 			List<String> names = context.computeOnClient(client -> new ArrayList<>(animations().keySet()));
 			for (String name : names) {
 				if (!wanted.equals("all") && !List.of(wanted.split(",")).contains(name)) {
+					continue;
+				}
+				if (!times.isBlank()) {
+					pictures(context, name, times.split(","));
 					continue;
 				}
 				if (name.equals("hud")) {

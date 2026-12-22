@@ -81,6 +81,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(6);
 			if (part(2)) {
 				crashPhoenixAndPreview(context, world);
+				animeFilm(context, world);
 			}
 			if (part(3)) {
 				areaScenes(context, world);
@@ -394,6 +395,86 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		world.getServer().runCommand("tellraw @a {\"text\":\"" + bar + "\",\"color\":\"dark_purple\"}");
 		world.getServer().runCommand("tellraw @a {\"text\":\"  Pick it up near the Nucleus Vault!\",\"color\":\"yellow\"}");
+	}
+
+	/** Part 2 as well: the Voidgloom film drawn like an anime, its shaders, the window, and the choice in the menu. */
+	private static void animeFilm(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig config = RngConfig.get();
+			check("ANIME".equals(config.voidgloomStyle), "the anime is not the style a fresh install plays");
+			config.voidgloom = true;
+			// The shots are short: half speed, so that a tick is not a whole pose.
+			config.durationMultiplier = 2.0F;
+		});
+		world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+				+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+				+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check("VoidgloomAnime".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Judgement Core did not play the anime");
+		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
+		Object[][] shots = {{"STARE", 14, "stare"}, {"STARE", 20, "eyes"}, {"DASH", 14, "dash"}, {"CLASH", 9, "impact"}, {"CLASH", 14, "clash"},
+				{"VANISH", 10, "flash-step"}, {"VANISH", 16, "silhouette"}, {"CUT", 16, "cut"}, {"BLAST", 16, "blast"}, {"REVEAL", 60, "reveal"}};
+		for (int i = 0; i < shots.length; i++) {
+			waitForShot(context, film, (String) shots[i][0]);
+			context.waitTicks((Integer) shots[i][1]);
+			context.takeScreenshot("rngdropfx-90" + (char) ('a' + i) + "-anime-" + shots[i][2]);
+		}
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the anime and switched itself off");
+
+		// Another drop: no cut to black. In the window, at the lowest quality, without the shaders.
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig config = RngConfig.get();
+			config.setFullscreen(AnimationKind.VOIDGLOOM, false);
+			config.filmQuality = "LOW";
+			client.player.connection.sendCommand("rngfx voidgloom small");
+		});
+		context.waitTicks(3);
+		waitForShot(context, new String[] {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"}, "CUT");
+		context.waitTicks(14);
+		context.takeScreenshot("rngdropfx-90k-anime-window-low");
+		context.runOnClient(client -> RngConfig.get().filmLook = false);
+		waitForPhase(context, "REVEAL");
+		context.waitTicks(60);
+		context.takeScreenshot("rngdropfx-90l-anime-window-plain");
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed at low quality");
+
+		// The menu offers both, and the preview plays the chosen one.
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig config = RngConfig.get();
+			config.setFullscreen(AnimationKind.VOIDGLOOM, true);
+			config.filmLook = true;
+			config.filmQuality = "HIGH";
+			client.player.connection.sendCommand("rngmation");
+		});
+		context.waitTicks(6);
+		context.runOnClient(client -> menu(client).openTab("voidgloom"));
+		context.runOnClient(client -> menu(client).preview().playVoidgloom(RngCommands.voidgloomSample(), 1));
+		for (int i = 0; i < 200 && !"CLASH".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+			context.waitTick();
+		}
+		context.waitTicks(24);
+		context.takeScreenshot("rngdropfx-90m-menu-voidgloom");
+		context.runOnClient(client -> {
+			menu(client).preview().stop();
+			RngConfig.get().voidgloomStyle = "CLASSIC";
+			menu(client).preview().playVoidgloom(RngCommands.voidgloomSample(), 1);
+		});
+		context.waitTicks(6);
+		check(java.util.List.of("IN", "OTS").contains(context.computeOnClient(client -> menu(client).preview().phase())), "the classic film did not play when chosen");
+		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the Voidgloom preview failed to render");
+		context.runOnClient(client -> menu(client).preview().stop());
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(3);
+		context.runOnClient(client -> {
+			RngConfig config = RngConfig.get();
+			config.voidgloomStyle = "ANIME";
+			config.durationMultiplier = 1.0F;
+			config.voidgloom = false;
+		});
 	}
 
 	/** Part 2: the Dragon Crash, scenes per area, the preview and the Phoenix. */
@@ -721,8 +802,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the slot machine did not end");
 
 		// The film's shots are short; under software rendering a tick can take longer than a shot, so
-		// the film runs at a third of its speed here.
-		context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
+		// the film runs at a third of its speed here. This is the classic one; the anime has a test of its own.
+		context.runOnClient(client -> {
+			RngConfig.get().durationMultiplier = 3.0F;
+			RngConfig.get().voidgloomStyle = "CLASSIC";
+		});
 		world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
 				+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
 				+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");

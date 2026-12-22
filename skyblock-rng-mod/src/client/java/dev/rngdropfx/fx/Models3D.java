@@ -140,6 +140,27 @@ final class Models3D {
 		state.swingAnimationType = SwingAnimationType.WHACK;
 	}
 
+	/** Poses the arm that holds the weapon. */
+	static void mainArm(HumanoidRenderState state, HumanoidModel.ArmPose pose) {
+		if (state.mainArm == HumanoidArm.LEFT) {
+			state.leftArmPose = pose;
+		} else {
+			state.rightArmPose = pose;
+		}
+	}
+
+	/**
+	 * Draws a model that stands in the camera's world: its feet at ({@code x}, {@code y}, {@code z}), turned to
+	 * {@code facing} (see {@link Camera3D#facing}) and leaning forwards by {@code lean} radians around its pivot.
+	 */
+	static void stand(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, LivingEntityRenderState state, float x, float y, float z,
+			float facing, float lean, float pivot, float reach) {
+		float[] p = new float[3];
+		camera.project(x, y + pivot, z, p);
+		draw(graphics, state, frame.screenX(p[0]), frame.screenY(p[1]), camera.zoom * p[2] * frame.scale, camera.modelRotation(facing, lean), pivot,
+				reach);
+	}
+
 	/**
 	 * Draws a model so that the point {@code pivot} blocks above its feet lands on ({@code x}, {@code y})
 	 * on the screen.

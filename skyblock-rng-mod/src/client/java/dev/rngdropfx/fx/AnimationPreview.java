@@ -60,7 +60,7 @@ public final class AnimationPreview {
 
 	/** Plays the Voidgloom Seraph kill for this drop. */
 	public void playVoidgloom(DropEvent event, int dropNumber) {
-		start(Kind.VOIDGLOOM, new VoidgloomAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
+		start(Kind.VOIDGLOOM, AnimationManager.voidgloomFilm(event, dropNumber, true));
 	}
 
 	/** Plays the Revenant guillotine for this drop; {@code good} decides whether the head falls off. */

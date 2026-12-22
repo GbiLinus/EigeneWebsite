@@ -4,9 +4,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -16,18 +14,20 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.FxPipelines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.GuiEntityRenderer;
-import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
@@ -70,17 +70,7 @@ public final class FilmStage {
 	private static final float BOTTOM_V = 0.0F;
 
 	/** Like the GUI's textured pipeline, but it adds light instead of covering what is below. */
-	private static final RenderPipeline ADD = RenderPipeline.builder()
-			.withLocation(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "pipeline/film_add"))
-			.withBindGroupLayout(BindGroupLayouts.GLOBALS)
-			.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
-			.withVertexShader("core/position_tex_color")
-			.withFragmentShader("core/position_tex_color")
-			.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-			.withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
-			.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.build();
+	private static final RenderPipeline ADD = FxPipelines.quads("film_add", BlendFunction.ADDITIVE, null);
 
 	private static RenderTarget override;
 
@@ -121,18 +111,27 @@ public final class FilmStage {
 		}
 	}
 
+	/** Makes one finished picture out of the stage's own ones, with what the quality level leaves out left out. */
+	@FunctionalInterface
+	interface Studio {
+		RenderTarget make(FilmStage stage, int level);
+	}
+
 	private final GuiRenderState state = new GuiRenderState();
 	private final FilmGovernor governor = new FilmGovernor();
 	/** Keeps the post effects' scratch pictures from frame to frame instead of making new ones each time. */
 	private final CrossFrameResourcePool pool = new CrossFrameResourcePool(3);
 	private GuiRenderer renderer;
-	private TextureTarget background;
-	private TextureTarget sharp;
-	private TextureTarget frame;
-	private TextureTarget film;
+	/** The stage's pictures: full size, but {@code background}, {@code glow} and {@code nearSoft} half as wide and high. */
+	TextureTarget background;
+	TextureTarget sharp;
+	TextureTarget frame;
+	TextureTarget film;
 	private TextureTarget glow;
-	private TextureTarget near;
-	private TextureTarget nearSoft;
+	TextureTarget near;
+	TextureTarget nearSoft;
+	private int guiWidth;
+	private int guiHeight;
 	private boolean broken;
 	private RenderTarget recording;
 
@@ -162,6 +161,15 @@ public final class FilmStage {
 	 *         draw the scene plainly
 	 */
 	boolean render(GuiGraphicsExtractor screen, Scene scene, float t, int x0, int y0, int x1, int y1) {
+		return film(screen, x0, y0, x1, y1, (stage, level) -> shoot(scene, t, level));
+	}
+
+	/**
+	 * Lets a studio make a picture and puts it on the screen, inside the given rectangle (GUI units).
+	 *
+	 * @return false if that failed, or the frame rate asks for the plain scene; then draw the scene plainly
+	 */
+	boolean film(GuiGraphicsExtractor screen, int x0, int y0, int x1, int y1, Studio studio) {
 		if (broken) {
 			return false;
 		}
@@ -173,7 +181,21 @@ public final class FilmStage {
 			return false;
 		}
 		try {
-			film(screen, scene, t, x0, y0, x1, y1, level);
+			Window window = minecraft.getWindow();
+			prepareTargets(Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
+			guiWidth = screen.guiWidth();
+			guiHeight = screen.guiHeight();
+			RenderTarget picture = studio.make(this, level);
+			renderer().endFrame();
+			pool.endFrame();
+			GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+			float u0 = x0 / (float) guiWidth;
+			float u1 = x1 / (float) guiWidth;
+			float v0 = TOP_V + (BOTTOM_V - TOP_V) * (y0 / (float) guiHeight);
+			float v1 = TOP_V + (BOTTOM_V - TOP_V) * (y1 / (float) guiHeight);
+			screen.blit(picture.getColorTextureView(), sampler, x0, y0, x1, y1, u0, u1, v0, v1);
+			// What the caller draws next lies over the film.
+			screen.nextStratum();
 			return true;
 		} catch (RuntimeException e) {
 			broken = true;
@@ -183,14 +205,15 @@ public final class FilmStage {
 		}
 	}
 
-	private void film(GuiGraphicsExtractor screen, Scene scene, float t, int x0, int y0, int x1, int y1, int level) {
-		Minecraft minecraft = Minecraft.getInstance();
-		Window window = minecraft.getWindow();
-		int width = Math.max(1, window.getWidth());
-		int height = Math.max(1, window.getHeight());
-		prepareTargets(width, height);
-		int guiWidth = screen.guiWidth();
-		int guiHeight = screen.guiHeight();
+	int guiWidth() {
+		return guiWidth;
+	}
+
+	int guiHeight() {
+		return guiHeight;
+	}
+
+	private RenderTarget shoot(Scene scene, float t, int level) {
 		Look look = limit(scene.look(t), level);
 
 		int samples = look.shutter() > 0.0001F ? Math.max(1, Math.min(12, look.samples())) : 1;
@@ -203,13 +226,13 @@ public final class FilmStage {
 		boolean sharpOnce = (!layered || look.focusBlur() < 0.99F) && (layered ? level >= 1 || samples == 1 : level >= 1 && samples > 1);
 		if (layered || sharpOnce) {
 			clear(sharp);
-			draw(minecraft, sharp, graphics -> scene.draw(graphics, t, Layer.BACKGROUND));
+			draw(sharp, graphics -> scene.draw(graphics, t, Layer.BACKGROUND));
 		}
 		if (layered) {
 			// Blurred at half the size: a quarter of the work, and out of focus nobody sees the difference.
 			clear(background);
-			draw(minecraft, background, graphics -> blit(guiWidth, guiHeight, sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
-			process(minecraft, BLUR, background);
+			draw(background, graphics -> blit(sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
+			process(BLUR, background);
 		}
 
 		// 2. The scene, averaged over the open shutter.
@@ -218,9 +241,9 @@ public final class FilmStage {
 			// A single picture goes straight onto the film; several are averaged there.
 			TextureTarget picture = samples == 1 ? film : frame;
 			clear(picture);
-			draw(minecraft, picture, graphics -> {
+			draw(picture, graphics -> {
 				if (sharpOnce) {
-					blit(guiWidth, guiHeight, sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF);
+					blit(sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF);
 					graphics.nextStratum();
 				} else if (!layered || look.focusBlur() < 0.99F) {
 					// The sharp background under the blurred one: the focus can be pulled in between.
@@ -228,7 +251,7 @@ public final class FilmStage {
 					graphics.nextStratum();
 				}
 				if (layered) {
-					blit(guiWidth, guiHeight, background, RenderPipelines.GUI_TEXTURED, FxMath.argb(look.focusBlur(), 0xFFFFFF));
+					blit(background, RenderPipelines.GUI_TEXTURED, FxMath.argb(look.focusBlur(), 0xFFFFFF));
 				}
 				graphics.nextStratum();
 				scene.draw(graphics, sampleTime, Layer.SCENE);
@@ -240,43 +263,37 @@ public final class FilmStage {
 			if (look.nearBlur()) {
 				// The foreground alone on a clear picture, blurred, then laid over the scene.
 				clear(near, 0.0F);
-				draw(minecraft, near, graphics -> scene.draw(graphics, sampleTime, Layer.FOREGROUND));
+				draw(near, graphics -> scene.draw(graphics, sampleTime, Layer.FOREGROUND));
 				clear(nearSoft, 0.0F);
-				draw(minecraft, nearSoft, graphics -> blit(guiWidth, guiHeight, near, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
-				process(minecraft, BLUR, nearSoft);
-				draw(minecraft, picture, graphics -> blit(guiWidth, guiHeight, nearSoft, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				draw(nearSoft, graphics -> blit(near, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				process(BLUR, nearSoft);
+				draw(picture, graphics -> blit(nearSoft, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
 			}
 			if (samples > 1) {
 				int weight = i;
-				draw(minecraft, film, graphics -> blit(guiWidth, guiHeight, frame, RenderPipelines.GUI_TEXTURED,
+				draw(film, graphics -> blit(frame, RenderPipelines.GUI_TEXTURED,
 						FxMath.argb(1.0F / (weight + 1.0F), 0xFFFFFF)));
 			}
 		}
 
 		// 3. Bloom.
 		if (look.bloom() > 0.01F) {
-			clear(glow);
-			draw(minecraft, glow, graphics -> blit(guiWidth, guiHeight, film, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
-			process(minecraft, BLOOM, glow);
-			int strength = Math.round(255.0F * Math.min(1.0F, look.bloom()));
-			int gray = 0xFF000000 | strength << 16 | strength << 8 | strength;
-			draw(minecraft, film, graphics -> blit(guiWidth, guiHeight, glow, ADD, gray));
+			bloom(film, look.bloom());
 		}
 
 		// 4. The grade.
-		process(minecraft, GRADE, film);
-		renderer().endFrame();
-		pool.endFrame();
+		process(GRADE, film);
+		return film;
+	}
 
-		// 5. Onto the screen.
-		GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-		float u0 = x0 / (float) guiWidth;
-		float u1 = x1 / (float) guiWidth;
-		float v0 = TOP_V + (BOTTOM_V - TOP_V) * (y0 / (float) guiHeight);
-		float v1 = TOP_V + (BOTTOM_V - TOP_V) * (y1 / (float) guiHeight);
-		screen.blit(film.getColorTextureView(), sampler, x0, y0, x1, y1, u0, u1, v0, v1);
-		// What the caller draws next lies over the film.
-		screen.nextStratum();
+	/** Lets the bright parts of a picture glow. */
+	void bloom(RenderTarget picture, float amount) {
+		clear(glow);
+		draw(glow, graphics -> blit(picture, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
+		process(BLOOM, glow);
+		int strength = Math.round(255.0F * Math.min(1.0F, amount));
+		int gray = 0xFF000000 | strength << 16 | strength << 8 | strength;
+		draw(picture, graphics -> blit(glow, ADD, gray));
 	}
 
 	/** The look with what the quality level leaves out taken away. */
@@ -311,11 +328,11 @@ public final class FilmStage {
 		return target;
 	}
 
-	private static void clear(RenderTarget target) {
+	static void clear(RenderTarget target) {
 		clear(target, 1.0F);
 	}
 
-	private static void clear(RenderTarget target, float alpha) {
+	static void clear(RenderTarget target, float alpha) {
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 		encoder.clearColorAndDepthTextures(target.getColorTexture(), new Vector4f(0.0F, 0.0F, 0.0F, alpha), target.getDepthTexture(), 1.0);
 	}
@@ -331,8 +348,8 @@ public final class FilmStage {
 	}
 
 	/** Records what the painter draws and renders it into the target. */
-	private void draw(Minecraft minecraft, RenderTarget target, Consumer<GuiGraphicsExtractor> painter) {
-		GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, state, -1, -1);
+	void draw(RenderTarget target, Consumer<GuiGraphicsExtractor> painter) {
+		GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(Minecraft.getInstance(), state, -1, -1);
 		recording = target;
 		try {
 			painter.accept(graphics);
@@ -363,15 +380,47 @@ public final class FilmStage {
 		}
 	}
 
-	/** Lays a whole target over the picture being recorded, with the given pipeline and colour. */
-	private void blit(int guiWidth, int guiHeight, RenderTarget source, RenderPipeline pipeline, int color) {
-		GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-		state.addGuiElement(new BlitRenderState(pipeline, TextureSetup.singleTexture(source.getColorTextureView(), sampler), new Matrix3x2f(),
-				0, 0, guiWidth, guiHeight, 0.0F, 1.0F, TOP_V, BOTTOM_V, color, null));
+	/** Lays a whole picture over the one being drawn, with the given pipeline and colour. */
+	void blit(RenderTarget source, RenderPipeline pipeline, int color) {
+		blit(source, pipeline, color, new Matrix3x2f());
 	}
 
-	private void process(Minecraft minecraft, Identifier id, RenderTarget target) {
-		PostChain chain = minecraft.getShaderManager().getPostChain(id, MAIN_ONLY);
+	/** The same, moved by a pose. */
+	void blit(RenderTarget source, RenderPipeline pipeline, int color, Matrix3x2f pose) {
+		state.addGuiElement(new BlitRenderState(pipeline, texture(source), pose, 0, 0, guiWidth, guiHeight, 0.0F, 1.0F, TOP_V, BOTTOM_V, color, null));
+	}
+
+	/** Lays a four-cornered piece of a picture over the one being drawn, each point where it is. */
+	void blitPiece(RenderTarget source, RenderPipeline pipeline, float[] corners) {
+		state.addGuiElement(new Piece(pipeline, texture(source), corners.clone(), guiWidth, guiHeight));
+	}
+
+	private static TextureSetup texture(RenderTarget source) {
+		return TextureSetup.singleTexture(source.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+	}
+
+	private record Piece(RenderPipeline pipeline, TextureSetup textureSetup, float[] corners, int width, int height) implements GuiElementRenderState {
+		@Override
+		public void buildVertices(VertexConsumer consumer) {
+			for (int i = 0; i < corners.length; i += 2) {
+				consumer.addVertex(corners[i], corners[i + 1], 0.0F)
+						.setUv(corners[i] / width, TOP_V + (BOTTOM_V - TOP_V) * corners[i + 1] / height).setColor(0xFFFFFFFF);
+			}
+		}
+
+		@Override
+		public ScreenRectangle scissorArea() {
+			return null;
+		}
+
+		@Override
+		public ScreenRectangle bounds() {
+			return new ScreenRectangle(0, 0, width, height);
+		}
+	}
+
+	private void process(Identifier id, RenderTarget target) {
+		PostChain chain = Minecraft.getInstance().getShaderManager().getPostChain(id, MAIN_ONLY);
 		if (chain == null) {
 			throw new IllegalStateException("Post effect missing: " + id);
 		}

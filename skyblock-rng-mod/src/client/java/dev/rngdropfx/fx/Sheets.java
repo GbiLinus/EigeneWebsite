@@ -1,6 +1,8 @@
 package dev.rngdropfx.fx;
 
 import dev.rngdropfx.config.AnimationKind;
+import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.config.VoidgloomStyle;
 import dev.rngdropfx.ui.Atlas;
 
 /** Which baked picture sheets each scene draws from, so they can be read before it starts. */
@@ -16,6 +18,12 @@ final class Sheets {
 			case PHOENIX -> Atlas.prepare("phoenix", "fire");
 			case PLINKO, SLOTS -> Atlas.prepare("casino");
 			case SCATHA -> Atlas.prepare("cave", "fire");
+			case VOIDGLOOM -> {
+				if (RngConfig.get().voidgloomStyleValue() == VoidgloomStyle.ANIME) {
+					// The puffs of dust are on the sheet of the fire.
+					Atlas.prepare("anime", "fire");
+				}
+			}
 			case REVENANT, TIKI -> Atlas.prepare("fire");
 			default -> {
 			}

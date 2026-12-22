@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.config.VoidgloomStyle;
 import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
@@ -182,7 +183,14 @@ public final class AnimationManager {
 	/** Queues the Voidgloom Seraph kill, whatever the settings say. Used for Voidgloom drops, the test buttons and commands. */
 	public void triggerVoidgloom(DropEvent event, int dropNumber) {
 		PriceTag.prefetch(event);
-		enqueue(AnimationKind.VOIDGLOOM, () -> new VoidgloomAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+		enqueue(AnimationKind.VOIDGLOOM, () -> voidgloomFilm(event, dropNumber, false));
+	}
+
+	/** The Voidgloom film in the style of the settings. */
+	static HudAnimation voidgloomFilm(DropEvent event, int dropNumber, boolean preview) {
+		float duration = RngConfig.get().durationMultiplierValue();
+		return RngConfig.get().voidgloomStyleValue() == VoidgloomStyle.CLASSIC ? new VoidgloomAnimation(event, dropNumber, duration, preview)
+				: new VoidgloomAnime(event, dropNumber, duration, preview);
 	}
 
 	/**

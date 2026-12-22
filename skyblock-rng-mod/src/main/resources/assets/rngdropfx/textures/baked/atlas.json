@@ -24,7 +24,7 @@
 		},
 		"phoenix": {
 			"width": 2048,
-			"height": 2432
+			"height": 2880
 		},
 		"casino": {
 			"width": 2048,
@@ -33,6 +33,10 @@
 		"cave": {
 			"width": 512,
 			"height": 320
+		},
+		"anime": {
+			"width": 2048,
+			"height": 2432
 		}
 	},
 	"pictures": {
@@ -219,18 +223,18 @@
 			"y": 2,
 			"w": 448,
 			"h": 420,
-			"frames": 8,
-			"columns": 3,
+			"frames": 16,
+			"columns": 4,
 			"step": 2
 		},
 		"wings": {
 			"page": "phoenix",
 			"x": 2,
-			"y": 1268,
+			"y": 1690,
 			"w": 576,
 			"h": 288,
-			"frames": 8,
-			"columns": 2,
+			"frames": 10,
+			"columns": 3,
 			"step": 2
 		},
 		"slots": {
@@ -293,6 +297,57 @@
 			"frames": 12,
 			"columns": 4,
 			"step": 2
+		},
+		"blast": {
+			"page": "anime",
+			"x": 8,
+			"y": 2,
+			"w": 256,
+			"h": 256,
+			"frames": 20,
+			"columns": 5,
+			"step": 2
+		},
+		"aura": {
+			"page": "anime",
+			"x": 2,
+			"y": 1034,
+			"w": 160,
+			"h": 256,
+			"frames": 12,
+			"columns": 5,
+			"step": 2
+		},
+		"slash": {
+			"page": "anime",
+			"x": 812,
+			"y": 1034,
+			"w": 384,
+			"h": 240,
+			"frames": 9,
+			"columns": 3,
+			"step": 2
+		},
+		"moon": {
+			"page": "anime",
+			"x": 2,
+			"y": 1808,
+			"w": 384,
+			"h": 384
+		},
+		"cloud_near": {
+			"page": "anime",
+			"x": 388,
+			"y": 1808,
+			"w": 768,
+			"h": 256
+		},
+		"cloud_far": {
+			"page": "anime",
+			"x": 2,
+			"y": 2194,
+			"w": 1024,
+			"h": 224
 		}
 	}
 }

@@ -170,6 +170,8 @@ public final class RngConfig {
 
 	/** Voidgloom Seraph drops: you kill the boss, and Ferocity makes it explode. */
 	public boolean voidgloom = true;
+	/** Which film that is, a {@link VoidgloomStyle}: ANIME (drawn like an anime) or CLASSIC (the film up to 5.0). */
+	public String voidgloomStyle = VoidgloomStyle.ANIME.name();
 	/**
 	 * Films the 3D scenes like a camera would: depth of field, motion blur, glow and a colour grade.
 	 * Off draws them plainly, which costs less on slow computers.
@@ -460,6 +462,10 @@ public final class RngConfig {
 
 	public DyeTotem dyeTotemValue() {
 		return DyeTotem.parse(dyeTotem, DyeTotem.FLIGHT);
+	}
+
+	public VoidgloomStyle voidgloomStyleValue() {
+		return VoidgloomStyle.parse(voidgloomStyle, VoidgloomStyle.ANIME);
 	}
 
 	public DyeLook dyeLookValue() {
@@ -898,6 +904,9 @@ public final class RngConfig {
 		}
 		if (dyeTotem == null) {
 			dyeTotem = DyeTotem.FLIGHT.name();
+		}
+		if (voidgloomStyle == null) {
+			voidgloomStyle = VoidgloomStyle.ANIME.name();
 		}
 		profitAreasOff = profitAreasOff == null ? new ArrayList<>() : new ArrayList<>(profitAreasOff);
 		profitAreasOff.removeIf(id -> id == null);

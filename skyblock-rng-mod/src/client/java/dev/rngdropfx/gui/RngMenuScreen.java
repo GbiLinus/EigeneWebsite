@@ -17,6 +17,7 @@ import dev.rngdropfx.config.DropSound;
 import dev.rngdropfx.config.DyeLook;
 import dev.rngdropfx.config.FilmQuality;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.config.VoidgloomStyle;
 import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
@@ -709,6 +710,9 @@ public final class RngMenuScreen extends Screen {
 				scenePreview(() -> preview.playVoidgloom(RngCommands.voidgloomSample(), DropStats.total() + 1)),
 				new Section(section("voidgloom"), List.of(
 						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
+						new Rows.Choice<>(tr("rngdropfx.menu.option.voidgloom_style"), tr("rngdropfx.menu.option.voidgloom_style.tip"),
+								Arrays.asList(VoidgloomStyle.values()), c::voidgloomStyleValue, v -> c.voidgloomStyle = v.name(),
+								v -> tr(v.translationKey()), VoidgloomStyle::color),
 						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
 						new Rows.Choice<>(tr("rngdropfx.menu.option.film_quality"), tr("rngdropfx.menu.option.film_quality.tip"),
 								Arrays.asList(FilmQuality.values()), c::filmQualityValue, v -> c.filmQuality = v.name(),
