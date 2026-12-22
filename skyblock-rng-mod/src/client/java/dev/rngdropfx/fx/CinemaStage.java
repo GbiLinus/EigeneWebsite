@@ -71,11 +71,11 @@ final class CinemaStage {
 		/** How far the set moved across the picture while the shutter was open (GUI units). */
 		float panX;
 		float panY;
-		/** Beams of light: their source, how much of the set around it shines, how far they reach and how strong they are, 0 to 1. */
+		/** Beams of light: their source, how much of the set around it shines, how clear of them it stays and how strong they are, 0 to 1. */
 		float shaftX;
 		float shaftY;
 		float shaftSpot;
-		float shaftReach = 0.8F;
+		float shaftClear = 0.85F;
 		float shafts;
 		float bloom = 0.5F;
 		float flare;
@@ -254,7 +254,7 @@ final class CinemaStage {
 			});
 			FilmStage.clear(stage.background);
 			stage.draw(stage.background, graphics -> stage.blit(stage.glow, SHAFTS, channels(source(look.shaftX / width), source(1.0F - look.shaftY / height),
-					look.shaftReach, look.shafts)));
+					look.shaftClear, look.shafts)));
 			stage.draw(film, graphics -> stage.blit(stage.background, FilmStage.ADD, 0xFFFFFFFF));
 		}
 

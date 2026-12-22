@@ -205,7 +205,6 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					if (leaping()) {
 						look.blur = 0.10F;
 						look.shafts = 1.0F;
-						look.shaftReach = 0.95F;
 						look.flare = 0.8F;
 						look.exposure = 0.12F;
 					} else {
@@ -240,7 +239,6 @@ final class VoidgloomCinema extends VoidgloomDuel {
 						look.shaftY = frame.screenY(p[1]);
 						look.shaftSpot = 0.0F;
 						look.shafts = 0.35F + 0.65F * grown;
-						look.shaftReach = 0.9F;
 						look.flare = 0.35F + 0.65F * grown;
 						look.exposure = 0.5F * grown;
 					}
@@ -254,7 +252,6 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					look.shaftY = frame.screenY(p[1]);
 					look.shaftSpot = 0.0F;
 					look.shafts = 0.42F * burn;
-					look.shaftReach = 0.85F;
 					look.flare = 0.9F * burn;
 					look.exposure = flash ? 1.3F * (1.0F - FxMath.clamp01(s / 0.13F)) : 0.0F;
 					look.shockX = look.shaftX;
@@ -265,18 +262,19 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				default -> {
 					look.flare = 0.55F;
 					look.shaftSpot = 0.0F;
+					look.shaftClear = 0.0F;
 					look.shaftX = frame.screenX(160.0F);
 					look.shaftY = frame.screenY(dropY());
 					float since = clock.sinceReveal(t);
 					if (dark()) {
-						look.shafts = part < reveal ? 0.0F : 0.9F * FxMath.clamp01((since - 0.3F) / 0.25F) * clock.revealVisibility(t);
+						look.shafts = part < reveal ? 0.0F : 0.8F * FxMath.clamp01((since - 0.3F) / 0.25F) * clock.revealVisibility(t);
 						look.flare = part < reveal ? 0.0F : 1.0F;
 						look.exposure = part < reveal || !flash ? 0.0F : 1.2F * (1.0F - FxMath.clamp01(Math.abs(since - 0.32F) / 0.14F));
 					} else {
 						// The focus is pulled from the island to the drop.
 						float pulled = FilmRig.smooth(since / 0.5F);
 						look.blur = 0.20F + 0.55F * pulled;
-						look.focusRange = pulled > 0.5F ? 0.0F : 70.0F * scale;
+						look.focusRange = 70.0F * scale * (1.0F - pulled);
 						look.shafts = 0.55F * pulled * clock.revealVisibility(t);
 						look.exposure = -0.25F * pulled;
 					}
@@ -285,7 +283,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			return look;
 		}
 
-		/** How far the set moves across the picture while the shutter is open: from where it was half a film frame ago. */
+		/** How far the set moves across the picture while the shutter is open: from where it was a film frame ago. */
 		private void pan(CinemaStage.Look look) {
 			if (part >= reveal || s < SHUTTER) {
 				return;
@@ -379,9 +377,14 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				float visible = clock.revealVisibility(t);
 				int color = dropColor();
 				float y = dropY();
-				Shapes.light(graphics, 160.0F, y, great ? 58.0F : 44.0F, FxMath.argb(visible, color));
-				Shapes.light(graphics, 160.0F, y, great ? 40.0F : 30.0F, FxMath.argb(visible, FxMath.mix(color, 0xFFFFFF, 0.6F)));
-				Shapes.light(graphics, 160.0F, y, great ? 30.0F : 22.0F, FxMath.argb(visible, 0xFFFFFF));
+				Shapes.light(graphics, 160.0F, y, great ? 48.0F : 38.0F, FxMath.argb(visible, color));
+				Shapes.light(graphics, 160.0F, y, great ? 34.0F : 26.0F, FxMath.argb(visible, FxMath.mix(color, 0xFFFFFF, 0.6F)));
+				if (RngConfig.get().lightRays) {
+					// Two fans of beams that turn against each other: where they meet, a beam flares up.
+					float far = great ? 150.0F : 100.0F;
+					Shapes.rays(graphics, 160.0F, y, far, t * 0.10F, FxMath.argb(0.75F * visible, color));
+					Shapes.rays(graphics, 160.0F, y, far * 0.8F, 1.3F - t * 0.07F, FxMath.argb(0.75F * visible, FxMath.mix(color, 0xFFFFFF, 0.4F)));
+				}
 			}
 			frame.pop(graphics);
 		}
@@ -459,7 +462,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			// White hot at the bang: held back, or nothing but white would be left of it.
 			float held = 1.0F - FxMath.clamp01((since - 0.15F) / 0.35F);
 			burn(graphics, since / life, p[0] - unit * 0.5F, p[1] - unit * 0.1F, size * 0.86F, 2.2F, FxMath.argb(0.9F * alpha, FxMath.mix(0xD8C8FF, 0x8850C8, held)));
-			burn(graphics, since / life * 1.12F, p[0], p[1], size, 0.0F, FxMath.argb(alpha, FxMath.mix(0xFFFFFF, 0xC088F0, held)));
+			burn(graphics, since / life * 1.12F, p[0], p[1], size, 0.0F, FxMath.argb(alpha, FxMath.mix(0xE4C0FF, 0xB880F0, held)));
 			float flash = 1.0F - FxMath.clamp01(since / 0.16F);
 			Shapes.light(graphics, p[0], p[1], unit * (1.2F + 2.4F * grown), FxMath.argb(flash * alpha, 0xFFE8FF));
 		}
@@ -533,7 +536,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			ignition(graphics);
 			float ignite = FxMath.clamp01(since / 0.3F);
 			float after = FxMath.clamp01((since - 0.3F) / 0.6F);
-			Shapes.light(graphics, x, y, 4.0F + 30.0F * ignite * ignite + 60.0F * FxMath.easeOutCubic(after), FxMath.argb(visible * (0.9F - 0.45F * after), color));
+			Shapes.light(graphics, x, y, 4.0F + 30.0F * ignite * ignite + 80.0F * FxMath.easeOutCubic(after), FxMath.argb(visible * (0.9F - 0.60F * after), color));
 			Shapes.light(graphics, x, y, 2.0F + 12.0F * ignite + 26.0F * FxMath.easeOutCubic(after), FxMath.argb(visible * (1.0F - 0.55F * after), 0xFFFFFF));
 			if (plain && since > 0.3F && RngConfig.get().lightRays) {
 				Shapes.rays(graphics, x, y, 150.0F, t * 0.12F, FxMath.argb(0.35F * haze, color));
@@ -671,6 +674,9 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				color = 0.4F;
 				strength = boss ? 1.0F : FilmRig.lerp(strength, 1.0F, grown);
 				dark = boss ? 0.55F : dark;
+			} else if (part == CUT && boss) {
+				// Its outline must show in the dark.
+				strength = 1.0F;
 			} else if (part == BLAST) {
 				float burn = 1.0F - 0.6F * FxMath.clamp01(s / 0.8F);
 				strength = burn;
@@ -727,8 +733,8 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			for (int i = -1; i <= 1; i += 2) {
 				camera.project(BOSS_X - 0.24F, EYES_Y, 0.158F * i, p);
 				float unit = camera.zoom * p[2];
-				Shapes.light(graphics, p[0], p[1], unit * 0.34F, FxMath.argb(0.55F * glow, 0xB030FF));
-				Shapes.light(graphics, p[0], p[1], unit * 0.13F, FxMath.argb(0.75F * glow, 0xFF9CFF));
+				Shapes.light(graphics, p[0], p[1], unit * 0.34F, FxMath.argb(0.50F * glow, 0xB030FF));
+				Shapes.light(graphics, p[0], p[1], unit * 0.13F, FxMath.argb(0.38F * glow, 0xFF9CFF));
 			}
 		}
 
