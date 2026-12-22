@@ -3,6 +3,7 @@ package dev.rngdropfx.gui;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -223,7 +224,7 @@ final class TextInput {
 				int hidden = value.length() - shown.length();
 				int caretIndex = Math.max(0, Math.min(shown.length(), cursor - hidden));
 				int caretX = left + font.width(shown.substring(0, caretIndex));
-				graphics.fill(caretX, textY - 1, caretX + 1, textY + 9, Theme.argb(1.0F, palette.text()));
+				Paint.fill(graphics, caretX, textY - 1, caretX + 1, textY + 9, Theme.argb(1.0F, palette.text()));
 			}
 		}
 		return left;

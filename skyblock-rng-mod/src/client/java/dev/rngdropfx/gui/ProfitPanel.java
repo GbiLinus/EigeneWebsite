@@ -12,6 +12,7 @@ import dev.rngdropfx.profit.ProfitSession;
 import dev.rngdropfx.profit.ProfitTable;
 import dev.rngdropfx.profit.ProfitTrackers;
 import dev.rngdropfx.profit.ProfitValues;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -334,7 +335,7 @@ final class ProfitPanel {
 			Font font = ui.font();
 			buttons.clear();
 			int right = x + w - Rows.PAD_X;
-			graphics.fill(x + Rows.PAD_X, top - 2, right, top - 1, Theme.argb(1.0F, Theme.LINE));
+			Paint.fill(graphics, x + Rows.PAD_X, top - 2, right, top - 1, Theme.argb(1.0F, Theme.LINE));
 			ProfitArea area = selected;
 			boolean enabled = ProfitTrackers.areaEnabled(area);
 			int left = buttons.add(graphics, ui, right, top + 2, tr(confirmReset ? "rngdropfx.menu.profit.reset_sure" : "rngdropfx.menu.profit.reset"),

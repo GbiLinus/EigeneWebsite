@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 import dev.rngdropfx.items.ItemPrices;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.ChatFormatting;
@@ -94,7 +95,7 @@ public final class ProfitTable {
 		Component bold = Component.literal(shown).withStyle(ChatFormatting.BOLD);
 		graphics.text(font, bold, x + 19, cursor + 3, Theme.argb(alpha, Theme.mix(Theme.TEXT, accent, 0.3F)), false);
 		cursor += HEADER;
-		graphics.fill(x + 5, cursor, x + width - 5, cursor + 1, Theme.argb(0.6F * alpha, Theme.mix(Theme.LINE, accent, 0.4F)));
+		Paint.fill(graphics, x + 5, cursor, x + width - 5, cursor + 1, Theme.argb(0.6F * alpha, Theme.mix(Theme.LINE, accent, 0.4F)));
 		cursor += 2;
 
 		if (area != null && area.countsRuns()) {
@@ -138,7 +139,7 @@ public final class ProfitTable {
 
 		// Totals per market, then the profit.
 		cursor += 2;
-		graphics.fill(x + 5, cursor, x + width - 5, cursor + 1, Theme.argb(0.6F * alpha, Theme.LINE));
+		Paint.fill(graphics, x + 5, cursor, x + width - 5, cursor + 1, Theme.argb(0.6F * alpha, Theme.LINE));
 		cursor += 2;
 		StringBuilder markets = new StringBuilder(tr("rngdropfx.profit.bin_total", coins(valuation.binTotal())));
 		markets.append("  ·  ").append(tr(instaSell ? "rngdropfx.profit.insta_total" : "rngdropfx.profit.order_total", coins(valuation.bazaarTotal())));

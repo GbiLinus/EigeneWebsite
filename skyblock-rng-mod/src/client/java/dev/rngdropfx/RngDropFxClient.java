@@ -285,6 +285,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 	}
 
 	private static void onTick(Minecraft minecraft) {
+		dev.rngdropfx.ui.Atlas.tick();
 		if (openHudEditor) {
 			openHudEditor = false;
 			minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(minecraft.gui.screen()));

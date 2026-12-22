@@ -49,10 +49,10 @@ final class SceneReveal {
 			if (rays) {
 				DropAnimation.drawRays(graphics, itemX, itemY, t, alpha * in, Math.max(3, event.tier().level()), itemSize / 40.0F, accent);
 			}
-			Shapes.softDisc(graphics, itemX, itemY, itemSize * 1.3F * in, FxMath.argb(0.07F * alpha, accent), 2);
-			Shapes.softDisc(graphics, itemX, itemY, itemSize * 0.8F * in, FxMath.argb(0.1F * alpha, accent), 2);
+			Shapes.halo(graphics, itemX, itemY, itemSize * 1.3F * in, FxMath.argb(0.07F * alpha, accent));
+			Shapes.halo(graphics, itemX, itemY, itemSize * 0.8F * in, FxMath.argb(0.1F * alpha, accent));
 		} else {
-			Shapes.softDisc(graphics, itemX, itemY, itemSize * 0.8F * in, FxMath.argb(0.06F * alpha, accent), 2);
+			Shapes.halo(graphics, itemX, itemY, itemSize * 0.8F * in, FxMath.argb(0.06F * alpha, accent));
 		}
 
 		if (since < TotemReveal.FLIGHT) {

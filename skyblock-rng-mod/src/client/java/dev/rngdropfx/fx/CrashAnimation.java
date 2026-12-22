@@ -15,6 +15,7 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -312,7 +313,7 @@ final class CrashAnimation implements HudAnimation {
 		float shakeY = shake * (float) Math.cos(t * 71.0F);
 
 		if (config.screenFlash && sinceCrash >= 0.0F && sinceCrash < 0.5F) {
-			graphics.fill(0, 0, width, height, FxMath.argb((1.0F - sinceCrash / 0.5F) * 0.3F * visible, CRASH_RED));
+			Paint.fill(graphics, 0, 0, width, height, FxMath.argb((1.0F - sinceCrash / 0.5F) * 0.3F * visible, CRASH_RED));
 		}
 		if (config.edgeGlow && sinceReveal >= 0.0F && timeline.target() >= 25.0F) {
 			int glow = timeline.target() >= 75.0F ? FxMath.hsv(t * 0.4F, 0.6F, 1.0F) : lootColor(best);
@@ -432,21 +433,21 @@ final class CrashAnimation implements HudAnimation {
 		if (themed) {
 			UiDraw.shadow(graphics, left, 0, right, bottom, 8, visible);
 			UiDraw.roundRect(graphics, left, 0, right, bottom, 8, FxMath.argb(0.94F * visible, Theme.PANEL));
-			graphics.fillGradient(left + 1, 3, right - 1, round(HEADER + 8), FxMath.argb(0.2F * visible, chrome), FxMath.argb(0.0F, chrome));
+			Paint.fillGradient(graphics, left + 1, 3, right - 1, round(HEADER + 8), FxMath.argb(0.2F * visible, chrome), FxMath.argb(0.0F, chrome));
 			UiDraw.roundBorder(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, Theme.LINE_STRONG));
 			UiDraw.glowLine(graphics, left + 10, right - 10, 0, visible, chrome);
 		} else {
-			graphics.fillGradient(left, 0, right, bottom, FxMath.argb(0.88F * visible, 0x140B26), FxMath.argb(0.9F * visible, 0x05030A));
-			graphics.fillGradient(left, 0, right, round(HEADER + 6), FxMath.argb(0.35F * visible, 0x4A1A7A), FxMath.argb(0.0F, 0x4A1A7A));
+			Paint.fillGradient(graphics, left, 0, right, bottom, FxMath.argb(0.88F * visible, 0x140B26), FxMath.argb(0.9F * visible, 0x05030A));
+			Paint.fillGradient(graphics, left, 0, right, round(HEADER + 6), FxMath.argb(0.35F * visible, 0x4A1A7A), FxMath.argb(0.0F, 0x4A1A7A));
 			int border = FxMath.argb(visible, chrome);
-			graphics.fill(left, 0, right, 1, border);
-			graphics.fill(left, bottom - 1, right, bottom, border);
-			graphics.fill(left, 0, left + 1, bottom, border);
-			graphics.fill(right - 1, 0, right, bottom, border);
+			Paint.fill(graphics, left, 0, right, 1, border);
+			Paint.fill(graphics, left, bottom - 1, right, bottom, border);
+			Paint.fill(graphics, left, 0, left + 1, bottom, border);
+			Paint.fill(graphics, right - 1, 0, right, bottom, border);
 		}
 		drawBorderRunners(graphics, visible, t, left, right, bottom, chrome, themed);
 		int split = round(LADDER_LEFT - 5.0F);
-		graphics.fill(split, round(GRAPH_TOP), split + 1, round(GRAPH_BOTTOM), FxMath.argb(visible, themed ? Theme.LINE : 0x3A2A55));
+		Paint.fill(graphics, split, round(GRAPH_TOP), split + 1, round(GRAPH_BOTTOM), FxMath.argb(visible, themed ? Theme.LINE : 0x3A2A55));
 	}
 
 	/** Two bright sparks with a tail that run around the panel border, on opposite sides. */
@@ -496,9 +497,9 @@ final class CrashAnimation implements HudAnimation {
 				int argb = FxMath.argb(alpha, k < 3 ? FxMath.mix(color, 0xFFFFFF, 0.7F) : color);
 				int px = round(x);
 				int py = round(y);
-				graphics.fill(px, py, px + (horizontal ? 2 : 1), py + (horizontal ? 1 : 2), argb);
+				Paint.fill(graphics, px, py, px + (horizontal ? 2 : 1), py + (horizontal ? 1 : 2), argb);
 				if (k == 0) {
-					graphics.fill(px - 1, py - 1, px + 2, py + 2, FxMath.argb(0.35F * alpha, color));
+					Paint.fill(graphics, px - 1, py - 1, px + 2, py + 2, FxMath.argb(0.35F * alpha, color));
 				}
 			}
 		}
@@ -610,14 +611,14 @@ final class CrashAnimation implements HudAnimation {
 		text(graphics, font, "1x", GRAPH_LEFT - LABEL_GAP - font.width("1x") * 0.5F, GRAPH_BOTTOM + 2.0F, 0.5F, gridText, false);
 		for (float value = CrashTimeline.firstGridLine(step); value < axisTop; value += step) {
 			int y = round(lineY(value, axisTop));
-			graphics.fill(round(GRAPH_LEFT), y, round(GRAPH_RIGHT), y + 1, grid);
+			Paint.fill(graphics, round(GRAPH_LEFT), y, round(GRAPH_RIGHT), y + 1, grid);
 			String label = formatShort(value);
 			text(graphics, font, label, GRAPH_LEFT - LABEL_GAP - font.width(label) * 0.5F, y - 2.0F, 0.5F, gridText, false);
 		}
 		float secondStep = axisSeconds > 30.0F ? 10.0F : axisSeconds > 14.0F ? 5.0F : 2.0F;
 		for (float second = secondStep; second < axisSeconds; second += secondStep) {
 			int x = round(GRAPH_LEFT + second / axisSeconds * graphWidth);
-			graphics.fill(x, round(GRAPH_TOP), x + 1, round(GRAPH_BOTTOM), grid);
+			Paint.fill(graphics, x, round(GRAPH_TOP), x + 1, round(GRAPH_BOTTOM), grid);
 			String label = Math.round(second) + "s";
 			text(graphics, font, label, x - font.width(label) * 0.25F, GRAPH_BOTTOM + 2.0F, 0.5F, gridText, false);
 		}
@@ -658,7 +659,7 @@ final class CrashAnimation implements HudAnimation {
 			// The body rises a little on each down stroke.
 			float bob = flying ? (float) Math.cos(beat) * 1.3F : (float) Math.sin(t * 2.2F) * 0.9F - 6.0F;
 			float glowY = headY + bob - 3.0F;
-			Shapes.softDisc(graphics, headX - 4.0F, glowY, 20.0F, FxMath.argb(0.07F * visible, color), 2);
+			Shapes.halo(graphics, headX - 4.0F, glowY, 20.0F, FxMath.argb(0.07F * visible, color));
 			Shapes.disc(graphics, headX, glowY, 9.0F, FxMath.argb(0.1F * visible, color));
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(headX - 1.0F, headY + bob - 3.0F);
@@ -688,20 +689,20 @@ final class CrashAnimation implements HudAnimation {
 		float height = GRAPH_BOTTOM - GRAPH_TOP;
 		int skyTop = themed ? FxMath.mix(Theme.BG_DEEP, 0x2A1248, 0.35F) : 0x1A0B2E;
 		int skyBottom = themed ? Theme.BG_DEEP : 0x05030A;
-		graphics.fillGradient(left, top, right, bottom, FxMath.argb(0.72F * visible, skyTop), FxMath.argb(0.72F * visible, skyBottom));
+		Paint.fillGradient(graphics, left, top, right, bottom, FxMath.argb(0.72F * visible, skyTop), FxMath.argb(0.72F * visible, skyBottom));
 		// A rounded frame with a faint light along its top edge, like the slots of the Plinko board.
 		int frame = themed ? Theme.LINE : 0x3A2A55;
 		UiDraw.roundBorder(graphics, left - 2, top - 2, right + 2, bottom + 2, 4, FxMath.argb(visible, frame));
-		graphics.fillGradient(left, top, right, top + 6, FxMath.argb(0.08F * visible, 0xFFFFFF), FxMath.argb(0.0F, 0xFFFFFF));
+		Paint.fillGradient(graphics, left, top, right, top + 6, FxMath.argb(0.08F * visible, 0xFFFFFF), FxMath.argb(0.0F, 0xFFFFFF));
 
 		graphics.enableScissor(left, top, right, bottom);
 		float breathe = 0.5F + 0.5F * (float) Math.sin(t * 0.7F);
-		Shapes.softDisc(graphics, GRAPH_LEFT + width * 0.72F, GRAPH_TOP + height * 0.28F, 50.0F + 5.0F * breathe,
-				FxMath.argb(0.045F * visible, 0x8A3DFF), 2);
-		Shapes.softDisc(graphics, GRAPH_LEFT + width * 0.72F, GRAPH_TOP + height * 0.28F, 28.0F + 3.0F * breathe,
-				FxMath.argb(0.04F * visible, 0xC07BFF), 2);
-		Shapes.softDisc(graphics, GRAPH_LEFT + width * 0.22F, GRAPH_TOP + height * 0.8F, 40.0F - 4.0F * breathe,
-				FxMath.argb(0.04F * visible, 0x3D7BFF), 2);
+		Shapes.halo(graphics, GRAPH_LEFT + width * 0.72F, GRAPH_TOP + height * 0.28F, 50.0F + 5.0F * breathe,
+				FxMath.argb(0.045F * visible, 0x8A3DFF));
+		Shapes.halo(graphics, GRAPH_LEFT + width * 0.72F, GRAPH_TOP + height * 0.28F, 28.0F + 3.0F * breathe,
+				FxMath.argb(0.04F * visible, 0xC07BFF));
+		Shapes.halo(graphics, GRAPH_LEFT + width * 0.22F, GRAPH_TOP + height * 0.8F, 40.0F - 4.0F * breathe,
+				FxMath.argb(0.04F * visible, 0x3D7BFF));
 
 		float drift = 5.0F * t + 16.0F * flown * (1.0F + 0.45F * (float) Math.log(Math.max(1.0F, multiplier)));
 		float rush = flying ? FxMath.clamp01((float) Math.log(multiplier) / (float) Math.log(50.0)) : 0.0F;
@@ -713,7 +714,7 @@ final class CrashAnimation implements HudAnimation {
 			float alpha = visible * (0.15F + 0.5F * twinkle) * depth;
 			int color = i % 5 == 0 ? 0xC9A6FF : i % 7 == 0 ? 0x9FE8FF : 0xFFFFFF;
 			int length = 1 + round(rush * 8.0F * depth);
-			graphics.fill(round(x), round(y), round(x) + length, round(y) + 1, FxMath.argb(alpha, color));
+			Paint.fill(graphics, round(x), round(y), round(x) + length, round(y) + 1, FxMath.argb(alpha, color));
 		}
 		graphics.disableScissor();
 	}
@@ -736,13 +737,13 @@ final class CrashAnimation implements HudAnimation {
 			int x = left + column;
 			int color = FxMath.mix(smoothColor(value, t), CRASH_RED, crashMix);
 			int lineTop = round(y);
-			graphics.fillGradient(x, lineTop, x + 1, bottom, FxMath.argb(0.24F * visible, color), FxMath.argb(0.0F, color));
-			graphics.fillGradient(x, lineTop, x + 1, Math.min(bottom, lineTop + 16), FxMath.argb(0.2F * visible, color), FxMath.argb(0.0F, color));
+			Paint.fillGradient(graphics, x, lineTop, x + 1, bottom, FxMath.argb(0.24F * visible, color), FxMath.argb(0.0F, color));
+			Paint.fillGradient(graphics, x, lineTop, x + 1, Math.min(bottom, lineTop + 16), FxMath.argb(0.2F * visible, color), FxMath.argb(0.0F, color));
 			int y1 = round(Math.min(previousY, y));
 			int y2 = round(Math.max(previousY, y));
-			graphics.fill(x, y1 - 6, x + 1, y2 + 6, FxMath.argb(0.1F * visible, color));
-			graphics.fill(x, y1 - 2, x + 1, y2 + 2, FxMath.argb(visible, color));
-			graphics.fill(x, y1 - 1, x + 1, y2 + 1, FxMath.argb(0.7F * visible, FxMath.mix(color, 0xFFFFFF, 0.7F)));
+			Paint.fill(graphics, x, y1 - 6, x + 1, y2 + 6, FxMath.argb(0.1F * visible, color));
+			Paint.fill(graphics, x, y1 - 2, x + 1, y2 + 2, FxMath.argb(visible, color));
+			Paint.fill(graphics, x, y1 - 1, x + 1, y2 + 1, FxMath.argb(0.7F * visible, FxMath.mix(color, 0xFFFFFF, 0.7F)));
 			previousY = y;
 		}
 		graphics.pose().popMatrix();
@@ -764,8 +765,8 @@ final class CrashAnimation implements HudAnimation {
 
 		// The portal in the middle: a dark hole with End specks and a swirl that grows with every eye.
 		float glow = lit / 8.0F;
-		Shapes.softDisc(graphics, centerX, centerY, 30.0F + 18.0F * glow, FxMath.argb(0.06F * alpha * (0.5F + glow), purple), 2);
-		Shapes.softDisc(graphics, centerX, centerY, 22.0F + 10.0F * glow, FxMath.argb(0.08F * alpha * (0.5F + glow), purple), 2);
+		Shapes.halo(graphics, centerX, centerY, 30.0F + 18.0F * glow, FxMath.argb(0.06F * alpha * (0.5F + glow), purple));
+		Shapes.halo(graphics, centerX, centerY, 22.0F + 10.0F * glow, FxMath.argb(0.08F * alpha * (0.5F + glow), purple));
 		float hole = 13.0F + 9.0F * glow;
 		Shapes.disc(graphics, centerX, centerY, hole, FxMath.argb(0.85F * alpha, 0x07040E));
 		for (int i = 0; i < 22; i++) {
@@ -775,7 +776,7 @@ final class CrashAnimation implements HudAnimation {
 			int py = round(centerY + (float) Math.sin(angle) * radius);
 			float twinkle = 0.4F + 0.6F * (0.5F + 0.5F * (float) Math.sin(t * 4.0F + i * 1.3F));
 			int speck = i % 3 == 0 ? 0x7FE8D8 : i % 3 == 1 ? 0x3C9C8A : 0xC9A6FF;
-			graphics.fill(px, py, px + 1, py + 1, FxMath.argb(alpha * twinkle, speck));
+			Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(alpha * twinkle, speck));
 		}
 		if (lit > 0) {
 			for (int i = 0; i < 44; i++) {
@@ -784,7 +785,7 @@ final class CrashAnimation implements HudAnimation {
 				float radius = hole + 2.0F + f * (14.0F + 12.0F * glow);
 				int px = round(centerX + (float) Math.cos(angle) * radius);
 				int py = round(centerY + (float) Math.sin(angle) * radius * 0.8F);
-				graphics.fill(px, py, px + 1, py + 1, FxMath.argb(alpha * (1.0F - f) * (0.3F + 0.5F * glow), FxMath.mix(0xE0B0FF, purple, f)));
+				Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(alpha * (1.0F - f) * (0.3F + 0.5F * glow), FxMath.mix(0xE0B0FF, purple, f)));
 			}
 		}
 
@@ -800,7 +801,7 @@ final class CrashAnimation implements HudAnimation {
 					float s = wrap(d / 9.0F + t * 1.3F, 1.0F);
 					int bx = round(x + (centerX - x) * s);
 					int by = round(y + (centerY - y) * s);
-					graphics.fill(bx, by, bx + 1, by + 1, FxMath.argb(alpha * 0.7F * (1.0F - s * 0.6F), 0xD08CFF));
+					Paint.fill(graphics, bx, by, bx + 1, by + 1, FxMath.argb(alpha * 0.7F * (1.0F - s * 0.6F), 0xD08CFF));
 				}
 			}
 			drawFrame(graphics, x, y, alpha, i < lit);
@@ -812,7 +813,7 @@ final class CrashAnimation implements HudAnimation {
 				ItemImages.draw(graphics, "Summoning Eye", summoningEye(), x, y, 12.0F * pop);
 			} else if (i >= eyes) {
 				// Eyes of the other players: only a faint mark, they are not yours.
-				graphics.fill(round(x) - 1, round(y) - 1, round(x) + 1, round(y) + 1, FxMath.argb(0.4F * alpha, Theme.TEXT_FAINT));
+				Paint.fill(graphics, round(x) - 1, round(y) - 1, round(x) + 1, round(y) + 1, FxMath.argb(0.4F * alpha, Theme.TEXT_FAINT));
 			}
 		}
 
@@ -835,21 +836,21 @@ final class CrashAnimation implements HudAnimation {
 	private static void drawFrame(GuiGraphicsExtractor graphics, float x, float y, float alpha, boolean lit) {
 		int x1 = round(x - 8.0F);
 		int y1 = round(y - 8.0F);
-		graphics.fill(x1, y1, x1 + 16, y1 + 16, FxMath.argb(0.95F * alpha, 0x6F7A5A));
-		graphics.fill(x1, y1, x1 + 16, y1 + 1, FxMath.argb(alpha, 0xA9B58A));
-		graphics.fill(x1, y1 + 1, x1 + 1, y1 + 16, FxMath.argb(alpha, 0x97A37B));
-		graphics.fill(x1 + 1, y1 + 15, x1 + 16, y1 + 16, FxMath.argb(alpha, 0x3E4632));
-		graphics.fill(x1 + 15, y1 + 1, x1 + 16, y1 + 15, FxMath.argb(alpha, 0x46503A));
+		Paint.fill(graphics, x1, y1, x1 + 16, y1 + 16, FxMath.argb(0.95F * alpha, 0x6F7A5A));
+		Paint.fill(graphics, x1, y1, x1 + 16, y1 + 1, FxMath.argb(alpha, 0xA9B58A));
+		Paint.fill(graphics, x1, y1 + 1, x1 + 1, y1 + 16, FxMath.argb(alpha, 0x97A37B));
+		Paint.fill(graphics, x1 + 1, y1 + 15, x1 + 16, y1 + 16, FxMath.argb(alpha, 0x3E4632));
+		Paint.fill(graphics, x1 + 15, y1 + 1, x1 + 16, y1 + 15, FxMath.argb(alpha, 0x46503A));
 		int speck = FxMath.argb(0.55F * alpha, 0xC9D3A2);
-		graphics.fill(x1 + 2, y1 + 2, x1 + 3, y1 + 3, speck);
-		graphics.fill(x1 + 12, y1 + 3, x1 + 13, y1 + 4, speck);
-		graphics.fill(x1 + 3, y1 + 12, x1 + 4, y1 + 13, speck);
+		Paint.fill(graphics, x1 + 2, y1 + 2, x1 + 3, y1 + 3, speck);
+		Paint.fill(graphics, x1 + 12, y1 + 3, x1 + 13, y1 + 4, speck);
+		Paint.fill(graphics, x1 + 3, y1 + 12, x1 + 4, y1 + 13, speck);
 		int socket = FxMath.argb(alpha, lit ? 0x2A1240 : 0x1E3A32);
-		graphics.fill(x1 + 4, y1 + 4, x1 + 12, y1 + 12, socket);
-		graphics.fill(x1 + 3, y1 + 5, x1 + 4, y1 + 11, socket);
-		graphics.fill(x1 + 12, y1 + 5, x1 + 13, y1 + 11, socket);
-		graphics.fill(x1 + 5, y1 + 3, x1 + 11, y1 + 4, socket);
-		graphics.fill(x1 + 5, y1 + 12, x1 + 11, y1 + 13, socket);
+		Paint.fill(graphics, x1 + 4, y1 + 4, x1 + 12, y1 + 12, socket);
+		Paint.fill(graphics, x1 + 3, y1 + 5, x1 + 4, y1 + 11, socket);
+		Paint.fill(graphics, x1 + 12, y1 + 5, x1 + 13, y1 + 11, socket);
+		Paint.fill(graphics, x1 + 5, y1 + 3, x1 + 11, y1 + 4, socket);
+		Paint.fill(graphics, x1 + 5, y1 + 12, x1 + 11, y1 + 13, socket);
 	}
 
 	private ItemStack summoningEye() {
@@ -908,7 +909,7 @@ final class CrashAnimation implements HudAnimation {
 				float cycle = wrap(t * (2.2F + Shapes.hash(i + 140)) + Shapes.hash(i + 160), 1.0F);
 				int streakX = round(headX - TRAIL_OFFSET - 6.0F - cycle * 44.0F);
 				int streakY = round(headY + (Shapes.hash(i + 180) - 0.5F) * 18.0F);
-				graphics.fill(streakX, streakY, streakX + length, streakY + 1, FxMath.argb(visible * streak * 0.45F * (1.0F - cycle), 0xFFFFFF));
+				Paint.fill(graphics, streakX, streakY, streakX + length, streakY + 1, FxMath.argb(visible * streak * 0.45F * (1.0F - cycle), 0xFFFFFF));
 			}
 		}
 	}
@@ -934,7 +935,7 @@ final class CrashAnimation implements HudAnimation {
 				float distance = 6.0F + 18.0F * FxMath.easeOutCubic(smoke) * (0.6F + 0.4F * Shapes.hash(i + 300));
 				float px = x + (float) Math.cos(angle) * distance;
 				float py = y + (float) Math.sin(angle) * distance * 0.7F - 8.0F * smoke;
-				Shapes.softDisc(graphics, px, py, 4.0F + 7.0F * smoke, FxMath.argb(visible * 0.35F * (1.0F - smoke), 0x3A2440), 1);
+				Shapes.halo(graphics, px, py, 4.0F + 7.0F * smoke, FxMath.argb(visible * 0.35F * (1.0F - smoke), 0x3A2440));
 			}
 		}
 		drawCracks(graphics, x, y, since, visible);
@@ -945,7 +946,7 @@ final class CrashAnimation implements HudAnimation {
 			int px = round(x + (float) Math.cos(angle) * distance);
 			int py = round(y + (float) Math.sin(angle) * distance + 26.0F * debris * debris);
 			int size = i % 3 == 0 ? 2 : 1;
-			graphics.fill(px - 1, py - 1, px - 1 + size + 1, py - 1 + size + 1,
+			Paint.fill(graphics, px - 1, py - 1, px - 1 + size + 1, py - 1 + size + 1,
 					FxMath.argb(visible * (1.0F - debris), i % 2 == 0 ? 0xFFC040 : 0xB04DFF));
 		}
 		// The dragon is hit: it jerks up once, its wings fold, its eyes go dark and it tumbles out of the graph.
@@ -989,13 +990,8 @@ final class CrashAnimation implements HudAnimation {
 			int iy = round(y + sin * (radius - 3.0F));
 			square(innerDots, i, ix, iy, 1);
 		}
-		if (!Polygons.quads(graphics, outerDots, dots, ring) || !Polygons.quads(graphics, innerDots, dots, inner)) {
-			for (int i = 0; i < dots; i++) {
-				int k = i * 8;
-				graphics.fill(round(outerDots[k]), round(outerDots[k + 1]), round(outerDots[k + 4]), round(outerDots[k + 5]), ring);
-				graphics.fill(round(innerDots[k]), round(innerDots[k + 1]), round(innerDots[k + 4]), round(innerDots[k + 5]), inner);
-			}
-		}
+		Polygons.quads(graphics, outerDots, dots, ring);
+		Polygons.quads(graphics, innerDots, dots, inner);
 	}
 
 	/** Writes the corners of a square of {@code size} with its top left corner at (x, y) as shape number {@code index}. */
@@ -1040,12 +1036,7 @@ final class CrashAnimation implements HudAnimation {
 		for (int i = 0; i <= steps; i++) {
 			square(pixels, i, round(x1 + (x2 - x1) * i / steps), round(y1 + (y2 - y1) * i / steps), 1);
 		}
-		if (!Polygons.quads(graphics, pixels, steps + 1, argb)) {
-			for (int i = 0; i <= steps; i++) {
-				int k = i * 8;
-				graphics.fill(round(pixels[k]), round(pixels[k + 1]), round(pixels[k]) + 1, round(pixels[k + 1]) + 1, argb);
-			}
-		}
+		Polygons.quads(graphics, pixels, steps + 1, argb);
 	}
 
 	/** The "CRASHED!" stamp that slams onto the graph. */
@@ -1075,15 +1066,15 @@ final class CrashAnimation implements HudAnimation {
 			}
 		}
 		graphics.pose().scale(scale, scale);
-		graphics.fill(-half, -7, half, 7, FxMath.argb(alpha * 0.2F, CRASH_RED));
+		Paint.fill(graphics, -half, -7, half, 7, FxMath.argb(alpha * 0.2F, CRASH_RED));
 		int border = FxMath.argb(alpha, CRASH_RED);
-		graphics.fill(-half, -7, half, -6, border);
-		graphics.fill(-half, 6, half, 7, border);
-		graphics.fill(-half, -6, -half + 1, 6, border);
-		graphics.fill(half - 1, -6, half, 6, border);
+		Paint.fill(graphics, -half, -7, half, -6, border);
+		Paint.fill(graphics, -half, 6, half, 7, border);
+		Paint.fill(graphics, -half, -6, -half + 1, 6, border);
+		Paint.fill(graphics, half - 1, -6, half, 6, border);
 		int inner = FxMath.argb(alpha * 0.5F, CRASH_RED);
-		graphics.fill(-half + 2, -5, half - 2, -4, inner);
-		graphics.fill(-half + 2, 4, half - 2, 5, inner);
+		Paint.fill(graphics, -half + 2, -5, half - 2, -4, inner);
+		Paint.fill(graphics, -half + 2, 4, half - 2, 5, inner);
 		graphics.text(font, text, -width / 2, -4, FxMath.argb(alpha, FxMath.mix(CRASH_RED, 0xFFFFFF, 0.15F)), false);
 		graphics.pose().popMatrix();
 	}
@@ -1100,7 +1091,7 @@ final class CrashAnimation implements HudAnimation {
 			if (y >= GRAPH_TOP) {
 				int line = FxMath.argb(0.5F * fade * visible, color);
 				for (float x = GRAPH_LEFT; x < GRAPH_RIGHT; x += 6.0F) {
-					graphics.fill(round(x), round(y), round(Math.min(GRAPH_RIGHT, x + 3.0F)), round(y) + 1, line);
+					Paint.fill(graphics, round(x), round(y), round(Math.min(GRAPH_RIGHT, x + 3.0F)), round(y) + 1, line);
 				}
 			}
 			if (timeline.sinceCrash(t) >= 0.0F) {
@@ -1173,9 +1164,9 @@ final class CrashAnimation implements HudAnimation {
 			int barWidth = 70;
 			int x1 = round(centerX - barWidth / 2.0F);
 			int barY = round(y + 9.0F * scale + 14.0F);
-			graphics.fill(x1, barY, x1 + barWidth, barY + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
-			graphics.fill(x1, barY, x1 + round(barWidth * share), barY + 2, FxMath.argb(visible, chrome(t)));
-			graphics.fill(x1 + round(barWidth * share) - 1, barY - 1, x1 + round(barWidth * share) + 1, barY + 3, FxMath.argb(visible, 0xFFFFFF));
+			Paint.fill(graphics, x1, barY, x1 + barWidth, barY + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
+			Paint.fill(graphics, x1, barY, x1 + round(barWidth * share), barY + 2, FxMath.argb(visible, chrome(t)));
+			Paint.fill(graphics, x1 + round(barWidth * share) - 1, barY - 1, x1 + round(barWidth * share) + 1, barY + 3, FxMath.argb(visible, 0xFFFFFF));
 		} else if (sinceCrash >= 0.0F) {
 			status = tr("rngdropfx.crash.crashed", format(timeline.target()));
 			statusColor = CRASH_RED;
@@ -1211,8 +1202,8 @@ final class CrashAnimation implements HudAnimation {
 		float markerY = Math.min(GRAPH_BOTTOM - 1.0F, rowsTop + (CrashTimeline.ladderPosition(multiplier, rows) + 0.5F) * rowHeight);
 		int railX = round(x);
 		int railColor = landed ? lootColor(best) : smoothColor(multiplier, t);
-		graphics.fill(railX, round(rowsTop), railX + 2, round(GRAPH_BOTTOM), FxMath.argb(0.12F * visible, 0xFFFFFF));
-		graphics.fillGradient(railX, round(markerY), railX + 2, round(GRAPH_BOTTOM), FxMath.argb(visible, railColor),
+		Paint.fill(graphics, railX, round(rowsTop), railX + 2, round(GRAPH_BOTTOM), FxMath.argb(0.12F * visible, 0xFFFFFF));
+		Paint.fillGradient(graphics, railX, round(markerY), railX + 2, round(GRAPH_BOTTOM), FxMath.argb(visible, railColor),
 				FxMath.argb(0.3F * visible, railColor));
 
 		int next = -1;
@@ -1231,19 +1222,19 @@ final class CrashAnimation implements HudAnimation {
 			float sinceReached = reached ? timeline.flightSeconds(t) - CrashTimeline.flightTime(kind.multiplier() * 0.96F) : -1.0F;
 			float flash = sinceReached >= 0.0F && !landed ? 1.0F - FxMath.clamp01(sinceReached / 0.6F) : 0.0F;
 			if (flash > 0.0F) {
-				graphics.fill(round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
+				Paint.fill(graphics, round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
 						FxMath.argb(0.4F * flash * visible, kind.color()));
 			}
 			if (isResult) {
 				float pulse = 0.25F + 0.2F * FxMath.pulse(t, 6.0F);
 				int color = lootColor(best);
-				graphics.fill(round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
+				Paint.fill(graphics, round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
 						FxMath.argb(pulse * visible, color));
-				graphics.fill(round(x + 4.0F), round(y - 1.0F), round(x + 5.0F), round(y + rowHeight - 1.0F), FxMath.argb(visible, color));
+				Paint.fill(graphics, round(x + 4.0F), round(y - 1.0F), round(x + 5.0F), round(y + rowHeight - 1.0F), FxMath.argb(visible, color));
 			} else if (i == next) {
 				// The next step up waits, gently pulsing.
 				float pulse = 0.06F + 0.08F * FxMath.pulse(t, 5.0F);
-				graphics.fill(round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
+				Paint.fill(graphics, round(x + 4.0F), round(y - 1.0F), round(x + LADDER_WIDTH - 6.0F), round(y + rowHeight - 1.0F),
 						FxMath.argb(pulse * visible, kind.color()));
 			}
 			int color = reached || isResult ? kind.color() : Theme.TEXT_FAINT;
@@ -1280,7 +1271,7 @@ final class CrashAnimation implements HudAnimation {
 		int right = round(GRAPH_RIGHT);
 		int top = round(GRAPH_TOP);
 		int bottom = round(GRAPH_BOTTOM) + 2;
-		graphics.fill(left, top, right, bottom, FxMath.argb(0.9F * alpha, Theme.BG_DEEP));
+		Paint.fill(graphics, left, top, right, bottom, FxMath.argb(0.9F * alpha, Theme.BG_DEEP));
 
 		float centerX = (GRAPH_LEFT + GRAPH_RIGHT) / 2.0F;
 		float centerY = (GRAPH_TOP + GRAPH_BOTTOM) / 2.0F + 4.0F;
@@ -1292,18 +1283,18 @@ final class CrashAnimation implements HudAnimation {
 		graphics.enableScissor(left, top, right, bottom);
 		// Turning rays and a soft glow behind the item.
 		DropAnimation.drawRays(graphics, centerX, itemY, t, alpha, best.event().tier().level(), 0.42F, frame);
-		Shapes.softDisc(graphics, centerX, itemY, 40.0F * in, FxMath.argb(0.06F * alpha, color), 2);
-		Shapes.softDisc(graphics, centerX, itemY, 27.0F * in, FxMath.argb(0.09F * alpha, color), 2);
+		Shapes.halo(graphics, centerX, itemY, 40.0F * in, FxMath.argb(0.06F * alpha, color));
+		Shapes.halo(graphics, centerX, itemY, 27.0F * in, FxMath.argb(0.09F * alpha, color));
 		Shapes.disc(graphics, centerX, itemY, 17.0F * in, FxMath.argb(0.13F * alpha, color));
 		// Glow along the frame, in the colour of the loot.
-		graphics.fillGradient(left, top, right, top + 10, FxMath.argb(0.25F * alpha, frame), FxMath.argb(0.0F, frame));
-		graphics.fillGradient(left, bottom - 10, right, bottom, FxMath.argb(0.0F, frame), FxMath.argb(0.25F * alpha, frame));
+		Paint.fillGradient(graphics, left, top, right, top + 10, FxMath.argb(0.25F * alpha, frame), FxMath.argb(0.0F, frame));
+		Paint.fillGradient(graphics, left, bottom - 10, right, bottom, FxMath.argb(0.0F, frame), FxMath.argb(0.25F * alpha, frame));
 		graphics.disableScissor();
 		int border = FxMath.argb(alpha, frame);
-		graphics.fill(left, top, right, top + 1, border);
-		graphics.fill(left, bottom - 1, right, bottom, border);
-		graphics.fill(left, top + 1, left + 1, bottom - 1, border);
-		graphics.fill(right - 1, top + 1, right, bottom - 1, border);
+		Paint.fill(graphics, left, top, right, top + 1, border);
+		Paint.fill(graphics, left, bottom - 1, right, bottom, border);
+		Paint.fill(graphics, left, top + 1, left + 1, bottom - 1, border);
+		Paint.fill(graphics, right - 1, top + 1, right, bottom - 1, border);
 
 		// Four-pointed sparkles turning around the item.
 		int sparkles = jackpot ? 14 : 9;
@@ -1376,9 +1367,9 @@ final class CrashAnimation implements HudAnimation {
 		int px = round(x);
 		int py = round(y);
 		int arm = Math.max(1, round(size));
-		graphics.fill(px - arm, py, px + arm + 1, py + 1, FxMath.argb(0.55F * alpha, color));
-		graphics.fill(px, py - arm, px + 1, py + arm + 1, FxMath.argb(0.55F * alpha, color));
-		graphics.fill(px, py, px + 1, py + 1, FxMath.argb(alpha, 0xFFFFFF));
+		Paint.fill(graphics, px - arm, py, px + arm + 1, py + 1, FxMath.argb(0.55F * alpha, color));
+		Paint.fill(graphics, px, py - arm, px + 1, py + arm + 1, FxMath.argb(0.55F * alpha, color));
+		Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(alpha, 0xFFFFFF));
 	}
 
 	/** The name a ladder row looks its picture up by. */

@@ -37,10 +37,10 @@ public final class UiDraw {
 		int r = fitRadius(x1, y1, x2, y2, radius);
 		for (int i = 0; i < r; i++) {
 			int in = inset(r, i);
-			graphics.fill(x1 + (topLeft ? in : 0), y1 + i, x2 - (topRight ? in : 0), y1 + i + 1, argb);
-			graphics.fill(x1 + (bottomLeft ? in : 0), y2 - i - 1, x2 - (bottomRight ? in : 0), y2 - i, argb);
+			Paint.fill(graphics, x1 + (topLeft ? in : 0), y1 + i, x2 - (topRight ? in : 0), y1 + i + 1, argb);
+			Paint.fill(graphics, x1 + (bottomLeft ? in : 0), y2 - i - 1, x2 - (bottomRight ? in : 0), y2 - i, argb);
 		}
-		graphics.fill(x1, y1 + r, x2, y2 - r, argb);
+		Paint.fill(graphics, x1, y1 + r, x2, y2 - r, argb);
 	}
 
 	/** A one pixel outline with rounded corners. */
@@ -50,27 +50,27 @@ public final class UiDraw {
 		}
 		int r = fitRadius(x1, y1, x2, y2, radius);
 		if (r == 0) {
-			graphics.fill(x1, y1, x2, y1 + 1, argb);
-			graphics.fill(x1, y2 - 1, x2, y2, argb);
-			graphics.fill(x1, y1 + 1, x1 + 1, y2 - 1, argb);
-			graphics.fill(x2 - 1, y1 + 1, x2, y2 - 1, argb);
+			Paint.fill(graphics, x1, y1, x2, y1 + 1, argb);
+			Paint.fill(graphics, x1, y2 - 1, x2, y2, argb);
+			Paint.fill(graphics, x1, y1 + 1, x1 + 1, y2 - 1, argb);
+			Paint.fill(graphics, x2 - 1, y1 + 1, x2, y2 - 1, argb);
 			return;
 		}
 		int first = inset(r, 0);
-		graphics.fill(x1 + first, y1, x2 - first, y1 + 1, argb);
-		graphics.fill(x1 + first, y2 - 1, x2 - first, y2, argb);
+		Paint.fill(graphics, x1 + first, y1, x2 - first, y1 + 1, argb);
+		Paint.fill(graphics, x1 + first, y2 - 1, x2 - first, y2, argb);
 		int previous = first;
 		for (int i = 1; i < r; i++) {
 			int in = inset(r, i);
 			int end = Math.max(in + 1, previous);
-			graphics.fill(x1 + in, y1 + i, x1 + end, y1 + i + 1, argb);
-			graphics.fill(x2 - end, y1 + i, x2 - in, y1 + i + 1, argb);
-			graphics.fill(x1 + in, y2 - i - 1, x1 + end, y2 - i, argb);
-			graphics.fill(x2 - end, y2 - i - 1, x2 - in, y2 - i, argb);
+			Paint.fill(graphics, x1 + in, y1 + i, x1 + end, y1 + i + 1, argb);
+			Paint.fill(graphics, x2 - end, y1 + i, x2 - in, y1 + i + 1, argb);
+			Paint.fill(graphics, x1 + in, y2 - i - 1, x1 + end, y2 - i, argb);
+			Paint.fill(graphics, x2 - end, y2 - i - 1, x2 - in, y2 - i, argb);
 			previous = in;
 		}
-		graphics.fill(x1, y1 + r, x1 + 1, y2 - r, argb);
-		graphics.fill(x2 - 1, y1 + r, x2, y2 - r, argb);
+		Paint.fill(graphics, x1, y1 + r, x1 + 1, y2 - r, argb);
+		Paint.fill(graphics, x2 - 1, y1 + r, x2, y2 - r, argb);
 	}
 
 	/** A rounded panel: fill plus outline. */
@@ -100,14 +100,14 @@ public final class UiDraw {
 	 */
 	public static void tile(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int fill, int border) {
 		if (x2 - x1 < 3 || y2 - y1 < 3) {
-			graphics.fill(x1, y1, x2, y2, fill);
+			Paint.fill(graphics, x1, y1, x2, y2, fill);
 			return;
 		}
-		graphics.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fill);
-		graphics.fill(x1 + 1, y1, x2 - 1, y1 + 1, border);
-		graphics.fill(x1 + 1, y2 - 1, x2 - 1, y2, border);
-		graphics.fill(x1, y1 + 1, x1 + 1, y2 - 1, border);
-		graphics.fill(x2 - 1, y1 + 1, x2, y2 - 1, border);
+		Paint.fill(graphics, x1 + 1, y1 + 1, x2 - 1, y2 - 1, fill);
+		Paint.fill(graphics, x1 + 1, y1, x2 - 1, y1 + 1, border);
+		Paint.fill(graphics, x1 + 1, y2 - 1, x2 - 1, y2, border);
+		Paint.fill(graphics, x1, y1 + 1, x1 + 1, y2 - 1, border);
+		Paint.fill(graphics, x2 - 1, y1 + 1, x2, y2 - 1, border);
 	}
 
 	/** A filled circle. */
@@ -120,7 +120,7 @@ public final class UiDraw {
 			int left = Math.round(cx - half);
 			int right = Math.round(cx + half);
 			if (right > left) {
-				graphics.fill(left, y, right, y + 1, argb);
+				Paint.fill(graphics, left, y, right, y + 1, argb);
 			}
 		}
 	}
@@ -135,7 +135,7 @@ public final class UiDraw {
 			int from = x1 + Math.round(i * width);
 			int to = x1 + Math.round((i + 1) * width);
 			if (a > 0.01F && to > from) {
-				graphics.fill(from, y, to, y + 1, Theme.argb(a, rgb));
+				Paint.fill(graphics, from, y, to, y + 1, Theme.argb(a, rgb));
 			}
 		}
 	}
@@ -150,7 +150,7 @@ public final class UiDraw {
 			int left = x1 + Math.round(i * width);
 			int right = x1 + Math.round((i + 1) * width);
 			if (a > 0.01F && right > left) {
-				graphics.fill(left, y, right, y + 1, Theme.argb(a, Theme.mix(from, to, t)));
+				Paint.fill(graphics, left, y, right, y + 1, Theme.argb(a, Theme.mix(from, to, t)));
 			}
 		}
 	}
@@ -209,13 +209,13 @@ public final class UiDraw {
 
 	/** A tiny magnifying glass, 8x8, for search fields. */
 	public static void searchIcon(GuiGraphicsExtractor graphics, int x, int y, int argb) {
-		graphics.fill(x + 1, y, x + 4, y + 1, argb);
-		graphics.fill(x + 1, y + 5, x + 4, y + 6, argb);
-		graphics.fill(x, y + 1, x + 1, y + 5, argb);
-		graphics.fill(x + 4, y + 1, x + 5, y + 5, argb);
-		graphics.fill(x + 4, y + 5, x + 6, y + 6, argb);
-		graphics.fill(x + 5, y + 6, x + 7, y + 7, argb);
-		graphics.fill(x + 6, y + 7, x + 8, y + 8, argb);
+		Paint.fill(graphics, x + 1, y, x + 4, y + 1, argb);
+		Paint.fill(graphics, x + 1, y + 5, x + 4, y + 6, argb);
+		Paint.fill(graphics, x, y + 1, x + 1, y + 5, argb);
+		Paint.fill(graphics, x + 4, y + 1, x + 5, y + 5, argb);
+		Paint.fill(graphics, x + 4, y + 5, x + 6, y + 6, argb);
+		Paint.fill(graphics, x + 5, y + 6, x + 7, y + 7, argb);
+		Paint.fill(graphics, x + 6, y + 7, x + 8, y + 8, argb);
 	}
 
 	/** Fast start, soft landing: 0..1 to 0..1. */

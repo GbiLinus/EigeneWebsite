@@ -1,6 +1,7 @@
 package dev.rngdropfx.fx;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -51,7 +52,7 @@ final class SceneFrame {
 	 */
 	void drawBackdrop(GuiGraphicsExtractor graphics, float cover, int accent) {
 		if (fullscreen) {
-			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), FxMath.argb(cover, 0x000000));
+			Paint.fill(graphics, 0, 0, graphics.guiWidth(), graphics.guiHeight(), FxMath.argb(cover, 0x000000));
 			return;
 		}
 		int x0 = Math.round(left);

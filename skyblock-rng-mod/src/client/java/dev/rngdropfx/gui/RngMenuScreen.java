@@ -33,6 +33,7 @@ import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
@@ -1813,13 +1814,13 @@ public final class RngMenuScreen extends Screen {
 		if (RngConfig.get().menuBlur) {
 			extractBlurredBackground(graphics);
 		}
-		graphics.fill(0, 0, width, height, Theme.argb(0.62F * open, Theme.BG_DEEP));
+		Paint.fill(graphics, 0, 0, width, height, Theme.argb(0.62F * open, Theme.BG_DEEP));
 		int accent = palette.accent();
-		graphics.fillGradient(0, 0, width, height / 2, Theme.argb(0.12F * open, accent), Theme.argb(0.0F, accent));
+		Paint.fillGradient(graphics, 0, 0, width, height / 2, Theme.argb(0.12F * open, accent), Theme.argb(0.0F, accent));
 		if (RngConfig.get().colorfulMenu) {
 			// A second colour from below: the page's colour turned round the colour wheel.
 			int second = Theme.secondary(accent);
-			graphics.fillGradient(0, height / 2, width, height, Theme.argb(0.0F, second), Theme.argb(0.10F * open, second));
+			Paint.fillGradient(graphics, 0, height / 2, width, height, Theme.argb(0.0F, second), Theme.argb(0.10F * open, second));
 		}
 		minecraft.gui.hud.extractDeferredSubtitles();
 	}
@@ -1921,10 +1922,10 @@ public final class RngMenuScreen extends Screen {
 		// Content well: darker, only its bottom right corner follows the window's rounding.
 		fillContentShape(graphics, Theme.argb(0.92F, Theme.BG));
 		boolean colourful = RngConfig.get().colorfulMenu;
-		graphics.fillGradient(wx + 2, wy + 4, right - 2, wy + HEADER, Theme.argb(colourful ? 0.18F : 0.12F, palette.accent()),
+		Paint.fillGradient(graphics, wx + 2, wy + 4, right - 2, wy + HEADER, Theme.argb(colourful ? 0.18F : 0.12F, palette.accent()),
 				Theme.argb(0.0F, palette.accent()));
-		graphics.fill(wx + 1, wy + HEADER, right - 1, wy + HEADER + 1, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.3F) : Theme.LINE));
-		graphics.fill(wx + sideWidth, wy + HEADER + 1, wx + sideWidth + 1, bottom - 1, Theme.argb(1.0F, Theme.LINE));
+		Paint.fill(graphics, wx + 1, wy + HEADER, right - 1, wy + HEADER + 1, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.3F) : Theme.LINE));
+		Paint.fill(graphics, wx + sideWidth, wy + HEADER + 1, wx + sideWidth + 1, bottom - 1, Theme.argb(1.0F, Theme.LINE));
 		UiDraw.roundBorder(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.35F)
 				: Theme.LINE_STRONG));
 		if (colourful) {
@@ -1945,7 +1946,7 @@ public final class RngMenuScreen extends Screen {
 		int lx = wx + 12;
 		int ly = wy + (HEADER - 18) / 2;
 		UiDraw.roundRect(graphics, lx, ly, lx + 18, ly + 18, 5, Theme.argb(1.0F, palette.strong()));
-		graphics.fillGradient(lx + 2, ly + 1, lx + 16, ly + 10, Theme.argb(0.45F, palette.text()), Theme.argb(0.0F, palette.text()));
+		Paint.fillGradient(graphics, lx + 2, ly + 1, lx + 16, ly + 10, Theme.argb(0.45F, palette.text()), Theme.argb(0.0F, palette.text()));
 		UiDraw.roundBorder(graphics, lx, ly, lx + 18, ly + 18, 5, Theme.argb(0.5F, palette.text()));
 		graphics.text(font, "✦", lx + 9 - font.width("✦") / 2, ly + 5, 0xFFFFFFFF, false);
 
@@ -1969,8 +1970,8 @@ public final class RngMenuScreen extends Screen {
 		}
 		int crossColor = Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, Theme.DANGER, closeHover));
 		for (int i = 0; i < 7; i++) {
-			graphics.fill(closeX + 6 + i, closeY + 6 + i, closeX + 7 + i, closeY + 7 + i, crossColor);
-			graphics.fill(closeX + 12 - i, closeY + 6 + i, closeX + 13 - i, closeY + 7 + i, crossColor);
+			Paint.fill(graphics, closeX + 6 + i, closeY + 6 + i, closeX + 7 + i, closeY + 7 + i, crossColor);
+			Paint.fill(graphics, closeX + 12 - i, closeY + 6 + i, closeX + 13 - i, closeY + 7 + i, crossColor);
 		}
 
 		// Search field.
@@ -2017,7 +2018,7 @@ public final class RngMenuScreen extends Screen {
 		float selectedAlpha = (searching ? 0.35F : 1.0F) * FxEase.inOut(categoryOpen[tab.category.ordinal()]);
 		int rowLeft = left + indent;
 		UiDraw.roundRect(graphics, rowLeft, indicatorTop, right, indicatorBottom, 5, Theme.argb(selectedAlpha, Theme.HOVER));
-		graphics.fillGradient(rowLeft + 1, indicatorTop + 1, right - 1, indicatorBottom - 1, Theme.argb(0.16F * selectedAlpha, palette.accent()),
+		Paint.fillGradient(graphics, rowLeft + 1, indicatorTop + 1, right - 1, indicatorBottom - 1, Theme.argb(0.16F * selectedAlpha, palette.accent()),
 				Theme.argb(0.03F * selectedAlpha, palette.accent()));
 		UiDraw.roundBorder(graphics, rowLeft, indicatorTop, right, indicatorBottom, 5,
 				Theme.argb(0.35F * selectedAlpha, Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.5F)));
@@ -2085,7 +2086,7 @@ public final class RngMenuScreen extends Screen {
 			// A thin line in the group's colour joins its pages, with a tick to each.
 			int guideX = compact ? wx + 3 : left + 6;
 			int lastCenter = childTop + (tabs.size() - 1) * tabHeight + (tabHeight - 2) / 2;
-			graphics.fill(guideX, childTop - 1, guideX + 1, lastCenter + 1, Theme.argb(0.32F, groupColor));
+			Paint.fill(graphics, guideX, childTop - 1, guideX + 1, lastCenter + 1, Theme.argb(0.32F, groupColor));
 			for (int i = 0; i < tabs.size(); i++) {
 				Tab candidate = tabs.get(i);
 				int ty = childTop + i * tabHeight;
@@ -2093,10 +2094,10 @@ public final class RngMenuScreen extends Screen {
 				float tabHoverNow = tabHover[candidate.ordinal()];
 				int center = ty + (tabHeight - 2) / 2;
 				if (!compact) {
-					graphics.fill(guideX + 1, center, rowLeft - 1, center + 1, Theme.argb(selected ? 0.9F : 0.32F, groupColor));
+					Paint.fill(graphics, guideX + 1, center, rowLeft - 1, center + 1, Theme.argb(selected ? 0.9F : 0.32F, groupColor));
 				}
 				if (selected) {
-					graphics.fill(guideX, ty, guideX + 1, ty + tabHeight - 2, Theme.argb(0.95F, groupColor));
+					Paint.fill(graphics, guideX, ty, guideX + 1, ty + tabHeight - 2, Theme.argb(0.95F, groupColor));
 				}
 				if (!selected && tabHoverNow > 0.01F) {
 					UiDraw.roundRect(graphics, rowLeft, ty, right, ty + tabHeight - 2, 5, Theme.argb(0.55F * tabHoverNow, Theme.HOVER));
@@ -2129,10 +2130,10 @@ public final class RngMenuScreen extends Screen {
 			// Fades at the edges that have more tabs behind them.
 			int fade = 12;
 			if (scroll > 0) {
-				graphics.fillGradient(wx + 1, tabsTop, wx + sideWidth, tabsTop + fade, Theme.argb(0.95F, Theme.PANEL), Theme.argb(0.0F, Theme.PANEL));
+				Paint.fillGradient(graphics, wx + 1, tabsTop, wx + sideWidth, tabsTop + fade, Theme.argb(0.95F, Theme.PANEL), Theme.argb(0.0F, Theme.PANEL));
 			}
 			if (scroll < tabScrollMax) {
-				graphics.fillGradient(wx + 1, tabsBottom - fade, wx + sideWidth, tabsBottom, Theme.argb(0.0F, Theme.PANEL), Theme.argb(0.95F, Theme.PANEL));
+				Paint.fillGradient(graphics, wx + 1, tabsBottom - fade, wx + sideWidth, tabsBottom, Theme.argb(0.0F, Theme.PANEL), Theme.argb(0.95F, Theme.PANEL));
 				UiDraw.text(graphics, font, "▾", wx + sideWidth / 2 - 2, tabsBottom - 9, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			}
 			testY = -1000;
@@ -2254,7 +2255,7 @@ public final class RngMenuScreen extends Screen {
 		}
 		// Soft fade at the top and bottom edge of the scrolled content.
 		if (scroll > 1.0F) {
-			graphics.fillGradient(contentLeft, contentTop, contentRight, contentTop + 10, Theme.argb(0.9F, Theme.BG), Theme.argb(0.0F, Theme.BG));
+			Paint.fillGradient(graphics, contentLeft, contentTop, contentRight, contentTop + 10, Theme.argb(0.9F, Theme.BG), Theme.argb(0.0F, Theme.BG));
 		}
 		graphics.disableScissor();
 
@@ -2262,7 +2263,7 @@ public final class RngMenuScreen extends Screen {
 			float[] thumb = scrollThumb();
 			boolean over = inScrollbar(mouseX, mouseY) || draggingScrollbar;
 			int barX = contentRight - 6;
-			graphics.fill(barX, contentTop + 4, barX + 2, contentBottom - 4 - RADIUS / 2, Theme.argb(0.6F, Theme.LINE));
+			Paint.fill(graphics, barX, contentTop + 4, barX + 2, contentBottom - 4 - RADIUS / 2, Theme.argb(0.6F, Theme.LINE));
 			UiDraw.roundRect(graphics, barX - (over ? 1 : 0), Math.round(thumb[0]), barX + 2 + (over ? 1 : 0), Math.round(thumb[0] + thumb[1]), 1,
 					Theme.argb(over ? 0.9F : 0.55F, palette.accent()));
 			clickable |= over;
@@ -2279,11 +2280,11 @@ public final class RngMenuScreen extends Screen {
 		for (int i = 0; i < 8; i++) {
 			float alpha = 0.28F * strength * (1.0F - i / 8.0F);
 			int x = pageDirection > 0 ? edge - 1 - i : edge + i;
-			graphics.fill(x, contentTop, x + 1, contentBottom, Theme.argb(alpha, 0x000000));
+			Paint.fill(graphics, x, contentTop, x + 1, contentBottom, Theme.argb(alpha, 0x000000));
 		}
 		// A thin line of light along the edge of the sheet.
 		int line = pageDirection > 0 ? contentLeft : contentRight - 1;
-		graphics.fill(line, contentTop, line + 1, contentBottom, Theme.argb(0.5F * strength, palette.accent()));
+		Paint.fill(graphics, line, contentTop, line + 1, contentBottom, Theme.argb(0.5F * strength, palette.accent()));
 	}
 
 	/**
@@ -2356,7 +2357,7 @@ public final class RngMenuScreen extends Screen {
 						Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.28F) : Theme.LINE));
 				// A sheen along the top of the card, in the page's colour with colourful areas on.
 				int sheen = colourful ? palette.accent() : 0xFFFFFF;
-				graphics.fillGradient(left + 2, cardTop + 1, left + innerWidth - 2, cardTop + 14, Theme.argb(colourful ? 0.10F : 0.05F, sheen),
+				Paint.fillGradient(graphics, left + 2, cardTop + 1, left + innerWidth - 2, cardTop + 14, Theme.argb(colourful ? 0.10F : 0.05F, sheen),
 						Theme.argb(0.0F, sheen));
 				if (colourful) {
 					UiDraw.glowLine(graphics, left + 8, left + innerWidth - 8, cardTop, 0.55F, palette.accent(), Theme.secondary(palette.accent()));
@@ -2390,7 +2391,7 @@ public final class RngMenuScreen extends Screen {
 				rowY += height;
 				if (i < section.rows().size() - 1) {
 					if (rowVisible) {
-						graphics.fill(left + 10, rowY, left + innerWidth - 10, rowY + 1, Theme.argb(1.0F, Theme.LINE));
+						Paint.fill(graphics, left + 10, rowY, left + innerWidth - 10, rowY + 1, Theme.argb(1.0F, Theme.LINE));
 					}
 					rowY += 1;
 				}

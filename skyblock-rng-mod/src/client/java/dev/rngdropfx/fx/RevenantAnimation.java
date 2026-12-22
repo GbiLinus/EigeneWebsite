@@ -9,6 +9,7 @@ import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.fx.Boxes3D.Basis;
 import dev.rngdropfx.fx.Boxes3D.Piece;
 import dev.rngdropfx.fx.Boxes3D.Skin;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -333,8 +334,8 @@ final class RevenantAnimation implements HudAnimation {
 	private static Boxes3D.Decal eyes(float brightness) {
 		int color = FxMath.argb(FxMath.clamp01(brightness), 0xFF3020);
 		return graphics -> {
-			graphics.fill(1, 4, 3, 5, color);
-			graphics.fill(5, 4, 7, 5, color);
+			Paint.fill(graphics, 1, 4, 3, 5, color);
+			Paint.fill(graphics, 5, 4, 7, 5, color);
 		};
 	}
 
@@ -509,7 +510,7 @@ final class RevenantAnimation implements HudAnimation {
 		drawLetterbox(graphics, t, 1.0F);
 		float fade = 1.0F - cover;
 		if (fade > 0.01F) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
+			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
 		}
 		frame.unclip(graphics);
 		frame.pop(graphics);
@@ -570,7 +571,7 @@ final class RevenantAnimation implements HudAnimation {
 			float sinceImpact = clock.since(impact, t);
 			if (sinceImpact >= 0.0F && sinceImpact < 0.25F && config.screenFlash) {
 				float f = 1.0F - sinceImpact / 0.25F;
-				graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.3F * f, good ? 0xFFFFFF : 0xFFE6A0));
+				Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.3F * f, good ? 0xFFFFFF : 0xFFE6A0));
 			}
 			float sinceReveal = clock.sinceReveal(t);
 			if (sinceReveal >= 0.0F) {
@@ -599,7 +600,7 @@ final class RevenantAnimation implements HudAnimation {
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
 		float horizon = camera.centerY - camera.pitch * 200.0F;
-		graphics.fillGradient(0, 0, w, h, FxMath.argb(alpha, 0x05080F), FxMath.argb(alpha, 0x16241E));
+		Paint.fillGradient(graphics, 0, 0, w, h, FxMath.argb(alpha, 0x05080F), FxMath.argb(alpha, 0x16241E));
 		for (int i = 0; i < 90; i++) {
 			float x = skyX(camera, Math.PI * 2.0 * Shapes.hash(i * 3 + 51));
 			float y = horizon - (0.08F + 0.9F * Shapes.hash(i * 3 + 52)) * 200.0F;
@@ -607,13 +608,13 @@ final class RevenantAnimation implements HudAnimation {
 				continue;
 			}
 			float twinkle = 0.3F + 0.7F * (0.5F + 0.5F * (float) Math.sin(t * 1.7F + i * 2.1F));
-			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(alpha * twinkle * 0.6F, 0xFFFFFF));
+			Paint.fill(graphics, Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(alpha * twinkle * 0.6F, 0xFFFFFF));
 		}
 		// The moon, high behind the guillotine.
 		float mx = skyX(camera, Math.PI + 0.45);
 		float my = horizon - 0.42F * 200.0F;
-		Shapes.softDisc(graphics, mx, my, 34.0F, FxMath.argb(0.06F * alpha, 0xE8F0D8), 2);
-		Shapes.softDisc(graphics, mx, my, 20.0F, FxMath.argb(0.08F * alpha, 0xE8F0D8), 2);
+		Shapes.halo(graphics, mx, my, 34.0F, FxMath.argb(0.06F * alpha, 0xE8F0D8));
+		Shapes.halo(graphics, mx, my, 20.0F, FxMath.argb(0.08F * alpha, 0xE8F0D8));
 		Shapes.disc(graphics, mx, my, 12.0F, FxMath.argb(alpha, 0xE6EBD2));
 		Shapes.disc(graphics, mx - 4.0F, my - 3.0F, 3.0F, FxMath.argb(alpha * 0.35F, 0xB0B69C));
 		Shapes.disc(graphics, mx + 4.0F, my + 4.0F, 2.0F, FxMath.argb(alpha * 0.35F, 0xB0B69C));
@@ -634,7 +635,7 @@ final class RevenantAnimation implements HudAnimation {
 		for (int x = 0; x < w; x += 2) {
 			double azimuth = camera.yaw + (x - 160.0F) / 200.0F;
 			float top = horizon - 6.0F - 7.0F * (float) (0.5 + 0.5 * Math.sin(azimuth * 3.0)) - 4.0F * (float) Math.sin(azimuth * 7.0 + 1.0);
-			graphics.fill(x, Math.round(top), x + 2, Math.round(horizon + 4.0F), hills);
+			Paint.fill(graphics, x, Math.round(top), x + 2, Math.round(horizon + 4.0F), hills);
 		}
 	}
 
@@ -684,7 +685,7 @@ final class RevenantAnimation implements HudAnimation {
 			graphics.pose().translate(p[0], p[1]);
 			graphics.pose().scale(1.0F, 0.3F);
 			graphics.pose().scale(1.6F, 1.0F);
-			Shapes.softDisc(graphics, 0.0F, 0.0F, size, FxMath.argb((front ? 0.025F : 0.04F) * alpha, 0xB8D8C8), 3);
+			Shapes.halo(graphics, 0.0F, 0.0F, size, FxMath.argb((front ? 0.025F : 0.04F) * alpha, 0xB8D8C8));
 			graphics.pose().popMatrix();
 		}
 	}
@@ -831,7 +832,7 @@ final class RevenantAnimation implements HudAnimation {
 		for (int side = -1; side <= 1; side += 2) {
 			float flicker = 0.85F + 0.15F * (float) Math.sin(t * 13.0F + side * 4.75F);
 			camera.project(side * 0.95F, 3.89F, 0.0F, p);
-			Shapes.softDisc(graphics, p[0], p[1], camera.zoom * p[2] * 0.9F, FxMath.argb(0.07F * flicker * alpha, LANTERN), 2);
+			Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * 0.9F, FxMath.argb(0.07F * flicker * alpha, LANTERN));
 		}
 	}
 
@@ -947,7 +948,7 @@ final class RevenantAnimation implements HudAnimation {
 				float out = 0.9F * FxMath.easeOutCubic(f) * (0.4F + 0.6F * Shapes.hash(i + 990));
 				camera.project(side * 0.2F + (float) Math.cos(angle) * out, BODY_Y + 0.2F + 0.6F * f * Shapes.hash(i + 995) - 1.2F * f * f,
 						BLADE_Z + (float) Math.sin(angle) * out * 0.5F, p);
-				graphics.fill(Math.round(p[0]), Math.round(p[1]), Math.round(p[0]) + 1, Math.round(p[1]) + 1,
+				Paint.fill(graphics, Math.round(p[0]), Math.round(p[1]), Math.round(p[0]) + 1, Math.round(p[1]) + 1,
 						FxMath.argb(alpha * (1.0F - f), i % 3 == 0 ? 0xFFFFFF : 0xFFC040));
 			}
 		}
@@ -1041,8 +1042,8 @@ final class RevenantAnimation implements HudAnimation {
 		int left = 160 - 40;
 		int right = 160 + 40;
 		int top = Math.round(y + 9.0F);
-		graphics.fill(left - 1, top - 1, right + 1, top + 3, FxMath.argb(fade * 0.8F, 0x000000));
-		graphics.fill(left, top, left + Math.round((right - left) * health), top + 2, FxMath.argb(fade, 0x55FF55));
+		Paint.fill(graphics, left - 1, top - 1, right + 1, top + 3, FxMath.argb(fade * 0.8F, 0x000000));
+		Paint.fill(graphics, left, top, left + Math.round((right - left) * health), top + 2, FxMath.argb(fade, 0x55FF55));
 	}
 
 	private void drawStuck(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
@@ -1054,7 +1055,7 @@ final class RevenantAnimation implements HudAnimation {
 	private void drawReveal(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, float sinceReveal, float cover, RngConfig config,
 			Confetti confetti, SceneFrame frame, int width) {
 		float alpha = clock.revealVisibility(t) * cover;
-		graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
+		Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
 				FxMath.argb((good ? 0.55F : 0.45F) * FxMath.clamp01(sinceReveal / 0.5F) * alpha, 0x030805));
 		if (!revealBurst && confetti != null && config.confetti && good) {
 			revealBurst = true;
@@ -1081,7 +1082,7 @@ final class RevenantAnimation implements HudAnimation {
 		}
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fill(0, 0, w, bar, FxMath.argb(alpha, 0x000000));
-		graphics.fill(0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
+		Paint.fill(graphics, 0, 0, w, bar, FxMath.argb(alpha, 0x000000));
+		Paint.fill(graphics, 0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
 	}
 }

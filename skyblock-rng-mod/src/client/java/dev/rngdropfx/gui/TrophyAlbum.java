@@ -14,6 +14,7 @@ import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.stats.Album;
 import dev.rngdropfx.stats.Trophies;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.ChatFormatting;
@@ -209,7 +210,7 @@ final class TrophyAlbum extends Rows.Row {
 		UiDraw.roundRect(graphics, left, y + 19, right, y + 23, 2, Theme.argb(1.0F, Theme.TILE));
 		if (progress[1] > 0 && progress[0] > 0) {
 			int filled = left + Math.max(3, Math.round((right - left) * progress[0] / (float) progress[1]));
-			graphics.fillGradient(left, y + 19, filled, y + 23, Theme.argb(1.0F, 0xF7DD7A), Theme.argb(1.0F, GOLD));
+			Paint.fillGradient(graphics, left, y + 19, filled, y + 23, Theme.argb(1.0F, 0xF7DD7A), Theme.argb(1.0F, GOLD));
 		}
 
 		// The pages to choose from.
@@ -299,7 +300,7 @@ final class TrophyAlbum extends Rows.Row {
 		int color = shown.category().color();
 		UiDraw.panel(graphics, left, top, right, top + BAND, 6, Theme.argb(1.0F, Theme.mix(Theme.TILE, color, 0.16F)),
 				Theme.argb(1.0F, shown.complete() ? GOLD : Theme.mix(Theme.LINE_STRONG, color, 0.5F)));
-		graphics.fillGradient(left + 1, top + 1, right - 1, top + BAND / 2, Theme.argb(0.18F, color), Theme.argb(0.0F, color));
+		Paint.fillGradient(graphics, left + 1, top + 1, right - 1, top + BAND / 2, Theme.argb(0.18F, color), Theme.argb(0.0F, color));
 		previous = new int[] {left + 4, top + 7, 16, 16};
 		next = new int[] {right - 20, top + 7, 16, 16};
 		for (int[] arrow : new int[][] {previous, next}) {
@@ -348,15 +349,15 @@ final class TrophyAlbum extends Rows.Row {
 
 	/** An empty place: a dashed frame, its number, and what belongs there in faint letters. */
 	private static void drawEmpty(GuiGraphicsExtractor graphics, Font font, Album.Sticker sticker, int sx, int sy, int sw, int sh, float hover) {
-		graphics.fill(sx, sy, sx + sw, sy + sh, Theme.argb(0.55F + 0.25F * hover, Theme.BG));
+		Paint.fill(graphics, sx, sy, sx + sw, sy + sh, Theme.argb(0.55F + 0.25F * hover, Theme.BG));
 		int dash = Theme.argb(0.7F + 0.3F * hover, Theme.LINE_STRONG);
 		for (int dx = sx; dx < sx + sw; dx += 6) {
-			graphics.fill(dx, sy, Math.min(sx + sw, dx + 3), sy + 1, dash);
-			graphics.fill(dx, sy + sh - 1, Math.min(sx + sw, dx + 3), sy + sh, dash);
+			Paint.fill(graphics, dx, sy, Math.min(sx + sw, dx + 3), sy + 1, dash);
+			Paint.fill(graphics, dx, sy + sh - 1, Math.min(sx + sw, dx + 3), sy + sh, dash);
 		}
 		for (int dy = sy; dy < sy + sh; dy += 6) {
-			graphics.fill(sx, dy, sx + 1, Math.min(sy + sh, dy + 3), dash);
-			graphics.fill(sx + sw - 1, dy, sx + sw, Math.min(sy + sh, dy + 3), dash);
+			Paint.fill(graphics, sx, dy, sx + 1, Math.min(sy + sh, dy + 3), dash);
+			Paint.fill(graphics, sx + sw - 1, dy, sx + sw, Math.min(sy + sh, dy + 3), dash);
 		}
 		String number = String.valueOf(sticker.number());
 		graphics.pose().pushMatrix();
@@ -378,7 +379,7 @@ final class TrophyAlbum extends Rows.Row {
 		int rarity = found.color() != 0 ? found.color() : tier.color();
 		// The paper of the sticker, then the picture area in the colour of the area.
 		UiDraw.roundRect(graphics, sx, top, sx + sw, top + sh, 3, Theme.argb(1.0F, PAPER));
-		graphics.fillGradient(sx + 2, top + 2, sx + sw - 2, top + sh - 13, Theme.argb(1.0F, Theme.mix(0x1A2033, category.color(), 0.45F)),
+		Paint.fillGradient(graphics, sx + 2, top + 2, sx + sw - 2, top + sh - 13, Theme.argb(1.0F, Theme.mix(0x1A2033, category.color(), 0.45F)),
 				Theme.argb(1.0F, Theme.mix(0x0D111C, category.color(), 0.18F)));
 		UiDraw.roundBorder(graphics, sx + 2, top + 2, sx + sw - 2, top + sh - 13, 2, Theme.argb(1.0F, tier.color()));
 		UiDraw.circle(graphics, sx + sw / 2.0F, top + (sh - 13) / 2.0F + 2.0F, Math.min(sw, sh) * 0.28F, Theme.argb(0.18F, rarity));
@@ -393,7 +394,7 @@ final class TrophyAlbum extends Rows.Row {
 				int from = Math.max(sx + 2, bx);
 				int to = Math.min(sx + sw - 2, bx + 5);
 				if (to > from) {
-					graphics.fill(from, top + 2 + row, to, top + 4 + row, Theme.argb(0.16F, 0xFFFFFF));
+					Paint.fill(graphics, from, top + 2 + row, to, top + 4 + row, Theme.argb(0.16F, 0xFFFFFF));
 				}
 			}
 		}

@@ -5,6 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.DeltaTracker;
@@ -218,7 +219,7 @@ public final class DonExpresso {
 		int danger = remaining < 30_000L ? Theme.DANGER : 0xF2C94C;
 		UiDraw.roundRect(graphics, left - 2, top - 2, left + panelWidth + 2, top + 44, 10, Theme.argb(0.35F * alpha * pulse, danger));
 		UiDraw.roundRect(graphics, left, top, left + panelWidth, top + 42, 9, Theme.argb(0.9F * alpha, Theme.BG));
-		graphics.fill(left + 9, top + 1, left + panelWidth - 9, top + 2, Theme.argb(0.8F * alpha, danger));
+		Paint.fill(graphics, left + 9, top + 1, left + panelWidth - 9, top + 2, Theme.argb(0.8F * alpha, danger));
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(width / 2.0F, top + 7.0F);
 		graphics.pose().scale(1.5F, 1.5F);

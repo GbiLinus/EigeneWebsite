@@ -9,6 +9,7 @@
 		"CameraMixin",
 		"ClientPacketListenerMixin",
 		"GameRendererMixin",
+		"GuiRenderStateMixin",
 		"MinecraftMixin",
 		"PlayerTabOverlayMixin",
 		"ScreenEffectRendererMixin"

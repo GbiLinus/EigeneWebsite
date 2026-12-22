@@ -1,7 +1,7 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
@@ -18,9 +18,6 @@ final class Sprites {
 	static final Identifier ENDERMAN_EYES = Identifier.withDefaultNamespace("textures/entity/enderman/enderman_eyes.png");
 	static final Identifier ZOMBIE = Identifier.withDefaultNamespace("textures/entity/zombie/zombie.png");
 
-	/** Sub-rows per GUI pixel for triangles, so slanted edges stay smooth. */
-	private static final float SUB = 2.0F;
-
 	private Sprites() {
 	}
 
@@ -33,10 +30,7 @@ final class Sprites {
 		if ((argb >>> 24) == 0) {
 			return;
 		}
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(x, y);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, u, v, w, h, textureWidth, textureHeight, argb);
-		graphics.pose().popMatrix();
+		Paint.texture(graphics, texture, textureWidth, textureHeight, u, v, w, h, x, y, argb);
 	}
 
 	/** White with this alpha, times a brightness of 0..1 (for parts further back). */
@@ -150,55 +144,12 @@ final class Sprites {
 
 	/** A filled triangle. */
 	static void triangle(GuiGraphicsExtractor graphics, float x1, float y1, float x2, float y2, float x3, float y3, int argb) {
-		if ((argb >>> 24) == 0 || Polygons.triangle(graphics, x1, y1, x2, y2, x3, y3, argb)) {
-			return;
-		}
-		// Row by row, if the graphics card cannot be handed the triangle itself.
-		// Sort by y.
-		if (y2 < y1) {
-			float tx = x1, ty = y1;
-			x1 = x2; y1 = y2; x2 = tx; y2 = ty;
-		}
-		if (y3 < y1) {
-			float tx = x1, ty = y1;
-			x1 = x3; y1 = y3; x3 = tx; y3 = ty;
-		}
-		if (y3 < y2) {
-			float tx = x2, ty = y2;
-			x2 = x3; y2 = y3; x3 = tx; y3 = ty;
-		}
-		if (y3 - y1 < 0.01F) {
-			return;
-		}
-		graphics.pose().pushMatrix();
-		graphics.pose().scale(1.0F / SUB, 1.0F / SUB);
-		int top = Math.round(y1 * SUB);
-		int bottom = Math.round(y3 * SUB);
-		for (int row = top; row < bottom; row++) {
-			float y = (row + 0.5F) / SUB;
-			float a = x1 + (x3 - x1) * (y - y1) / (y3 - y1);
-			float b;
-			if (y < y2) {
-				b = y2 - y1 < 0.001F ? x2 : x1 + (x2 - x1) * (y - y1) / (y2 - y1);
-			} else {
-				b = y3 - y2 < 0.001F ? x2 : x2 + (x3 - x2) * (y - y2) / (y3 - y2);
-			}
-			int left = Math.round(Math.min(a, b) * SUB);
-			int right = Math.round(Math.max(a, b) * SUB);
-			if (right > left) {
-				graphics.fill(left, row, right, row + 1, argb);
-			}
-		}
-		graphics.pose().popMatrix();
+		Paint.triangle(graphics, x1, y1, x2, y2, x3, y3, argb);
 	}
 
-	/** A four-cornered shape as two triangles, corners in order around it. */
+	/** A four-cornered shape, corners in order around it. */
 	static void quad(GuiGraphicsExtractor graphics, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int argb) {
-		if ((argb >>> 24) == 0 || Polygons.quad(graphics, x1, y1, x2, y2, x3, y3, x4, y4, argb)) {
-			return;
-		}
-		triangle(graphics, x1, y1, x2, y2, x3, y3, argb);
-		triangle(graphics, x1, y1, x3, y3, x4, y4, argb);
+		Paint.quad(graphics, x1, y1, x2, y2, x3, y3, x4, y4, argb);
 	}
 
 	/** A straight bar from one point to another, {@code width} wide. */

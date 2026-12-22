@@ -11,6 +11,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.PriceTag;
 import dev.rngdropfx.stats.Trophies;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -128,7 +129,7 @@ public final class ClipPlayerScreen extends Screen {
 		if (RngConfig.get().menuBlur) {
 			extractBlurredBackground(graphics);
 		}
-		graphics.fill(0, 0, width, height, Theme.argb(0.82F, Theme.BG_DEEP));
+		Paint.fill(graphics, 0, 0, width, height, Theme.argb(0.82F, Theme.BG_DEEP));
 	}
 
 	@Override
@@ -250,8 +251,8 @@ public final class ClipPlayerScreen extends Screen {
 		playHover = UiDraw.approach(playHover, overPlay ? 1.0F : 0.0F, dt, 16.0F);
 		UiDraw.circle(graphics, playX + 9.0F, rowY + 9.0F, 9.0F, Theme.argb(1.0F, Theme.mix(palette.strong(), palette.accent(), playHover)));
 		if (playback != null && playback.playing()) {
-			graphics.fill(playX + 6, rowY + 5, playX + 8, rowY + 13, 0xFFFFFFFF);
-			graphics.fill(playX + 10, rowY + 5, playX + 12, rowY + 13, 0xFFFFFFFF);
+			Paint.fill(graphics, playX + 6, rowY + 5, playX + 8, rowY + 13, 0xFFFFFFFF);
+			Paint.fill(graphics, playX + 10, rowY + 5, playX + 12, rowY + 13, 0xFFFFFFFF);
 		} else {
 			TrophyShelf.playTriangle(graphics, playX + 7, rowY + 4, 10, 0xFFFFFFFF);
 		}

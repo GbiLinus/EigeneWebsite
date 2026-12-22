@@ -10,6 +10,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -257,7 +258,7 @@ final class SlotMachineAnimation implements HudAnimation {
 
 		float sinceWin = clock.since(WIN, t);
 		if (sinceWin >= 0.0F && sinceWin < 0.4F && config.screenFlash) {
-			graphics.fill(0, 0, width, height, FxMath.argb((1.0F - sinceWin / 0.4F) * 0.35F, GOLD));
+			Paint.fill(graphics, 0, 0, width, height, FxMath.argb((1.0F - sinceWin / 0.4F) * 0.35F, GOLD));
 		}
 		if (coinsPending) {
 			coinsPending = false;
@@ -318,7 +319,7 @@ final class SlotMachineAnimation implements HudAnimation {
 		// Body.
 		UiDraw.shadow(graphics, left, bodyTop, right, bodyBottom, 10, visible);
 		UiDraw.roundRect(graphics, left, bodyTop, right, bodyBottom, 10, FxMath.argb(0.97F * visible, 0x1C0B12));
-		graphics.fillGradient(left + 2, bodyTop + 2, right - 2, bodyBottom - 2, FxMath.argb(0.5F * visible, 0x4A1422), FxMath.argb(0.0F, 0x4A1422));
+		Paint.fillGradient(graphics, left + 2, bodyTop + 2, right - 2, bodyBottom - 2, FxMath.argb(0.5F * visible, 0x4A1422), FxMath.argb(0.0F, 0x4A1422));
 		int trim = party ? FxMath.hsv(t * 0.8F, 0.55F, 1.0F) : GOLD;
 		UiDraw.roundBorder(graphics, left, bodyTop, right, bodyBottom, 10, FxMath.argb(visible, trim));
 		UiDraw.roundBorder(graphics, left + 3, bodyTop + 3, right - 3, bodyBottom - 3, 8, FxMath.argb(0.35F * visible, trim));
@@ -335,7 +336,7 @@ final class SlotMachineAnimation implements HudAnimation {
 		int right = round(BODY_RIGHT - 8.0F);
 		int bottom = round(SIGN_BOTTOM);
 		UiDraw.roundRect(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, 0x3A0F18));
-		graphics.fillGradient(left + 2, 2, right - 2, bottom / 2, FxMath.argb(0.35F * visible, 0xFF6A7E), FxMath.argb(0.0F, 0xFF6A7E));
+		Paint.fillGradient(graphics, left + 2, 2, right - 2, bottom / 2, FxMath.argb(0.35F * visible, 0xFF6A7E), FxMath.argb(0.0F, 0xFF6A7E));
 		UiDraw.roundBorder(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, GOLD));
 
 		// Light bulbs around the sign: they chase while the reels spin and blink wildly on a win.
@@ -408,16 +409,16 @@ final class SlotMachineAnimation implements HudAnimation {
 		int windowRight = round(reelCenter(2) + REEL_WIDTH / 2.0F + 4.0F);
 		int top = round(WINDOW_TOP);
 		int bottom = round(WINDOW_BOTTOM);
-		graphics.fill(windowLeft - 2, top - 2, windowRight + 2, bottom + 2, FxMath.argb(visible, GOLD));
-		graphics.fill(windowLeft, top, windowRight, bottom, FxMath.argb(visible, 0x0A0508));
+		Paint.fill(graphics, windowLeft - 2, top - 2, windowRight + 2, bottom + 2, FxMath.argb(visible, GOLD));
+		Paint.fill(graphics, windowLeft, top, windowRight, bottom, FxMath.argb(visible, 0x0A0508));
 
 		for (int reel = 0; reel < SlotReels.REELS; reel++) {
 			float cx = reelCenter(reel);
 			int left = round(cx - REEL_WIDTH / 2.0F);
 			int right = round(cx + REEL_WIDTH / 2.0F);
 			// The paper of the reel, lighter in the middle like a drum.
-			graphics.fillGradient(left, top, right, round(PAY_LINE), FxMath.argb(visible, 0x2A2026), FxMath.argb(visible, 0xF2E8DA));
-			graphics.fillGradient(left, round(PAY_LINE), right, bottom, FxMath.argb(visible, 0xF2E8DA), FxMath.argb(visible, 0x2A2026));
+			Paint.fillGradient(graphics, left, top, right, round(PAY_LINE), FxMath.argb(visible, 0x2A2026), FxMath.argb(visible, 0xF2E8DA));
+			Paint.fillGradient(graphics, left, round(PAY_LINE), right, bottom, FxMath.argb(visible, 0xF2E8DA), FxMath.argb(visible, 0x2A2026));
 
 			float position = reels.position(reel, spin);
 			float blur = FxMath.clamp01(reels.speed(reel, spin) / 25.0F);
@@ -435,7 +436,7 @@ final class SlotMachineAnimation implements HudAnimation {
 					if (sinceWin >= 0.0F) {
 						size += 2.0F * FxMath.pulse(t, 6.0F);
 					}
-					Shapes.softDisc(graphics, cx, y, 15.0F, FxMath.argb(0.35F * visible, sinceWin >= 0.0F ? FxMath.hsv(t, 0.5F, 1.0F) : 0xFFD700), 2);
+					Shapes.halo(graphics, cx, y, 15.0F, FxMath.argb(0.35F * visible, sinceWin >= 0.0F ? FxMath.hsv(t, 0.5F, 1.0F) : 0xFFD700));
 				}
 				if (blur > 0.2F) {
 					// Motion blur: faded copies above and below.
@@ -447,21 +448,21 @@ final class SlotMachineAnimation implements HudAnimation {
 				ItemImages.draw(graphics, symbols.get(symbol).name(), fallbacks.get(symbol), cx, y, size);
 			}
 			if (blur > 0.2F) {
-				graphics.fill(left, top, right, bottom, FxMath.argb(0.35F * blur * visible, 0xF2E8DA));
+				Paint.fill(graphics, left, top, right, bottom, FxMath.argb(0.35F * blur * visible, 0xF2E8DA));
 			}
 			graphics.disableScissor();
 			// Shading at the top and bottom of the drum.
-			graphics.fillGradient(left, top, right, top + 14, FxMath.argb(0.75F * visible, 0x000000), FxMath.argb(0.0F, 0x000000));
-			graphics.fillGradient(left, bottom - 14, right, bottom, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.75F * visible, 0x000000));
+			Paint.fillGradient(graphics, left, top, right, top + 14, FxMath.argb(0.75F * visible, 0x000000), FxMath.argb(0.0F, 0x000000));
+			Paint.fillGradient(graphics, left, bottom - 14, right, bottom, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.75F * visible, 0x000000));
 			if (reel < SlotReels.REELS - 1) {
-				graphics.fill(right + 1, top, round(right + REEL_GAP - 1.0F), bottom, FxMath.argb(visible, 0x2A0E16));
+				Paint.fill(graphics, right + 1, top, round(right + REEL_GAP - 1.0F), bottom, FxMath.argb(visible, 0x2A0E16));
 			}
 		}
 
 		// The pay line with an arrow on each side.
 		int lineColor = sinceWin >= 0.0F ? FxMath.hsv(t * 1.2F, 0.7F, 1.0F) : 0xFF3B4E;
 		int y = round(PAY_LINE);
-		graphics.fill(windowLeft, y, windowRight, y + 1, FxMath.argb(0.8F * visible, lineColor));
+		Paint.fill(graphics, windowLeft, y, windowRight, y + 1, FxMath.argb(0.8F * visible, lineColor));
 		Sprites.triangle(graphics, windowLeft - 9.0F, PAY_LINE - 5.0F, windowLeft - 9.0F, PAY_LINE + 6.0F, windowLeft - 2.0F, PAY_LINE + 0.5F,
 				FxMath.argb(visible, lineColor));
 		Sprites.triangle(graphics, windowRight + 9.0F, PAY_LINE - 5.0F, windowRight + 9.0F, PAY_LINE + 6.0F, windowRight + 2.0F, PAY_LINE + 0.5F,

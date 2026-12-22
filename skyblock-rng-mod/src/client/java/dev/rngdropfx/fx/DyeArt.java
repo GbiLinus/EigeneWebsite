@@ -3,6 +3,7 @@ package dev.rngdropfx.fx;
 import java.util.Locale;
 
 import dev.rngdropfx.items.Dyes;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -65,8 +66,8 @@ final class DyeArt {
 		int paint = color(dye, time, 0.0F);
 
 		// A glow of its colour around it.
-		Shapes.softDisc(graphics, cx, bodyY, radius * 1.9F, FxMath.argb(0.10F * alpha, paint), 2);
-		Shapes.softDisc(graphics, cx, bodyY, radius * 1.35F, FxMath.argb(0.16F * alpha, paint), 2);
+		Shapes.halo(graphics, cx, bodyY, radius * 1.9F, FxMath.argb(0.10F * alpha, paint));
+		Shapes.halo(graphics, cx, bodyY, radius * 1.35F, FxMath.argb(0.16F * alpha, paint));
 
 		// The glass, dark inside.
 		Shapes.disc(graphics, cx, bodyY, radius, FxMath.argb(0.55F * alpha, 0x0B0F1C));
@@ -205,7 +206,7 @@ final class DyeArt {
 		int paint = color(dye, time, 0.0F);
 		float bob = extras ? (float) Math.sin(time * 2.1F) * size * 0.04F : 0.0F;
 		if (extras) {
-			Shapes.softDisc(graphics, cx, cy, size * 0.95F, FxMath.argb(0.13F * alpha, paint), 2);
+			Shapes.halo(graphics, cx, cy, size * 0.95F, FxMath.argb(0.13F * alpha, paint));
 			// A shadow under it, on the paint.
 			Sprites.quad(graphics, cx - size * 0.45F, cy + dripTo - size * 0.04F, cx + size * 0.45F, cy + dripTo - size * 0.04F,
 					cx + size * 0.38F, cy + dripTo + size * 0.04F, cx - size * 0.38F, cy + dripTo + size * 0.04F,
@@ -429,9 +430,9 @@ final class DyeArt {
 		int y1 = Math.round(y + height);
 		// A soft shadow, then the paper.
 		for (int i = 3; i >= 1; i--) {
-			graphics.fill(x0 + i, y0 + i + 1, x1 + i, y1 + i + 1, FxMath.argb(0.12F * alpha, 0x000000));
+			Paint.fill(graphics, x0 + i, y0 + i + 1, x1 + i, y1 + i + 1, FxMath.argb(0.12F * alpha, 0x000000));
 		}
-		graphics.fill(x0, y0, x1, y1, FxMath.argb(alpha, 0xF6F3EC));
+		Paint.fill(graphics, x0, y0, x1, y1, FxMath.argb(alpha, 0xF6F3EC));
 		int pad = Math.max(2, Math.round(width * 0.06F));
 		int fieldBottom = y0 + Math.round(height * 0.64F);
 		if (dye.animated()) {
@@ -440,11 +441,11 @@ final class DyeArt {
 			for (int i = 0; i < strips; i++) {
 				int sx0 = x0 + pad + Math.round(i * stripWidth);
 				int sx1 = x0 + pad + Math.round((i + 1) * stripWidth);
-				graphics.fill(sx0, y0 + pad, sx1, fieldBottom, FxMath.argb(alpha, color(dye, time, i * 0.06F)));
+				Paint.fill(graphics, sx0, y0 + pad, sx1, fieldBottom, FxMath.argb(alpha, color(dye, time, i * 0.06F)));
 			}
 		} else {
 			int paint = dye.main();
-			graphics.fillGradient(x0 + pad, y0 + pad, x1 - pad, fieldBottom, FxMath.argb(alpha, shade(paint, 0.12F)), FxMath.argb(alpha, shade(paint, -0.12F)));
+			Paint.fillGradient(graphics, x0 + pad, y0 + pad, x1 - pad, fieldBottom, FxMath.argb(alpha, shade(paint, 0.12F)), FxMath.argb(alpha, shade(paint, -0.12F)));
 		}
 		if (shine > 0.0F && shine < 1.0F) {
 			// A slanted band of light crossing the colour once.

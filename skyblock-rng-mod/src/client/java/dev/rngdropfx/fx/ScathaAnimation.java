@@ -13,6 +13,7 @@ import dev.rngdropfx.fx.Boxes3D.Piece;
 import dev.rngdropfx.fx.Boxes3D.Skin;
 import dev.rngdropfx.items.IconTextures;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -596,7 +597,7 @@ final class ScathaAnimation implements HudAnimation {
 		drawHeadshot(graphics, font, t, cover);
 		float fade = 1.0F - cover;
 		if (fade > 0.01F) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
+			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
 		}
 		frame.unclip(graphics);
 		frame.pop(graphics);
@@ -721,7 +722,7 @@ final class ScathaAnimation implements HudAnimation {
 	private void drawTunnel(GuiGraphicsExtractor graphics, Camera3D camera, float t) {
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fill(0, 0, w, h, 0xFF050409);
+		Paint.fill(graphics, 0, 0, w, h, 0xFF050409);
 		for (int z = FAR; z < NEAR; z++) {
 			float z0 = z;
 			float z1 = z + 1.0F;
@@ -767,8 +768,8 @@ final class ScathaAnimation implements HudAnimation {
 			camera.project(cx, cy, cz, p);
 			float size = camera.zoom * p[2];
 			float pulse = 0.75F + 0.25F * (float) Math.sin(t * 2.0F + i * 1.3F);
-			Shapes.softDisc(graphics, p[0], p[1], size * 0.8F, FxMath.argb(0.05F * pulse, vein.color()), 2);
-			Shapes.softDisc(graphics, p[0], p[1], size * 0.4F, FxMath.argb(0.1F * pulse, vein.color()), 2);
+			Shapes.halo(graphics, p[0], p[1], size * 0.8F, FxMath.argb(0.05F * pulse, vein.color()));
+			Shapes.halo(graphics, p[0], p[1], size * 0.4F, FxMath.argb(0.1F * pulse, vein.color()));
 		}
 	}
 
@@ -826,7 +827,7 @@ final class ScathaAnimation implements HudAnimation {
 				}
 				camera.project(eye[0], eye[1], eye[2], q);
 				float size = camera.zoom * q[2] * HEAD;
-				Shapes.softDisc(graphics, q[0], q[1], size * 0.07F, FxMath.argb(0.3F, RED), 1);
+				Shapes.halo(graphics, q[0], q[1], size * 0.07F, FxMath.argb(0.3F, RED));
 				Shapes.disc(graphics, q[0], q[1], Math.max(0.5F, size * 0.02F), FxMath.argb(0.85F, 0xFF8080));
 			}
 		}
@@ -857,7 +858,7 @@ final class ScathaAnimation implements HudAnimation {
 			// The muzzle flash lights the scope for a moment.
 			float flash = 1.0F - FxMath.clamp01(since / 0.08F);
 			if (flash > 0.0F) {
-				graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.22F * flash, 0xFFC070));
+				Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.22F * flash, 0xFFC070));
 			}
 			float[] target = face(part, impact(part));
 			camera.project(target[0], target[1], target[2], p);
@@ -885,7 +886,7 @@ final class ScathaAnimation implements HudAnimation {
 				float size = camera.zoom * scale * HEAD;
 				int color = lootColor(part);
 				float f = FxMath.clamp01(hitSince / 0.45F);
-				Shapes.softDisc(graphics, tx, ty, size * (0.4F + 0.8F * f), FxMath.argb(0.2F * (1.0F - f), color), 2);
+				Shapes.halo(graphics, tx, ty, size * (0.4F + 0.8F * f), FxMath.argb(0.2F * (1.0F - f), color));
 				Shapes.ring(graphics, tx, ty, size * (0.25F + 1.1F * FxMath.easeOutCubic(f)), 1.4F * (1.0F - f) + 0.3F, FxMath.argb(0.75F * (1.0F - f), color));
 				float white = 1.0F - FxMath.clamp01(hitSince / 0.1F);
 				if (white > 0.0F) {
@@ -942,7 +943,7 @@ final class ScathaAnimation implements HudAnimation {
 			camera.project(trail[0], trail[1], trail[2], p);
 			Sprites.bar(graphics, p[0], p[1], bx, by, Math.min(3.0F, Math.max(1.2F, size * 0.06F)), FxMath.argb(0.35F, 0xFFB050));
 		}
-		Shapes.softDisc(graphics, bx, by, Math.min(10.0F, Math.max(4.0F, size * 0.25F)), FxMath.argb(0.3F, 0xFFC070), 2);
+		Shapes.halo(graphics, bx, by, Math.min(10.0F, Math.max(4.0F, size * 0.25F)), FxMath.argb(0.3F, 0xFFC070));
 		Shapes.disc(graphics, bx, by, Math.min(2.4F, Math.max(1.2F, size * 0.05F)), 0xFFFFF4E0);
 	}
 
@@ -958,12 +959,12 @@ final class ScathaAnimation implements HudAnimation {
 		float size = camera.zoom * p[2] * HEAD;
 		float flash = 1.0F - FxMath.clamp01(s / 0.2F);
 		if (flash > 0.0F) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.45F * flash, 0xFFFFFF));
+			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.45F * flash, 0xFFFFFF));
 		}
 		float since = sinceHit(ScathaPet.HEAD, t);
 		if (since > 0.0F) {
 			float f = FxMath.clamp01(since / 0.6F);
-			Shapes.softDisc(graphics, p[0], p[1], size * (0.35F + 0.5F * f), FxMath.argb(0.18F * (1.0F - f), ACCENT), 2);
+			Shapes.halo(graphics, p[0], p[1], size * (0.35F + 0.5F * f), FxMath.argb(0.18F * (1.0F - f), ACCENT));
 			Shapes.ring(graphics, p[0], p[1], size * (0.3F + 0.9F * FxMath.easeOutCubic(f)), 2.0F * (1.0F - f) + 0.4F, FxMath.argb(0.85F * (1.0F - f), 0xFFFFFF));
 		}
 		if (since > 0.0F && !headConfetti && confetti != null && RngConfig.get().confetti) {
@@ -975,7 +976,7 @@ final class ScathaAnimation implements HudAnimation {
 		if (rise > 0.0F) {
 			camera.project(head[0], head[1] + 0.5F * rise, head[2], p);
 			float itemSize = Math.min(34.0F, camera.zoom * p[2] * 0.6F) * FxMath.easeOutBack(FxMath.clamp01((s - 0.35F) / 0.45F));
-			Shapes.softDisc(graphics, p[0], p[1], itemSize * 0.9F, FxMath.argb(0.2F * rise, 0xFFFFFF), 2);
+			Shapes.halo(graphics, p[0], p[1], itemSize * 0.9F, FxMath.argb(0.2F * rise, 0xFFFFFF));
 			if (itemSize > 0.5F) {
 				ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, p[0], p[1], itemSize);
 			}
@@ -1093,9 +1094,9 @@ final class ScathaAnimation implements HudAnimation {
 			float bx = x + 4.0F + part * 9.0F;
 			float by = y + 2.0F * (float) Math.sin(t * 3.0F + part);
 			int fill = gone ? FxMath.argb(0.3F * alpha, 0x3A3448) : FxMath.argb(alpha, part == ScathaPet.HEAD ? 0x6A5A9A : 0x4A4060);
-			graphics.fill(Math.round(bx), Math.round(by), Math.round(bx) + 7, Math.round(by) + 7, fill);
+			Paint.fill(graphics, Math.round(bx), Math.round(by), Math.round(bx) + 7, Math.round(by) + 7, fill);
 			if (part == ScathaPet.HEAD && !gone) {
-				graphics.fill(Math.round(bx) + 1, Math.round(by) + 2, Math.round(bx) + 2, Math.round(by) + 3, FxMath.argb(alpha, RED));
+				Paint.fill(graphics, Math.round(bx) + 1, Math.round(by) + 2, Math.round(bx) + 2, Math.round(by) + 3, FxMath.argb(alpha, RED));
 			}
 			if (gone) {
 				float f = FxMath.clamp01(since / 0.15F);
@@ -1183,8 +1184,8 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fill(0, 0, w, bar, FxMath.argb(alpha, 0x000000));
-		graphics.fill(0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
+		Paint.fill(graphics, 0, 0, w, bar, FxMath.argb(alpha, 0x000000));
+		Paint.fill(graphics, 0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
 	}
 
 	// ----- The reveal -----
@@ -1192,7 +1193,7 @@ final class ScathaAnimation implements HudAnimation {
 	private void drawReveal(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, Confetti confetti, SceneFrame frame, int width) {
 		float sinceReveal = clock.sinceReveal(t);
 		float alpha = clock.revealVisibility(t);
-		graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.45F * FxMath.clamp01(sinceReveal / 0.5F) * alpha,
+		Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.45F * FxMath.clamp01(sinceReveal / 0.5F) * alpha,
 				0x05040A));
 		if (!revealConfetti && confetti != null && RngConfig.get().confetti) {
 			revealConfetti = true;

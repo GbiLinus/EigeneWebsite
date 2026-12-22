@@ -6,9 +6,16 @@
 	"environment": "client",
 	"entrypoints": {
 		"fabric-client-gametest": [
-			"dev.rngdropfx.gametest.RngDropFxClientGameTest"
+			"dev.rngdropfx.gametest.RngDropFxClientGameTest",
+			"dev.rngdropfx.gametest.AnimationBench"
 		]
 	},
+	"mixins": [
+		{
+			"config": "rngdropfx-gametest.mixins.json",
+			"environment": "client"
+		}
+	],
 	"depends": {
 		"rngdropfx": "*"
 	}

@@ -9,6 +9,7 @@ import dev.rngdropfx.perf.ModProfiler;
 import dev.rngdropfx.perf.ModProfiler.Part;
 import dev.rngdropfx.perf.ModProfiler.PartReport;
 import dev.rngdropfx.perf.ModProfiler.Report;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -157,10 +158,10 @@ final class PerformancePanel {
 					int bx1 = Math.round(start + k * step);
 					int bx2 = Math.max(bx1 + 1, Math.round(start + (k + 1) * step));
 					int frameHeight = Math.max(1, Math.round(Math.min(1.0F, frame[k] / scale) * height));
-					graphics.fill(bx1, gy2 - 2 - frameHeight, bx2, gy2 - 2, Theme.argb(0.35F, Theme.TEXT_FAINT));
+					Paint.fill(graphics, bx1, gy2 - 2 - frameHeight, bx2, gy2 - 2, Theme.argb(0.35F, Theme.TEXT_FAINT));
 					if (mod[k] > 0.0F) {
 						int modHeight = Math.max(1, Math.round(Math.min(1.0F, mod[k] / scale) * height));
-						graphics.fill(bx1, gy2 - 2 - modHeight, bx2, gy2 - 2, Theme.argb(1.0F, accent));
+						Paint.fill(graphics, bx1, gy2 - 2 - modHeight, bx2, gy2 - 2, Theme.argb(1.0F, accent));
 					}
 				}
 			}
@@ -170,7 +171,7 @@ final class PerformancePanel {
 				if (guide < scale) {
 					int gy = gy2 - 2 - Math.round(guide / scale * height);
 					for (int gx = gx1 + 3; gx < gx2 - 3; gx += 4) {
-						graphics.fill(gx, gy, gx + 2, gy + 1, Theme.argb(0.5F, Theme.TEXT_MUTED));
+						Paint.fill(graphics, gx, gy, gx + 2, gy + 1, Theme.argb(0.5F, Theme.TEXT_MUTED));
 					}
 					if (lastLabel - gy >= 10 && gy - 9 > gy1) {
 						String label = guide < 20.0F ? "60 FPS" : "30 FPS";
@@ -181,11 +182,11 @@ final class PerformancePanel {
 			}
 			// The legend.
 			int ly = gy2 + 4;
-			graphics.fill(left, ly + 2, left + 6, ly + 8, Theme.argb(1.0F, accent));
+			Paint.fill(graphics, left, ly + 2, left + 6, ly + 8, Theme.argb(1.0F, accent));
 			String modLabel = tr("rngdropfx.perf.legend_mod");
 			UiDraw.text(graphics, font, modLabel, left + 9, ly + 1, Theme.argb(1.0F, Theme.TEXT_SUB));
 			int lx = left + 9 + font.width(modLabel) + 12;
-			graphics.fill(lx, ly + 2, lx + 6, ly + 8, Theme.argb(0.6F, Theme.TEXT_FAINT));
+			Paint.fill(graphics, lx, ly + 2, lx + 6, ly + 8, Theme.argb(0.6F, Theme.TEXT_FAINT));
 			UiDraw.text(graphics, font, tr("rngdropfx.perf.legend_frame"), lx + 9, ly + 1, Theme.argb(1.0F, Theme.TEXT_SUB));
 		}
 	}

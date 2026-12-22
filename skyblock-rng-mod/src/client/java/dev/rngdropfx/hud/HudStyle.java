@@ -1,5 +1,6 @@
 package dev.rngdropfx.hud;
 
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -21,7 +22,7 @@ public final class HudStyle {
 		UiDraw.roundRect(graphics, x1, y1, x2, y2, radius, Theme.argb(0.94F, Theme.PANEL));
 		int sheen = Math.min(14, (y2 - y1) / 2);
 		boolean colourful = Theme.colourful();
-		graphics.fillGradient(x1 + 2, y1 + 2, x2 - 2, y1 + sheen, Theme.argb(colourful ? 0.2F : 0.14F, accent), Theme.argb(0.0F, accent));
+		Paint.fillGradient(graphics, x1 + 2, y1 + 2, x2 - 2, y1 + sheen, Theme.argb(colourful ? 0.2F : 0.14F, accent), Theme.argb(0.0F, accent));
 		UiDraw.roundBorder(graphics, x1, y1, x2, y2, radius,
 				Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE_STRONG, accent, 0.3F) : Theme.LINE_STRONG));
 		UiDraw.accentLine(graphics, x1 + Math.min(8, (x2 - x1) / 4), x2 - Math.min(8, (x2 - x1) / 4), y1, 0.9F, accent);
@@ -34,7 +35,7 @@ public final class HudStyle {
 
 	/** A section label like the menu's: an accent dot and spaced capitals. */
 	public static void label(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
-		graphics.fill(x, y + 3, x + 2, y + 5, Theme.argb(1.0F, Theme.accent()));
+		Paint.fill(graphics, x, y + 3, x + 2, y + 5, Theme.argb(1.0F, Theme.accent()));
 		UiDraw.label(graphics, font, text, x + 5, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
 	}
 }

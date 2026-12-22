@@ -7,6 +7,7 @@ import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.CameraType;
@@ -170,19 +171,19 @@ final class Cutscene implements HudAnimation {
 			}
 		} else {
 			// Dim the world, darker at the edges.
-			graphics.fill(0, 0, width, height, FxMath.argb(0.45F * barsIn, 0x000000));
+			Paint.fill(graphics, 0, 0, width, height, FxMath.argb(0.45F * barsIn, 0x000000));
 			int edge = height / 3;
-			graphics.fillGradient(0, 0, width, edge, FxMath.argb(0.35F * barsIn, 0x000000), FxMath.argb(0.0F, 0x000000));
-			graphics.fillGradient(0, height - edge, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.35F * barsIn, 0x000000));
+			Paint.fillGradient(graphics, 0, 0, width, edge, FxMath.argb(0.35F * barsIn, 0x000000), FxMath.argb(0.0F, 0x000000));
+			Paint.fillGradient(graphics, 0, height - edge, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.35F * barsIn, 0x000000));
 		}
 
 		// Spotlight from above.
 		float beam = FxMath.clamp01((time - RISE_START) / 0.6F) * outro * (0.75F + 0.25F * FxMath.pulse(time, 2.0F));
 		if (beam > 0.01F) {
 			int beamHalf = Math.round(itemSize * 0.7F);
-			graphics.fillGradient(Math.round(centerX) - beamHalf, 0, Math.round(centerX) + beamHalf, Math.round(centerY),
+			Paint.fillGradient(graphics, Math.round(centerX) - beamHalf, 0, Math.round(centerX) + beamHalf, Math.round(centerY),
 					FxMath.argb(0.0F, accent), FxMath.argb(0.22F * beam, accent));
-			graphics.fillGradient(Math.round(centerX) - beamHalf / 3, 0, Math.round(centerX) + beamHalf / 3, Math.round(centerY),
+			Paint.fillGradient(graphics, Math.round(centerX) - beamHalf / 3, 0, Math.round(centerX) + beamHalf / 3, Math.round(centerY),
 					FxMath.argb(0.0F, 0xFFFFFF), FxMath.argb(0.2F * beam, 0xFFFFFF));
 		}
 
@@ -207,7 +208,7 @@ final class Cutscene implements HudAnimation {
 
 		if (config.screenFlash && afterImpact > 0.0F && afterImpact < 0.4F) {
 			float flash = (1.0F - afterImpact / 0.4F) * 0.6F;
-			graphics.fill(0, 0, width, height, FxMath.argb(flash, rainbow ? 0xFFFFFF : FxMath.mix(tier.color(), 0xFFFFFF, 0.6F)));
+			Paint.fill(graphics, 0, 0, width, height, FxMath.argb(flash, rainbow ? 0xFFFFFF : FxMath.mix(tier.color(), 0xFFFFFF, 0.6F)));
 		}
 
 		// Letterbox bars (a film draws its own).
@@ -215,17 +216,17 @@ final class Cutscene implements HudAnimation {
 		if (barHeight > 0 && !film) {
 			boolean themed = Theme.hudThemed();
 			int bar = themed ? FxMath.argb(1.0F, Theme.BG_DEEP) : 0xFF000000;
-			graphics.fill(0, 0, width, barHeight, bar);
-			graphics.fill(0, height - barHeight, width, height, bar);
+			Paint.fill(graphics, 0, 0, width, barHeight, bar);
+			Paint.fill(graphics, 0, height - barHeight, width, height, bar);
 			if (themed) {
 				int chrome = Theme.accent();
-				graphics.fill(0, barHeight, width, barHeight + 1, FxMath.argb(0.5F * barsIn, Theme.LINE_STRONG));
-				graphics.fill(0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.5F * barsIn, Theme.LINE_STRONG));
+				Paint.fill(graphics, 0, barHeight, width, barHeight + 1, FxMath.argb(0.5F * barsIn, Theme.LINE_STRONG));
+				Paint.fill(graphics, 0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.5F * barsIn, Theme.LINE_STRONG));
 				UiDraw.glowLine(graphics, 0, width, barHeight, barsIn, accent);
 				UiDraw.glowLine(graphics, 0, width, height - barHeight - 1, barsIn, chrome);
 			} else {
-				graphics.fill(0, barHeight, width, barHeight + 1, FxMath.argb(0.8F * barsIn, accent));
-				graphics.fill(0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.8F * barsIn, accent));
+				Paint.fill(graphics, 0, barHeight, width, barHeight + 1, FxMath.argb(0.8F * barsIn, accent));
+				Paint.fill(graphics, 0, height - barHeight - 1, width, height - barHeight, FxMath.argb(0.8F * barsIn, accent));
 			}
 		}
 
@@ -279,7 +280,7 @@ final class Cutscene implements HudAnimation {
 				double angle = Math.PI * 2.0 * i / points;
 				int x = Math.round(centerX + (float) Math.cos(angle) * r);
 				int y = Math.round(centerY + (float) Math.sin(angle) * r * 0.6F);
-				graphics.fill(x - 2, y - 1, x + 2, y + 1, color);
+				Paint.fill(graphics, x - 2, y - 1, x + 2, y + 1, color);
 			}
 		}
 	}
@@ -293,7 +294,7 @@ final class Cutscene implements HudAnimation {
 		// Soft glow: stacked squares that fade outwards.
 		for (int i = 6; i >= 1; i--) {
 			float half = itemSize * 0.35F + i * itemSize * 0.09F;
-			graphics.fill(Math.round(centerX - half), Math.round(centerY - half), Math.round(centerX + half), Math.round(centerY + half),
+			Paint.fill(graphics, Math.round(centerX - half), Math.round(centerY - half), Math.round(centerX + half), Math.round(centerY + half),
 					FxMath.argb(visible * 0.05F, accent));
 		}
 		// Two dotted rings turning in opposite directions.
@@ -306,7 +307,7 @@ final class Cutscene implements HudAnimation {
 				int x = Math.round(centerX + (float) Math.cos(angle) * radius);
 				int y = Math.round(centerY + (float) Math.sin(angle) * radius);
 				int size = i % 3 == 0 ? 2 : 1;
-				graphics.fill(x - size, y - size, x + size, y + size, FxMath.argb(visible * (i % 2 == 0 ? 0.9F : 0.5F), i % 3 == 0 ? 0xFFFFFF : accent));
+				Paint.fill(graphics, x - size, y - size, x + size, y + size, FxMath.argb(visible * (i % 2 == 0 ? 0.9F : 0.5F), i % 3 == 0 ? 0xFFFFFF : accent));
 			}
 		}
 	}
@@ -346,8 +347,8 @@ final class Cutscene implements HudAnimation {
 			float twinkle = FxMath.pulse(time + phase, 5.0F + random.nextFloat() * 4.0F);
 			int size = 1 + Math.round(twinkle * 2.0F);
 			int color = FxMath.argb(visible * twinkle * 0.8F, i % 4 == 0 ? accent : 0xFFFFFF);
-			graphics.fill(x - size, y, x + size + 1, y + 1, color);
-			graphics.fill(x, y - size, x + 1, y + size + 1, color);
+			Paint.fill(graphics, x - size, y, x + size + 1, y + 1, color);
+			Paint.fill(graphics, x, y - size, x + 1, y + size + 1, color);
 		}
 	}
 

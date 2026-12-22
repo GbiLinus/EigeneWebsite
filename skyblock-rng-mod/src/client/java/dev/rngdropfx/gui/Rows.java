@@ -15,6 +15,7 @@ import java.util.function.ToIntFunction;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationPreview;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -101,7 +102,7 @@ final class Rows {
 			int fill = Math.round(x + h / 2.0F + t * (w - h));
 			UiDraw.roundRect(graphics, x, y, Math.max(x + h, fill + h / 2), y + h, h / 2,
 					Theme.argb(0.55F * t, Theme.mix(palette.strong(), palette.accent(), 0.5F)));
-			graphics.fill(x + h / 2, y, x + w - h / 2, y + 1, Theme.argb(0.25F * t, 0xFFFFFF));
+			Paint.fill(graphics, x + h / 2, y, x + w - h / 2, y + 1, Theme.argb(0.25F * t, 0xFFFFFF));
 		}
 		float radius = h / 2.0F - 1.5F;
 		float knobX = x + h / 2.0F + t * (w - h);
@@ -131,7 +132,7 @@ final class Rows {
 		}
 		UiDraw.panel(graphics, x, y, x + w, y + h, 4, Theme.argb(1.0F, fill), Theme.argb(1.0F, border));
 		if (primary) {
-			graphics.fill(x + 3, y + 1, x + w - 3, y + 2, Theme.argb(0.22F, 0xFFFFFF));
+			Paint.fill(graphics, x + 3, y + 1, x + w - 3, y + 2, Theme.argb(0.22F, 0xFFFFFF));
 		}
 		String shown = UiDraw.ellipsize(font, label, w - 8);
 		UiDraw.text(graphics, font, shown, x + (w - font.width(shown)) / 2, y + (h - 8) / 2, Theme.argb(1.0F, text));
@@ -452,12 +453,12 @@ final class Rows {
 			UiDraw.roundRect(graphics, cx, trackY, cx + TRACK, trackY + 4, 2, Theme.argb(1.0F, Theme.LINE_STRONG));
 			for (int i = 1; i < 4; i++) {
 				// Faint marks at the quarters.
-				graphics.fill(cx + TRACK * i / 4, trackY + 1, cx + TRACK * i / 4 + 1, trackY + 3, Theme.argb(0.35F, Theme.TEXT_FAINT));
+				Paint.fill(graphics, cx + TRACK * i / 4, trackY + 1, cx + TRACK * i / 4 + 1, trackY + 3, Theme.argb(0.35F, Theme.TEXT_FAINT));
 			}
 			int fill = Math.round(TRACK * shown);
 			if (fill > 0) {
 				UiDraw.roundRect(graphics, cx, trackY, cx + fill, trackY + 4, 2, Theme.argb(1.0F, palette.strong()));
-				graphics.fillGradient(cx + 1, trackY, cx + fill, trackY + 2, Theme.argb(0.55F, palette.accent()), Theme.argb(0.0F, palette.accent()));
+				Paint.fillGradient(graphics, cx + 1, trackY, cx + fill, trackY + 2, Theme.argb(0.55F, palette.accent()), Theme.argb(0.0F, palette.accent()));
 				if (knobAnim > 0.01F) {
 					UiDraw.roundRect(graphics, cx - 1, trackY - 1, cx + fill + 1, trackY + 5, 3, Theme.argb(0.15F * knobAnim, palette.accent()));
 				}
@@ -481,7 +482,7 @@ final class Rows {
 				int by = Math.round(cy - 13 + (1.0F - pop) * 4.0F);
 				int bubble = Theme.argb(0.95F * pop, palette.strong());
 				UiDraw.roundRect(graphics, bx, by, bx + bubbleWidth, by + 11, 3, bubble);
-				graphics.fill(Math.round(knobX) - 1, by + 11, Math.round(knobX) + 1, by + 12, bubble);
+				Paint.fill(graphics, Math.round(knobX) - 1, by + 11, Math.round(knobX) + 1, by + 12, bubble);
 				UiDraw.text(graphics, font, text, bx + 4, by + 2, Theme.argb(pop, 0xFFFFFF));
 			}
 		}
@@ -806,15 +807,15 @@ final class Rows {
 
 			// A night sky with a horizon, so the animation has something to stand on.
 			UiDraw.roundRect(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.BG_DEEP));
-			graphics.fillGradient(left + 1, top + 1, right - 1, bottom - 1, Theme.argb(1.0F, 0x182238), Theme.argb(1.0F, 0x06080F));
+			Paint.fillGradient(graphics, left + 1, top + 1, right - 1, bottom - 1, Theme.argb(1.0F, 0x182238), Theme.argb(1.0F, 0x06080F));
 			int horizon = top + Math.round(size[1] * 0.72F);
-			graphics.fillGradient(left + 1, horizon, right - 1, bottom - 1, Theme.argb(0.5F, 0x101A14), Theme.argb(0.8F, 0x05080A));
-			graphics.fill(left + 1, horizon, right - 1, horizon + 1, Theme.argb(0.25F, palette.accent()));
+			Paint.fillGradient(graphics, left + 1, horizon, right - 1, bottom - 1, Theme.argb(0.5F, 0x101A14), Theme.argb(0.8F, 0x05080A));
+			Paint.fill(graphics, left + 1, horizon, right - 1, horizon + 1, Theme.argb(0.25F, palette.accent()));
 			for (int i = 0; i < 24; i++) {
 				int sx = left + 4 + (int) ((i * 73L + 17) % Math.max(1, size[0] - 8));
 				int sy = top + 3 + (int) ((i * 41L + 11) % Math.max(1, horizon - top - 6));
 				float twinkle = 0.25F + 0.25F * (float) Math.sin(ui.time() * 1.7F + i);
-				graphics.fill(sx, sy, sx + 1, sy + 1, Theme.argb(twinkle, 0xFFFFFF));
+				Paint.fill(graphics, sx, sy, sx + 1, sy + 1, Theme.argb(twinkle, 0xFFFFFF));
 			}
 
 			preview.render(graphics, font, left, top, size[0], size[1]);
@@ -826,8 +827,8 @@ final class Rows {
 						Theme.argb(0.6F, palette.accent()));
 				UiDraw.label(graphics, font, chip, left + 12, top + 9, Theme.argb(1.0F, palette.text()));
 				float progress = Math.max(0.0F, preview.progress());
-				graphics.fill(left + 1, bottom - 3, right - 1, bottom - 1, Theme.argb(0.5F, Theme.LINE));
-				graphics.fill(left + 1, bottom - 3, left + 1 + Math.round((size[0] - 2) * progress), bottom - 1, Theme.argb(1.0F, palette.accent()));
+				Paint.fill(graphics, left + 1, bottom - 3, right - 1, bottom - 1, Theme.argb(0.5F, Theme.LINE));
+				Paint.fill(graphics, left + 1, bottom - 3, left + 1 + Math.round((size[0] - 2) * progress), bottom - 1, Theme.argb(1.0F, palette.accent()));
 			} else {
 				String idle = Component.translatable("rngdropfx.menu.preview.idle").getString();
 				int cx = (left + right) / 2;
@@ -836,7 +837,7 @@ final class Rows {
 				UiDraw.circle(graphics, cx, cy, 11.0F, Theme.argb(0.18F + 0.1F * pulse, palette.accent()));
 				for (int row = -5; row <= 5; row++) {
 					int half = 5 - Math.abs(row);
-					graphics.fill(cx - 3, cy + row, cx - 3 + half * 2 + 1, cy + row + 1, Theme.argb(0.9F, palette.text()));
+					Paint.fill(graphics, cx - 3, cy + row, cx - 3 + half * 2 + 1, cy + row + 1, Theme.argb(0.9F, palette.text()));
 				}
 				UiDraw.text(graphics, font, idle, cx - font.width(idle) / 2, cy + 18, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			}
@@ -989,7 +990,7 @@ final class Rows {
 					UiDraw.roundBorder(graphics, sx - 3, sy - 3, sx + SIZE + 3, sy + SIZE + 3, 8, Theme.argb(0.5F * hovers[i], preset.rgb()));
 				}
 				UiDraw.roundRect(graphics, sx, sy, sx + SIZE, sy + SIZE, 6, Theme.argb(1.0F, preset.rgb()));
-				graphics.fillGradient(sx + 2, sy + 1, sx + SIZE - 2, sy + SIZE / 2, Theme.argb(0.28F, 0xFFFFFF), Theme.argb(0.0F, 0xFFFFFF));
+				Paint.fillGradient(graphics, sx + 2, sy + 1, sx + SIZE - 2, sy + SIZE / 2, Theme.argb(0.28F, 0xFFFFFF), Theme.argb(0.0F, 0xFFFFFF));
 				if (selected[i] > 0.01F) {
 					UiDraw.circle(graphics, sx + SIZE / 2.0F, sy + SIZE / 2.0F, 2.5F * selected[i], Theme.argb(selected[i], 0xFFFFFF));
 				}
@@ -1067,7 +1068,7 @@ final class Rows {
 			for (int i = 0; i < TRACK; i += 2) {
 				int inset = i == 0 || i >= TRACK - 2 ? 1 : 0;
 				int color = colorAt(hsv, (i + 1.0F) / TRACK);
-				graphics.fill(cx + i, trackY + inset, cx + i + 2, trackY + 6 - inset, Theme.argb(1.0F, color));
+				Paint.fill(graphics, cx + i, trackY + inset, cx + i + 2, trackY + 6 - inset, Theme.argb(1.0F, color));
 			}
 			float knobX = cx + TRACK * hsv[channel];
 			if (knobAnim > 0.01F) {
@@ -1336,7 +1337,7 @@ final class Rows {
 			// Banner mock-up.
 			int tierColor = DropTier.CRAZY_RARE.color();
 			UiDraw.roundRect(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.BG));
-			graphics.fillGradient(left + 1, top + 2, right - 1, top + 30, Theme.argb(0.16F, tierColor), Theme.argb(0.0F, tierColor));
+			Paint.fillGradient(graphics, left + 1, top + 2, right - 1, top + 30, Theme.argb(0.16F, tierColor), Theme.argb(0.0F, tierColor));
 			UiDraw.roundBorder(graphics, left, top, right, bottom, 6, Theme.argb(1.0F, Theme.LINE_STRONG));
 			UiDraw.accentLine(graphics, left + 4, right - 4, top, 1.0F, palette.accent());
 			String headline = Component.translatable("rngdropfx.theme.preview_headline").getString();
@@ -1349,8 +1350,8 @@ final class Rows {
 			String sub = Component.translatable("rngdropfx.category.slayer_revenant").getString();
 			UiDraw.text(graphics, font, sub, left + (bannerWidth - font.width(sub)) / 2, top + 40, Theme.argb(1.0F, Theme.TEXT_SUB));
 			float progress = 0.5F + 0.5F * (float) Math.sin(ui.time() * 0.8F);
-			graphics.fill(left + 10, bottom - 10, right - 10, bottom - 8, Theme.argb(1.0F, Theme.LINE));
-			graphics.fill(left + 10, bottom - 10, left + 10 + Math.round((bannerWidth - 20) * progress), bottom - 8,
+			Paint.fill(graphics, left + 10, bottom - 10, right - 10, bottom - 8, Theme.argb(1.0F, Theme.LINE));
+			Paint.fill(graphics, left + 10, bottom - 10, left + 10 + Math.round((bannerWidth - 20) * progress), bottom - 8,
 					Theme.argb(1.0F, palette.accent()));
 
 			// Controls in the current colours.
@@ -1454,7 +1455,7 @@ final class Rows {
 					UiDraw.roundRect(graphics, cellX + 1, cellY + 1, cellX + cellWidth - 1, cellY + CELL_HEIGHT - 1, 4,
 							Theme.argb(0.7F * hovers[i], Theme.HOVER));
 				}
-				graphics.fill(cellX + 4, cellY + 8, cellX + 6, cellY + CELL_HEIGHT - 8, Theme.argb(0.4F + 0.6F * anims[i], cell.color()));
+				Paint.fill(graphics, cellX + 4, cellY + 8, cellX + 6, cellY + CELL_HEIGHT - 8, Theme.argb(0.4F + 0.6F * anims[i], cell.color()));
 				if (cell.image() != null) {
 					dev.rngdropfx.items.ItemImages.draw(graphics, cell.image(), cell.icon(), cellX + 17.0F, cellY + 13.0F, 16.0F);
 				} else {

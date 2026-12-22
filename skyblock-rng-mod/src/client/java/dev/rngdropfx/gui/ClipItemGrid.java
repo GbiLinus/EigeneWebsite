@@ -15,6 +15,7 @@ import dev.rngdropfx.detect.ItemDatabase;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemNames;
 import dev.rngdropfx.stats.Trophies;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -208,7 +209,7 @@ final class ClipItemGrid extends Rows.Row {
 			if (hover > 0.01F) {
 				UiDraw.roundRect(graphics, cellX + 1, cellY + 1, cellX + cellWidth - 1, cellY + CELL_HEIGHT - 1, 4, Theme.argb(0.7F * hover, Theme.HOVER));
 			}
-			graphics.fill(cellX + 4, cellY + 8, cellX + 6, cellY + CELL_HEIGHT - 8, Theme.argb(0.4F + 0.6F * anim, item.tier().color()));
+			Paint.fill(graphics, cellX + 4, cellY + 8, cellX + 6, cellY + CELL_HEIGHT - 8, Theme.argb(0.4F + 0.6F * anim, item.tier().color()));
 			ItemImages.draw(graphics, item.name(), fallback, cellX + 17.0F, cellY + 13.0F, 16.0F);
 			int nameColor = Theme.mix(Theme.TEXT_FAINT, Theme.mix(Theme.TEXT_SUB, Theme.TEXT, hover), 0.35F + 0.65F * anim);
 			int nameWidth = cellWidth - 9 - 20 - 26 - 4;

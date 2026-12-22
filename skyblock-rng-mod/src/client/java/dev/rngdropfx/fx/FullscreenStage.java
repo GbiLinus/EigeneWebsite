@@ -1,5 +1,6 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -34,14 +35,14 @@ final class FullscreenStage {
 		boolean themed = Theme.hudThemed();
 		int top = themed ? FxMath.mix(Theme.BG_DEEP, 0x000000, 0.25F) : 0x0B0814;
 		int bottom = themed ? FxMath.mix(Theme.BG_DEEP, 0x000000, 0.7F) : 0x020104;
-		graphics.fillGradient(0, 0, width, height, FxMath.argb(0.96F * alpha, top), FxMath.argb(0.98F * alpha, bottom));
+		Paint.fillGradient(graphics, 0, 0, width, height, FxMath.argb(0.96F * alpha, top), FxMath.argb(0.98F * alpha, bottom));
 
 		// A soft glow in the middle, in bands so a big disc stays cheap.
 		float cx = width / 2.0F;
 		float cy = height * 0.46F;
 		float reach = Math.max(width, height) * 0.5F;
 		for (int i = 0; i < 5; i++) {
-			Shapes.softDisc(graphics, cx, cy, reach * (1.0F - i * 0.17F), FxMath.argb(0.028F * alpha, accent), 3);
+			Shapes.halo(graphics, cx, cy, reach * (1.0F - i * 0.17F), FxMath.argb(0.028F * alpha, accent));
 		}
 
 		// Dust that drifts upwards and twinkles.
@@ -58,19 +59,19 @@ final class FullscreenStage {
 			int color = i % 4 == 0 ? accent : 0xFFFFFF;
 			int px = Math.round(x);
 			int py = Math.round(y);
-			graphics.fill(px, py, px + 1, py + 1, FxMath.argb(0.5F * twinkle * alpha, color));
+			Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(0.5F * twinkle * alpha, color));
 		}
 
 		// Vignette: darker towards the edges.
 		int edgeY = Math.max(8, height / 4);
-		graphics.fillGradient(0, 0, width, edgeY, FxMath.argb(0.55F * alpha, 0x000000), FxMath.argb(0.0F, 0x000000));
-		graphics.fillGradient(0, height - edgeY, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.55F * alpha, 0x000000));
+		Paint.fillGradient(graphics, 0, 0, width, edgeY, FxMath.argb(0.55F * alpha, 0x000000), FxMath.argb(0.0F, 0x000000));
+		Paint.fillGradient(graphics, 0, height - edgeY, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.55F * alpha, 0x000000));
 		int stripes = 10;
 		int stripe = Math.max(1, width / 6 / stripes);
 		for (int i = 0; i < stripes; i++) {
 			int color = FxMath.argb(0.45F * alpha * (1.0F - (i + 0.5F) / stripes) / 2.0F, 0x000000);
-			graphics.fill(i * stripe, 0, (i + 1) * stripe, height, color);
-			graphics.fill(width - (i + 1) * stripe, 0, width - i * stripe, height, color);
+			Paint.fill(graphics, i * stripe, 0, (i + 1) * stripe, height, color);
+			Paint.fill(graphics, width - (i + 1) * stripe, 0, width - i * stripe, height, color);
 		}
 	}
 }

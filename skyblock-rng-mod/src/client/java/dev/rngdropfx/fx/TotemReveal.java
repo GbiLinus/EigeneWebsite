@@ -4,6 +4,7 @@ import dev.rngdropfx.config.DyeLook;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.items.Dyes;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
@@ -81,7 +82,7 @@ final class TotemReveal {
 		// a mirrored picture is culled, so the back half of each turn shows the front again.
 		float squeeze = Math.max(0.06F, Math.abs(turn));
 		if (rest > 0.01F) {
-			Shapes.softDisc(graphics, cx, cy, drawn * 0.75F, FxMath.argb(0.18F * rest * alpha, 0xFFF6C8), 2);
+			Shapes.halo(graphics, cx, cy, drawn * 0.75F, FxMath.argb(0.18F * rest * alpha, 0xFFF6C8));
 		}
 		drawSparks(graphics, x, y, size, since, length, alpha);
 		Dyes.Dye dye = Dyes.find(itemName);
@@ -179,7 +180,7 @@ final class TotemReveal {
 			int color = SPARK_COLORS[i % SPARK_COLORS.length];
 			int sx = Math.round(px);
 			int sy = Math.round(py);
-			graphics.fill(sx - bit, sy - bit, sx + bit, sy + bit, FxMath.argb(alpha * fade, color));
+			Paint.fill(graphics, sx - bit, sy - bit, sx + bit, sy + bit, FxMath.argb(alpha * fade, color));
 		}
 	}
 }

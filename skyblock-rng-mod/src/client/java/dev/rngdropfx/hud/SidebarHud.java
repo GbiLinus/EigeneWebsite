@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -346,7 +347,7 @@ public final class SidebarHud {
 		int half = width / 2;
 		for (int x = 6; x < width - 6; x++) {
 			float fade = 1.0F - Math.abs(x - half) / (float) (half - 6);
-			graphics.fill(x, band, x + 1, band + 1, Theme.argb(0.85F * fade * fade, accent));
+			Paint.fill(graphics, x, band, x + 1, band + 1, Theme.argb(0.85F * fade * fade, accent));
 		}
 
 		int y = PAD + TITLE;

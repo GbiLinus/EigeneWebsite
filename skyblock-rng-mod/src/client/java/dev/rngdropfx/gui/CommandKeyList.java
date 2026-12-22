@@ -10,6 +10,7 @@ import org.lwjgl.glfw.GLFW;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.RngConfig.CommandKey;
 import dev.rngdropfx.tools.CommandKeys;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -124,7 +125,7 @@ final class CommandKeyList extends Rows.Row {
 		for (int i = 0; i < entries.size(); i++) {
 			CommandKey entry = entries.get(i);
 			if (i > 0) {
-				graphics.fill(x + Rows.PAD_X, rowY, x + w - Rows.PAD_X, rowY + 1, Theme.argb(1.0F, Theme.LINE));
+				Paint.fill(graphics, x + Rows.PAD_X, rowY, x + w - Rows.PAD_X, rowY + 1, Theme.argb(1.0F, Theme.LINE));
 			}
 			int[] keyButton = {x + Rows.PAD_X, rowY + 3, KEY_WIDTH};
 			keyButtons.add(keyButton);

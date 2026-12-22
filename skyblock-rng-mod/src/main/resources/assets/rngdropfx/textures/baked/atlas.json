@@ -1,0 +1,59 @@
+{
+	"pages": {
+		"common": {
+			"width": 1024,
+			"height": 832
+		}
+	},
+	"pictures": {
+		"rays": {
+			"page": "common",
+			"x": 8,
+			"y": 2,
+			"w": 512,
+			"h": 512
+		},
+		"disc_big": {
+			"page": "common",
+			"x": 522,
+			"y": 2,
+			"w": 256,
+			"h": 256
+		},
+		"glow": {
+			"page": "common",
+			"x": 2,
+			"y": 516,
+			"w": 256,
+			"h": 256
+		},
+		"spark": {
+			"page": "common",
+			"x": 260,
+			"y": 516,
+			"w": 128,
+			"h": 128
+		},
+		"shadow": {
+			"page": "common",
+			"x": 390,
+			"y": 516,
+			"w": 96,
+			"h": 96
+		},
+		"disc": {
+			"page": "common",
+			"x": 488,
+			"y": 516,
+			"w": 64,
+			"h": 64
+		},
+		"streak": {
+			"page": "common",
+			"x": 554,
+			"y": 516,
+			"w": 256,
+			"h": 16
+		}
+	}
+}

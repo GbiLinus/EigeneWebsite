@@ -7,6 +7,7 @@ import java.util.Locale;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -623,7 +624,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		drawLetterbox(graphics, t, cover);
 		float fade = 1.0F - cover;
 		if (fade > 0.01F) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
+			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
 		}
 		frame.unclip(graphics);
 		frame.pop(graphics);
@@ -653,7 +654,7 @@ final class VoidgloomAnimation implements HudAnimation {
 						// The focus moves from the island to the drop: everything behind it goes soft and dark.
 						drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
 						float dim = 0.45F * FxMath.clamp01(clock.sinceReveal(t) / 0.5F);
-						graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(dim, 0x05020A));
+						Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(dim, 0x05020A));
 					}
 				}
 				case SCENE -> {
@@ -931,7 +932,7 @@ final class VoidgloomAnimation implements HudAnimation {
 			Sprites.bar(graphics, sx, sy, sx + (float) Math.cos(angle) * length, sy + (float) Math.sin(angle) * length, 1.3F,
 					FxMath.argb(0.95F, FxMath.mix(VOID_LIGHT, 0xFFFFFF, cracks)));
 		}
-		Shapes.softDisc(graphics, p[0], p[1], unit * (0.6F + cracks), FxMath.argb(0.16F * cracks, 0xFFFFFF), 2);
+		Shapes.halo(graphics, p[0], p[1], unit * (0.6F + cracks), FxMath.argb(0.16F * cracks, 0xFFFFFF));
 	}
 
 	/**
@@ -954,11 +955,11 @@ final class VoidgloomAnimation implements HudAnimation {
 			camera.project(x + (float) Math.cos(yaw) * out, 0.2F + up + (inwards ? 0.0F : 0.4F * f), (float) Math.sin(yaw) * out, p);
 			float size = (1.6F - f) * p[2];
 			int color = i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? VOID_LIGHT : VOID;
-			graphics.fill(Math.round(p[0] - size), Math.round(p[1] - size), Math.round(p[0] + size), Math.round(p[1] + size),
+			Paint.fill(graphics, Math.round(p[0] - size), Math.round(p[1] - size), Math.round(p[0] + size), Math.round(p[1] + size),
 					FxMath.argb(1.0F - f * 0.7F, color));
 		}
 		camera.project(x, 1.0F, 0.0F, p);
-		Shapes.softDisc(graphics, p[0], p[1], camera.zoom * p[2] * (0.8F + 0.6F * f), FxMath.argb(0.35F * (1.0F - f), VOID_LIGHT), 2);
+		Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * (0.8F + 0.6F * f), FxMath.argb(0.35F * (1.0F - f), VOID_LIGHT));
 	}
 
 	/** The explosion: a flash, a ball of void fire, shockwaves over the island, pearls and sparks. */
@@ -968,8 +969,8 @@ final class VoidgloomAnimation implements HudAnimation {
 		float unit = camera.zoom * p[2];
 		float core = 1.0F - FxMath.clamp01(e / 0.55F);
 		if (core > 0.0F) {
-			Shapes.softDisc(graphics, p[0], p[1], unit * (0.6F + 2.0F * (1.0F - core)), FxMath.argb(0.3F * core, VOID_LIGHT), 2);
-			Shapes.softDisc(graphics, p[0], p[1], unit * (0.4F + 1.0F * (1.0F - core)), FxMath.argb(0.4F * core, 0xFFFFFF), 2);
+			Shapes.halo(graphics, p[0], p[1], unit * (0.6F + 2.0F * (1.0F - core)), FxMath.argb(0.3F * core, VOID_LIGHT));
+			Shapes.halo(graphics, p[0], p[1], unit * (0.4F + 1.0F * (1.0F - core)), FxMath.argb(0.4F * core, 0xFFFFFF));
 			Shapes.disc(graphics, p[0], p[1], unit * 0.5F * core + 1.0F, FxMath.argb(core, 0xFFFFFF));
 		}
 		float[] q = new float[3];
@@ -1066,7 +1067,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		float left = 20.0F;
 		typed(graphics, font, "VOIDGLOOM SERAPH", left, y, 1.35F, since, 26.0F, ACCENT, out, -1, t);
 		float line = FxMath.easeOutCubic(FxMath.clamp01((since - 0.1F) / 0.5F));
-		graphics.fill(Math.round(left), Math.round(y + 14.0F), Math.round(left + 108.0F * line), Math.round(y + 15.0F), FxMath.argb(0.8F * out, ACCENT));
+		Paint.fill(graphics, Math.round(left), Math.round(y + 14.0F), Math.round(left + 108.0F * line), Math.round(y + 15.0F), FxMath.argb(0.8F * out, ACCENT));
 		typed(graphics, font, Component.translatable("rngdropfx.voidgloom.title_sub").getString(), left, y + 18.0F, 0.6F, since - 0.4F, 40.0F,
 				VOID_LIGHT, 0.85F * out, -1, t);
 	}
@@ -1103,7 +1104,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	private void drawGreatReveal(GuiGraphicsExtractor graphics, Font font, Confetti confetti, float t, int part, SceneFrame frame, int width) {
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fill(0, 0, w, h, 0xFF000000);
+		Paint.fill(graphics, 0, 0, w, h, 0xFF000000);
 		if (part < reveal) {
 			return;
 		}
@@ -1114,13 +1115,13 @@ final class VoidgloomAnimation implements HudAnimation {
 		int accent = event.itemColor() == 0 ? ACCENT : event.itemColor();
 		// A faint haze of void around the light.
 		float haze = FxMath.clamp01((since - 0.2F) / 0.8F) * visible;
-		Shapes.softDisc(graphics, cx, cy + 10.0F, 190.0F, FxMath.argb(0.12F * haze, VOID), 4);
+		Shapes.halo(graphics, cx, cy + 10.0F, 190.0F, FxMath.argb(0.12F * haze, VOID));
 		// The point of light grows, then flares.
 		float ignite = FxMath.clamp01(since / 0.3F);
 		float flare = FxMath.clamp01((since - 0.25F) / 0.25F);
 		float flareFade = 1.0F - FxMath.clamp01((since - 0.5F) / 1.2F);
 		float spark = 1.0F - 0.75F * FxMath.clamp01((since - 0.4F) / 0.5F);
-		Shapes.softDisc(graphics, cx, cy, 3.0F + 16.0F * ignite * ignite, FxMath.argb(0.5F * spark * visible, 0xFFFFFF), 2);
+		Shapes.halo(graphics, cx, cy, 3.0F + 16.0F * ignite * ignite, FxMath.argb(0.5F * spark * visible, 0xFFFFFF));
 		Shapes.disc(graphics, cx, cy, 1.0F + 2.5F * ignite, FxMath.argb(spark * visible, 0xFFFFFF));
 		if (flare > 0.0F) {
 			// An anamorphic streak across the frame.
@@ -1144,7 +1145,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		if (RngConfig.get().lightRays) {
 			DropAnimation.drawRays(graphics, cx, cy, t, visible * FxMath.clamp01((since - 0.3F) / 0.4F), 5, 1.3F, accent);
 		}
-		Shapes.softDisc(graphics, cx, cy, 44.0F * pop, FxMath.argb(0.08F * visible, accent), 2);
+		Shapes.halo(graphics, cx, cy, 44.0F * pop, FxMath.argb(0.08F * visible, accent));
 		// The light becomes the drop, and it rushes at you like a totem.
 		float flight = since - 0.3F;
 		float bob = flight >= TotemReveal.FLIGHT ? (float) Math.sin(t * 2.2F) * 1.4F : 0.0F;
@@ -1174,8 +1175,8 @@ final class VoidgloomAnimation implements HudAnimation {
 		}
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fill(0, 0, w, bar, FxMath.argb(alpha, 0x000000));
-		graphics.fill(0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
+		Paint.fill(graphics, 0, 0, w, bar, FxMath.argb(alpha, 0x000000));
+		Paint.fill(graphics, 0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
 	}
 
 	/** Impact frames: a flash on the hits, red on the Ferocity, white on the blast. */
@@ -1210,7 +1211,7 @@ final class VoidgloomAnimation implements HudAnimation {
 			color = FxMath.mix(0xFFFFFF, VOID_LIGHT, FxMath.clamp01(e / 0.35F));
 		}
 		if (flash > 0.01F) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(flash, color));
+			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(flash, color));
 		}
 	}
 

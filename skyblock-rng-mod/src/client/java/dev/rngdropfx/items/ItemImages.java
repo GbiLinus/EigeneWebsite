@@ -12,10 +12,10 @@ import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.Paint;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -331,7 +331,7 @@ public final class ItemImages {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(centerX - width * scale / 2.0F, centerY - height * scale / 2.0F);
 		graphics.pose().scale(scale, scale);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, icon.texture(), 0, 0, 0.0F, 0.0F, width, height, width, height);
+		Paint.texture(graphics, icon.texture(), width, height, 0.0F, 0.0F, width, height, 0.0F, 0.0F, 0xFFFFFFFF);
 		graphics.pose().popMatrix();
 	}
 }

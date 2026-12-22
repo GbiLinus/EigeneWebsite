@@ -16,6 +16,7 @@ import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -301,7 +302,7 @@ final class PlinkoAnimation implements HudAnimation {
 			if (config.screenFlash) {
 				float flash = (1.0F - FxMath.clamp01(since / 0.45F)) * 0.35F;
 				if (flash > 0.004F) {
-					graphics.fill(0, 0, width, height, FxMath.argb(flash, 0xFFD700));
+					Paint.fill(graphics, 0, 0, width, height, FxMath.argb(flash, 0xFFD700));
 				}
 			}
 			if (config.edgeGlow) {
@@ -354,24 +355,24 @@ final class PlinkoAnimation implements HudAnimation {
 			int chrome = jackpotTime >= 0.0F ? FxMath.hsv(time * 0.3F, 0.7F, 1.0F) : Theme.accent();
 			UiDraw.shadow(graphics, left, 0, right, bottom, 8, visible);
 			UiDraw.roundRect(graphics, left, 0, right, bottom, 8, FxMath.argb(0.94F * visible, Theme.PANEL));
-			graphics.fillGradient(left + 1, 3, right - 1, round(TITLE_HEIGHT + 8), FxMath.argb(0.2F * visible, chrome), FxMath.argb(0.0F, chrome));
+			Paint.fillGradient(graphics, left + 1, 3, right - 1, round(TITLE_HEIGHT + 8), FxMath.argb(0.2F * visible, chrome), FxMath.argb(0.0F, chrome));
 			UiDraw.roundBorder(graphics, left, 0, right, bottom, 8, FxMath.argb(visible, Theme.LINE_STRONG));
 			UiDraw.glowLine(graphics, left + 10, right - 10, 0, visible, chrome);
 			int split = round(LIST_LEFT - 7.0F);
-			graphics.fill(split, round(TITLE_HEIGHT), split + 1, bottom - 8, FxMath.argb(visible, Theme.LINE));
+			Paint.fill(graphics, split, round(TITLE_HEIGHT), split + 1, bottom - 8, FxMath.argb(visible, Theme.LINE));
 			return;
 		}
 		int accent = jackpotTime >= 0.0F ? FxMath.hsv(time * 0.3F, 0.7F, 1.0F) : 0xB57EDC;
-		graphics.fill(left, 0, right, bottom, FxMath.argb(0.82F * visible, 0x0B0814));
-		graphics.fillGradient(left, 0, right, round(TITLE_HEIGHT + 6), FxMath.argb(0.35F * visible, 0x6A2CA0), FxMath.argb(0.0F, 0x6A2CA0));
+		Paint.fill(graphics, left, 0, right, bottom, FxMath.argb(0.82F * visible, 0x0B0814));
+		Paint.fillGradient(graphics, left, 0, right, round(TITLE_HEIGHT + 6), FxMath.argb(0.35F * visible, 0x6A2CA0), FxMath.argb(0.0F, 0x6A2CA0));
 		int border = FxMath.argb(visible, accent);
-		graphics.fill(left, 0, right, 1, border);
-		graphics.fill(left, bottom - 1, right, bottom, border);
-		graphics.fill(left, 0, left + 1, bottom, border);
-		graphics.fill(right - 1, 0, right, bottom, border);
+		Paint.fill(graphics, left, 0, right, 1, border);
+		Paint.fill(graphics, left, bottom - 1, right, bottom, border);
+		Paint.fill(graphics, left, 0, left + 1, bottom, border);
+		Paint.fill(graphics, right - 1, 0, right, bottom, border);
 		// Separator between board and list.
 		int split = round(LIST_LEFT - 7.0F);
-		graphics.fill(split, round(TITLE_HEIGHT), split + 1, bottom - 6, FxMath.argb(0.3F * visible, 0xFFFFFF));
+		Paint.fill(graphics, split, round(TITLE_HEIGHT), split + 1, bottom - 6, FxMath.argb(0.3F * visible, 0xFFFFFF));
 	}
 
 	private void drawTitle(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
@@ -402,7 +403,7 @@ final class PlinkoAnimation implements HudAnimation {
 				}
 				int px = round(BOARD_CENTER + x);
 				int py = round(y);
-				graphics.fill(px - 1, py - 1, px + 1, py + 1, pinColor);
+				Paint.fill(graphics, px - 1, py - 1, px + 1, py + 1, pinColor);
 			}
 		}
 		// Pins light up for a moment when a ball hits them.
@@ -420,9 +421,9 @@ final class PlinkoAnimation implements HudAnimation {
 				int color = FxMath.argb(glow * visible, MYSTERY);
 				int px = round(BOARD_CENTER + ball.xAt(row));
 				int py = round(BOARD_TOP + row * DY);
-				graphics.fill(px - 2, py - 2, px + 2, py + 2, color);
-				graphics.fill(px - 1, py - 3, px + 1, py + 3, FxMath.argb(glow * 0.6F * visible, 0xFFFFFF));
-				graphics.fill(px - 3, py - 1, px + 3, py + 1, FxMath.argb(glow * 0.6F * visible, 0xFFFFFF));
+				Paint.fill(graphics, px - 2, py - 2, px + 2, py + 2, color);
+				Paint.fill(graphics, px - 1, py - 3, px + 1, py + 3, FxMath.argb(glow * 0.6F * visible, 0xFFFFFF));
+				Paint.fill(graphics, px - 3, py - 1, px + 3, py + 1, FxMath.argb(glow * 0.6F * visible, 0xFFFFFF));
 			}
 		}
 	}
@@ -439,12 +440,12 @@ final class PlinkoAnimation implements HudAnimation {
 			int right = round(cx + DX / 2.0F - 1.0F);
 			float hit = 1.0F - FxMath.clamp01((time - slotHitTime[slot]) / 0.5F);
 			float fill = 0.22F + 0.45F * hit + (ring == 0 ? 0.12F * FxMath.pulse(time, 4.0F) : 0.0F);
-			graphics.fillGradient(left, slotTop, right, slotBottom, FxMath.argb(fill * visible * 0.6F, color), FxMath.argb(fill * visible, color));
-			graphics.fill(left, slotBottom - 1, right, slotBottom, FxMath.argb(visible, color));
+			Paint.fillGradient(graphics, left, slotTop, right, slotBottom, FxMath.argb(fill * visible * 0.6F, color), FxMath.argb(fill * visible, color));
+			Paint.fill(graphics, left, slotBottom - 1, right, slotBottom, FxMath.argb(visible, color));
 			// Walls between the slots.
-			graphics.fill(left - 1, slotTop - 6, left, slotBottom, wall);
+			Paint.fill(graphics, left - 1, slotTop - 6, left, slotBottom, wall);
 			if (slot == SLOTS - 1) {
-				graphics.fill(right, slotTop - 6, right + 1, slotBottom, wall);
+				Paint.fill(graphics, right, slotTop - 6, right + 1, slotBottom, wall);
 			}
 			NucleusReward last = slotLast[slot];
 			if (last != null) {
@@ -477,7 +478,7 @@ final class PlinkoAnimation implements HudAnimation {
 			if (flash > 0.01F) {
 				int left = Math.round(cx - DX / 2.0F + 1.0F);
 				int right = Math.round(cx + DX / 2.0F - 1.0F);
-				graphics.fill(left, slotTop, right, Math.round(slotTop + SLOT_HEIGHT), FxMath.argb(0.75F * flash * visible, 0xFFFFFF));
+				Paint.fill(graphics, left, slotTop, right, Math.round(slotTop + SLOT_HEIGHT), FxMath.argb(0.75F * flash * visible, 0xFFFFFF));
 			}
 			float ringSize = 4.0F + 16.0F * FxMath.easeOutCubic(f) * (ring <= 1 ? 1.4F : 1.0F);
 			float ringAlpha = (1.0F - f) * visible;
@@ -485,14 +486,14 @@ final class PlinkoAnimation implements HudAnimation {
 				double angle = Math.PI * 2.0 * k / 12.0;
 				float px = cx + (float) Math.cos(angle) * ringSize;
 				float py = slotTop + 7.0F + (float) Math.sin(angle) * ringSize * 0.7F;
-				graphics.fill(Math.round(px) - 1, Math.round(py) - 1, Math.round(px) + 1, Math.round(py) + 1, FxMath.argb(ringAlpha, color));
+				Paint.fill(graphics, Math.round(px) - 1, Math.round(py) - 1, Math.round(px) + 1, Math.round(py) + 1, FxMath.argb(ringAlpha, color));
 			}
 		}
 		// Up out of the slot and back, a bit bigger on the way.
 		float jump = (float) Math.sin(Math.PI * f) * 11.0F;
 		float size = 10.0F + 6.0F * (float) Math.sin(Math.PI * f) * (1.0F - 0.3F * f);
 		if (f < 1.0F) {
-			Shapes.softDisc(graphics, cx, slotTop + 7.0F - jump, size * 0.9F, FxMath.argb(0.35F * (1.0F - f) * visible, color), 4);
+			Shapes.halo(graphics, cx, slotTop + 7.0F - jump, size * 0.9F, FxMath.argb(0.35F * (1.0F - f) * visible, color));
 		}
 		ItemImages.draw(graphics, reward.name(), fallbackStack(ring), cx, slotTop + 7.0F - jump, size);
 	}
@@ -528,7 +529,7 @@ final class PlinkoAnimation implements HudAnimation {
 			circle(graphics, pos[0], pos[1], BALL_RADIUS + 1.0F, FxMath.argb(visible * 0.9F, FxMath.mix(color, 0x000000, 0.45F)));
 			circle(graphics, pos[0], pos[1], BALL_RADIUS, FxMath.argb(visible, color));
 			// A small highlight and the question mark.
-			graphics.fill(Math.round(pos[0]) - 3, Math.round(pos[1]) - 4, Math.round(pos[0]) - 1, Math.round(pos[1]) - 3,
+			Paint.fill(graphics, Math.round(pos[0]) - 3, Math.round(pos[1]) - 4, Math.round(pos[0]) - 1, Math.round(pos[1]) - 3,
 					FxMath.argb(0.9F * visible, 0xFFFFFF));
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(pos[0], pos[1]);
@@ -571,7 +572,7 @@ final class PlinkoAnimation implements HudAnimation {
 		graphics.pose().translate(x, y);
 		for (int dy = -r; dy <= r; dy++) {
 			int half = (int) Math.round(Math.sqrt(Math.max(0, radius * radius - dy * dy)));
-			graphics.fill(-half, dy, half + 1, dy + 1, color);
+			Paint.fill(graphics, -half, dy, half + 1, dy + 1, color);
 		}
 		graphics.pose().popMatrix();
 	}
@@ -672,7 +673,7 @@ final class PlinkoAnimation implements HudAnimation {
 			UiDraw.roundBorder(graphics, left, round(y - 6.0F), right, boxBottom, 6,
 					FxMath.argb(alpha, FxMath.hsv(time * 0.6F, 0.6F, 1.0F)));
 		} else {
-			graphics.fill(left, round(y - 6.0F), right, round(y + font.lineHeight * 2.6F + 20.0F), FxMath.argb(0.7F * alpha, 0x120A00));
+			Paint.fill(graphics, left, round(y - 6.0F), right, round(y + font.lineHeight * 2.6F + 20.0F), FxMath.argb(0.7F * alpha, 0x120A00));
 		}
 		DropAnimation.drawChars(graphics, font, text, BOARD_CENTER - textWidth / 2.0F, y, textScale, true, alpha, 1.5F, time,
 				(index, charCenter) -> FxMath.hsv(time * 0.6F + index * 0.08F, 0.7F, 1.0F));

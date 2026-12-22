@@ -1,119 +1,145 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.ui.Atlas;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Matrix3x2fc;
 
-/** Small drawing helpers for the animations: smooth discs, big soft discs and fixed random numbers. */
+/** Round shapes with smooth edges, soft light and fixed random numbers for the animations. */
 final class Shapes {
-	/** Steps per GUI pixel for {@link #disc}: half pixels, so small round shapes do not look blocky. */
-	private static final float SUB = 2.0F;
+	/** The baked disc has one soft texel around its edge: how much bigger the picture is than the disc in it. */
+	private static final float DISC_MARGIN = 64.0F / 60.0F;
+	private static final float BIG_DISC_MARGIN = 256.0F / 252.0F;
+	private static final int MAX_CORNERS = 96;
+	/** Cosine and sine around the circle for {@value #MAX_CORNERS} corners. */
+	private static final float[] COS = new float[MAX_CORNERS + 1];
+	private static final float[] SIN = new float[MAX_CORNERS + 1];
+
+	private static Atlas.Sprite disc;
+	private static Atlas.Sprite bigDisc;
+	private static Atlas.Sprite glow;
+	private static Atlas.Sprite spark;
+	private static Atlas.Sprite rays;
+
+	static {
+		for (int i = 0; i <= MAX_CORNERS; i++) {
+			COS[i] = (float) Math.cos(Math.PI * 2.0 * i / MAX_CORNERS);
+			SIN[i] = (float) Math.sin(Math.PI * 2.0 * i / MAX_CORNERS);
+		}
+	}
 
 	private Shapes() {
 	}
 
-	/** A filled circle, drawn by the graphics card as one shape (in half-pixel rows if that is not possible). */
+	/** A filled circle with a smooth edge. */
 	static void disc(GuiGraphicsExtractor graphics, float cx, float cy, float radius, int argb) {
-		if (radius <= 0.25F || (argb >>> 24) == 0 || circle(graphics, cx, cy, radius, argb)) {
+		if (radius <= 0.05F || (argb >>> 24) == 0) {
 			return;
 		}
-		graphics.pose().pushMatrix();
-		graphics.pose().scale(1.0F / SUB, 1.0F / SUB);
-		float x = cx * SUB;
-		float y = cy * SUB;
-		float r = radius * SUB;
-		int top = Math.round(y - r);
-		int bottom = Math.round(y + r);
-		for (int row = top; row < bottom; row++) {
-			float dy = row + 0.5F - y;
-			float half = (float) Math.sqrt(Math.max(0.0F, r * r - dy * dy));
-			int left = Math.round(x - half);
-			int right = Math.round(x + half);
-			if (right > left) {
-				graphics.fill(left, row, right, row + 1, argb);
-			}
+		if (disc == null) {
+			disc = Atlas.sprite("disc");
+			bigDisc = Atlas.sprite("disc_big");
 		}
-		graphics.pose().popMatrix();
+		boolean big = radius * scale(graphics) > 20.0F;
+		float r = radius * (big ? BIG_DISC_MARGIN : DISC_MARGIN);
+		Paint.sprite(graphics, big ? bigDisc : disc, cx - r, cy - r, cx + r, cy + r, argb);
 	}
 
 	/**
-	 * A big filled circle. Drawn by the graphics card as one shape; if that is not possible, in
-	 * horizontal bands of {@code band} pixels, which is cheap but shows steps.
+	 * Soft light around a point: strongest in the middle, gone at {@code radius}. It covers a little of what is
+	 * below, like haze; see {@link #light} for light that only adds.
 	 */
-	static void softDisc(GuiGraphicsExtractor graphics, float cx, float cy, float radius, int argb, int band) {
-		if (radius <= 0.5F || (argb >>> 24) == 0 || circle(graphics, cx, cy, radius, argb)) {
+	static void glow(GuiGraphicsExtractor graphics, float cx, float cy, float radius, int argb) {
+		if (radius <= 0.1F || (argb >>> 24) == 0) {
 			return;
 		}
-		int step = Math.max(1, band);
-		int top = Math.round(cy - radius);
-		int bottom = Math.round(cy + radius);
-		for (int y = top; y < bottom; y += step) {
-			float dy = y + step / 2.0F - cy;
-			float half = (float) Math.sqrt(Math.max(0.0F, radius * radius - dy * dy));
-			int left = Math.round(cx - half);
-			int right = Math.round(cx + half);
-			if (right > left) {
-				graphics.fill(left, y, right, Math.min(bottom, y + step), argb);
+		Paint.sprite(graphics, glowSprite(), cx - radius, cy - radius, cx + radius, cy + radius, argb);
+	}
+
+	/**
+	 * A halo that lights up about the area of a disc of {@code radius} in that colour, but fades out softly to
+	 * its edge instead of ending in one.
+	 */
+	static void halo(GuiGraphicsExtractor graphics, float cx, float cy, float radius, int argb) {
+		int alpha = Math.min(255, Math.round((argb >>> 24) * 1.6F));
+		glow(graphics, cx, cy, radius * 1.5F, alpha << 24 | argb & 0xFFFFFF);
+	}
+
+	/** Soft light around a point that adds to what is below, as light does. */
+	static void light(GuiGraphicsExtractor graphics, float cx, float cy, float radius, int argb) {
+		if (radius <= 0.1F || (argb >>> 24) == 0) {
+			return;
+		}
+		Paint.light(graphics, glowSprite(), cx - radius, cy - radius, cx + radius, cy + radius, argb);
+	}
+
+	private static Atlas.Sprite glowSprite() {
+		if (glow == null) {
+			glow = Atlas.sprite("glow");
+		}
+		return glow;
+	}
+
+	/** A glint: a small star of light with four thin points, {@code size} from tip to tip. */
+	static void spark(GuiGraphicsExtractor graphics, float cx, float cy, float size, float angle, int argb) {
+		if (spark == null) {
+			spark = Atlas.sprite("spark");
+		}
+		Paint.sprite(graphics, spark, cx, cy, size, size, angle, argb, true);
+	}
+
+	/** Beams of light from a point in all directions, reaching {@code radius} far. */
+	static void rays(GuiGraphicsExtractor graphics, float cx, float cy, float radius, float angle, int argb) {
+		if (rays == null) {
+			rays = Atlas.sprite("rays");
+		}
+		Paint.sprite(graphics, rays, cx, cy, radius * 2.0F, radius * 2.0F, angle, argb, true);
+	}
+
+	/** How many screen pixels one unit is in the current pose, before the GUI scale. */
+	static float scale(GuiGraphicsExtractor graphics) {
+		Matrix3x2fc pose = graphics.pose();
+		return (float) Math.sqrt(Math.abs(pose.m00() * pose.m11() - pose.m01() * pose.m10()));
+	}
+
+	/** How many corners a circle of this radius in screen pixels needs to look round: 12 to {@value #MAX_CORNERS}, a divisor of it. */
+	static int circleCorners(float screenRadius) {
+		if (!(screenRadius > 6.0F)) {
+			return 12;
+		}
+		return screenRadius < 24.0F ? 24 : screenRadius < 70.0F ? 48 : MAX_CORNERS;
+	}
+
+	/** A circle outline with soft edges. */
+	static void ring(GuiGraphicsExtractor graphics, float cx, float cy, float radius, float width, int argb) {
+		if ((argb >>> 24) == 0 || radius <= 0.0F) {
+			return;
+		}
+		float scale = scale(graphics);
+		int corners = circleCorners(radius * scale);
+		int step = MAX_CORNERS / corners;
+		// Half a screen pixel of the edge fades out on both sides.
+		float feather = 0.5F / Math.max(0.05F, scale);
+		float outer = radius + width / 2.0F;
+		float inner = Math.max(0.0F, radius - width / 2.0F);
+		int clear = argb & 0xFFFFFF;
+		for (int i = 0; i < MAX_CORNERS; i += step) {
+			float c0 = COS[i];
+			float s0 = SIN[i];
+			float c1 = COS[i + step];
+			float s1 = SIN[i + step];
+			band(graphics, cx, cy, c0, s0, c1, s1, outer, inner, argb, argb);
+			band(graphics, cx, cy, c0, s0, c1, s1, outer + feather, outer, clear, argb);
+			if (inner > feather) {
+				band(graphics, cx, cy, c0, s0, c1, s1, inner, inner - feather, argb, clear);
 			}
 		}
 	}
 
-	/** A circle as one polygon, with enough corners for its size on the screen; false if polygons cannot be drawn. */
-	private static boolean circle(GuiGraphicsExtractor graphics, float cx, float cy, float radius, int argb) {
-		org.joml.Matrix3x2fc pose = graphics.pose();
-		float scale = (float) Math.sqrt(Math.abs(pose.m00() * pose.m11() - pose.m01() * pose.m10()));
-		int corners = circleCorners(radius * scale);
-		float[] xs = new float[corners];
-		float[] ys = new float[corners];
-		for (int i = 0; i < corners; i++) {
-			double angle = Math.PI * 2.0 * i / corners;
-			xs[i] = cx + (float) Math.cos(angle) * radius;
-			ys[i] = cy + (float) Math.sin(angle) * radius;
-		}
-		return Polygons.polygon(graphics, xs, ys, corners, argb);
-	}
-
-	/** How many corners a circle of this radius in screen pixels needs to look round: 12 to 96. */
-	static int circleCorners(float screenRadius) {
-		if (!Float.isFinite(screenRadius)) {
-			return 12;
-		}
-		return Math.max(12, Math.min(96, 12 + Math.round(screenRadius * 0.75F)));
-	}
-
-	/** A thin circle outline, drawn as one shape (as short bars around it if that is not possible). */
-	static void ring(GuiGraphicsExtractor graphics, float cx, float cy, float radius, float width, int argb) {
-		int segments = Math.max(12, Math.min(96, Math.round(radius * 0.8F)));
-		if ((argb >>> 24) == 0) {
-			return;
-		}
-		float outer = radius + width / 2.0F;
-		float inner = Math.max(0.0F, radius - width / 2.0F);
-		float[] corners = new float[segments * 8];
-		for (int i = 0; i < segments; i++) {
-			double a0 = Math.PI * 2.0 * i / segments;
-			double a1 = Math.PI * 2.0 * (i + 1) / segments;
-			float c0 = (float) Math.cos(a0);
-			float s0 = (float) Math.sin(a0);
-			float c1 = (float) Math.cos(a1);
-			float s1 = (float) Math.sin(a1);
-			int k = i * 8;
-			corners[k] = cx + c0 * outer;
-			corners[k + 1] = cy + s0 * outer;
-			corners[k + 2] = cx + c1 * outer;
-			corners[k + 3] = cy + s1 * outer;
-			corners[k + 4] = cx + c1 * inner;
-			corners[k + 5] = cy + s1 * inner;
-			corners[k + 6] = cx + c0 * inner;
-			corners[k + 7] = cy + s0 * inner;
-		}
-		if (Polygons.quads(graphics, corners, segments, argb)) {
-			return;
-		}
-		for (int i = 0; i < segments; i++) {
-			double a0 = Math.PI * 2.0 * i / segments;
-			double a1 = Math.PI * 2.0 * (i + 1) / segments;
-			Sprites.bar(graphics, cx + (float) Math.cos(a0) * radius, cy + (float) Math.sin(a0) * radius, cx + (float) Math.cos(a1) * radius,
-					cy + (float) Math.sin(a1) * radius, width, argb);
-		}
+	private static void band(GuiGraphicsExtractor graphics, float cx, float cy, float c0, float s0, float c1, float s1, float outer, float inner,
+			int outside, int inside) {
+		Paint.quad(graphics, cx + c0 * outer, cy + s0 * outer, cx + c1 * outer, cy + s1 * outer, cx + c1 * inner, cy + s1 * inner, cx + c0 * inner,
+				cy + s0 * inner, outside, outside, inside, inside);
 	}
 
 	/** A fixed pseudo-random number in 0..1 for an index. */

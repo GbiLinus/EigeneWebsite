@@ -5,6 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
@@ -115,7 +116,7 @@ final class Confetti {
 			graphics.pose().translate(piece.x, piece.y);
 			graphics.pose().rotate(piece.rotation);
 			graphics.pose().scale(Math.max(0.15F, flip) * piece.width, piece.height);
-			graphics.fill(-1, -1, 1, 1, FxMath.argb(alpha, piece.color));
+			Paint.fill(graphics, -1, -1, 1, 1, FxMath.argb(alpha, piece.color));
 			graphics.pose().popMatrix();
 		}
 	}

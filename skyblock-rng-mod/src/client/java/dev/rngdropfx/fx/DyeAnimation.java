@@ -9,6 +9,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.Dyes;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -177,7 +178,7 @@ final class DyeAnimation implements HudAnimation {
 		}
 		// The flash of the splash, in the dye's colour.
 		if (since >= 0.0F && since < 0.4F) {
-			graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
+			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
 					FxMath.argb(0.32F * (1.0F - since / 0.4F) * cover, DyeArt.shade(paint, 0.4F)));
 		}
 		frame.unclip(graphics);
@@ -187,11 +188,11 @@ final class DyeAnimation implements HudAnimation {
 	/** A dark stage lit from the middle in the dye's colour, once it is there. */
 	private void drawBackground(GuiGraphicsExtractor graphics, float time, float cover, int paint) {
 		float lit = FxMath.clamp01((time - IMPACT) / 0.5F);
-		graphics.fillGradient(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.5F * cover, 0x07070D),
+		Paint.fillGradient(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.5F * cover, 0x07070D),
 				FxMath.argb(0.5F * cover, FxMath.mix(0x07070D, paint, 0.18F * lit)));
 		if (lit > 0.0F) {
-			Shapes.softDisc(graphics, FLASK_X, FLASK_Y, 120.0F, FxMath.argb(0.08F * lit * cover, paint), 3);
-			Shapes.softDisc(graphics, FLASK_X, FLASK_Y, 70.0F, FxMath.argb(0.08F * lit * cover, paint), 2);
+			Shapes.halo(graphics, FLASK_X, FLASK_Y, 120.0F, FxMath.argb(0.08F * lit * cover, paint));
+			Shapes.halo(graphics, FLASK_X, FLASK_Y, 70.0F, FxMath.argb(0.08F * lit * cover, paint));
 		}
 	}
 
@@ -201,7 +202,7 @@ final class DyeAnimation implements HudAnimation {
 		float charge = FxMath.clamp01(time / IMPACT);
 		float pulse = 0.7F + 0.3F * FxMath.pulse(time, 9.0F);
 		float middle = splashY();
-		Shapes.softDisc(graphics, FLASK_X, middle, 6.0F + 30.0F * charge, FxMath.argb(0.12F * cover * pulse, tierColor), 2);
+		Shapes.halo(graphics, FLASK_X, middle, 6.0F + 30.0F * charge, FxMath.argb(0.12F * cover * pulse, tierColor));
 		Shapes.disc(graphics, FLASK_X, middle, 2.0F + 5.0F * charge * pulse, FxMath.argb(0.8F * cover, FxMath.mix(tierColor, 0xFFFFFF, 0.5F)));
 		for (int i = 0; i < 14; i++) {
 			float angle = (float) (Math.PI * 2.0 * Shapes.hash(seed + i * 3));
@@ -300,7 +301,7 @@ final class DyeAnimation implements HudAnimation {
 		float cx = FLASK_X + baseSize * 0.28F * (float) Math.sin(u * Math.PI * 1.5) * rest;
 		float cy = y - baseSize * 0.3F * (float) Math.sin(u * Math.PI) * rest;
 		float tilt = 0.35F * (float) Math.sin(u * Math.PI * 2.0) * rest;
-		Shapes.softDisc(graphics, cx, cy, baseSize * scale * 0.7F, FxMath.argb(0.2F * rest * cover, DyeArt.shade(paint, 0.4F)), 2);
+		Shapes.halo(graphics, cx, cy, baseSize * scale * 0.7F, FxMath.argb(0.2F * rest * cover, DyeArt.shade(paint, 0.4F)));
 		// Sparks: the dye's colours, the totem's green and yellow, and white.
 		int[] totemColors = {0x7CFC3B, 0xFFE94A, 0xFFFFFF};
 		for (int i = 0; i < 40; i++) {
@@ -373,7 +374,7 @@ final class DyeAnimation implements HudAnimation {
 		}
 		float nameY = 128.0F;
 		// A dark band behind the text so it reads over the splash.
-		graphics.fillGradient(0, Math.round(nameY - 6.0F), Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
+		Paint.fillGradient(graphics, 0, Math.round(nameY - 6.0F), Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
 				FxMath.argb(0.0F, 0x000000), FxMath.argb(0.55F * cover * nameIn, 0x000000));
 		DropAnimation.drawChars(graphics, font, name, SceneFrame.WIDTH / 2.0F - nameWidth / 2.0F, nameY, nameScale, true, cover * nameIn, 0.6F, time,
 				DyeArt.nameColors(dye, time));

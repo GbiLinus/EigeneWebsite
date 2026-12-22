@@ -8,6 +8,7 @@ import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.tools.Enchants;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -194,7 +195,7 @@ final class EnchantLookup extends Rows.Row {
 
 	private int section(GuiGraphicsExtractor graphics, Font font, String label, int top) {
 		UiDraw.text(graphics, font, label, x + Rows.PAD_X, top, Theme.argb(1.0F, Theme.TEXT_MUTED));
-		graphics.fill(x + Rows.PAD_X + font.width(label) + 6, top + 4, x + w - Rows.PAD_X, top + 5, Theme.argb(1.0F, Theme.LINE));
+		Paint.fill(graphics, x + Rows.PAD_X + font.width(label) + 6, top + 4, x + w - Rows.PAD_X, top + 5, Theme.argb(1.0F, Theme.LINE));
 		return top + 12;
 	}
 

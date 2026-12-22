@@ -7,6 +7,7 @@ import java.util.Map;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SettingsCode;
 import dev.rngdropfx.config.SettingsProfiles;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -112,7 +113,7 @@ final class ProfileList extends Rows.Row {
 			SettingsProfiles.Profile profile = profiles.get(i);
 			int rowY = top + i * LINE;
 			if (i > 0) {
-				graphics.fill(x + Rows.PAD_X, rowY, x + w - Rows.PAD_X, rowY + 1, Theme.argb(1.0F, Theme.LINE));
+				Paint.fill(graphics, x + Rows.PAD_X, rowY, x + w - Rows.PAD_X, rowY + 1, Theme.argb(1.0F, Theme.LINE));
 			}
 			int right = x + w - Rows.PAD_X;
 			for (int b = labels.length - 1; b >= 0; b--) {

@@ -3,6 +3,7 @@ package dev.rngdropfx.tools;
 import java.util.Locale;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -94,7 +95,7 @@ public final class BazaarGuard {
 		int x = leftPos + armedSlot.x;
 		int y = topPos + armedSlot.y;
 		int red = 0xFF4040;
-		graphics.fill(x - 1, y - 1, x + 17, y + 17, Theme.argb(0.35F * pulse, red));
+		Paint.fill(graphics, x - 1, y - 1, x + 17, y + 17, Theme.argb(0.35F * pulse, red));
 		UiDraw.roundBorder(graphics, x - 2, y - 2, x + 18, y + 18, 2, Theme.argb(1.0F, red));
 		String key = armedKind == Kind.SACKS ? "rngdropfx.bazaar.confirm_sacks" : "rngdropfx.bazaar.confirm_inventory";
 		String text = Component.translatable(key, String.format(Locale.ROOT, "%.0f", Math.ceil(left))).getString();

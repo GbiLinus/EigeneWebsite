@@ -42,6 +42,10 @@ import org.lwjgl.glfw.GLFW;
 public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (!System.getProperty("rngdropfx.bench", "").isBlank()) {
+			// Measuring instead of testing; see AnimationBench.
+			return;
+		}
 		// Outside Hypixel the mod ignores chat; let it listen in the test world.
 		context.runOnClient(client -> RngConfig.get().onlyOnHypixel = false);
 		// The area scenes get their own step (19); until then the classic cutscene and film tests run as before.

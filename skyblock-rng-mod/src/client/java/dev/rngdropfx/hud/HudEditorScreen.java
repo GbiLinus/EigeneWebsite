@@ -8,6 +8,7 @@ import org.lwjgl.glfw.GLFW;
 
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.tools.DonExpresso;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -74,17 +75,17 @@ public final class HudEditorScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		// Only a light veil and a fine grid in the accent colour: the HUD stays visible underneath.
-		graphics.fill(0, 0, width, height, Theme.argb(0.30F, Theme.BG_DEEP));
+		Paint.fill(graphics, 0, 0, width, height, Theme.argb(0.30F, Theme.BG_DEEP));
 		int grid = Theme.argb(0.06F, Theme.accent());
 		for (int x = 20; x < width; x += 20) {
-			graphics.fill(x, 0, x + 1, height, grid);
+			Paint.fill(graphics, x, 0, x + 1, height, grid);
 		}
 		for (int y = 20; y < height; y += 20) {
-			graphics.fill(0, y, width, y + 1, grid);
+			Paint.fill(graphics, 0, y, width, y + 1, grid);
 		}
 		int center = Theme.argb(0.14F, Theme.accent());
-		graphics.fill(width / 2, 0, width / 2 + 1, height, center);
-		graphics.fill(0, height / 2, width, height / 2 + 1, center);
+		Paint.fill(graphics, width / 2, 0, width / 2 + 1, height, center);
+		Paint.fill(graphics, 0, height / 2, width, height / 2 + 1, center);
 	}
 
 	@Override
@@ -106,10 +107,10 @@ public final class HudEditorScreen extends Screen {
 		}
 		int accent = Theme.accent();
 		for (float x : guidesX) {
-			graphics.fill(Math.round(x), 0, Math.round(x) + 1, height, Theme.argb(0.85F, accent));
+			Paint.fill(graphics, Math.round(x), 0, Math.round(x) + 1, height, Theme.argb(0.85F, accent));
 		}
 		for (float y : guidesY) {
-			graphics.fill(0, Math.round(y), width, Math.round(y) + 1, Theme.argb(0.85F, accent));
+			Paint.fill(graphics, 0, Math.round(y), width, Math.round(y) + 1, Theme.argb(0.85F, accent));
 		}
 		drawToolbar(graphics, mouseX, mouseY);
 	}
@@ -138,7 +139,7 @@ public final class HudEditorScreen extends Screen {
 		int h = HudLayout.BANNER_HEIGHT;
 		int accent = Theme.accent();
 		UiDraw.roundRect(graphics, 0, 0, w, h, 7, Theme.argb(0.30F, Theme.PANEL));
-		graphics.fillGradient(1, 2, w - 1, h / 2, Theme.argb(0.12F, 0xFFAA00), Theme.argb(0.0F, 0xFFAA00));
+		Paint.fillGradient(graphics, 1, 2, w - 1, h / 2, Theme.argb(0.12F, 0xFFAA00), Theme.argb(0.0F, 0xFFAA00));
 		UiDraw.roundBorder(graphics, 0, 0, w, h, 7, Theme.argb(0.55F, Theme.LINE_STRONG));
 		UiDraw.accentLine(graphics, 8, w - 8, 0, 0.6F, accent);
 		String headline = I18n.get("rngdropfx.hud.editor.banner_title");

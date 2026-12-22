@@ -4,6 +4,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -160,7 +161,7 @@ final class PhoenixAnimation implements HudAnimation {
 		int height = graphics.guiHeight();
 		float darkness = timeline.darkness(t);
 		float cover = fullscreen ? 1.0F : 0.74F;
-		graphics.fill(0, 0, width, height, FxMath.argb(darkness * cover, 0x000000));
+		Paint.fill(graphics, 0, 0, width, height, FxMath.argb(darkness * cover, 0x000000));
 		if (darkness <= 0.01F) {
 			return;
 		}
@@ -175,7 +176,7 @@ final class PhoenixAnimation implements HudAnimation {
 		float near = phase == PhoenixTimeline.Phase.FLIGHT ? (float) Math.sin(Math.PI * p) : 0.0F;
 		if (near > 0.01F) {
 			int edge = Math.max(10, height / 3);
-			graphics.fillGradient(0, height - edge, width, height, FxMath.argb(0.0F, FIRE[4]), FxMath.argb(0.22F * near * darkness, FIRE[4]));
+			Paint.fillGradient(graphics, 0, height - edge, width, height, FxMath.argb(0.0F, FIRE[4]), FxMath.argb(0.22F * near * darkness, FIRE[4]));
 		}
 
 		drawEmbers(graphics, t, width, height, unit, darkness);
@@ -199,7 +200,7 @@ final class PhoenixAnimation implements HudAnimation {
 				}
 			}
 			if (config.screenFlash && since < 0.35F) {
-				graphics.fill(0, 0, width, height, FxMath.argb((1.0F - since / 0.35F) * 0.55F, FxMath.mix(FIRE[1], 0xFFFFFF, 0.5F)));
+				Paint.fill(graphics, 0, 0, width, height, FxMath.argb((1.0F - since / 0.35F) * 0.55F, FxMath.mix(FIRE[1], 0xFFFFFF, 0.5F)));
 			}
 			drawReveal(graphics, font, t, since, cx, cy, unit, alpha, config.lightRays);
 		}
@@ -227,8 +228,8 @@ final class PhoenixAnimation implements HudAnimation {
 		graphics.pose().rotate(angle);
 
 		// Light around it.
-		Shapes.softDisc(graphics, 0.0F, 0.0F, size * 1.35F, FxMath.argb(0.05F * alpha, FIRE[3]), 2);
-		Shapes.softDisc(graphics, 0.0F, 0.0F, size * 0.8F, FxMath.argb(0.07F * alpha, FIRE[2]), 2);
+		Shapes.halo(graphics, 0.0F, 0.0F, size * 1.35F, FxMath.argb(0.05F * alpha, FIRE[3]));
+		Shapes.halo(graphics, 0.0F, 0.0F, size * 0.8F, FxMath.argb(0.07F * alpha, FIRE[2]));
 
 		drawTail(graphics, size, t, alpha);
 		// The far wing, a little behind in the beat and darker.
@@ -362,11 +363,11 @@ final class PhoenixAnimation implements HudAnimation {
 		int half = Math.max(1, Math.round(width * SUB / 2.0F));
 		int split = Math.round(len * 0.55F);
 		int mid = FxMath.mix(root, tip, 0.5F);
-		graphics.fillGradient(-half, 0, half, split, FxMath.argb(alpha, root), FxMath.argb(alpha * 0.95F, mid));
+		Paint.fillGradient(graphics, -half, 0, half, split, FxMath.argb(alpha, root), FxMath.argb(alpha * 0.95F, mid));
 		int narrow = Math.max(1, Math.round(half * 0.55F));
-		graphics.fillGradient(-narrow, split, narrow, len, FxMath.argb(alpha * 0.9F, mid), FxMath.argb(0.0F, tip));
+		Paint.fillGradient(graphics, -narrow, split, narrow, len, FxMath.argb(alpha * 0.9F, mid), FxMath.argb(0.0F, tip));
 		int shaft = Math.max(1, Math.round(half * 0.25F));
-		graphics.fillGradient(-shaft, 0, shaft, Math.round(len * 0.8F), FxMath.argb(alpha * 0.6F, FIRE[0]), FxMath.argb(0.0F, FIRE[0]));
+		Paint.fillGradient(graphics, -shaft, 0, shaft, Math.round(len * 0.8F), FxMath.argb(alpha * 0.6F, FIRE[0]), FxMath.argb(0.0F, FIRE[0]));
 		graphics.pose().popMatrix();
 	}
 
@@ -438,7 +439,7 @@ final class PhoenixAnimation implements HudAnimation {
 			int px = Math.round(x);
 			int py = Math.round(y);
 			int size = h2 > 0.7F ? 2 : 1;
-			graphics.fill(px, py, px + size, py + size, FxMath.argb(alpha * fade, fire(h3 * 0.8F)));
+			Paint.fill(graphics, px, py, px + size, py + size, FxMath.argb(alpha * fade, fire(h3 * 0.8F)));
 		}
 	}
 
@@ -447,7 +448,7 @@ final class PhoenixAnimation implements HudAnimation {
 		float e = FxMath.clamp01(timeline.sinceIgnite(t) / PhoenixTimeline.IGNITE);
 		float grow = e * e;
 		float flicker = 0.9F + 0.1F * (float) Math.sin(t * 30.0F);
-		Shapes.softDisc(graphics, cx, cy, unit * (0.06F + 0.2F * grow) * flicker, FxMath.argb(0.12F * alpha, FIRE[3]), 2);
+		Shapes.halo(graphics, cx, cy, unit * (0.06F + 0.2F * grow) * flicker, FxMath.argb(0.12F * alpha, FIRE[3]));
 		Shapes.disc(graphics, cx, cy, unit * (0.02F + 0.07F * grow) * flicker, FxMath.argb(0.8F * alpha, FIRE[2]));
 		Shapes.disc(graphics, cx, cy, unit * (0.01F + 0.04F * grow) * flicker, FxMath.argb(alpha, FIRE[0]));
 	}
@@ -465,8 +466,8 @@ final class PhoenixAnimation implements HudAnimation {
 		if (rays) {
 			DropAnimation.drawRays(graphics, cx, cy, t, alpha * in, 5, unit / 170.0F, FIRE[2]);
 		}
-		Shapes.softDisc(graphics, cx, cy, unit * 0.42F * in, FxMath.argb(0.06F * alpha, FIRE[4]), 2);
-		Shapes.softDisc(graphics, cx, cy, unit * 0.26F * in, FxMath.argb(0.08F * alpha, FIRE[2]), 2);
+		Shapes.halo(graphics, cx, cy, unit * 0.42F * in, FxMath.argb(0.06F * alpha, FIRE[4]));
+		Shapes.halo(graphics, cx, cy, unit * 0.26F * in, FxMath.argb(0.08F * alpha, FIRE[2]));
 
 		// Two wings of fire, slowly beating, opened from the middle.
 		float wingSize = unit * 0.38F * in;
@@ -496,7 +497,7 @@ final class PhoenixAnimation implements HudAnimation {
 			float x = Shapes.hash(j * 7 + 103) * width + (float) Math.sin(since * 2.0F + j) * 4.0F;
 			int px = Math.round(x);
 			int py = Math.round(y);
-			graphics.fill(px, py, px + 1, py + 1, FxMath.argb(alpha * (0.4F + 0.6F * h2), fire(h1 * 0.7F)));
+			Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(alpha * (0.4F + 0.6F * h2), fire(h1 * 0.7F)));
 		}
 
 		// The pet itself, rising from the flames.

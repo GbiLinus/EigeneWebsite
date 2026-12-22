@@ -17,6 +17,7 @@ import dev.rngdropfx.fx.PriceTag;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.stats.Trophies;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -227,7 +228,7 @@ final class TrophyShelf extends Rows.Row {
 		if (clipList) {
 			String count = Component.translatable("rngdropfx.album.clips", clips).getString();
 			UiDraw.text(graphics, font, count, x + Rows.PAD_X, y + 9, Theme.argb(1.0F, Theme.TEXT_SUB));
-			graphics.fill(x + Rows.PAD_X, y + TOP - 4, x + w - Rows.PAD_X, y + TOP - 3, Theme.argb(1.0F, Theme.LINE));
+			Paint.fill(graphics, x + Rows.PAD_X, y + TOP - 4, x + w - Rows.PAD_X, y + TOP - 3, Theme.argb(1.0F, Theme.LINE));
 			chipAllX = -1000;
 			chipClipX = -1000;
 			return;
@@ -250,7 +251,7 @@ final class TrophyShelf extends Rows.Row {
 		clipHover = UiDraw.approach(clipHover, hovered && inChip(mouseX, mouseY, chipClipX, chipWidthClip) ? 1.0F : 0.0F, ui.dt(), 16.0F);
 		chip(graphics, ui, font, allLabel, chipAllX, chipWidthAll, !clipsOnly, allHover);
 		chip(graphics, ui, font, clipLabel, chipClipX, chipWidthClip, clipsOnly, clipHover);
-		graphics.fill(x + Rows.PAD_X, y + TOP - 4, x + w - Rows.PAD_X, y + TOP - 3, Theme.argb(1.0F, Theme.LINE));
+		Paint.fill(graphics, x + Rows.PAD_X, y + TOP - 4, x + w - Rows.PAD_X, y + TOP - 3, Theme.argb(1.0F, Theme.LINE));
 	}
 
 	private void chip(GuiGraphicsExtractor graphics, RngMenuScreen ui, Font font, String label, int chipX, int chipWidth, boolean on, float hover) {
@@ -280,10 +281,10 @@ final class TrophyShelf extends Rows.Row {
 		ItemStack fallback = fallback(trophy);
 		if (thumb != null) {
 			drawCover(graphics, thumb, thumbX, thumbY, thumbWidth, thumbHeight);
-			graphics.fillGradient(thumbX, thumbY + thumbHeight - 16, thumbX + thumbWidth, thumbY + thumbHeight, 0x00000000, 0xA0000000);
+			Paint.fillGradient(graphics, thumbX, thumbY + thumbHeight - 16, thumbX + thumbWidth, thumbY + thumbHeight, 0x00000000, 0xA0000000);
 			ItemImages.draw(graphics, trophy.manual ? null : trophy.item, fallback, thumbX + 10.0F, thumbY + thumbHeight - 9.0F, 14.0F);
 		} else {
-			graphics.fillGradient(thumbX, thumbY, thumbX + thumbWidth, thumbY + thumbHeight, Theme.argb(1.0F, Theme.mix(Theme.BG, rarity, 0.12F)),
+			Paint.fillGradient(graphics, thumbX, thumbY, thumbX + thumbWidth, thumbY + thumbHeight, Theme.argb(1.0F, Theme.mix(Theme.BG, rarity, 0.12F)),
 					Theme.argb(1.0F, Theme.BG_DEEP));
 			UiDraw.circle(graphics, thumbX + thumbWidth / 2.0F, thumbY + thumbHeight / 2.0F, thumbHeight * 0.42F, Theme.argb(0.10F, rarity));
 			UiDraw.circle(graphics, thumbX + thumbWidth / 2.0F, thumbY + thumbHeight / 2.0F, thumbHeight * 0.28F, Theme.argb(0.12F, rarity));
@@ -371,17 +372,17 @@ final class TrophyShelf extends Rows.Row {
 			if (top + inset >= top + size - inset) {
 				break;
 			}
-			graphics.fill(left + column, top + inset, left + column + 1, top + size - inset, argb);
+			Paint.fill(graphics, left + column, top + inset, left + column + 1, top + size - inset, argb);
 		}
 	}
 
 	/** A small microphone. */
 	static void micIcon(GuiGraphicsExtractor graphics, int left, int top, int argb) {
 		UiDraw.roundRect(graphics, left + 1, top, left + 4, top + 4, 1, argb);
-		graphics.fill(left, top + 3, left + 1, top + 5, argb);
-		graphics.fill(left + 4, top + 3, left + 5, top + 5, argb);
-		graphics.fill(left + 1, top + 5, left + 4, top + 6, argb);
-		graphics.fill(left + 2, top + 6, left + 3, top + 7, argb);
+		Paint.fill(graphics, left, top + 3, left + 1, top + 5, argb);
+		Paint.fill(graphics, left + 4, top + 3, left + 5, top + 5, argb);
+		Paint.fill(graphics, left + 1, top + 5, left + 4, top + 6, argb);
+		Paint.fill(graphics, left + 2, top + 6, left + 3, top + 7, argb);
 	}
 
 	private static ItemStack fallback(Trophies.Trophy trophy) {

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.rngdropfx.tools.Checklists;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -170,7 +171,7 @@ final class ChecklistBoard extends Rows.Row {
 					int rowY = stepTop + i * STEP;
 					boolean over = hovered && mouseX >= left && mouseX < right && mouseY >= rowY && mouseY < rowY + STEP;
 					if (over) {
-						graphics.fill(left + 2, rowY, right - 2, rowY + STEP, Theme.argb(0.6F, Theme.HOVER));
+						Paint.fill(graphics, left + 2, rowY, right - 2, rowY + STEP, Theme.argb(0.6F, Theme.HOVER));
 					}
 					int box = left + 10;
 					UiDraw.roundRect(graphics, box, rowY + 2, box + 9, rowY + 11, 2,
@@ -183,7 +184,7 @@ final class ChecklistBoard extends Rows.Row {
 					int color = step.done ? Theme.TEXT_FAINT : Theme.TEXT_SUB;
 					UiDraw.text(graphics, font, text, box + 15, rowY + 3, Theme.argb(1.0F, color));
 					if (step.done) {
-						graphics.fill(box + 15, rowY + 6, box + 15 + font.width(text), rowY + 7, Theme.argb(0.7F, Theme.TEXT_FAINT));
+						Paint.fill(graphics, box + 15, rowY + 6, box + 15 + font.width(text), rowY + 7, Theme.argb(0.7F, Theme.TEXT_FAINT));
 					}
 					if (over) {
 						UiDraw.text(graphics, font, "×", right - 14, rowY + 2, Theme.argb(1.0F, mouseX >= right - 18 ? Theme.DANGER : Theme.TEXT_FAINT));
@@ -218,9 +219,9 @@ final class ChecklistBoard extends Rows.Row {
 		int x = Math.round(cx);
 		int y = Math.round(cy);
 		// The gap at the top right, and the arrow head pointing into it.
-		graphics.fill(x + 1, y - 5, x + 5, y, Theme.argb(1.0F, Theme.TILE));
-		graphics.fill(x + 1, y - 5, x + 2, y - 2, argb);
-		graphics.fill(x, y - 4, x + 4, y - 3, argb);
+		Paint.fill(graphics, x + 1, y - 5, x + 5, y, Theme.argb(1.0F, Theme.TILE));
+		Paint.fill(graphics, x + 1, y - 5, x + 2, y - 2, argb);
+		Paint.fill(graphics, x, y - 4, x + 4, y - 3, argb);
 	}
 
 	private void submit() {

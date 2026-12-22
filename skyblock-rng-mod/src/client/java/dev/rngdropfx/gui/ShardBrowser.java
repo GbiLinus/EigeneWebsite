@@ -8,6 +8,7 @@ import java.util.Map;
 
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.Shards;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -251,7 +252,7 @@ final class ShardBrowser extends Rows.Row {
 		int border = Theme.mix(Theme.LINE, color, isOpen ? 0.6F : 0.15F + 0.35F * hover);
 		UiDraw.panel(graphics, left, top, right, top + height, 5, Theme.argb(1.0F, fill), Theme.argb(1.0F, border));
 		// A strip in the rarity's colour on the left.
-		graphics.fill(left + 1, top + 3, left + 3, top + height - 3, Theme.argb(1.0F, color));
+		Paint.fill(graphics, left + 1, top + 3, left + 3, top + height - 3, Theme.argb(1.0F, color));
 
 		ItemImages.draw(graphics, shard.name(), fallback, left + 15.0F, top + 13.0F, 16.0F);
 		int textLeft = left + 26;

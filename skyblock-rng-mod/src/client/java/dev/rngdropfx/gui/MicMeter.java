@@ -1,6 +1,7 @@
 package dev.rngdropfx.gui;
 
 import dev.rngdropfx.clips.ClipRecorder;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -34,7 +35,7 @@ final class MicMeter extends Rows.SettingRow {
 		}
 		int peakX = cx + Math.round(95 * peak);
 		if (peak > 0.02F) {
-			graphics.fill(peakX, barTop, peakX + 1, barTop + 6, Theme.argb(0.8F, 0xFFFFFF));
+			Paint.fill(graphics, peakX, barTop, peakX + 1, barTop + 6, Theme.argb(0.8F, 0xFFFFFF));
 		}
 	}
 

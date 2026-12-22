@@ -2,6 +2,7 @@ package dev.rngdropfx.gui;
 
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.gui.Font;
@@ -83,7 +84,7 @@ final class SoundPads extends Rows.Row {
 			UiDraw.panel(graphics, px, py, px + padWidth, py + PAD_HEIGHT, 5,
 					Theme.argb(1.0F, Theme.mix(Theme.TILE, color, 0.08F + 0.08F * hovers[i] + 0.18F * playing)),
 					Theme.argb(1.0F, Theme.mix(Theme.LINE, color, 0.35F + 0.4F * Math.max(hovers[i], playing))));
-			graphics.fillGradient(px + 2, py + 1, px + padWidth - 2, py + 10, Theme.argb(0.12F + 0.1F * playing, color), Theme.argb(0.0F, color));
+			Paint.fillGradient(graphics, px + 2, py + 1, px + padWidth - 2, py + 10, Theme.argb(0.12F + 0.1F * playing, color), Theme.argb(0.0F, color));
 			UiDraw.roundRect(graphics, px + 4, py + 6, px + 6, py + PAD_HEIGHT - 6, 1, Theme.argb(0.9F, color));
 			// Five small bars: still, or dancing while the sound plays.
 			int barsLeft = px + padWidth - 22;
@@ -91,7 +92,7 @@ final class SoundPads extends Rows.Row {
 				float wave = playing > 0.0F ? (float) Math.abs(Math.sin(now * (9.0F + b * 2.3F) + b * 1.7F)) * playing : 0.0F;
 				int height = 2 + Math.round(wave * 12.0F) + (playing > 0.0F ? 0 : Math.round(hovers[i] * (b % 2 == 0 ? 3.0F : 5.0F)));
 				int bx = barsLeft + b * 3;
-				graphics.fill(bx, py + PAD_HEIGHT / 2 + 7 - height, bx + 2, py + PAD_HEIGHT / 2 + 7,
+				Paint.fill(graphics, bx, py + PAD_HEIGHT / 2 + 7 - height, bx + 2, py + PAD_HEIGHT / 2 + 7,
 						Theme.argb(0.45F + 0.55F * Math.max(playing, hovers[i]), color));
 			}
 			String label = UiDraw.ellipsize(font, name(i), padWidth - 40);

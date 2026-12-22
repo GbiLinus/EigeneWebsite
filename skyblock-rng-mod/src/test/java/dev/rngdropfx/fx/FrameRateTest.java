@@ -1,6 +1,5 @@
 package dev.rngdropfx.fx;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -102,18 +101,6 @@ class FrameRateTest {
 		assertEquals(-1, FilmQuality.AUTO.fixedLevel());
 		assertEquals(0, FilmQuality.HIGH.fixedLevel());
 		assertTrue(FilmQuality.LOW.fixedLevel() < FilmGovernor.PLAIN);
-	}
-
-	@Test
-	void polygonsSplitIntoFourCorneredPieces() {
-		float[] xs = {0, 1, 2, 3, 4};
-		float[] ys = {10, 11, 12, 13, 14};
-		// A triangle: one piece with its last corner twice.
-		assertArrayEquals(new float[] {0, 10, 1, 11, 2, 12, 2, 12}, Polygons.fan(xs, ys, 3));
-		// A four-cornered shape: one piece.
-		assertArrayEquals(new float[] {0, 10, 1, 11, 2, 12, 3, 13}, Polygons.fan(xs, ys, 4));
-		// Five corners: two pieces sharing the first corner.
-		assertArrayEquals(new float[] {0, 10, 1, 11, 2, 12, 3, 13, 0, 10, 3, 13, 4, 14, 4, 14}, Polygons.fan(xs, ys, 5));
 	}
 
 	@Test

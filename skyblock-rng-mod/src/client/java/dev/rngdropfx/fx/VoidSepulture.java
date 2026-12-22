@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.rngdropfx.fx.Boxes3D.Skin;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
@@ -154,16 +155,16 @@ final class VoidSepulture {
 		int h = Math.round(SceneFrame.HEIGHT);
 		float horizon = SceneFrame.HEIGHT / 2.0F - camera.pitch * 210.0F;
 		int split = Math.max(1, Math.min(h - 1, Math.round(horizon + 8.0F)));
-		graphics.fillGradient(0, 0, w, split, 0xFF05021A, 0xFF3A1262);
-		graphics.fillGradient(0, split, w, h, 0xFF3A1262, 0xFF10061E);
+		Paint.fillGradient(graphics, 0, 0, w, split, 0xFF05021A, 0xFF3A1262);
+		Paint.fillGradient(graphics, 0, split, w, h, 0xFF3A1262, 0xFF10061E);
 		for (float[] cloud : NEBULA) {
 			float[] p = sky(camera, cloud[0], cloud[1], cloud[2]);
 			if (p == null) {
 				continue;
 			}
 			int color = (int) cloud[3];
-			Shapes.softDisc(graphics, p[0], p[1], cloud[2], FxMath.argb(cloud[4], color), 4);
-			Shapes.softDisc(graphics, p[0] + cloud[2] * 0.35F, p[1] - cloud[2] * 0.12F, cloud[2] * 0.55F, FxMath.argb(cloud[4] * 0.9F, color), 3);
+			Shapes.halo(graphics, p[0], p[1], cloud[2], FxMath.argb(cloud[4], color));
+			Shapes.halo(graphics, p[0] + cloud[2] * 0.35F, p[1] - cloud[2] * 0.12F, cloud[2] * 0.55F, FxMath.argb(cloud[4] * 0.9F, color));
 		}
 		// The band of stars across the sky.
 		for (int i = 0; i < 26; i++) {
@@ -171,7 +172,7 @@ final class VoidSepulture {
 			float elevation = 0.28F + 0.22F * (float) Math.sin(azimuth * 1.0 + 0.6);
 			float[] p = sky(camera, azimuth, elevation, 60.0F);
 			if (p != null) {
-				Shapes.softDisc(graphics, p[0], p[1], 34.0F, FxMath.argb(0.05F, 0xD8C8FF), 3);
+				Shapes.halo(graphics, p[0], p[1], 34.0F, FxMath.argb(0.05F, 0xD8C8FF));
 			}
 		}
 		for (int i = 0; i < 240; i++) {
@@ -192,12 +193,12 @@ final class VoidSepulture {
 			int color = i % 7 == 0 ? VOID_LIGHT : i % 11 == 0 ? TEAL : 0xFFFFFF;
 			int x = Math.round(p[0]);
 			int y = Math.round(p[1]);
-			graphics.fill(x, y, x + 1, y + 1, FxMath.argb(0.8F * twinkle, color));
+			Paint.fill(graphics, x, y, x + 1, y + 1, FxMath.argb(0.8F * twinkle, color));
 			if (i % 23 == 0) {
 				// A bright star with a small cross of light.
 				int a = FxMath.argb(0.45F * twinkle, color);
-				graphics.fill(x - 2, y, x + 3, y + 1, a);
-				graphics.fill(x, y - 2, x + 1, y + 3, a);
+				Paint.fill(graphics, x - 2, y, x + 3, y + 1, a);
+				Paint.fill(graphics, x, y - 2, x + 1, y + 3, a);
 			}
 		}
 	}
@@ -288,7 +289,7 @@ final class VoidSepulture {
 			if (size > 3.6F) {
 				camera.line(graphics, x + size * 0.3F, y, z, x + size * 0.3F, y + size * 0.9F, z, size * 0.5F, FxMath.argb(1.0F, FxMath.mix(0x1A1028, HAZE, fog)));
 				camera.project(x + size * 0.3F, y + size * 0.9F + 0.6F, z, p);
-				Shapes.softDisc(graphics, p[0], p[1], camera.zoom * p[2] * 1.2F, FxMath.argb(0.25F, PINK), 2);
+				Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * 1.2F, FxMath.argb(0.25F, PINK));
 			}
 		}
 	}
@@ -389,7 +390,7 @@ final class VoidSepulture {
 				if (r >= 4.3F && r < 5.5F && Shapes.hash(i * 53 + j * 7 + 900) < 0.22F) {
 					camera.project(cx, 0.05F, cz, p);
 					float pulse = 0.7F + 0.3F * (float) Math.sin(t * 2.0F + i + j);
-					Shapes.softDisc(graphics, p[0], p[1], camera.zoom * p[2] * 0.7F, FxMath.argb(0.18F * pulse, 0x9A3CFF), 2);
+					Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * 0.7F, FxMath.argb(0.18F * pulse, 0x9A3CFF));
 				}
 			}
 		}
@@ -406,7 +407,7 @@ final class VoidSepulture {
 		float cy = height + 1.35F + bob;
 		float[] p = new float[3];
 		camera.project(x, cy, z, p);
-		Shapes.softDisc(graphics, p[0], p[1], camera.zoom * p[2] * 0.95F, FxMath.argb(0.2F * alpha, PINK), 3);
+		Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * 0.95F, FxMath.argb(0.2F * alpha, PINK));
 		// The crystal: a glass cube turning one way around a glowing core turning the other.
 		Boxes3D.Basis outer = Boxes3D.Basis.world(x, cy, z).turned(0.0F, 1.0F, 0.0F, t * 1.4F + x).turned(0.7071F, 0.0F, 0.7071F, 0.6F);
 		Boxes3D.Basis core = Boxes3D.Basis.world(x, cy, z).turned(0.0F, 1.0F, 0.0F, -t * 2.1F).turned(0.0F, 0.0F, 1.0F, 0.785F);
@@ -433,7 +434,7 @@ final class VoidSepulture {
 		float[] p = new float[3];
 		camera.project(rod.x(), rod.y() + 0.6F, rod.z(), p);
 		float flicker = 0.85F + 0.15F * (float) Math.sin(t * 9.0F + rod.x() * 3.0F);
-		Shapes.softDisc(graphics, p[0], p[1], camera.zoom * p[2] * 1.1F, FxMath.argb(0.22F * alpha * flicker, 0xFFF4E0), 2);
+		Shapes.halo(graphics, p[0], p[1], camera.zoom * p[2] * 1.1F, FxMath.argb(0.22F * alpha * flicker, 0xFFF4E0));
 	}
 
 	/** The beams of the crystals, pulsing into an orb of void over the Seraph. */
@@ -465,8 +466,8 @@ final class VoidSepulture {
 		camera.project(beams.x(), beams.y(), beams.z(), q);
 		float unit = camera.zoom * q[2];
 		float pulse = 0.85F + 0.15F * (float) Math.sin(t * 6.0F);
-		Shapes.softDisc(graphics, q[0], q[1], unit * 0.85F * pulse, FxMath.argb(0.22F * beams.strength(), VOID), 3);
-		Shapes.softDisc(graphics, q[0], q[1], unit * 0.42F * pulse, FxMath.argb(0.5F * beams.strength(), VOID_LIGHT), 2);
+		Shapes.halo(graphics, q[0], q[1], unit * 0.85F * pulse, FxMath.argb(0.22F * beams.strength(), VOID));
+		Shapes.halo(graphics, q[0], q[1], unit * 0.42F * pulse, FxMath.argb(0.5F * beams.strength(), VOID_LIGHT));
 		Shapes.disc(graphics, q[0], q[1], unit * 0.22F, FxMath.argb(beams.strength(), 0xFFFFFF));
 		Shapes.ring(graphics, q[0], q[1], unit * (0.5F + 0.15F * (float) Math.sin(t * 4.0F)), 0.8F, FxMath.argb(0.6F * beams.strength(), PINK));
 	}
@@ -487,7 +488,7 @@ final class VoidSepulture {
 			float fade = (float) Math.sin(Math.PI * rise / 5.0F);
 			float size = 0.7F * p[2];
 			int color = i % 3 == 0 ? PINK : i % 3 == 1 ? VOID_LIGHT : TEAL;
-			graphics.fill(Math.round(p[0] - size), Math.round(p[1] - size), Math.round(p[0] + size + 0.5F), Math.round(p[1] + size + 0.5F),
+			Paint.fill(graphics, Math.round(p[0] - size), Math.round(p[1] - size), Math.round(p[0] + size + 0.5F), Math.round(p[1] + size + 0.5F),
 					FxMath.argb(0.75F * fade, color));
 		}
 	}

@@ -5,6 +5,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.WikiTiki;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -355,8 +356,8 @@ final class TikiAnimation implements HudAnimation {
 			int w = Math.round(SceneFrame.WIDTH);
 			int h = Math.round(SceneFrame.HEIGHT);
 			int edge = FxMath.argb(0.16F * pulse * cover, 0x8A3CFF);
-			graphics.fillGradient(0, 0, w, 26, edge, FxMath.argb(0.0F, 0x8A3CFF));
-			graphics.fillGradient(0, h - 26, w, h, FxMath.argb(0.0F, 0x8A3CFF), edge);
+			Paint.fillGradient(graphics, 0, 0, w, 26, edge, FxMath.argb(0.0F, 0x8A3CFF));
+			Paint.fillGradient(graphics, 0, h - 26, w, h, FxMath.argb(0.0F, 0x8A3CFF), edge);
 		}
 
 		float sinceReveal = clock.sinceReveal(t);
@@ -391,15 +392,15 @@ final class TikiAnimation implements HudAnimation {
 	private static void drawBayou(GuiGraphicsExtractor graphics, float t, float alpha) {
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
-		graphics.fillGradient(0, 0, w, h, FxMath.argb(alpha, 0x140B2A), FxMath.argb(alpha, 0x0B2E2E));
+		Paint.fillGradient(graphics, 0, 0, w, h, FxMath.argb(alpha, 0x140B2A), FxMath.argb(alpha, 0x0B2E2E));
 		for (int i = 0; i < 55; i++) {
 			float x = Shapes.hash(i * 2 + 401) * w;
 			float y = Shapes.hash(i * 2 + 402) * 110.0F;
 			float twinkle = 0.3F + 0.7F * (0.5F + 0.5F * (float) Math.sin(t * 2.0F + i * 1.9F));
-			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(alpha * twinkle * 0.6F, 0xFFFFFF));
+			Paint.fill(graphics, Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(alpha * twinkle * 0.6F, 0xFFFFFF));
 		}
 		// The moon over the swamp.
-		Shapes.softDisc(graphics, 292.0F, 30.0F, 30.0F, FxMath.argb(0.07F * alpha, 0xE8F4D8), 2);
+		Shapes.halo(graphics, 292.0F, 30.0F, 30.0F, FxMath.argb(0.07F * alpha, 0xE8F4D8));
 		Shapes.disc(graphics, 292.0F, 30.0F, 11.0F, FxMath.argb(alpha, 0xE8EED2));
 		Shapes.disc(graphics, 288.0F, 27.0F, 2.5F, FxMath.argb(alpha * 0.35F, 0xB8BE9C));
 		Shapes.disc(graphics, 295.0F, 34.0F, 1.8F, FxMath.argb(alpha * 0.35F, 0xB8BE9C));
@@ -407,7 +408,7 @@ final class TikiAnimation implements HudAnimation {
 		int far = FxMath.argb(alpha, 0x08201C);
 		for (int x = 0; x < w; x += 2) {
 			float top = 128.0F - 10.0F * (0.5F + 0.5F * (float) Math.sin(x * 0.05F)) - 7.0F * Shapes.hash(x / 6 + 450);
-			graphics.fill(x, Math.round(top), x + 2, 166, far);
+			Paint.fill(graphics, x, Math.round(top), x + 2, 166, far);
 		}
 		// Bamboo on the left, swaying.
 		float[] stalks = {6.0F, 17.0F, 27.0F, 304.0F, 314.0F};
@@ -415,29 +416,29 @@ final class TikiAnimation implements HudAnimation {
 			float sway = 1.5F * (float) Math.sin(t * 0.9F + i * 1.3F);
 			int x = Math.round(stalks[i] + sway);
 			int dark = FxMath.argb(alpha, i % 2 == 0 ? 0x2E5E2A : 0x26502A);
-			graphics.fill(x, 0, x + 5, 170, dark);
-			graphics.fill(x + 1, 0, x + 2, 170, FxMath.argb(alpha * 0.5F, 0x5E9A4A));
+			Paint.fill(graphics, x, 0, x + 5, 170, dark);
+			Paint.fill(graphics, x + 1, 0, x + 2, 170, FxMath.argb(alpha * 0.5F, 0x5E9A4A));
 			for (int y = 12 + i * 7; y < 170; y += 24) {
-				graphics.fill(x - 1, y, x + 6, y + 2, FxMath.argb(alpha, 0x1C3A1A));
+				Paint.fill(graphics, x - 1, y, x + 6, y + 2, FxMath.argb(alpha, 0x1C3A1A));
 			}
 			// A leaf.
 			int leafY = 30 + i * 23;
 			Sprites.triangle(graphics, x + 5, leafY, x + 18, leafY + 3 + sway, x + 5, leafY + 5, FxMath.argb(alpha, 0x3E7A34));
 		}
 		// The water, with ripples.
-		graphics.fillGradient(0, 166, w, h, FxMath.argb(alpha, 0x0C3A40), FxMath.argb(alpha, 0x06201F));
+		Paint.fillGradient(graphics, 0, 166, w, h, FxMath.argb(alpha, 0x0C3A40), FxMath.argb(alpha, 0x06201F));
 		for (int i = 0; i < 14; i++) {
 			float x = (Shapes.hash(i + 470) * (w + 40) + t * (6.0F + 4.0F * Shapes.hash(i + 480))) % (w + 40) - 20;
 			int y = 169 + Math.round(9.0F * Shapes.hash(i + 490));
-			graphics.fill(Math.round(x), y, Math.round(x) + 8 + Math.round(8 * Shapes.hash(i + 495)), y + 1, FxMath.argb(alpha * 0.35F, 0x7FD8D0));
+			Paint.fill(graphics, Math.round(x), y, Math.round(x) + 8 + Math.round(8 * Shapes.hash(i + 495)), y + 1, FxMath.argb(alpha * 0.35F, 0x7FD8D0));
 		}
 		// Fireflies.
 		for (int i = 0; i < 16; i++) {
 			float x = (Shapes.hash(i + 500) * w + (float) Math.sin(t * 0.7F + i) * 12.0F) % w;
 			float y = 40.0F + Shapes.hash(i + 510) * 120.0F + (float) Math.cos(t * 0.9F + i * 2.0F) * 6.0F;
 			float glow = 0.5F + 0.5F * (float) Math.sin(t * 3.0F + i * 1.7F);
-			Shapes.softDisc(graphics, x, y, 3.0F, FxMath.argb(0.25F * glow * alpha, 0xD8FF6A), 1);
-			graphics.fill(Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(glow * alpha, 0xF4FFB0));
+			Shapes.halo(graphics, x, y, 3.0F, FxMath.argb(0.25F * glow * alpha, 0xD8FF6A));
+			Paint.fill(graphics, Math.round(x), Math.round(y), Math.round(x) + 1, Math.round(y) + 1, FxMath.argb(glow * alpha, 0xF4FFB0));
 		}
 	}
 
@@ -445,15 +446,15 @@ final class TikiAnimation implements HudAnimation {
 	private void drawTotem(GuiGraphicsExtractor graphics, float t, float alpha) {
 		int eyes = sinceRow(0, t) >= OPEN ? tower.eyes() : 0x40302A;
 		// The pole behind the mask blocks, the width of their faces.
-		graphics.fill(Math.round(TOTEM_X - 14), 72, Math.round(TOTEM_X + 8), 170, FxMath.argb(alpha, WOOD_DARK));
+		Paint.fill(graphics, Math.round(TOTEM_X - 14), 72, Math.round(TOTEM_X + 8), 170, FxMath.argb(alpha, WOOD_DARK));
 		for (int i = 0; i < 3; i++) {
 			float glow = eyes == 0x40302A ? 0.0F : 0.6F + 0.4F * (float) Math.sin(t * 4.0F + i);
 			drawMask(graphics, TOTEM_X, 86.0F + i * 32.0F, 2.0F, eyes, glow, alpha, 0.85F);
 		}
 		// A torch on top.
-		graphics.fill(Math.round(TOTEM_X - 1), 56, Math.round(TOTEM_X + 2), 70, FxMath.argb(alpha, 0x4A2E16));
+		Paint.fill(graphics, Math.round(TOTEM_X - 1), 56, Math.round(TOTEM_X + 2), 70, FxMath.argb(alpha, 0x4A2E16));
 		float flicker = 0.8F + 0.2F * (float) Math.sin(t * 13.0F) * (float) Math.sin(t * 7.1F);
-		Shapes.softDisc(graphics, TOTEM_X + 0.5F, 52.0F, 16.0F, FxMath.argb(0.12F * flicker * alpha, ACCENT), 2);
+		Shapes.halo(graphics, TOTEM_X + 0.5F, 52.0F, 16.0F, FxMath.argb(0.12F * flicker * alpha, ACCENT));
 		Sprites.triangle(graphics, TOTEM_X - 3.0F, 57.0F, TOTEM_X + 4.0F, 57.0F, TOTEM_X + 0.5F, 47.0F - 2.0F * flicker, FxMath.argb(alpha, 0xFF8A2A));
 		Sprites.triangle(graphics, TOTEM_X - 1.5F, 57.0F, TOTEM_X + 2.5F, 57.0F, TOTEM_X + 0.5F, 51.0F - flicker, FxMath.argb(alpha, 0xFFE27A));
 	}
@@ -470,7 +471,7 @@ final class TikiAnimation implements HudAnimation {
 	private static void drawStilts(GuiGraphicsExtractor graphics, float alpha) {
 		for (int i = 0; i < 3; i++) {
 			int x = Math.round(TOWER_LEFT + 6 + i * (TOWER_WIDTH - 12) / 2.0F);
-			graphics.fill(x - 2, Math.round(TOWER_BOTTOM), x + 2, 178, FxMath.argb(alpha, WOOD_DARK));
+			Paint.fill(graphics, x - 2, Math.round(TOWER_BOTTOM), x + 2, 178, FxMath.argb(alpha, WOOD_DARK));
 		}
 	}
 
@@ -489,8 +490,8 @@ final class TikiAnimation implements HudAnimation {
 		int y0 = Math.round(top - 2.0F);
 		int y1 = Math.round(top + ROW_HEIGHT + 2.0F);
 		int plank = climbed ? 0x1E3A2E : missed ? 0x3A1616 : active ? 0x4A2E16 : 0x2A1A0E;
-		graphics.fill(left, y0, right, y1, FxMath.argb(alpha * 0.92F, plank));
-		graphics.fill(left, y1 - 3, right, y1, FxMath.argb(alpha, WOOD_DARK));
+		Paint.fill(graphics, left, y0, right, y1, FxMath.argb(alpha * 0.92F, plank));
+		Paint.fill(graphics, left, y1 - 3, right, y1, FxMath.argb(alpha, WOOD_DARK));
 		int border = climbed ? MATCH : missed ? MISS : active ? ACCENT : 0x3A2412;
 		float borderAlpha = active ? 0.55F + 0.45F * (float) Math.sin(t * 10.0F) : climbed || missed ? 0.85F : 0.6F;
 		outline(graphics, left, y0, right, y1, FxMath.argb(alpha * borderAlpha, border));
@@ -549,15 +550,15 @@ final class TikiAnimation implements HudAnimation {
 		int x0 = Math.round(x);
 		int y0 = Math.round(y);
 		int size = Math.round(BOX);
-		graphics.fill(x0, y0, x0 + size, y0 + size, FxMath.argb(alpha, 0x3A2412));
-		graphics.fill(x0 + 2, y0 + 2, x0 + size - 2, y0 + size - 2, FxMath.argb(alpha, lit ? 0x9A6230 : 0x7A4E26));
+		Paint.fill(graphics, x0, y0, x0 + size, y0 + size, FxMath.argb(alpha, 0x3A2412));
+		Paint.fill(graphics, x0 + 2, y0 + 2, x0 + size - 2, y0 + size - 2, FxMath.argb(alpha, lit ? 0x9A6230 : 0x7A4E26));
 		for (int i = 1; i < 4; i++) {
-			graphics.fill(x0 + 2, y0 + 2 + i * 6, x0 + size - 2, y0 + 3 + i * 6, FxMath.argb(alpha * 0.6F, 0x4E3018));
+			Paint.fill(graphics, x0 + 2, y0 + 2 + i * 6, x0 + size - 2, y0 + 3 + i * 6, FxMath.argb(alpha * 0.6F, 0x4E3018));
 		}
-		graphics.fill(x0 + 2, y0 + 2, x0 + 4, y0 + size - 2, FxMath.argb(alpha * 0.7F, WOOD_LIGHT));
+		Paint.fill(graphics, x0 + 2, y0 + 2, x0 + 4, y0 + size - 2, FxMath.argb(alpha * 0.7F, WOOD_LIGHT));
 		SceneReveal.centered(graphics, font, "?", x0 + size / 2.0F, y0 + size / 2.0F - 4.0F, 1.0F, FxMath.argb(alpha, lit ? 0xFFF0B0 : 0xD89A50), true);
 		if (lit) {
-			Shapes.softDisc(graphics, x0 + size / 2.0F, y0 + size / 2.0F, 22.0F, FxMath.argb(0.18F * alpha, ACCENT), 2);
+			Shapes.halo(graphics, x0 + size / 2.0F, y0 + size / 2.0F, 22.0F, FxMath.argb(0.18F * alpha, ACCENT));
 			outline(graphics, x0 - 1, y0 - 1, x0 + size + 1, y0 + size + 1, FxMath.argb(alpha, 0xFFE07A));
 		}
 	}
@@ -568,19 +569,19 @@ final class TikiAnimation implements HudAnimation {
 		int x0 = Math.round(x);
 		int y0 = Math.round(y);
 		int size = Math.round(BOX);
-		graphics.fill(x0, y0, x0 + size, y0 + size, FxMath.argb(alpha, 0x22140A));
-		graphics.fill(x0 + 1, y0 + 1, x0 + size - 1, y0 + size - 1, FxMath.argb(alpha, 0x140C06));
+		Paint.fill(graphics, x0, y0, x0 + size, y0 + size, FxMath.argb(alpha, 0x22140A));
+		Paint.fill(graphics, x0 + 1, y0 + 1, x0 + size - 1, y0 + size - 1, FxMath.argb(alpha, 0x140C06));
 		int aura = tower.auraColor(row, box);
 		float cx = x + BOX / 2.0F;
 		float cy = y + BOX / 2.0F;
 		float flare = since < 0.3F ? 1.0F - since / 0.3F : 0.0F;
-		Shapes.softDisc(graphics, cx, cy, (14.0F + 8.0F * flare) * pop, FxMath.argb(alpha * (0.35F + 0.3F * flare), aura), 2);
+		Shapes.halo(graphics, cx, cy, (14.0F + 8.0F * flare) * pop, FxMath.argb(alpha * (0.35F + 0.3F * flare), aura));
 		// Aura flames rising.
 		for (int i = 0; i < 5; i++) {
 			float phase = (t * 0.9F + i / 5.0F + box * 0.13F) % 1.0F;
 			float fx = cx - 9.0F + 18.0F * Shapes.hash(row * 16 + box * 4 + i + 600);
 			float fy = cy + 10.0F - 22.0F * phase;
-			graphics.fill(Math.round(fx), Math.round(fy), Math.round(fx) + 1, Math.round(fy) + 2, FxMath.argb(alpha * (1.0F - phase) * 0.8F, aura));
+			Paint.fill(graphics, Math.round(fx), Math.round(fy), Math.round(fx) + 1, Math.round(fy) + 2, FxMath.argb(alpha * (1.0F - phase) * 0.8F, aura));
 		}
 		float glow = dim ? 0.4F : 0.7F + 0.3F * (float) Math.sin(t * 5.0F + row);
 		drawMask(graphics, cx, cy, MASK_SCALE * Math.max(0.05F, pop), tower.eyeColor(row, box), glow + flare, alpha, dim ? 0.7F : 1.0F);
@@ -588,10 +589,10 @@ final class TikiAnimation implements HudAnimation {
 
 	/** Draws a frame of one pixel around a rectangle. */
 	private static void outline(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int argb) {
-		graphics.fill(x0, y0, x1, y0 + 1, argb);
-		graphics.fill(x0, y1 - 1, x1, y1, argb);
-		graphics.fill(x0, y0 + 1, x0 + 1, y1 - 1, argb);
-		graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, argb);
+		Paint.fill(graphics, x0, y0, x1, y0 + 1, argb);
+		Paint.fill(graphics, x0, y1 - 1, x1, y1, argb);
+		Paint.fill(graphics, x0, y0 + 1, x0 + 1, y1 - 1, argb);
+		Paint.fill(graphics, x1 - 1, y0 + 1, x1, y1 - 1, argb);
 	}
 
 	/** How deep the mask block is drawn, in mask pixels: its top and right side show this much. */
@@ -623,49 +624,49 @@ final class TikiAnimation implements HudAnimation {
 		for (int i = 0; i < d; i++) {
 			int y = d - 1 - i;
 			int x = 1 + i;
-			graphics.fill(x, y, x + 3, y + 1, i == 0 ? leaf : leafLit);
-			graphics.fill(x + 3, y, x + 6, y + 1, red);
-			graphics.fill(x + 6, y, x + 9, y + 1, yellow);
-			graphics.fill(x + 9, y, x + 12, y + 1, i == 0 ? leaf : leafLit);
+			Paint.fill(graphics, x, y, x + 3, y + 1, i == 0 ? leaf : leafLit);
+			Paint.fill(graphics, x + 3, y, x + 6, y + 1, red);
+			Paint.fill(graphics, x + 6, y, x + 9, y + 1, yellow);
+			Paint.fill(graphics, x + 9, y, x + 12, y + 1, i == 0 ? leaf : leafLit);
 		}
 		// The right side: columns stepping up, darker, with the mouth line carved round the corner.
 		for (int j = 0; j < d; j++) {
 			int x = 12 + j;
 			int top = d - j;
-			graphics.fill(x, top, x + 1, top + 12, side);
-			graphics.fill(x, top + 2, x + 1, top + 3, sideDark);
-			graphics.fill(x, top + 8, x + 1, top + 11, sideDark);
+			Paint.fill(graphics, x, top, x + 1, top + 12, side);
+			Paint.fill(graphics, x, top + 2, x + 1, top + 3, sideDark);
+			Paint.fill(graphics, x, top + 8, x + 1, top + 11, sideDark);
 		}
 		// The face.
 		int f = d;
-		graphics.fill(0, f, 12, f + 12, wood);
-		graphics.fill(0, f, 12, f + 1, lightWood);
-		graphics.fill(0, f + 2, 12, f + 3, dark);
+		Paint.fill(graphics, 0, f, 12, f + 12, wood);
+		Paint.fill(graphics, 0, f, 12, f + 1, lightWood);
+		Paint.fill(graphics, 0, f + 2, 12, f + 3, dark);
 		// Eye sockets and the eyes.
-		graphics.fill(2, f + 3, 5, f + 6, dark);
-		graphics.fill(7, f + 3, 10, f + 6, dark);
+		Paint.fill(graphics, 2, f + 3, 5, f + 6, dark);
+		Paint.fill(graphics, 7, f + 3, 10, f + 6, dark);
 		int eye = FxMath.argb(alpha, glow > 0.0F ? FxMath.mix(eyes, 0xFFFFFF, 0.25F * FxMath.clamp01(glow - 0.7F)) : 0x241810);
-		graphics.fill(3, f + 4, 4, f + 6, eye);
-		graphics.fill(8, f + 4, 9, f + 6, eye);
+		Paint.fill(graphics, 3, f + 4, 4, f + 6, eye);
+		Paint.fill(graphics, 8, f + 4, 9, f + 6, eye);
 		// Nose and cheeks.
-		graphics.fill(5, f + 5, 7, f + 8, dark);
-		graphics.fill(5, f + 5, 7, f + 6, lightWood);
-		graphics.fill(1, f + 7, 3, f + 8, lightWood);
-		graphics.fill(9, f + 7, 11, f + 8, lightWood);
+		Paint.fill(graphics, 5, f + 5, 7, f + 8, dark);
+		Paint.fill(graphics, 5, f + 5, 7, f + 6, lightWood);
+		Paint.fill(graphics, 1, f + 7, 3, f + 8, lightWood);
+		Paint.fill(graphics, 9, f + 7, 11, f + 8, lightWood);
 		// Mouth with teeth.
-		graphics.fill(1, f + 8, 11, f + 11, dark);
+		Paint.fill(graphics, 1, f + 8, 11, f + 11, dark);
 		int teeth = FxMath.argb(alpha, FxMath.mix(0x000000, 0xF0E6C8, light));
-		graphics.fill(2, f + 9, 3, f + 10, teeth);
-		graphics.fill(4, f + 9, 5, f + 10, teeth);
-		graphics.fill(7, f + 9, 8, f + 10, teeth);
-		graphics.fill(9, f + 9, 10, f + 10, teeth);
+		Paint.fill(graphics, 2, f + 9, 3, f + 10, teeth);
+		Paint.fill(graphics, 4, f + 9, 5, f + 10, teeth);
+		Paint.fill(graphics, 7, f + 9, 8, f + 10, teeth);
+		Paint.fill(graphics, 9, f + 9, 10, f + 10, teeth);
 		// Chin.
-		graphics.fill(4, f + 11, 8, f + 12, dark);
+		Paint.fill(graphics, 4, f + 11, 8, f + 12, dark);
 		graphics.pose().popMatrix();
 		if (glow > 0.0F) {
 			float ey = cy + 0.5F * scale;
-			Shapes.softDisc(graphics, cx - 4.0F * scale, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes), 1);
-			Shapes.softDisc(graphics, cx + 1.0F * scale, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes), 1);
+			Shapes.halo(graphics, cx - 4.0F * scale, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes));
+			Shapes.halo(graphics, cx + 1.0F * scale, ey, 2.2F * scale, FxMath.argb(0.35F * FxMath.clamp01(glow) * alpha, eyes));
 		}
 	}
 
@@ -704,11 +705,11 @@ final class TikiAnimation implements HudAnimation {
 		float iconX = TOWER_LEFT - 20.0F;
 		float size = current ? 18.0F + 2.0F * (float) Math.sin(t * 6.0F) : 16.0F;
 		if (current) {
-			Shapes.softDisc(graphics, iconX, cy, 16.0F, FxMath.argb(0.3F * alpha, WikiTiki.rowColor(row)), 2);
+			Shapes.halo(graphics, iconX, cy, 16.0F, FxMath.argb(0.3F * alpha, WikiTiki.rowColor(row)));
 		}
 		ItemImages.draw(graphics, WikiTiki.row(row), ROW_FALLBACKS[row], iconX, cy, size);
 		if (!reached) {
-			graphics.fill(Math.round(iconX - 9), Math.round(cy - 9), Math.round(iconX + 9), Math.round(cy + 9), FxMath.argb(0.55F * alpha, 0x0A0A12));
+			Paint.fill(graphics, Math.round(iconX - 9), Math.round(cy - 9), Math.round(iconX + 9), Math.round(cy + 9), FxMath.argb(0.55F * alpha, 0x0A0A12));
 		}
 		String name = WikiTiki.row(row);
 		float scale = 0.5F;
@@ -763,7 +764,7 @@ final class TikiAnimation implements HudAnimation {
 	private void drawReveal(GuiGraphicsExtractor graphics, Font font, float t, float sinceReveal, float cover, RngConfig config, Confetti confetti,
 			SceneFrame frame, int width) {
 		float alpha = clock.revealVisibility(t) * cover;
-		graphics.fill(0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
+		Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
 				FxMath.argb(0.6F * FxMath.clamp01(sinceReveal / 0.5F) * alpha, 0x060812));
 		int accent = level == TikiTower.ROWS ? AQUAMARINE : WikiTiki.rowColor(level - 1);
 		if (!revealConfetti && config.confetti) {

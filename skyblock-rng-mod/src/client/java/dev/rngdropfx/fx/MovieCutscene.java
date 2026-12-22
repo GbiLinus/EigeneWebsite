@@ -11,6 +11,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.ChatFormatting;
@@ -353,7 +354,7 @@ final class MovieCutscene implements HudAnimation {
 
 		float black = timeline.blackness(t);
 		if (black > 0.002F) {
-			graphics.fill(0, 0, width, height, FxMath.argb(black, BLACK));
+			Paint.fill(graphics, 0, 0, width, height, FxMath.argb(black, BLACK));
 		}
 		if (phase == MovieTimeline.Phase.TITLE) {
 			drawTitleCard(graphics, font, width, top, bottom, t);
@@ -363,7 +364,7 @@ final class MovieCutscene implements HudAnimation {
 			// The hard cut from the leader to the world: one bright frame.
 			float since = t - timeline.revealStart();
 			if (since < 0.18F) {
-				graphics.fill(0, top, width, bottom, FxMath.argb(0.4F * (1.0F - since / 0.18F), 0xFFFFFF));
+				Paint.fill(graphics, 0, top, width, bottom, FxMath.argb(0.4F * (1.0F - since / 0.18F), 0xFFFFFF));
 			}
 		}
 
@@ -374,8 +375,8 @@ final class MovieCutscene implements HudAnimation {
 
 		if (bar > 0) {
 			// Bars last, so rays, sparkles and grain never spill into them.
-			graphics.fill(0, 0, width, bar, 0xFF000000);
-			graphics.fill(0, height - bar, width, height, 0xFF000000);
+			Paint.fill(graphics, 0, 0, width, bar, 0xFF000000);
+			Paint.fill(graphics, 0, height - bar, width, height, 0xFF000000);
 			if (phase == MovieTimeline.Phase.REVEAL) {
 				drawFooter(graphics, font, width, height, bar, accent);
 			}
@@ -468,8 +469,8 @@ final class MovieCutscene implements HudAnimation {
 		int ruleLength = Math.round(28.0F * push);
 		int ruleGap = Math.round(smallWidth / 2.0F + 8.0F);
 		int ruleColor = FxMath.argb(alpha * 0.5F, CAPTION);
-		graphics.fill(Math.round(cx) - ruleGap - ruleLength, ruleY, Math.round(cx) - ruleGap, ruleY + 1, ruleColor);
-		graphics.fill(Math.round(cx) + ruleGap, ruleY, Math.round(cx) + ruleGap + ruleLength, ruleY + 1, ruleColor);
+		Paint.fill(graphics, Math.round(cx) - ruleGap - ruleLength, ruleY, Math.round(cx) - ruleGap, ruleY + 1, ruleColor);
+		Paint.fill(graphics, Math.round(cx) + ruleGap, ruleY, Math.round(cx) + ruleGap + ruleLength, ruleY + 1, ruleColor);
 	}
 
 	/** The classic film leader: cross hairs, two rings, a turning sweep and a big number. */
@@ -479,14 +480,14 @@ final class MovieCutscene implements HudAnimation {
 			return;
 		}
 		float sweep = timeline.countdownSweep(t);
-		graphics.fill(0, top, width, bottom, FxMath.argb(1.0F, LEADER_BACKGROUND));
+		Paint.fill(graphics, 0, top, width, bottom, FxMath.argb(1.0F, LEADER_BACKGROUND));
 		float cx = width / 2.0F;
 		float cy = (top + bottom) / 2.0F;
 		float radius = Math.min(bottom - top, width) * 0.36F;
 		drawSector(graphics, cx, cy, radius, sweep, FxMath.argb(1.0F, LEADER_SWEEP));
 		int lines = FxMath.argb(0.55F, LEADER_LINES);
-		graphics.fill(0, Math.round(cy), width, Math.round(cy) + 1, lines);
-		graphics.fill(Math.round(cx), top, Math.round(cx) + 1, bottom, lines);
+		Paint.fill(graphics, 0, Math.round(cy), width, Math.round(cy) + 1, lines);
+		Paint.fill(graphics, Math.round(cx), top, Math.round(cx) + 1, bottom, lines);
 		drawRing(graphics, cx, cy, radius, radius - 2.0F, FxMath.argb(0.95F, LEADER_LINES));
 		drawRing(graphics, cx, cy, radius * 0.8F, radius * 0.8F - 1.0F, FxMath.argb(0.7F, LEADER_LINES));
 		// Small corner marks, as printed on real leaders.
@@ -497,14 +498,14 @@ final class MovieCutscene implements HudAnimation {
 		int up = top + 8;
 		int down = bottom - 9;
 		if (left > mark) {
-			graphics.fill(left, up, left + mark, up + 1, lines);
-			graphics.fill(left, up, left + 1, up + mark, lines);
-			graphics.fill(right - mark, up, right, up + 1, lines);
-			graphics.fill(right - 1, up, right, up + mark, lines);
-			graphics.fill(left, down, left + mark, down + 1, lines);
-			graphics.fill(left, down - mark + 1, left + 1, down + 1, lines);
-			graphics.fill(right - mark, down, right, down + 1, lines);
-			graphics.fill(right - 1, down - mark + 1, right, down + 1, lines);
+			Paint.fill(graphics, left, up, left + mark, up + 1, lines);
+			Paint.fill(graphics, left, up, left + 1, up + mark, lines);
+			Paint.fill(graphics, right - mark, up, right, up + 1, lines);
+			Paint.fill(graphics, right - 1, up, right, up + mark, lines);
+			Paint.fill(graphics, left, down, left + mark, down + 1, lines);
+			Paint.fill(graphics, left, down - mark + 1, left + 1, down + 1, lines);
+			Paint.fill(graphics, right - mark, down, right, down + 1, lines);
+			Paint.fill(graphics, right - 1, down - mark + 1, right, down + 1, lines);
 		}
 		Component digit = Component.literal(Integer.toString(number)).withStyle(ChatFormatting.BOLD);
 		float scale = radius * 1.05F / font.lineHeight;
@@ -516,7 +517,7 @@ final class MovieCutscene implements HudAnimation {
 		graphics.pose().popMatrix();
 		// A bright frame whenever the number changes.
 		if (sweep < 0.06F) {
-			graphics.fill(0, top, width, bottom, FxMath.argb(0.22F * (1.0F - sweep / 0.06F), 0xFFFFFF));
+			Paint.fill(graphics, 0, top, width, bottom, FxMath.argb(0.22F * (1.0F - sweep / 0.06F), 0xFFFFFF));
 		}
 	}
 
@@ -526,7 +527,7 @@ final class MovieCutscene implements HudAnimation {
 			credits = buildCredits();
 		}
 		float fadeIn = FxMath.clamp01((t - timeline.creditsStart()) / 0.8F);
-		graphics.fill(0, top, width, bottom, FxMath.argb(0.76F * fadeIn, BLACK));
+		Paint.fill(graphics, 0, top, width, bottom, FxMath.argb(0.76F * fadeIn, BLACK));
 
 		float cx = width / 2.0F;
 		float labelGap = 4.0F;
@@ -650,10 +651,10 @@ final class MovieCutscene implements HudAnimation {
 		if (height <= 0) {
 			return;
 		}
-		graphics.fill(0, top, width, bottom, FxMath.argb(0.07F, 0x2E1C0A));
+		Paint.fill(graphics, 0, top, width, bottom, FxMath.argb(0.07F, 0x2E1C0A));
 		int edge = Math.round(height * 0.22F);
-		graphics.fillGradient(0, top, width, top + edge, FxMath.argb(0.38F, 0x000000), FxMath.argb(0.0F, 0x000000));
-		graphics.fillGradient(0, bottom - edge, width, bottom, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.38F, 0x000000));
+		Paint.fillGradient(graphics, 0, top, width, top + edge, FxMath.argb(0.38F, 0x000000), FxMath.argb(0.0F, 0x000000));
+		Paint.fillGradient(graphics, 0, bottom - edge, width, bottom, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.38F, 0x000000));
 		int steps = 14;
 		float side = width * 0.16F;
 		for (int i = 0; i < steps; i++) {
@@ -662,8 +663,8 @@ final class MovieCutscene implements HudAnimation {
 			int from = Math.round(i * side / steps);
 			int to = Math.round((i + 1) * side / steps);
 			// Strips overlap towards the edge, so the darkness adds up there.
-			graphics.fill(0, top, to, bottom, color);
-			graphics.fill(width - to, top, width, bottom, color);
+			Paint.fill(graphics, 0, top, to, bottom, color);
+			Paint.fill(graphics, width - to, top, width, bottom, color);
 			if (from == to) {
 				break;
 			}
@@ -683,7 +684,7 @@ final class MovieCutscene implements HudAnimation {
 			int y = top + random.nextInt(height);
 			boolean light = random.nextBoolean();
 			float alpha = (onBlack ? 0.05F : 0.04F) + random.nextFloat() * 0.08F;
-			graphics.fill(x, y, x + 1, y + 1, FxMath.argb(alpha, light ? 0xFFFFFF : 0x000000));
+			Paint.fill(graphics, x, y, x + 1, y + 1, FxMath.argb(alpha, light ? 0xFFFFFF : 0x000000));
 		}
 		if (random.nextFloat() < (onBlack ? 0.55F : 0.22F)) {
 			int specks = 1 + random.nextInt(3);
@@ -692,12 +693,12 @@ final class MovieCutscene implements HudAnimation {
 				int y = top + random.nextInt(height);
 				int w = 1 + random.nextInt(2);
 				int h = 1 + random.nextInt(3);
-				graphics.fill(x, y, x + w, y + h, FxMath.argb(onBlack ? 0.45F : 0.25F, onBlack ? 0xD8D0C0 : 0x141210));
+				Paint.fill(graphics, x, y, x + w, y + h, FxMath.argb(onBlack ? 0.45F : 0.25F, onBlack ? 0xD8D0C0 : 0x141210));
 			}
 		}
 		if (random.nextFloat() < (onBlack ? 0.12F : 0.04F)) {
 			int x = random.nextInt(width);
-			graphics.fill(x, top, x + 1, bottom, FxMath.argb(onBlack ? 0.14F : 0.08F, 0xFFFFFF));
+			Paint.fill(graphics, x, top, x + 1, bottom, FxMath.argb(onBlack ? 0.14F : 0.08F, 0xFFFFFF));
 		}
 	}
 
@@ -781,10 +782,10 @@ final class MovieCutscene implements HudAnimation {
 			int innerLeft = Math.round(cx - innerHalf);
 			int innerRight = Math.round(cx + innerHalf);
 			if (innerHalf <= 0.0F || innerRight <= innerLeft) {
-				graphics.fill(outerLeft, y, outerRight, y + 1, argb);
+				Paint.fill(graphics, outerLeft, y, outerRight, y + 1, argb);
 			} else {
-				graphics.fill(outerLeft, y, Math.max(outerLeft + 1, innerLeft), y + 1, argb);
-				graphics.fill(Math.min(outerRight - 1, innerRight), y, outerRight, y + 1, argb);
+				Paint.fill(graphics, outerLeft, y, Math.max(outerLeft + 1, innerLeft), y + 1, argb);
+				Paint.fill(graphics, Math.min(outerRight - 1, innerRight), y, outerRight, y + 1, argb);
 			}
 		}
 	}
@@ -805,7 +806,7 @@ final class MovieCutscene implements HudAnimation {
 				int from = (int) Math.round(cx + spans[s]);
 				int to = (int) Math.round(cx + spans[s + 1]);
 				if (to > from) {
-					graphics.fill(from, y, to, y + 1, argb);
+					Paint.fill(graphics, from, y, to, y + 1, argb);
 				}
 			}
 		}

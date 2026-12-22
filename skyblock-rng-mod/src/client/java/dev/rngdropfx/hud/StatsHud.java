@@ -7,6 +7,7 @@ import java.util.Locale;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.DeltaTracker;
@@ -61,7 +62,7 @@ public final class StatsHud {
 			UiDraw.text(graphics, font, part.unit(), cursor, 4, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			cursor += font.width(part.unit());
 			if (i < parts.size() - 1) {
-				graphics.fill(cursor + GAP / 2, 4, cursor + GAP / 2 + 1, HEIGHT - 4, Theme.argb(1.0F, Theme.LINE_STRONG));
+				Paint.fill(graphics, cursor + GAP / 2, 4, cursor + GAP / 2 + 1, HEIGHT - 4, Theme.argb(1.0F, Theme.LINE_STRONG));
 				cursor += GAP;
 			}
 		}

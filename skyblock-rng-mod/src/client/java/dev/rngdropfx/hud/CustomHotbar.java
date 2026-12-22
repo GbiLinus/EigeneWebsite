@@ -2,6 +2,7 @@ package dev.rngdropfx.hud;
 
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -77,7 +78,7 @@ public final class CustomHotbar {
 		UiDraw.roundRect(graphics, 2, 2, 18, 20, 3, Theme.argb(0.22F * glow, accent));
 		UiDraw.roundBorder(graphics, 0, 0, 20, 22, 5, Theme.argb(0.95F, accent));
 		UiDraw.roundBorder(graphics, 1, 1, 19, 21, 4, Theme.argb(0.35F * glow, palette.text()));
-		graphics.fill(7, 0, 13, 1, Theme.argb(1.0F, palette.text()));
+		Paint.fill(graphics, 7, 0, 13, 1, Theme.argb(1.0F, palette.text()));
 		graphics.pose().popMatrix();
 		UiDraw.glowLine(graphics, Math.round(x0 - 8 + position * SLOT), Math.round(x0 + 30 + position * SLOT), y0 + HEIGHT - 1, 0.8F * glow, accent);
 

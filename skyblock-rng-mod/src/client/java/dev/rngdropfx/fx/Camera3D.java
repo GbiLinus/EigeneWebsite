@@ -2,6 +2,7 @@ package dev.rngdropfx.fx;
 
 import org.joml.Quaternionf;
 
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
@@ -16,8 +17,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 final class Camera3D {
 	/** Default distance of the eye from the target, in blocks: sets how strongly near things grow. */
 	static final float DISTANCE = 14.0F;
-	/** Half-pixel rows, like {@link Sprites}, so slanted edges stay smooth. */
-	private static final float SUB = 2.0F;
 	/** Light from the upper left front, for the faces of blocks. */
 	private static final float LIGHT_X = -0.42F;
 	private static final float LIGHT_Y = 0.78F;
@@ -215,49 +214,10 @@ final class Camera3D {
 		return FxMath.argb(alpha, (r << 16) | (g << 8) | b);
 	}
 
-	/**
-	 * Fills a convex polygon given in stage units as one even layer. Drawn by the graphics card as one
-	 * shape; row by row only if that is not possible (rows far off the stage are skipped then).
-	 */
+	/** Fills a convex polygon given in stage units as one even layer. */
 	static void fillPolygon(GuiGraphicsExtractor graphics, float[] xs, float[] ys, int n, int argb) {
-		if ((argb >>> 24) == 0 || n < 3 || Polygons.polygon(graphics, xs, ys, n, argb)) {
-			return;
+		if (n >= 3) {
+			Polygons.polygon(graphics, xs, ys, n, argb);
 		}
-		float minY = Float.MAX_VALUE;
-		float maxY = -Float.MAX_VALUE;
-		for (int i = 0; i < n; i++) {
-			minY = Math.min(minY, ys[i]);
-			maxY = Math.max(maxY, ys[i]);
-		}
-		int top = Math.max(Math.round(minY * SUB), Math.round(-30.0F * SUB));
-		int bottom = Math.min(Math.round(maxY * SUB), Math.round((SceneFrame.HEIGHT + 30.0F) * SUB));
-		if (bottom <= top) {
-			return;
-		}
-		graphics.pose().pushMatrix();
-		graphics.pose().scale(1.0F / SUB, 1.0F / SUB);
-		for (int row = top; row < bottom; row++) {
-			float y = (row + 0.5F) / SUB;
-			float left = Float.MAX_VALUE;
-			float right = -Float.MAX_VALUE;
-			for (int i = 0; i < n; i++) {
-				int j = i + 1 == n ? 0 : i + 1;
-				float y1 = ys[i];
-				float y2 = ys[j];
-				if ((y1 <= y && y < y2) || (y2 <= y && y < y1)) {
-					float x = xs[i] + (y - y1) / (y2 - y1) * (xs[j] - xs[i]);
-					left = Math.min(left, x);
-					right = Math.max(right, x);
-				}
-			}
-			if (right > left) {
-				int l = Math.max(Math.round(left * SUB), Math.round(-30.0F * SUB));
-				int r = Math.min(Math.round(right * SUB), Math.round((SceneFrame.WIDTH + 30.0F) * SUB));
-				if (r > l) {
-					graphics.fill(l, row, r, row + 1, argb);
-				}
-			}
-		}
-		graphics.pose().popMatrix();
 	}
 }

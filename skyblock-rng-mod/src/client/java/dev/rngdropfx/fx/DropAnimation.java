@@ -8,6 +8,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.ChatFormatting;
@@ -214,8 +215,8 @@ final class DropAnimation implements HudAnimation {
 	static void drawCharge(GuiGraphicsExtractor graphics, float cx, float cy, float scale, float progress, float time, int color) {
 		float p = FxMath.clamp01(progress);
 		float pulse = 0.75F + 0.25F * FxMath.pulse(time, 10.0F);
-		Shapes.softDisc(graphics, cx, cy, (10.0F + 46.0F * p) * scale, FxMath.argb(0.13F * p, color), 2);
-		Shapes.softDisc(graphics, cx, cy, (4.0F + 18.0F * p) * scale, FxMath.argb(0.3F * p * pulse, color), 2);
+		Shapes.halo(graphics, cx, cy, (10.0F + 46.0F * p) * scale, FxMath.argb(0.13F * p, color));
+		Shapes.halo(graphics, cx, cy, (4.0F + 18.0F * p) * scale, FxMath.argb(0.3F * p * pulse, color));
 		Shapes.disc(graphics, cx, cy, (1.5F + 4.0F * p * pulse) * scale, FxMath.argb(0.4F + 0.5F * p, FxMath.mix(color, 0xFFFFFF, 0.6F)));
 		for (int i = 0; i < 16; i++) {
 			float angle = (float) (Math.PI * 2.0 * Shapes.hash(i * 3 + 900));
@@ -231,7 +232,7 @@ final class DropAnimation implements HudAnimation {
 			Sprites.bar(graphics, tx, ty, x, y, Math.max(0.6F, scale), FxMath.argb(0.75F * p * phase, color));
 		}
 		float half = 85.0F * scale * FxMath.easeOutCubic(p);
-		graphics.fillGradient(Math.round(cx - half), Math.round(cy), Math.round(cx + half), Math.round(cy + Math.max(1.0F, scale)),
+		Paint.fillGradient(graphics, Math.round(cx - half), Math.round(cy), Math.round(cx + half), Math.round(cy + Math.max(1.0F, scale)),
 				FxMath.argb(0.7F * p, FxMath.mix(color, 0xFFFFFF, 0.5F)), FxMath.argb(0.7F * p, FxMath.mix(color, 0xFFFFFF, 0.5F)));
 	}
 
@@ -244,7 +245,7 @@ final class DropAnimation implements HudAnimation {
 			flash = Math.max(flash, (1.0F - FxMath.clamp01(Math.abs(time - 2.0F) / 0.25F)) * 0.10F);
 		}
 		if (flash > 0.004F) {
-			graphics.fill(0, 0, width, height, FxMath.argb(flash, color));
+			Paint.fill(graphics, 0, 0, width, height, FxMath.argb(flash, color));
 		}
 	}
 
@@ -256,15 +257,15 @@ final class DropAnimation implements HudAnimation {
 		int edge = Math.max(12, height / 7);
 		int strong = FxMath.argb(glow, accent);
 		int clear = FxMath.argb(0.0F, accent);
-		graphics.fillGradient(0, 0, width, edge, strong, clear);
-		graphics.fillGradient(0, height - edge, width, height, clear, strong);
+		Paint.fillGradient(graphics, 0, 0, width, edge, strong, clear);
+		Paint.fillGradient(graphics, 0, height - edge, width, height, clear, strong);
 
 		int stripes = 12;
 		int stripeWidth = Math.max(1, edge / stripes);
 		for (int i = 0; i < stripes; i++) {
 			int color = FxMath.argb(glow * (1.0F - (i + 0.5F) / stripes) * 0.6F, accent);
-			graphics.fill(i * stripeWidth, 0, (i + 1) * stripeWidth, height, color);
-			graphics.fill(width - (i + 1) * stripeWidth, 0, width - i * stripeWidth, height, color);
+			Paint.fill(graphics, i * stripeWidth, 0, (i + 1) * stripeWidth, height, color);
+			Paint.fill(graphics, width - (i + 1) * stripeWidth, 0, width - i * stripeWidth, height, color);
 		}
 	}
 
@@ -284,8 +285,8 @@ final class DropAnimation implements HudAnimation {
 			graphics.pose().rotate(step);
 			int color = i % 2 == 0 ? accent : 0xFFFFFF;
 			// The ray points along +y; the gradient fades it out towards its end.
-			graphics.fillGradient(-3, 10, 3, length, FxMath.argb(alpha, color), FxMath.argb(0.0F, color));
-			graphics.fillGradient(-1, 10, 1, Math.round(length * 0.85F), FxMath.argb(alpha * 1.8F, 0xFFFFFF), FxMath.argb(0.0F, 0xFFFFFF));
+			Paint.fillGradient(graphics, -3, 10, 3, length, FxMath.argb(alpha, color), FxMath.argb(0.0F, color));
+			Paint.fillGradient(graphics, -1, 10, 1, Math.round(length * 0.85F), FxMath.argb(alpha * 1.8F, 0xFFFFFF), FxMath.argb(0.0F, 0xFFFFFF));
 		}
 		graphics.pose().popMatrix();
 	}
@@ -336,19 +337,19 @@ final class DropAnimation implements HudAnimation {
 		if (themed) {
 			UiDraw.shadow(graphics, left, top, right, bottom, 7, visible);
 			UiDraw.roundRect(graphics, left, top, right, bottom, 7, FxMath.argb(0.94F * visible, Theme.PANEL));
-			graphics.fillGradient(left + 1, top + 3, right - 1, top + (bottom - top) / 2, FxMath.argb(0.22F * visible, accent),
+			Paint.fillGradient(graphics, left + 1, top + 3, right - 1, top + (bottom - top) / 2, FxMath.argb(0.22F * visible, accent),
 					FxMath.argb(0.0F, accent));
 			UiDraw.roundBorder(graphics, left, top, right, bottom, 7, FxMath.argb(visible, Theme.LINE_STRONG));
 			UiDraw.accentLine(graphics, left + 8, right - 8, top, visible, chrome);
 			UiDraw.glowLine(graphics, left + 24, right - 24, bottom - 1, 0.6F * visible, accent);
 		} else {
-			graphics.fill(left, top, right, bottom, FxMath.argb(0.78F * visible, 0x0A0A12));
-			graphics.fillGradient(left, top, right, top + (bottom - top) / 2, FxMath.argb(0.28F * visible, accent), FxMath.argb(0.0F, accent));
+			Paint.fill(graphics, left, top, right, bottom, FxMath.argb(0.78F * visible, 0x0A0A12));
+			Paint.fillGradient(graphics, left, top, right, top + (bottom - top) / 2, FxMath.argb(0.28F * visible, accent), FxMath.argb(0.0F, accent));
 			int border = FxMath.argb(visible, accent);
-			graphics.fill(left, top, right, top + 1, border);
-			graphics.fill(left, bottom - 1, right, bottom, border);
-			graphics.fill(left, top, left + 1, bottom, border);
-			graphics.fill(right - 1, top, right, bottom, border);
+			Paint.fill(graphics, left, top, right, top + 1, border);
+			Paint.fill(graphics, left, bottom - 1, right, bottom, border);
+			Paint.fill(graphics, left, top, left + 1, bottom, border);
+			Paint.fill(graphics, right - 1, top, right, bottom, border);
 		}
 		drawRunningLights(graphics, left, top, right, bottom, time, visible, themed ? FxMath.mix(chrome, 0xFFFFFF, 0.35F) : 0xFFFFFF);
 		drawSheen(graphics, left, top, right, bottom, time, visible);
@@ -405,11 +406,11 @@ final class DropAnimation implements HudAnimation {
 		int barTop = Math.round(y);
 		float remaining = FxMath.clamp01(1.0F - elapsed() / durationSeconds);
 		if (themed) {
-			graphics.fill(barLeft, barTop, barRight, barTop + 2, FxMath.argb(visible, Theme.LINE));
-			graphics.fill(barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(visible, chrome));
+			Paint.fill(graphics, barLeft, barTop, barRight, barTop + 2, FxMath.argb(visible, Theme.LINE));
+			Paint.fill(graphics, barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(visible, chrome));
 		} else {
-			graphics.fill(barLeft, barTop, barRight, barTop + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
-			graphics.fill(barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(0.9F * visible, accent));
+			Paint.fill(graphics, barLeft, barTop, barRight, barTop + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
+			Paint.fill(graphics, barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(0.9F * visible, accent));
 		}
 	}
 
@@ -444,7 +445,7 @@ final class DropAnimation implements HudAnimation {
 				}
 				int[] point = perimeterPoint(left, top, w, h, p);
 				int argb = FxMath.argb(visible * (1.0F - trail / 6.0F), color);
-				graphics.fill(point[0] - 1, point[1] - 1, point[0] + 1, point[1] + 1, argb);
+				Paint.fill(graphics, point[0] - 1, point[1] - 1, point[0] + 1, point[1] + 1, argb);
 			}
 		}
 	}
@@ -501,8 +502,8 @@ final class DropAnimation implements HudAnimation {
 			int color = FxMath.argb(visible * (0.35F + 0.65F * twinkle), i % 3 == 0 ? accent : 0xFFFFFF);
 			int ix = Math.round(x);
 			int iy = Math.round(y);
-			graphics.fill(ix - size, iy, ix + size + 1, iy + 1, color);
-			graphics.fill(ix, iy - size, ix + 1, iy + size + 1, color);
+			Paint.fill(graphics, ix - size, iy, ix + size + 1, iy + 1, color);
+			Paint.fill(graphics, ix, iy - size, ix + 1, iy + size + 1, color);
 		}
 	}
 
