@@ -12,7 +12,6 @@ import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;

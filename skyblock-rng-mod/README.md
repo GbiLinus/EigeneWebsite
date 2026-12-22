@@ -303,7 +303,7 @@ Die **Filmqualität** (Cutscenes → Voidgloom Seraph) steht auf **Automatisch**
 
 Laufen die Bilder danach eine Weile schneller als 58 FPS, holt sie die Teile zurück. Ist ein Schritt zurück schon einmal gescheitert, wartet sie beim nächsten Mal doppelt so lange, damit das Bild nicht hin- und herspringt. Ein FPS-Limit unter 45 in den Videoeinstellungen (oder das Limit, wenn du AFK bist) zählt nicht als langsam. **Hoch**, **Mittel** und **Niedrig** legen die Stufe fest; der Menüpunkt **Film-Look** schaltet alles ab.
 
-Alle Animationen zeichnen schräge Kanten, Kreise und Dreiecke als je eine Form, die die Grafikkarte füllt, statt sie aus Hunderten Rechteck-Zeilen zusammenzusetzen. Das spart vor allem im Voidgloom-Film viel Zeit pro Bild.
+Der Hintergrund einer Szene wird einmal pro Bild gezeichnet und in halber Größe weichgezeichnet; Bewegungsunschärfe gibt es nur für das, was sich bewegt. Alle Animationen zeichnen schräge Kanten, Kreise und Dreiecke als je eine Form, die die Grafikkarte füllt, und fassen alles, was vom selben Bogen kommt, zu einem Auftrag zusammen (siehe [Leistung](#leistung)).
 
 ## Der Drop erscheint wie ein Totem
 
@@ -610,7 +610,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-4.6.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -621,7 +621,20 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-4.6.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.0.jar`.
+
+### Bilder aus Blender
+
+Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, Ender-Drache, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, Edelsteine. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
+
+```bash
+pip install bpy numpy scipy pillow     # Blender als Python-Paket
+cd blender
+python bake.py                         # alles neu rendern und auf die Bögen packen
+python bake.py --quick fire            # nur ein Skript, klein und körnig zum Ausprobieren
+```
+
+Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Ein Resource Pack kann sie ersetzen.
 
 ## Befehle
 
@@ -810,11 +823,13 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 328 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 330 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
+
+Der Client-Test besteht aus vier Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`).
 
 ## Statistik
 

@@ -87,7 +87,7 @@ final class TikiAnimation implements HudAnimation {
 		this.event = event;
 		this.dropNumber = dropNumber;
 		this.level = Math.max(1, Math.min(TikiTower.ROWS, level));
-		this.tower = TikiTower.deal(this.level, System.nanoTime() ^ ((long) dropNumber << 20) ^ event.itemName().hashCode());
+		this.tower = TikiTower.deal(this.level, SceneTime.nanos() ^ ((long) dropNumber << 20) ^ event.itemName().hashCode());
 		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.TIKI);
@@ -118,7 +118,7 @@ final class TikiAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return startNanos < 0L ? 0.0F : (System.nanoTime() - startNanos) / 1.0E9F * speed;
+		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	/** Seconds since row {@code row} began; negative before it, or for a row that is never played. */
@@ -146,7 +146,7 @@ final class TikiAnimation implements HudAnimation {
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.fallback = event.category().icon().copy();
 		RngConfig config = RngConfig.get();
 		if (config.sounds && config.tikiSong) {

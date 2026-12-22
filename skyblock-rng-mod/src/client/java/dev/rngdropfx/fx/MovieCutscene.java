@@ -106,7 +106,7 @@ final class MovieCutscene implements HudAnimation {
 		this.timeline = new MovieTimeline(config.movieIntro, config.movieCredits, event.tier() == DropTier.RNGESUS_INCARNATE, multiplier);
 		this.fullscreen = config.isFullscreen(AnimationKind.MOVIE);
 		this.scene = new Cutscene(event, dropNumber, multiplier, preview, fullscreen);
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.seed = startNanos ^ event.itemName().hashCode() * 31L;
 		// On the dark stage the world is hidden, so the camera stays where it is.
 		this.useCamera = config.movieCamera && !preview && !fullscreen;
@@ -117,11 +117,11 @@ final class MovieCutscene implements HudAnimation {
 	}
 
 	private float elapsed() {
-		return (System.nanoTime() - startNanos) / 1.0E9F;
+		return (SceneTime.nanos() - startNanos) / 1.0E9F;
 	}
 
 	private void jumpTo(float seconds) {
-		startNanos = System.nanoTime() - (long) (seconds * 1.0E9);
+		startNanos = SceneTime.nanos() - (long) (seconds * 1.0E9);
 	}
 
 	// ----- Life cycle -----
@@ -135,7 +135,7 @@ final class MovieCutscene implements HudAnimation {
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
 		// The film starts when it is shown, not when it was queued.
-		startNanos = System.nanoTime();
+		startNanos = SceneTime.nanos();
 		LocalPlayer player = minecraft.player;
 		if (player != null) {
 			playerName = player.getName().getString();

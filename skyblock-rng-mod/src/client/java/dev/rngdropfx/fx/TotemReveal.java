@@ -147,7 +147,7 @@ final class TotemReveal {
 	static void drawResting(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size) {
 		Dyes.Dye dye = Dyes.find(itemName);
 		if (dye != null) {
-			float time = (System.nanoTime() % 3_600_000_000_000L) / 1.0E9F;
+			float time = (SceneTime.nanos() % 3_600_000_000_000L) / 1.0E9F;
 			if (RngConfig.get().dyeLookValue() == DyeLook.FLASK) {
 				DyeArt.flask(graphics, dye, x, y, size * 1.15F, time, 1.0F, 0.0F);
 			} else {

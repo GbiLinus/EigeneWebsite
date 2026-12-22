@@ -85,7 +85,7 @@ public final class AnimationManager {
 				return;
 			}
 			if (settings.dragonCrash) {
-				float multiplier = DragonLoot.multiplier(kind, System.nanoTime() ^ event.itemName().hashCode());
+				float multiplier = DragonLoot.multiplier(kind, SceneTime.nanos() ^ event.itemName().hashCode());
 				if (wanted(settings, AnimationKind.CRASH, event, multiplier >= settings.dragonCrashMinValue())) {
 					crash(event, kind, multiplier, eyes);
 					return;
@@ -224,7 +224,7 @@ public final class AnimationManager {
 			crash(event, DragonLoot.Kind.PET_LEGENDARY, DragonLoot.multiplierForTier(event.tier()), eyes);
 			return;
 		}
-		crash(event, kind, DragonLoot.multiplier(kind, System.nanoTime()), eyes);
+		crash(event, kind, DragonLoot.multiplier(kind, SceneTime.nanos()), eyes);
 	}
 
 	/** Your eyes in this fight, or {@code fallback} if none were seen. For the test buttons and commands. */

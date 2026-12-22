@@ -50,7 +50,7 @@ final class DropAnimation implements HudAnimation {
 	DropAnimation(DropEvent event, int dropNumber, float durationMultiplier) {
 		this.event = event;
 		this.dropNumber = dropNumber;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.seed = startNanos ^ event.itemName().hashCode();
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.BANNER);
 		this.durationSeconds = event.tier().baseDurationMs() / 1000.0F * durationMultiplier;
@@ -90,7 +90,7 @@ final class DropAnimation implements HudAnimation {
 
 	/** Seconds since the banner popped; negative during the build-up. */
 	private float elapsed() {
-		return (System.nanoTime() - startNanos) / 1.0E9F - charge;
+		return (SceneTime.nanos() - startNanos) / 1.0E9F - charge;
 	}
 
 	@Override
@@ -117,7 +117,7 @@ final class DropAnimation implements HudAnimation {
 		if (time >= durationSeconds) {
 			return;
 		}
-		long now = System.nanoTime();
+		long now = SceneTime.nanos();
 		float dt = lastRenderNanos == 0L ? 0.0F : Math.min((now - lastRenderNanos) / 1.0E9F, 0.05F);
 		lastRenderNanos = now;
 

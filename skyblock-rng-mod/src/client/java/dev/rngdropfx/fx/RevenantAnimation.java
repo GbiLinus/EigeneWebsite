@@ -155,7 +155,7 @@ final class RevenantAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return startNanos < 0L ? 0.0F : (System.nanoTime() - startNanos) / 1.0E9F * speed;
+		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	private float since(String part, float t) {
@@ -166,7 +166,7 @@ final class RevenantAnimation implements HudAnimation {
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.fallback = event.category().icon().copy();
 		if (RngConfig.get().sounds) {
 			SoundScheduler.playNow(minecraft, SoundEvents.AMBIENT_CAVE.value(), 1.0F, 0.4F);

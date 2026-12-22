@@ -12,7 +12,6 @@ import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemNames;
 import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
-import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -127,7 +126,7 @@ final class SlotMachineAnimation implements HudAnimation {
 			target = symbols.size();
 			symbols.add(new Symbol(event.itemName(), () -> event.category().icon().copy()));
 		}
-		this.reels = new SlotReels(symbols.size(), target, System.nanoTime() ^ event.itemName().hashCode());
+		this.reels = new SlotReels(symbols.size(), target, SceneTime.nanos() ^ event.itemName().hashCode());
 	}
 
 	@Override
@@ -136,7 +135,7 @@ final class SlotMachineAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return startNanos < 0L ? 0.0F : (System.nanoTime() - startNanos) / 1.0E9F * speed;
+		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	private float spinTime(float t) {
@@ -146,7 +145,7 @@ final class SlotMachineAnimation implements HudAnimation {
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		for (Symbol symbol : symbols) {
 			fallbacks.add(symbol.fallback().get());
 		}

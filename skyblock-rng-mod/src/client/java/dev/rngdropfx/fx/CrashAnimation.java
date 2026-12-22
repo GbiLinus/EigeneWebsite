@@ -122,7 +122,7 @@ final class CrashAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return startNanos < 0L ? 0.0F : (System.nanoTime() - startNanos) / 1.0E9F * speed;
+		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	@Override
@@ -133,7 +133,7 @@ final class CrashAnimation implements HudAnimation {
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		if (RngConfig.get().sounds) {
 			sounds.schedule(0, SoundEvents.ENDER_DRAGON_GROWL, 1.25F, 0.3F);
 			sounds.schedule(3, SoundEvents.BEACON_POWER_SELECT, 1.2F, 0.5F);

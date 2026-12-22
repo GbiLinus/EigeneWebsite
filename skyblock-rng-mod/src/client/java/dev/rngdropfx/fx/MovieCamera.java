@@ -42,7 +42,7 @@ public final class MovieCamera {
 	/** Starts circling around the player, beginning in front of their face. */
 	static void start(float playerYaw) {
 		active = true;
-		startNanos = System.nanoTime();
+		startNanos = SceneTime.nanos();
 		startYaw = playerYaw;
 	}
 
@@ -55,7 +55,7 @@ public final class MovieCamera {
 	}
 
 	private static float seconds() {
-		return (System.nanoTime() - startNanos) / 1.0E9F;
+		return (SceneTime.nanos() - startNanos) / 1.0E9F;
 	}
 
 	/** Camera yaw in degrees for this frame. */

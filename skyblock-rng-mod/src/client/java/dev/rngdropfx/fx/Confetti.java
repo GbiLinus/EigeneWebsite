@@ -83,7 +83,7 @@ final class Confetti {
 	}
 
 	void render(GuiGraphicsExtractor graphics) {
-		long now = System.nanoTime();
+		long now = SceneTime.nanos();
 		float dt = lastNanos == 0L ? 0.0F : (now - lastNanos) / 1.0E9F;
 		lastNanos = now;
 		if (pieces.isEmpty()) {

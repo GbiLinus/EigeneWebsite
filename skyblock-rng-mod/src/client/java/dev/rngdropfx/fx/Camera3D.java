@@ -2,7 +2,6 @@ package dev.rngdropfx.fx;
 
 import org.joml.Quaternionf;
 
-import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**

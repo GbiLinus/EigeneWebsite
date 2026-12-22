@@ -68,7 +68,7 @@ final class DyeAnimation implements HudAnimation {
 		this.event = event;
 		this.dye = dye;
 		this.dropNumber = dropNumber;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.DYE);
 		this.look = RngConfig.get().dyeLookValue();
 		this.totem = RngConfig.get().dyeTotemValue();
@@ -80,7 +80,7 @@ final class DyeAnimation implements HudAnimation {
 	}
 
 	private float elapsed() {
-		return (System.nanoTime() - startNanos) / 1.0E9F;
+		return (SceneTime.nanos() - startNanos) / 1.0E9F;
 	}
 
 	@Override

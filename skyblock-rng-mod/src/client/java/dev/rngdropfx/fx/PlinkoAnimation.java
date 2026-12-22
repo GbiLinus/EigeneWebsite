@@ -133,7 +133,7 @@ final class PlinkoAnimation implements HudAnimation {
 		this.test = test;
 		this.speed = 1.0F / Math.max(0.3F, durationMultiplier);
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.PLINKO);
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.seed = startNanos;
 		Random random = new Random(seed);
 
@@ -169,7 +169,7 @@ final class PlinkoAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return (System.nanoTime() - startNanos) / 1.0E9F * speed;
+		return (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	@Override

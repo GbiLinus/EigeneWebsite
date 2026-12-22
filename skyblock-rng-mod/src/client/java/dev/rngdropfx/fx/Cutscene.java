@@ -68,14 +68,14 @@ final class Cutscene implements HudAnimation {
 		this.fullscreen = fullscreen;
 		this.event = event;
 		this.dropNumber = dropNumber;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		this.seed = startNanos ^ event.itemName().hashCode();
 		float base = event.tier() == DropTier.RNGESUS_INCARNATE ? 7.5F : 6.2F;
 		this.durationSeconds = base * Math.max(0.6F, durationMultiplier);
 	}
 
 	private float elapsed() {
-		return (System.nanoTime() - startNanos) / 1.0E9F;
+		return (SceneTime.nanos() - startNanos) / 1.0E9F;
 	}
 
 	@Override
@@ -148,7 +148,7 @@ final class Cutscene implements HudAnimation {
 			return;
 		}
 		boolean film = filmBars >= 0;
-		long now = System.nanoTime();
+		long now = SceneTime.nanos();
 		float dt = lastRenderNanos == 0L ? 0.0F : Math.min((now - lastRenderNanos) / 1.0E9F, 0.05F);
 		lastRenderNanos = now;
 

@@ -73,13 +73,13 @@ final class PhoenixAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return startNanos < 0L ? 0.0F : (System.nanoTime() - startNanos) / 1.0E9F * speed;
+		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		this.sounds = sounds;
-		this.startNanos = System.nanoTime();
+		this.startNanos = SceneTime.nanos();
 		if (RngConfig.get().sounds) {
 			SoundScheduler.playNow(minecraft, SoundEvents.BEACON_DEACTIVATE, 0.6F, 0.6F);
 		}

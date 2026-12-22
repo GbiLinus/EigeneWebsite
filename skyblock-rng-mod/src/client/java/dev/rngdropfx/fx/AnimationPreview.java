@@ -43,7 +43,7 @@ public final class AnimationPreview {
 	 */
 	public void playCrash(DropEvent event, int eyes) {
 		DragonLoot.Kind loot = DragonLoot.classify(event.itemName(), event.itemColor());
-		float multiplier = loot == null ? DragonLoot.multiplierForTier(event.tier()) : DragonLoot.multiplier(loot, System.nanoTime());
+		float multiplier = loot == null ? DragonLoot.multiplierForTier(event.tier()) : DragonLoot.multiplier(loot, SceneTime.nanos());
 		start(Kind.CRASH, new CrashAnimation(event, loot == null ? DragonLoot.Kind.PET_LEGENDARY : loot, multiplier, eyes,
 				RngConfig.get().durationMultiplierValue(), true));
 	}
