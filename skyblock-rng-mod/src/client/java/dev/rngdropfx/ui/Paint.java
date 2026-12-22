@@ -475,7 +475,9 @@ public final class Paint {
 		if (scissor == null) {
 			scissor = new ScreenRectangle(0, 0, graphics.guiWidth(), graphics.guiHeight());
 		}
-		if (maxX <= scissor.left() || minX >= scissor.right() || maxY <= scissor.top() || minY >= scissor.bottom()) {
+		// Two clips that do not meet leave an empty one at 0, 0. The game crashes when it draws with that.
+		if (scissor.width() <= 0 || scissor.height() <= 0 || maxX <= scissor.left() || minX >= scissor.right() || maxY <= scissor.top()
+				|| minY >= scissor.bottom()) {
 			return null;
 		}
 		Batch batch = open;
