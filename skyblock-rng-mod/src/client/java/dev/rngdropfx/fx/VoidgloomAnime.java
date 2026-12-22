@@ -96,7 +96,7 @@ final class VoidgloomAnime implements HudAnimation {
 	private static final int INK = 0x0A0214;
 	private static final int BLADE = 0xDFF6FF;
 	private static final int BLOOD = 0xFF2B4A;
-	private static final int ECHO = 0x7A5CFF;
+	private static final int ECHO = 0x7DF3FF;
 	private static final int RIM = 0xF2B8FF;
 
 	private static final Atlas.Flipbook SLASH = Atlas.book("slash");
@@ -469,9 +469,12 @@ final class VoidgloomAnime implements HudAnimation {
 				case DASH -> {
 					List<AnimeStage.Ghost> ghosts = new ArrayList<>();
 					float speed = FxMath.clamp01(s / 0.2F);
+					// Only you run; the Seraph waits and leaves no afterimages.
+					camera.project(BOSS_X - 0.55F, 1.5F, 0.0F, p);
+					int right = (int) frame.screenX(p[0]);
 					for (int i = 4; i >= 1; i--) {
-						ghosts.add(new AnimeStage.Ghost(-i * 17.0F * speed * frame.scale, i * 0.8F * frame.scale, 1.0F, 0.0F, 0.0F,
-								FxMath.argb(0.62F - 0.12F * i, FxMath.mix(ECHO, PINK, i / 4.0F))));
+						ghosts.add(new AnimeStage.Ghost(-i * 17.0F * speed * frame.scale, i * 0.8F * frame.scale, right,
+								FxMath.argb(0.8F - 0.14F * i, FxMath.mix(ECHO, 0x3A1CFF, i / 4.0F))));
 					}
 					look = look.withGhosts(ghosts).withZoom(frame.screenX(250.0F), frame.screenY(92.0F), 0.06F, 0.2F);
 				}
@@ -539,7 +542,7 @@ final class VoidgloomAnime implements HudAnimation {
 				Paint.fill(graphics, 0, 0, (int) W, (int) H, 0xFF000000);
 			} else {
 				AnimeSky.draw(graphics, camera, t, moon());
-				VoidSepulture.drawWorld(graphics, camera, t, VoidSepulture.Beams.NONE);
+				VoidSepulture.drawArena(graphics, camera, t, VoidSepulture.Beams.NONE);
 			}
 			off(graphics);
 		}
@@ -923,7 +926,7 @@ final class VoidgloomAnime implements HudAnimation {
 					float ox = x + (Shapes.hash(seed * 13 + 1) - 0.5F) * unit * 1.7F;
 					float oy = y + (Shapes.hash(seed * 13 + 2) - 0.5F) * unit * 1.9F;
 					if (red < 0.26F) {
-						crescent(graphics, ox, oy, unit * 3.4F, 360.0F * Shapes.hash(seed * 13 + 3), k % 2 == 0 ? 1.0F : -1.0F, red / 0.26F, 1.0F, BLOOD);
+						crescent(graphics, ox, oy, unit * 3.0F, 360.0F * Shapes.hash(seed * 13 + 3), k % 2 == 0 ? 1.0F : -1.0F, red / 0.26F, 1.0F, BLOOD);
 					}
 					number(graphics, 900_000L + (long) (Shapes.hash(seed * 17 + 30) * 3_600_000L), ox + (k % 2 == 0 ? -1.0F : 1.0F) * unit * 1.1F,
 							oy - unit * (0.5F + 1.2F * red), red, 0.95F, true);
@@ -938,7 +941,8 @@ final class VoidgloomAnime implements HudAnimation {
 		private void crescent(GuiGraphicsExtractor graphics, float x, float y, float size, float degrees, float flip, float progress, float alpha,
 				int color) {
 			float angle = (float) Math.toRadians(degrees);
-			float height = size * 0.625F;
+			// The Ferocity cuts thinner than the blade.
+			float height = size * (color == BLOOD ? 0.44F : 0.625F);
 			Paint.sprite(graphics, SLASH.at(progress), x, y, size * flip, height, angle, FxMath.argb(alpha, color), false);
 		}
 
@@ -1072,14 +1076,25 @@ final class VoidgloomAnime implements HudAnimation {
 				float f = FxMath.clamp01((s - CLOSED) / (clock.length(CUT) - CLOSED));
 				camera.project(BOSS_X, BOSS_PIVOT, 0.0F, p);
 				float unit = camera.zoom * p[2];
-				for (int i = 0; i < 11; i++) {
-					double angle = Math.PI * 2.0 * Shapes.hash(i * 11 + 3);
-					float length = unit * (0.6F + 3.0F * Shapes.hash(i * 11 + 4)) * f * 1.6F;
-					double half = 0.05 + 0.07 * Shapes.hash(i * 11 + 5);
-					float y = p[1] + (Shapes.hash(i * 11 + 6) - 0.5F) * unit * 1.2F;
-					Paint.triangle(graphics, p[0], y, p[0] + (float) Math.cos(angle - half) * length, y + (float) Math.sin(angle - half) * length,
-							p[0] + (float) Math.cos(angle + half) * length, y + (float) Math.sin(angle + half) * length,
-							FxMath.argb(0.85F, i % 2 == 0 ? 0xFFFFFF : VOID_LIGHT));
+				Shapes.light(graphics, p[0], p[1], unit * 2.6F * f, FxMath.argb(0.8F * f, VOID_LIGHT));
+				// Long thin spikes out of every part of the body, one after the other, first their ink.
+				int rays = 16;
+				for (int pass = 0; pass < 2; pass++) {
+					for (int i = 0; i < rays; i++) {
+						float grown = FxMath.easeOutCubic(FxMath.clamp01(f * 1.7F - 0.7F * i / rays));
+						if (grown <= 0.0F) {
+							continue;
+						}
+						double angle = Math.PI * 2.0 * (i * 7 % rays + 0.7F * Shapes.hash(i * 11 + 3)) / rays;
+						float dx = (float) Math.cos(angle);
+						float dy = (float) Math.sin(angle);
+						float length = unit * (1.3F + 2.4F * Shapes.hash(i * 11 + 4)) * grown;
+						float half = unit * (0.05F + 0.05F * Shapes.hash(i * 11 + 5)) + (pass == 0 ? 0.9F : 0.0F);
+						float y = p[1] + (Shapes.hash(i * 11 + 6) - 0.5F) * unit * 1.7F;
+						length += pass == 0 ? 4.0F : 0.0F;
+						Paint.triangle(graphics, p[0] - dy * half, y + dx * half, p[0] + dy * half, y - dx * half, p[0] + dx * length, y + dy * length,
+								FxMath.argb(1.0F, pass == 0 ? INK : i % 3 == 0 ? VOID_LIGHT : 0xFFFFFF));
+					}
 				}
 				camera.project(BEHIND_X - 0.35F, 0.95F, 0.6F, p);
 				float glint = (float) Math.sin(Math.PI * FxMath.clamp01((s - CLOSED) / 0.22F));

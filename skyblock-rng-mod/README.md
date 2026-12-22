@@ -271,7 +271,7 @@ Die Handlung folgt dem klassischen Film, ist aber neu inszeniert:
 5. **Der Schnitt**: Das Bild wird schwarz, eine einzige Linie zieht hindurch, und das ganze Bild rutscht an ihr auseinander. Du stehst schon hinter ihm und steckst die Klinge weg.
 6. **Explosion**: Er platzt in einer gezeichneten Wolke.
 
-Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) kommt davor der Schnitt auf Schwarz, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 9 Sekunden, bei großen Drops etwa 10,5.
+Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) kommt davor der Schnitt auf Schwarz, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 9,5 Sekunden, bei großen Drops etwa 11.
 
 Den Look machen sieben eigene Shader (`assets/rngdropfx/shaders/core/anime_*.fsh`):
 
@@ -287,7 +287,7 @@ Den Look machen sieben eigene Shader (`assets/rngdropfx/shaders/core/anime_*.fsh
 
 Mond, Wolken, Klingenbögen, Explosion und Aura sind dafür in Blender als Cel-Shading mit Umrisslinien gerendert (siehe [Bilder aus Blender](#bilder-aus-blender)).
 
-Der Menüpunkt **Film-Look** schaltet die Shader ab; dann läuft der Film schlicht gezeichnet. Die **Filmqualität** gilt auch hier: Auf Automatisch lässt die Mod erst das Glühen weg, dann den gemalten Hintergrund, dann die Farbsäume, wenn die Bilder langsamer als 45 FPS werden.
+Der Menüpunkt **Film-Look** schaltet die Shader ab; dann läuft der Film schlicht gezeichnet. Die **Filmqualität** gilt auch hier: Auf Automatisch lässt die Mod erst das Glühen weg, dann den gemalten Hintergrund, dann die Streifen und Farbsäume bei Treffern, wenn die Bilder langsamer als 45 FPS werden.
 
 ### Klassisch
 

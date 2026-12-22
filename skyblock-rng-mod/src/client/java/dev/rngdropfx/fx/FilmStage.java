@@ -390,6 +390,14 @@ public final class FilmStage {
 		state.addGuiElement(new BlitRenderState(pipeline, texture(source), pose, 0, 0, guiWidth, guiHeight, 0.0F, 1.0F, TOP_V, BOTTOM_V, color, null));
 	}
 
+	/** The same, but only what is left of a line across the picture (GUI units). */
+	void blitLeftOf(int right, RenderTarget source, RenderPipeline pipeline, int color, Matrix3x2f pose) {
+		int x = Math.max(0, Math.min(guiWidth, right));
+		if (x > 0) {
+			state.addGuiElement(new BlitRenderState(pipeline, texture(source), pose, 0, 0, x, guiHeight, 0.0F, (float) x / guiWidth, TOP_V, BOTTOM_V, color, null));
+		}
+	}
+
 	/** Lays a four-cornered piece of a picture over the one being drawn, each point where it is. */
 	void blitPiece(RenderTarget source, RenderPipeline pipeline, float[] corners) {
 		state.addGuiElement(new Piece(pipeline, texture(source), corners.clone(), guiWidth, guiHeight));

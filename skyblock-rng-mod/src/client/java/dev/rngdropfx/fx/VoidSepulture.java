@@ -212,6 +212,11 @@ final class VoidSepulture {
 	static void drawWorld(GuiGraphicsExtractor graphics, Camera3D camera, float t, Beams beams) {
 		drawFloatingIslands(graphics, camera, t);
 		drawDragon(graphics, camera, t);
+		drawArena(graphics, camera, t, beams);
+	}
+
+	/** Only the island with its floor and everything that stands on it, for a scene with a sky of its own. */
+	static void drawArena(GuiGraphicsExtractor graphics, Camera3D camera, float t, Beams beams) {
 		drawIsland(graphics, camera, t, beams);
 		List<Boxes3D.Piece> pieces = new ArrayList<>();
 		for (float[] pillar : PILLARS) {

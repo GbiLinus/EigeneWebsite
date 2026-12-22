@@ -38,8 +38,12 @@ final class AnimeStage {
 	private static final RenderPipeline SPLIT = FxPipelines.quads("anime_split", BlendFunction.TRANSLUCENT, "anime_split");
 	private static final RenderPipeline GRADE = FxPipelines.quads("anime_grade", BlendFunction.TRANSLUCENT, "anime_grade");
 
-	/** A copy of the actors in one colour, moved and scaled around a point of the screen (GUI units). */
-	record Ghost(float dx, float dy, float scale, float aroundX, float aroundY, int argb) {
+	/**
+	 * A copy of the actors in one colour, moved (GUI units).
+	 *
+	 * @param right only actors left of this line leave a copy
+	 */
+	record Ghost(float dx, float dy, int right, int argb) {
 	}
 
 	/**
@@ -183,9 +187,7 @@ final class AnimeStage {
 			scene.behind(graphics);
 			graphics.nextStratum();
 			for (Ghost ghost : look.ghosts()) {
-				Matrix3x2f pose = new Matrix3x2f().translate(ghost.dx() + ghost.aroundX(), ghost.dy() + ghost.aroundY()).scale(ghost.scale())
-						.translate(-ghost.aroundX(), -ghost.aroundY());
-				stage.blit(stage.near, INK, ghost.argb(), pose);
+				stage.blitLeftOf(ghost.right(), stage.near, INK, ghost.argb(), new Matrix3x2f().translate(ghost.dx(), ghost.dy()));
 				graphics.nextStratum();
 			}
 			stage.blit(stage.near, look.silhouette() != 0 ? INK : CEL, look.silhouette() != 0 ? look.silhouette() : look.rim());
