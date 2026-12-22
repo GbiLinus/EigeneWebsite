@@ -89,7 +89,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				clipsToolsAndHud(context, world);
 			}
 			if (part(5)) {
-				animeFilm(context, world);
+				newFilms(context, world);
 			}
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
@@ -399,10 +399,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("tellraw @a {\"text\":\"  Pick it up near the Nucleus Vault!\",\"color\":\"yellow\"}");
 	}
 
-	/** Part 5: the Voidgloom film drawn like an anime, its shaders, the window, and the choice in the menu. */
-	private static void animeFilm(ClientGameTestContext context, TestSingleplayerContext world) {
+	/** Part 5: the two newer Voidgloom films, their shaders, the window, and the choice in the menu. */
+	private static void newFilms(ClientGameTestContext context, TestSingleplayerContext world) {
 		context.runOnClient(client -> {
-			AnimationManager.INSTANCE.clear();
 			RngConfig config = RngConfig.get();
 			config.voidgloomStyle = new RngConfig().voidgloomStyle;
 			check("ANIME".equals(config.voidgloomStyle), "the anime is not the style a fresh install plays");
@@ -410,41 +409,15 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			// The shots are short: half speed, so that a tick is not a whole pose.
 			config.durationMultiplier = 2.0F;
 		});
-		world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
-				+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
-				+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
-		world.getConnection().waitForClientboundPackets();
-		context.waitTicks(3);
-		check("VoidgloomAnime".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Judgement Core did not play the anime");
-		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
-		Object[][] shots = {{"STARE", 14, "stare"}, {"STARE", 20, "eyes"}, {"DASH", 14, "dash"}, {"CLASH", 9, "impact"}, {"CLASH", 14, "clash"},
-				{"VANISH", 10, "flash-step"}, {"VANISH", 16, "silhouette"}, {"CUT", 16, "cut"}, {"BLAST", 16, "blast"}, {"REVEAL", 60, "reveal"}};
-		for (int i = 0; i < shots.length; i++) {
-			waitForShot(context, film, (String) shots[i][0]);
-			context.waitTicks((Integer) shots[i][1]);
-			context.takeScreenshot("rngdropfx-90" + (char) ('a' + i) + "-anime-" + shots[i][2]);
-		}
-		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the anime and switched itself off");
+		newFilm(context, world, "VoidgloomAnime", "90", "anime", new Object[][] {{"STARE", 14, "stare"}, {"STARE", 20, "eyes"}, {"DASH", 14, "dash"},
+				{"CLASH", 9, "impact"}, {"CLASH", 14, "clash"}, {"VANISH", 10, "flash-step"}, {"VANISH", 16, "silhouette"}, {"CUT", 16, "cut"},
+				{"BLAST", 16, "blast"}, {"REVEAL", 60, "reveal"}});
+		context.runOnClient(client -> RngConfig.get().voidgloomStyle = "CINEMA");
+		newFilm(context, world, "VoidgloomCinema", "91", "cinema", new Object[][] {{"STARE", 20, "stare"}, {"STARE", 28, "its-eyes"},
+				{"STARE", 18, "your-eyes"}, {"DASH", 14, "dash"}, {"CLASH", 10, "clash"}, {"VANISH", 12, "smoke"}, {"VANISH", 14, "moon"}, {"CUT", 18, "cut"},
+				{"BLAST", 18, "blast"}, {"REVEAL", 60, "reveal"}});
 
-		// Another drop: no cut to black. In the window, at the lowest quality, without the shaders.
-		context.runOnClient(client -> {
-			AnimationManager.INSTANCE.clear();
-			RngConfig config = RngConfig.get();
-			config.setFullscreen(AnimationKind.VOIDGLOOM, false);
-			config.filmQuality = "LOW";
-			client.player.connection.sendCommand("rngfx voidgloom small");
-		});
-		context.waitTicks(3);
-		waitForShot(context, new String[] {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"}, "CUT");
-		context.waitTicks(14);
-		context.takeScreenshot("rngdropfx-90k-anime-window-low");
-		context.runOnClient(client -> RngConfig.get().filmLook = false);
-		waitForPhase(context, "REVEAL");
-		context.waitTicks(60);
-		context.takeScreenshot("rngdropfx-90l-anime-window-plain");
-		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed at low quality");
-
-		// The menu offers both, and the preview plays the chosen one.
+		// The menu offers all three, and the preview plays the chosen one.
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			RngConfig config = RngConfig.get();
@@ -461,6 +434,17 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		context.waitTicks(24);
 		context.takeScreenshot("rngdropfx-90m-menu-voidgloom");
+		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the cinema film's preview failed to render");
+		context.runOnClient(client -> {
+			menu(client).preview().stop();
+			RngConfig.get().voidgloomStyle = "ANIME";
+			menu(client).preview().playVoidgloom(RngCommands.voidgloomSample(), 1);
+		});
+		for (int i = 0; i < 200 && !"CLASH".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+			context.waitTick();
+		}
+		context.waitTicks(24);
+		context.takeScreenshot("rngdropfx-90p-menu-voidgloom-anime");
 		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the anime's preview failed to render");
 		context.runOnClient(client -> {
 			menu(client).preview().stop();
@@ -484,6 +468,53 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.durationMultiplier = 1.0F;
 			config.voidgloom = false;
 		});
+	}
+
+	/**
+	 * Plays one of the newer Voidgloom films: with a great drop over the whole screen, then with another one in the window,
+	 * at the lowest quality and without the shaders.
+	 *
+	 * @param shots part, ticks to wait, name of the picture
+	 */
+	private static void newFilm(ClientGameTestContext context, TestSingleplayerContext world, String kind, String number, String name, Object[][] shots) {
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig config = RngConfig.get();
+			config.setFullscreen(AnimationKind.VOIDGLOOM, true);
+			config.filmLook = true;
+			config.filmQuality = "HIGH";
+		});
+		world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
+				+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Judgement Core\",\"color\":\"gold\",\"bold\":false},"
+				+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+245% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check(kind.equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Judgement Core did not play the film " + kind);
+		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
+		for (int i = 0; i < shots.length; i++) {
+			waitForShot(context, film, (String) shots[i][0]);
+			context.waitTicks((Integer) shots[i][1]);
+			context.takeScreenshot("rngdropfx-" + number + (char) ('a' + i) + "-" + name + "-" + shots[i][2]);
+		}
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the film " + kind + " and switched itself off");
+
+		// Another drop: no cut to black.
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig config = RngConfig.get();
+			config.setFullscreen(AnimationKind.VOIDGLOOM, false);
+			config.filmQuality = "LOW";
+			client.player.connection.sendCommand("rngfx voidgloom small");
+		});
+		context.waitTicks(3);
+		waitForShot(context, new String[] {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"}, "CUT");
+		context.waitTicks(14);
+		context.takeScreenshot("rngdropfx-" + number + "k-" + name + "-window-low");
+		context.runOnClient(client -> RngConfig.get().filmLook = false);
+		waitForPhase(context, "REVEAL");
+		context.waitTicks(60);
+		context.takeScreenshot("rngdropfx-" + number + "l-" + name + "-window-plain");
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed at low quality in the film " + kind);
 	}
 
 	/** Part 2: the Dragon Crash, scenes per area, the preview and the Phoenix. */

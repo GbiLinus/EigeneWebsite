@@ -255,9 +255,10 @@ Die Mod erkennt die Drops an Dungeon-Zeilen wie `RARE REWARD! <Name> found a Nec
 
 ## Voidgloom Seraph
 
-Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**. Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand gegen den Seraph. Den Film gibt es in zwei Fassungen, umschaltbar im Menü (Szenen → Voidgloom → **Stil**):
+Bei einem großen Voidgloom-Drop (ab CRAZY RARE, z. B. **Judgement Core**) läuft ein kurzer **Actionfilm**. Du kämpfst mit deinem eigenen Skin und dem Item aus deiner Hand gegen den Seraph. Den Film gibt es in drei Fassungen, umschaltbar im Menü (Szenen → Voidgloom → **Stil**):
 
 - **Anime** (voreingestellt): neu ab Version 5.1, gezeichnet wie ein Anime.
+- **Kino**: neu ab Version 5.2, dasselbe Duell als echter Film, ohne Zeichnung.
 - **Klassisch**: der Film aus den Versionen davor, unverändert.
 
 ### Anime
@@ -289,9 +290,40 @@ Mond, Wolken, Klingenbögen, Explosion und Aura sind dafür in Blender als Cel-S
 
 Der Menüpunkt **Film-Look** schaltet die Shader ab; dann läuft der Film schlicht gezeichnet. Die **Filmqualität** gilt auch hier: Auf Automatisch lässt die Mod erst das Glühen weg, dann den gemalten Hintergrund, dann die Streifen und Farbsäume bei Treffern, wenn die Bilder langsamer als 45 FPS werden.
 
+### Kino
+
+Dieselbe Handlung wie im Anime, aber nichts daran ist gezeichnet: keine Tusche, keine Panels, keine Impact Frames. Stattdessen Mondlicht von hinten, Dunst, Rauch und eine Linse, die nur dort scharf ist, wo sie es sein soll.
+
+1. **Blickduell**: Über deine Schulter, der Seraph als dunkle Gestalt vor dem zerbrochenen Mond. Die Schärfe wandert von dir zu ihm, sein Name steht unten im Bild wie im Vorspann. Dann harte Schnitte ganz nah auf seine glühenden Augen und auf deine.
+2. **Sprint**: Die Kamera fährt neben dir her, die Ruinen verwischen, hinter deinen Füßen steht Staub.
+3. **Schlagabtausch**: Die Klinge zieht eine Lichtspur durch die Luft, beim Treffer schlägt ein Lichtstreifen quer über die Linse, und Funken regnen auf den Boden. Die Ferocity schneidet in Rot.
+4. **Verschwinden**: Du löst dich in Rauch auf, tauchst hier und dort auf und hängst dann im Gegenlicht des Mondes.
+5. **Der Schnitt**: Ein haarfeiner Lichtstrich läuft durchs Bild, und der Raum rutscht an ihm auseinander. Danach bricht Licht aus dem Seraph.
+6. **Explosion**: Violettes Feuer hinter deinem Rücken, Brocken aus Obsidian fliegen, die Druckwelle verbiegt das Bild. Du siehst nicht hin.
+
+Danach der Drop vor der unscharfen Insel. Bei den vier großen Drops (siehe unten) wird das Bild schwarz, und der Drop zündet mit Funken und Lichtstrahlen aus dem Dunkeln. Der Film dauert knapp 10 Sekunden, bei großen Drops etwa 11,5. Statt Konfetti sprühen hier Funken; der Schalter **Konfetti** gilt auch für sie.
+
+Den Look machen zehn eigene Shader (`assets/rngdropfx/shaders/core/cine_*.fsh`):
+
+| Shader | Was er macht |
+|---|---|
+| `cine_bokeh` | Unschärfe wie hinter einem Objektiv: Lichtpunkte werden zu Scheiben |
+| `cine_pan` | verwischt die Kulisse, solange die Blende bei einer Kamerafahrt offen ist |
+| `cine_light` | beleuchtet die Figuren neu: heller Rand zum Licht hin, dunkle Vorderseite |
+| `cine_shade` | wirft ihre Schatten auf den Boden und spiegelt sie schwach darin |
+| `cine_spot`, `cine_shafts` | Lichtstrahlen im Dunst, an den Figuren vorbei |
+| `cine_flare` | der waagerechte Lichtstreifen einer Breitbildlinse |
+| `cine_shock` | die Druckwelle, die das Bild verbiegt |
+| `cine_split` | der Schnitt durch den Raum |
+| `cine_grade` | das Labor: Belichtung, Filmfarben, Korn, dunkler Rand und die Breitbild-Balken |
+
+Mond, Nebel, Wolkenmeer, Rauch und Feuer sind in Blender gerendert oder als Gas simuliert (siehe [Bilder aus Blender](#bilder-aus-blender)).
+
+**Film-Look** und **Filmqualität** gelten auch hier: Auf Automatisch lässt die Mod erst Linsenstreifen und Spiegelungen weg, dann Tiefenunschärfe und Lichtstrahlen, dann das Verwischen.
+
 ### Klassisch
 
-Gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Ohne Item in der Hand kämpfst du in beiden Fassungen mit einem Diamantschwert. Es gibt kein Namensschild und keine Lebensleiste.
+Gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Ohne Item in der Hand kämpfst du in allen Fassungen mit einem Diamantschwert. Es gibt kein Namensschild und keine Lebensleiste.
 
 Das Set ist eine Insel des Ends im Stil der Void Sepulture, gebaut aus den echten Blocktexturen des Spiels:
 
@@ -646,7 +678,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.2.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -657,11 +689,11 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.2.jar`.
 
 ### Bilder aus Blender
 
-Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, Ender-Drache, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, Edelsteine, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
+Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, Ender-Drache, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, Edelsteine, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
 
 ```bash
 pip install bpy numpy scipy pillow     # Blender als Python-Paket
@@ -752,7 +784,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `slotsMinTier` | `PRAY_RNGESUS` | Slots ab dieser Stufe |
 | `voidgloom` | `true` | Voidgloom-Film für Voidgloom-Drops |
 | `voidgloomMinTier` | `CRAZY_RARE` | Voidgloom-Film ab dieser Stufe |
-| `voidgloomStyle` | `ANIME` | Fassung des Voidgloom-Films: `ANIME` oder `CLASSIC` |
+| `voidgloomStyle` | `ANIME` | Fassung des Voidgloom-Films: `ANIME`, `CINEMA` oder `CLASSIC` |
 | `filmLook` | `true` | Film-Look für die 3D-Szenen: Tiefen- und Bewegungsunschärfe, Glühen, Farblook |
 | `filmQuality` | `AUTO` | `AUTO` hält die 3D-Szenen bei 45 bis 60 FPS; `HIGH`, `MEDIUM`, `LOW` legen die Stufe fest |
 | `revenant` | `true` | Guillotine für Revenant-Drops |
@@ -860,7 +892,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 333 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stil des Voidgloom-Anime, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 333 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 

@@ -38,62 +38,15 @@ import net.minecraft.world.item.ItemStack;
  * <p>Then the drop, with the cut to black before the great ones as in the film. The figures move on twos (twelve
  * poses a second) like drawn ones, while the camera moves smoothly.
  */
-final class VoidgloomAnime implements HudAnimation {
-	private static final String[] SHORT_PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"};
+final class VoidgloomAnime extends VoidgloomDuel {
 	private static final float[] SHORT_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, 2.4F, 0.45F};
-	private static final String[] BIG_PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
 	private static final float[] BIG_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.7F, 0.5F, 3.3F, 0.55F};
-	private static final int IN = 0;
-	private static final int STARE = 1;
-	private static final int DASH = 2;
-	private static final int CLASH = 3;
-	private static final int VANISH = 4;
-	private static final int CUT = 5;
-	private static final int BLAST = 6;
-
 	/** Poses a second. */
 	private static final float POSES = 12.0F;
-	private static final float W = SceneFrame.WIDTH;
-	private static final float H = SceneFrame.HEIGHT;
-
-	// ----- The world, in blocks -----
-
-	private static final float BOSS_X = 1.6F;
-	private static final float HOME_X = -4.6F;
-	private static final float CLOSE_X = 0.1F;
-	private static final float BEHIND_X = 4.9F;
-	private static final float PLAYER_PIVOT = 0.9F;
-	private static final float BOSS_PIVOT = 1.45F;
-
-	// ----- The action, in seconds of its shot -----
-
 	/** When the panels with the eyes cut in and when they are gone. */
 	private static final float EYES_IN = 0.5F;
 	private static final float EYES_OUT = 1.38F;
-	/** The three strokes of the clash, in story time; the picture holds still on each. */
-	static final float[] STROKES = {0.17F, 0.55F, 0.92F};
-	static final float HOLD = 0.1F;
-	/** The story times at which the camera cuts to the next side. */
-	private static final float[] CUTS = {0.36F, 0.74F};
-	private static final float[][] FEROCITY = {{}, {0.62F, 0.68F}, {0.97F, 1.01F, 1.05F, 1.09F}};
-	/** Where you strike from: beside the Seraph, x and z. */
-	private static final float[][] STANDS = {{CLOSE_X, 0.0F}, {1.9F, 1.5F}, {0.5F, -1.1F}};
-	/** You vanish, show up for a moment in three places, and are gone; then the leap. */
-	private static final float GONE = 0.08F;
-	private static final float[] STEPS = {0.13F, 0.24F, 0.35F};
-	private static final float STEP_LENGTH = 0.085F;
-	private static final float[][] STEP_PLACES = {{-0.4F, 0.0F, 1.7F}, {3.5F, 0.0F, 1.0F}, {1.5F, 2.7F, 0.2F}};
-	private static final float LEAP = 0.46F;
-	/** The cut: the line, the picture in halves, and closed again. */
-	private static final float LINE = 0.12F;
-	private static final float CLOSED = 0.78F;
-	/** The angle of the cut in degrees. */
-	private static final float CUT_ANGLE = 17.0F;
 
-	private static final int VOID = 0xAA00AA;
-	private static final int VOID_LIGHT = 0xE070FF;
-	private static final int PINK = 0xFF4FD8;
-	private static final int INK = 0x0A0214;
 	private static final int BLADE = 0xDFF6FF;
 	private static final int BLOOD = 0xFF2B4A;
 	private static final int ECHO = 0x7DF3FF;
@@ -103,355 +56,34 @@ final class VoidgloomAnime implements HudAnimation {
 	private static final Atlas.Flipbook AURA = Atlas.book("aura");
 	private static final Atlas.Flipbook TOON_BLAST = Atlas.book("blast");
 
-	private record Cue(float at, SoundEvent sound, float pitch, float volume) {
-	}
-
-	private final DropEvent event;
-	private final int dropNumber;
-	private final float speed;
-	private final boolean preview;
-	private final boolean fullscreen;
-	private final boolean great;
-	private final String[] parts;
-	/** The cut to black before a great drop, or -1. */
-	private final int black;
-	private final int reveal;
-	private final SceneClock clock;
-	private final TimeWarp clash;
-	private final List<Cue> cues = new ArrayList<>();
-	private long startNanos = -1L;
-	private ItemStack fallback;
-	private int cuesPlayed;
-	private boolean revealBurst;
-	private boolean silenced;
-
 	VoidgloomAnime(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
-		this.event = event;
-		this.dropNumber = dropNumber;
-		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
-		this.preview = preview;
-		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.VOIDGLOOM);
-		this.great = VoidgloomAnimation.isGreatDrop(event.itemName());
-		this.parts = great ? BIG_PARTS : SHORT_PARTS;
-		this.reveal = java.util.Arrays.asList(parts).indexOf("REVEAL");
-		this.black = great ? reveal - 1 : -1;
-		this.clock = new SceneClock(parts, great ? BIG_LENGTHS : SHORT_LENGTHS, reveal, great ? 2.4F : 1.6F);
-		this.clash = clashWarp();
-		buildCues();
+		super(event, dropNumber, durationMultiplier, preview, SHORT_LENGTHS, BIG_LENGTHS);
 	}
 
-	/** The clash holds still on every stroke. */
-	static TimeWarp clashWarp() {
-		List<TimeWarp.Segment> holds = new ArrayList<>();
-		for (int i = 0; i < STROKES.length; i++) {
-			holds.add(TimeWarp.Segment.hold(clashFilmTime(i), HOLD));
-		}
-		return new TimeWarp(holds, 2.0F);
-	}
-
-	private void cue(int part, float at, SoundEvent sound, float pitch, float volume) {
-		cues.add(new Cue(clock.start(part) + at, sound, pitch, volume));
-	}
-
-	private void buildCues() {
-		cue(IN, 0.0F, SoundEvents.PORTAL_AMBIENT, 0.5F, 0.5F);
-		cue(STARE, 0.0F, SoundEvents.WARDEN_HEARTBEAT, 0.7F, 0.9F);
+	@Override
+	void stareCues() {
 		cue(STARE, EYES_IN, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.7F);
 		cue(STARE, EYES_IN + 0.02F, SoundEvents.ENDERMAN_STARE, 0.8F, 0.5F);
 		cue(STARE, EYES_IN + 0.14F, SoundEvents.PLAYER_ATTACK_SWEEP, 1.9F, 0.7F);
 		cue(STARE, EYES_IN + 0.34F, SoundEvents.AMETHYST_BLOCK_CHIME, 1.8F, 0.9F);
-		cue(DASH, 0.0F, SoundEvents.ENDER_DRAGON_FLAP, 1.7F, 0.6F);
-		for (int i = 0; i < 5; i++) {
-			cue(DASH, 0.05F + i * 0.11F, SoundEvents.STONE_STEP, 1.1F + 0.06F * i, 0.6F);
-		}
-		for (int i = 0; i < STROKES.length; i++) {
-			float hit = clashFilmTime(i);
-			cue(CLASH, hit, SoundEvents.PLAYER_ATTACK_STRONG, 0.75F + 0.12F * i, 1.0F);
-			cue(CLASH, hit, SoundEvents.PLAYER_ATTACK_CRIT, 0.8F + 0.1F * i, 0.8F);
-			cue(CLASH, hit + 0.02F, SoundEvents.ENDERMAN_HURT, 0.7F + 0.1F * i, 0.5F);
-			if (i != 1) {
-				cue(CLASH, hit, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.1F, 0.6F);
-			}
-			for (int k = 0; k < FEROCITY[i].length; k++) {
-				cue(CLASH, inverse(FEROCITY[i][k]), SoundEvents.PLAYER_ATTACK_SWEEP, 1.3F + 0.1F * k, 0.6F);
-			}
-		}
-		cue(VANISH, GONE, SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.8F);
-		for (int i = 0; i < STEPS.length; i++) {
-			cue(VANISH, STEPS[i], SoundEvents.ENDERMAN_TELEPORT, 1.5F + 0.2F * i, 0.45F);
-		}
-		cue(VANISH, LEAP, SoundEvents.WARDEN_HEARTBEAT, 0.6F, 1.0F);
-		cue(VANISH, LEAP + 0.2F, SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.0F);
-		cue(CUT, 0.0F, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, 1.0F);
-		cue(CUT, 0.02F, SoundEvents.PLAYER_ATTACK_STRONG, 0.5F, 1.0F);
-		cue(CUT, CLOSED, SoundEvents.AMETHYST_BLOCK_PLACE, 1.9F, 1.0F);
-		cue(CUT, CLOSED, SoundEvents.IRON_DOOR_CLOSE, 2.0F, 0.35F);
-		cue(BLAST, 0.0F, SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 0.9F);
-		cue(BLAST, 0.0F, SoundEvents.ENDERMAN_DEATH, 0.7F, 0.7F);
-		cue(BLAST, 0.05F, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7F, 0.7F);
-		float drop = great ? 0.3F : 0.0F;
-		if (great) {
-			cue(reveal, 0.0F, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, 0.9F);
-			cue(reveal, 0.0F, SoundEvents.BEACON_ACTIVATE, 1.5F, 0.9F);
-		}
-		cue(reveal, drop, SoundEvents.TOTEM_USE, 1.0F, 0.55F * RngConfig.get().totemSoundVolumeValue());
-		cue(reveal, drop, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, RngConfig.get().fanfareVolumeValue());
-		cues.sort((a, b) -> Float.compare(a.at(), b.at()));
-	}
-
-	/** Film seconds into the clash at which stroke {@code i} lands. */
-	static float clashFilmTime(int i) {
-		return STROKES[i] + HOLD * i;
-	}
-
-	/** Film seconds into the clash at which the story reaches {@code story}. */
-	static float inverse(float story) {
-		float film = story;
-		for (float stroke : STROKES) {
-			if (story > stroke) {
-				film += HOLD;
-			}
-		}
-		return film;
 	}
 
 	@Override
-	public AnimationKind kind() {
-		return AnimationKind.VOIDGLOOM;
-	}
-
-	private float time() {
-		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
-	}
-
-	@Override
-	public void begin(Minecraft minecraft, SoundScheduler sounds) {
-		this.startNanos = SceneTime.nanos();
-		this.fallback = event.category().icon().copy();
-	}
-
-	@Override
-	public void tick(Minecraft minecraft) {
-		float t = time();
-		boolean sound = RngConfig.get().sounds;
-		while (cuesPlayed < cues.size() && t >= cues.get(cuesPlayed).at()) {
-			Cue cue = cues.get(cuesPlayed++);
-			// A skip jumps over the rest of the film: those sounds stay quiet.
-			if (sound && t - cue.at() < 0.3F && clock.partAt(t) <= reveal) {
-				SoundScheduler.playNow(minecraft, cue.sound(), cue.pitch(), cue.volume());
-			}
-		}
-		if (great && !silenced && clock.partAt(t) == black) {
-			silenced = true;
-			minecraft.getSoundManager().stop(SoundEvents.GENERIC_EXPLODE.value().location(), null);
-			minecraft.getSoundManager().stop(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST.location(), null);
-			minecraft.getSoundManager().stop(SoundEvents.ENDERMAN_DEATH.location(), null);
+	void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, SceneFrame frame, float t, int x0, int y0, int x1, int y1) {
+		Drawing drawing = new Drawing(font, confetti, frame, graphics.guiWidth(), t);
+		if (preview || !RngConfig.get().filmLook || !AnimeStage.render(graphics, drawing, x0, y0, x1, y1)) {
+			drawing.plain = true;
+			AnimeStage.plain(graphics, drawing);
 		}
 	}
 
-	@Override
-	public boolean isFinished() {
-		return startNanos >= 0L && clock.isDone(time());
-	}
-
-	@Override
-	public void hurry() {
-		clock.hurry(time());
-	}
-
-	@Override
-	public boolean skip() {
-		clock.skip(time());
-		return true;
-	}
-
-	@Override
-	public String phase() {
-		return clock.phaseAt(time());
-	}
-
-	@Override
-	public float progress() {
-		return clock.progress(time());
-	}
-
-	// ----- One moment -----
-
-	/** Everything that is needed to draw the film at one moment: worked out once, used by every layer. */
-	private final class Moment implements AnimeStage.Scene {
-		private final Minecraft minecraft = Minecraft.getInstance();
-		private final Font font;
-		private final Confetti confetti;
-		private final SceneFrame frame;
-		private final int screenWidth;
-		private final float t;
-		private final int part;
-		/** Seconds into the part. */
-		private final float s;
-		/** The same for the figures, which move twelve times a second. */
-		private final float pose;
-		/** Counts the poses: what jitters from drawing to drawing. */
-		private final int drawing;
-		private final Camera3D camera;
-		private final float[] p = new float[3];
+	/** One moment of the film, drawn. */
+	private final class Drawing extends Moment implements AnimeStage.Scene {
 		/** Drawn straight onto the screen, without the stage's shaders. */
 		private boolean plain;
 
-		Moment(Font font, Confetti confetti, SceneFrame frame, int screenWidth, float t) {
-			this.font = font;
-			this.confetti = confetti;
-			this.frame = frame;
-			this.screenWidth = screenWidth;
-			this.t = t;
-			this.part = clock.partAt(t);
-			this.s = clock.since(Math.min(part, parts.length - 1), t);
-			this.drawing = (int) (s * POSES) + part * 40;
-			this.pose = (int) (s * POSES) / POSES;
-			this.camera = camera();
-		}
-
-		private boolean dark() {
-			return great && part >= black;
-		}
-
-		// ----- The story -----
-
-		private float story() {
-			return clash.story(s);
-		}
-
-		/** Which of the three sides of the clash is on: 0, 1 or 2. */
-		private int side() {
-			float story = story();
-			return story < CUTS[0] ? 0 : story < CUTS[1] ? 1 : 2;
-		}
-
-		/** The flash step on screen now, or -1. */
-		private int step() {
-			for (int i = 0; i < STEPS.length; i++) {
-				if (s >= STEPS[i] && s < STEPS[i] + STEP_LENGTH) {
-					return i;
-				}
-			}
-			return -1;
-		}
-
-		private boolean leaping() {
-			return part == VANISH && s >= LEAP;
-		}
-
-		/** Trauma of the hits: what shakes the camera. */
-		private float trauma() {
-			float trauma = 0.0F;
-			if (part == CLASH) {
-				for (int i = 0; i < STROKES.length; i++) {
-					trauma = Math.max(trauma, FilmRig.trauma(s - clashFilmTime(i), 0.85F, 0.35F));
-					for (float hit : FEROCITY[i]) {
-						trauma = Math.max(trauma, FilmRig.trauma(s - inverse(hit), 0.4F, 0.2F));
-					}
-				}
-			} else if (part == CUT) {
-				trauma = FilmRig.trauma(s - LINE, 0.5F, 0.3F);
-			} else if (part == BLAST) {
-				trauma = FilmRig.trauma(s, 1.0F, 0.8F);
-			} else if (part == DASH) {
-				trauma = 0.25F;
-			}
-			return trauma;
-		}
-
-		private float dashX() {
-			float u = clock.local(DASH, t);
-			return FilmRig.lerp(HOME_X, CLOSE_X, u * u * (2.0F - u));
-		}
-
-		private Camera3D camera() {
-			float tx;
-			float ty;
-			float yaw;
-			float pitch;
-			float roll = 0.0F;
-			float zoom;
-			float centerX = 160.0F;
-			float centerY = 92.0F;
-			float lens = 14.0F;
-			float u = part < parts.length ? clock.local(part, t) : 1.0F;
-			if (part <= STARE) {
-				// Low behind you, looking up at the Seraph before the moon.
-				u = part == IN ? 0.0F : u;
-				tx = BOSS_X;
-				ty = 1.75F;
-				yaw = FilmRig.lerp(-84.0F, -80.0F, u);
-				pitch = -7.0F;
-				zoom = FilmRig.lerp(30.0F, 35.0F, FilmRig.settle(u));
-				centerX = 206.0F;
-				centerY = 100.0F;
-				lens = 9.5F;
-			} else if (part == DASH) {
-				// Beside you, close, the frame tilted into the run.
-				tx = dashX() + 0.35F;
-				ty = 0.95F;
-				yaw = FilmRig.lerp(-6.0F, 10.0F, u);
-				pitch = 0.5F;
-				roll = 5.0F;
-				zoom = FilmRig.lerp(50.0F, 46.0F, u);
-				centerX = 150.0F;
-				centerY = 98.0F;
-				lens = 10.0F;
-			} else if (part == CLASH) {
-				int side = side();
-				float in = side == 0 ? s : s - inverse(CUTS[side - 1]);
-				tx = side == 0 ? 0.95F : side == 1 ? 1.75F : 1.1F;
-				ty = side == 1 ? 1.55F : 1.7F;
-				yaw = side == 0 ? 24.0F + 14.0F * in : side == 1 ? 82.0F + 16.0F * in : -30.0F - 14.0F * in;
-				pitch = side == 0 ? 3.0F : side == 1 ? -5.0F : 12.0F;
-				roll = side == 0 ? -4.0F : side == 1 ? 7.0F : -9.0F;
-				zoom = (side == 0 ? 40.0F : side == 1 ? 44.0F : 47.0F) * (1.0F + 0.10F * trauma());
-				lens = side == 1 ? 9.0F : 12.0F;
-			} else if (part == VANISH && s < LEAP) {
-				tx = BOSS_X;
-				ty = 1.85F;
-				yaw = 30.0F + 22.0F * s;
-				pitch = 4.0F;
-				roll = 4.0F * (float) Math.sin(s * 9.0F);
-				zoom = 29.0F;
-				lens = 11.0F;
-			} else if (part == VANISH) {
-				// From far below: you before the moon.
-				float in = (s - LEAP) / (clock.length(VANISH) - LEAP);
-				tx = 2.6F;
-				ty = 5.95F;
-				yaw = -82.0F;
-				pitch = -16.0F;
-				roll = -8.0F + 5.0F * in;
-				zoom = FilmRig.lerp(37.0F, 43.0F, FilmRig.settle(in));
-				centerY = 90.0F;
-				lens = 16.0F;
-			} else if (part == CUT) {
-				// Straight from the side, still.
-				tx = 3.2F;
-				ty = 1.75F;
-				yaw = 2.0F;
-				pitch = 1.0F;
-				zoom = FilmRig.lerp(37.0F, 40.0F, u);
-				centerY = 100.0F;
-				lens = 18.0F;
-			} else {
-				// The blast throws the camera back; it stays there for the drop.
-				float back = part == BLAST ? FilmRig.settle(u) : 1.0F;
-				float drift = part >= reveal ? FilmRig.smooth(FxMath.clamp01(clock.sinceReveal(t) / clock.length(reveal))) : 0.0F;
-				tx = FilmRig.lerp(3.4F, 2.7F, back);
-				ty = FilmRig.lerp(1.7F, 2.1F, back);
-				yaw = 2.0F + 10.0F * back + 8.0F * drift;
-				pitch = 1.0F + 2.0F * back;
-				roll = -3.0F * (1.0F - back);
-				zoom = FilmRig.lerp(42.0F, 29.0F, back) + 3.0F * drift;
-				centerY = 98.0F;
-			}
-			float[] shake = FilmRig.shake(t, trauma());
-			float[] hand = FilmRig.handheld(t, 0.5F);
-			return new Camera3D(tx, ty, 0.0F, (float) Math.toRadians(yaw) + hand[0], (float) Math.toRadians(pitch) + hand[1],
-					(float) Math.toRadians(roll) + shake[2], zoom, centerX + shake[0], centerY + shake[1], lens);
+		Drawing(Font font, Confetti confetti, SceneFrame frame, int screenWidth, float t) {
+			super(font, confetti, frame, screenWidth, t, POSES);
 		}
 
 		// ----- How the stage treats it -----
@@ -694,49 +326,6 @@ final class VoidgloomAnime implements HudAnimation {
 
 		// ----- The actors -----
 
-		/** Where you stand: x, y, z, the direction you face and how far you lean forwards; null while you are gone. */
-		private float[] you() {
-			if (part <= STARE) {
-				return new float[] {HOME_X, 0.0F, -0.35F, Camera3D.facing(HOME_X, -0.35F, BOSS_X, 0.0F), 0.12F};
-			}
-			if (part == DASH) {
-				float x = dashX();
-				return new float[] {x, 0.0F, 0.0F, Camera3D.facing(x, 0.0F, BOSS_X, 0.0F), 0.62F};
-			}
-			if (part == CLASH) {
-				int side = side();
-				float x = STANDS[side][0];
-				float z = STANDS[side][1];
-				float since = story() - (STROKES[side] - 0.1F);
-				float lunge = since < 0.0F ? 0.0F : (float) Math.sin(Math.PI * FxMath.clamp01(since / 0.32F));
-				float dx = BOSS_X - x;
-				float dz = -z;
-				float far = (float) Math.sqrt(dx * dx + dz * dz);
-				return new float[] {x + dx / far * 0.3F * lunge, side == 2 ? 0.55F * (1.0F - FxMath.clamp01(since / 0.3F)) : 0.0F, z + dz / far * 0.3F * lunge,
-						Camera3D.facing(x, z, BOSS_X, 0.0F), since < 0.0F ? -0.18F : 0.38F * lunge};
-			}
-			if (part == VANISH) {
-				if (s < GONE) {
-					return new float[] {STANDS[2][0], 0.0F, STANDS[2][1], Camera3D.facing(STANDS[2][0], STANDS[2][1], BOSS_X, 0.0F), 0.1F};
-				}
-				if (leaping()) {
-					float in = (pose - LEAP) / (clock.length(VANISH) - LEAP);
-					return new float[] {2.6F, 5.25F - 0.45F * in * in, 0.0F, Camera3D.facing(0.0F, 0.0F, -0.35F, 1.0F), 0.3F + 0.3F * in};
-				}
-				int step = step();
-				if (step >= 0) {
-					float[] place = STEP_PLACES[step];
-					return new float[] {place[0], place[1], place[2], Camera3D.facing(place[0], place[2], BOSS_X, 0.0F), 0.4F};
-				}
-				return null;
-			}
-			// Behind the Seraph, your back to it.
-			float stand = part == CUT ? FxMath.clamp01((pose - CLOSED + 0.1F) / 0.2F) : 1.0F;
-			float slide = part == CUT ? 0.5F * (1.0F - FilmRig.settle(FxMath.clamp01((s - LINE) / 0.35F))) : 0.0F;
-			float x = BEHIND_X - slide;
-			return new float[] {x, 0.0F, 0.35F, Camera3D.facing(x, 0.35F, 20.0F, 0.0F), 0.5F * (1.0F - stand)};
-		}
-
 		@Override
 		public void actors(GuiGraphicsExtractor graphics) {
 			if (dark() || part >= reveal) {
@@ -756,82 +345,6 @@ final class VoidgloomAnime implements HudAnimation {
 				drawBoss(graphics);
 			}
 			off(graphics);
-		}
-
-		private void drawYou(GuiGraphicsExtractor graphics, float[] you) {
-			HumanoidRenderState state = Models3D.player(minecraft);
-			if (state == null) {
-				return;
-			}
-			state.ageInTicks = pose * 20.0F;
-			if (part == DASH) {
-				state.walkAnimationSpeed = 1.0F;
-				state.walkAnimationPos = pose * 27.0F;
-			} else if (part == CLASH) {
-				float since = story() - (STROKES[side()] - 0.1F);
-				if (since < 0.0F) {
-					Models3D.mainArm(state, HumanoidModel.ArmPose.THROW_TRIDENT);
-				} else if (since < 0.32F) {
-					state.attackTime = 0.15F + 0.8F * since / 0.32F;
-				}
-			} else if (leaping()) {
-				Models3D.mainArm(state, HumanoidModel.ArmPose.THROW_TRIDENT);
-				state.walkAnimationSpeed = 0.9F;
-				state.walkAnimationPos = 2.4F;
-			} else if (part == VANISH && step() >= 0) {
-				state.walkAnimationSpeed = 1.0F;
-				state.walkAnimationPos = 2.0F + step() * 2.4F;
-			} else if (part == CUT && s < CLOSED) {
-				state.isCrouching = true;
-				state.attackTime = 0.55F;
-				state.walkAnimationSpeed = 0.8F;
-				state.walkAnimationPos = 2.2F;
-			}
-			Models3D.stand(graphics, camera, state, you[0], you[1], you[2], you[3], you[4], PLAYER_PIVOT, 2.2F);
-		}
-
-		private void drawBoss(GuiGraphicsExtractor graphics) {
-			EndermanRenderState state = Models3D.enderman(minecraft);
-			if (state == null) {
-				return;
-			}
-			state.ageInTicks = pose * 20.0F;
-			state.isCreepy = part > STARE || s > 0.35F;
-			float x = BOSS_X;
-			float z = 0.0F;
-			float lean = 0.0F;
-			float facing = Camera3D.facing(BOSS_X, 0.0F, HOME_X, 0.0F);
-			if (part == CLASH) {
-				float story = story();
-				float[] stand = STANDS[side()];
-				facing = Camera3D.facing(BOSS_X, 0.0F, stand[0], stand[1]);
-				for (int i = 0; i < STROKES.length; i++) {
-					float since = story - STROKES[i];
-					if (since >= 0.0F && i == side()) {
-						// Thrown back by the stroke, shaking while the picture holds.
-						float push = FxMath.easeOutCubic(FxMath.clamp01(since / 0.12F));
-						lean = -0.3F * push;
-						float away = (float) Math.sqrt((BOSS_X - STANDS[i][0]) * (BOSS_X - STANDS[i][0]) + STANDS[i][1] * STANDS[i][1]);
-						x += (BOSS_X - STANDS[i][0]) / away * 0.25F * push;
-						z -= STANDS[i][1] / away * 0.25F * push;
-						state.hasRedOverlay = since < 0.1F;
-					}
-					for (float hit : FEROCITY[i]) {
-						state.hasRedOverlay |= story - hit >= 0.0F && story - hit < 0.04F;
-					}
-				}
-			} else if (part == VANISH) {
-				// It looks for you, always too late.
-				state.yRot = s < STEPS[0] ? 0.0F : s < STEPS[1] ? -55.0F : s < STEPS[2] ? 60.0F : 0.0F;
-				state.xRot = s > STEPS[2] + 0.04F ? -45.0F : 0.0F;
-			} else if (part == CUT) {
-				lean = s < CLOSED ? 0.0F : 0.22F * FxMath.clamp01((pose - CLOSED) / 0.2F);
-				state.isCreepy = false;
-				if (s >= CLOSED) {
-					x += (Shapes.hash(drawing) - 0.5F) * 0.08F;
-				}
-			}
-			Models3D.stand(graphics, camera, state, x, 0.0F, z, facing, lean, BOSS_PIVOT, 2.6F);
 		}
 
 		// ----- In front of the actors -----
@@ -1363,44 +876,6 @@ final class VoidgloomAnime implements HudAnimation {
 			float in = FxMath.easeOutCubic(FxMath.clamp01(text / 0.2F));
 			outlined(graphics, headline, 160.0F - 120.0F * (1.0F - in), 17.0F, 1.2F, -3.0F, event.tier().color(), visible * FxMath.clamp01(text / 0.1F));
 			name(graphics, text - 0.15F, visible, 121.0F, 2.3F);
-		}
-	}
-
-	// ----- Rendering -----
-
-	@Override
-	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
-		float t = time();
-		if (startNanos < 0L || clock.isDone(t)) {
-			return;
-		}
-		float cover = clock.cover(t);
-		if (cover <= 0.01F) {
-			return;
-		}
-		int width = graphics.guiWidth();
-		int height = graphics.guiHeight();
-		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		frame.drawBackdrop(graphics, cover, VOID);
-		Moment moment = new Moment(font, confetti, frame, width, t);
-		int x0 = fullscreen ? 0 : Math.round(frame.left);
-		int y0 = fullscreen ? 0 : Math.round(frame.top);
-		int x1 = fullscreen ? width : Math.round(frame.left + W * frame.scale);
-		int y1 = fullscreen ? height : Math.round(frame.top + H * frame.scale);
-		if (preview || !RngConfig.get().filmLook || !AnimeStage.render(graphics, moment, x0, y0, x1, y1)) {
-			moment.plain = true;
-			AnimeStage.plain(graphics, moment);
-		}
-		float fade = 1.0F - cover;
-		if (fade > 0.01F) {
-			frame.push(graphics);
-			frame.clip(graphics);
-			Paint.fill(graphics, 0, 0, Math.round(W), Math.round(H), FxMath.argb(fade, 0x000000));
-			frame.unclip(graphics);
-			frame.pop(graphics);
-		}
-		if (!preview && clock.partAt(t) < parts.length - 1) {
-			SceneReveal.skipHint(graphics, font, cover);
 		}
 	}
 }

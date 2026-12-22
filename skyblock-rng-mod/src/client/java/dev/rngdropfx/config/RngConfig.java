@@ -170,7 +170,7 @@ public final class RngConfig {
 
 	/** Voidgloom Seraph drops: you kill the boss, and Ferocity makes it explode. */
 	public boolean voidgloom = true;
-	/** Which film that is, a {@link VoidgloomStyle}: ANIME (drawn like an anime) or CLASSIC (the film up to 5.0). */
+	/** Which film that is, a {@link VoidgloomStyle}: ANIME (drawn like an anime), CINEMA (the same duel as a film) or CLASSIC (the film up to 5.0). */
 	public String voidgloomStyle = VoidgloomStyle.ANIME.name();
 	/**
 	 * Films the 3D scenes like a camera would: depth of field, motion blur, glow and a colour grade.

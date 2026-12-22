@@ -472,7 +472,8 @@ public final class Paint {
 		} catch (Throwable e) {
 			return null;
 		}
-		if (scissor == null) {
+		boolean clipped = scissor != null;
+		if (!clipped) {
 			scissor = new ScreenRectangle(0, 0, graphics.guiWidth(), graphics.guiHeight());
 		}
 		// Two clips that do not meet leave an empty one at 0, 0. The game crashes when it draws with that.
@@ -481,12 +482,12 @@ public final class Paint {
 			return null;
 		}
 		Batch batch = open;
-		if (batch != null && watched && batch.state == state && (batch.scissor == scissor || batch.scissor.equals(scissor)) && batch.takes(source)
+		if (batch != null && watched && batch.state == state && batch.clipped == clipped && (batch.scissor == scissor || batch.scissor.equals(scissor)) && batch.takes(source)
 				&& !coveredBetween()) {
 			return batch;
 		}
 		batch = FREE.isEmpty() ? new Batch() : FREE.remove(FREE.size() - 1);
-		if (!batch.begin(state, scissor, source)) {
+		if (!batch.begin(state, scissor, clipped, source)) {
 			FREE.add(batch);
 			return null;
 		}
@@ -518,6 +519,8 @@ public final class Paint {
 	private static final class Batch implements GuiElementRenderState {
 		private GuiRenderState state;
 		private ScreenRectangle scissor;
+		/** False if nothing clips it but the edge of the screen: a picture of another size has another edge. */
+		private boolean clipped;
 		private RenderPipeline pipeline;
 		private TextureSetup texture;
 		private Object source;
@@ -528,9 +531,10 @@ public final class Paint {
 		private int[] color = new int[64 * 4];
 		private int count;
 
-		boolean begin(GuiRenderState state, ScreenRectangle scissor, Object source) {
+		boolean begin(GuiRenderState state, ScreenRectangle scissor, boolean clipped, Object source) {
 			this.state = state;
 			this.scissor = scissor;
+			this.clipped = clipped;
 			this.count = 0;
 			if (source == null || source instanceof Atlas.Page) {
 				Atlas.Page page = source == null ? Atlas.common() : (Atlas.Page) source;
@@ -620,7 +624,7 @@ public final class Paint {
 
 		@Override
 		public ScreenRectangle scissorArea() {
-			return scissor;
+			return clipped ? scissor : null;
 		}
 
 		/** Everything that may still join must fit, so the batch claims all of the drawn area. */

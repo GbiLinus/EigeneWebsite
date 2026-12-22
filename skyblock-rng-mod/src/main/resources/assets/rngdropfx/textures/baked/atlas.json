@@ -37,6 +37,14 @@
 		"anime": {
 			"width": 2048,
 			"height": 2432
+		},
+		"cinema": {
+			"width": 2048,
+			"height": 1728
+		},
+		"voidfire": {
+			"width": 2048,
+			"height": 2112
 		}
 	},
 	"pictures": {
@@ -348,6 +356,47 @@
 			"y": 2194,
 			"w": 1024,
 			"h": 224
+		},
+		"smoke": {
+			"page": "cinema",
+			"x": 8,
+			"y": 2,
+			"w": 256,
+			"h": 256,
+			"frames": 16,
+			"columns": 4,
+			"step": 2
+		},
+		"moon_real": {
+			"page": "cinema",
+			"x": 1040,
+			"y": 2,
+			"w": 640,
+			"h": 640
+		},
+		"nebula": {
+			"page": "cinema",
+			"x": 2,
+			"y": 1034,
+			"w": 1536,
+			"h": 384
+		},
+		"sea": {
+			"page": "cinema",
+			"x": 2,
+			"y": 1420,
+			"w": 1024,
+			"h": 288
+		},
+		"voidfire": {
+			"page": "voidfire",
+			"x": 8,
+			"y": 2,
+			"w": 416,
+			"h": 416,
+			"frames": 20,
+			"columns": 4,
+			"step": 2
 		}
 	}
 }

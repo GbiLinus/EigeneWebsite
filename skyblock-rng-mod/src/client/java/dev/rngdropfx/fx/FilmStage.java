@@ -70,7 +70,7 @@ public final class FilmStage {
 	private static final float BOTTOM_V = 0.0F;
 
 	/** Like the GUI's textured pipeline, but it adds light instead of covering what is below. */
-	private static final RenderPipeline ADD = FxPipelines.quads("film_add", BlendFunction.ADDITIVE, null);
+	static final RenderPipeline ADD = FxPipelines.quads("film_add", BlendFunction.ADDITIVE, null);
 
 	private static RenderTarget override;
 
@@ -127,9 +127,11 @@ public final class FilmStage {
 	TextureTarget sharp;
 	TextureTarget frame;
 	TextureTarget film;
-	private TextureTarget glow;
+	TextureTarget glow;
 	TextureTarget near;
 	TextureTarget nearSoft;
+	/** Made only for scenes that ask for it, see {@link #second}. */
+	private TextureTarget second;
 	private int guiWidth;
 	private int guiHeight;
 	private boolean broken;
@@ -170,6 +172,14 @@ public final class FilmStage {
 	 * @return false if that failed, or the frame rate asks for the plain scene; then draw the scene plainly
 	 */
 	boolean film(GuiGraphicsExtractor screen, int x0, int y0, int x1, int y1, Studio studio) {
+		return film(screen, x0, y0, x1, y1, x0, y0, x1, y1, studio);
+	}
+
+	/**
+	 * The same for a picture that fills the stage's whole target but is shown smaller: the part from ({@code fromX0},
+	 * {@code fromY0}) to ({@code fromX1}, {@code fromY1}) of it lands in the rectangle on the screen.
+	 */
+	boolean film(GuiGraphicsExtractor screen, float fromX0, float fromY0, float fromX1, float fromY1, int x0, int y0, int x1, int y1, Studio studio) {
 		if (broken) {
 			return false;
 		}
@@ -189,10 +199,10 @@ public final class FilmStage {
 			renderer().endFrame();
 			pool.endFrame();
 			GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-			float u0 = x0 / (float) guiWidth;
-			float u1 = x1 / (float) guiWidth;
-			float v0 = TOP_V + (BOTTOM_V - TOP_V) * (y0 / (float) guiHeight);
-			float v1 = TOP_V + (BOTTOM_V - TOP_V) * (y1 / (float) guiHeight);
+			float u0 = fromX0 / guiWidth;
+			float u1 = fromX1 / guiWidth;
+			float v0 = TOP_V + (BOTTOM_V - TOP_V) * (fromY0 / guiHeight);
+			float v1 = TOP_V + (BOTTOM_V - TOP_V) * (fromY1 / guiHeight);
 			screen.blit(picture.getColorTextureView(), sampler, x0, y0, x1, y1, u0, u1, v0, v1);
 			// What the caller draws next lies over the film.
 			screen.nextStratum();
@@ -316,6 +326,12 @@ public final class FilmStage {
 		glow = sized(glow, "glow", Math.max(1, width / 2), Math.max(1, height / 2));
 		near = sized(near, "near", width, height);
 		nearSoft = sized(nearSoft, "near soft", Math.max(1, width / 2), Math.max(1, height / 2));
+	}
+
+	/** One more picture at full size, for a scene that keeps two actors apart. */
+	TextureTarget second() {
+		second = sized(second, "second", film.width, film.height);
+		return second;
 	}
 
 	private static TextureTarget sized(TextureTarget target, String name, int width, int height) {

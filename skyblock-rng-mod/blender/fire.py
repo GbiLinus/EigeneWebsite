@@ -134,8 +134,8 @@ def fade_edges(picture, soft=0.08, round_off=False):
     return picture * (np.clip(d / soft, 0, 1) * np.clip((1.06 - r) / 0.30, 0, 1))[..., None]
 
 
-def fireball(n, picks, size):
-    gas = Gas(n, n * 3 // 4, n, 7)
+def fireball(n, picks, size, name="fireball", stops=FIRE, soot=(0.40, 0.33, 0.31), seed=7):
+    gas = Gas(n, n * 3 // 4, n, seed)
     c = np.array([n / 2, n * 3 / 8, n * 0.44])
     lumps = gas.noise(n / 22)
     fine = gas.noise(n / 60)
@@ -157,16 +157,16 @@ def fireball(n, picks, size):
         gas.step(lift=0.045 * n / 96, swirl=0.40, cool=0.034, thin=0.010)
         if step in picks:
             pictures[step] = gas.look(dense=30 / n, glow=26 / n)
-    clean("fireball")
+    clean(name)
     for i, step in enumerate(picks):
         body, flame, cover = pictures[step]
         heat = np.clip(flame * 1.12 - 0.05, 0, 1) ** 1.25
         last = np.clip((len(picks) - i) / 6, 0, 1)
         # Smoke in the light of the lamps, darker where the fire outshines it.
-        lit = (srgb(np.clip(body, 0, 1)) * (1 - 0.75 * np.clip(heat * 2.2, 0, 1)))[..., None] * np.array((0.40, 0.33, 0.31))
-        color = 1 - (1 - np.clip(lit, 0, 1)) * (1 - ramp(heat, FIRE))
+        lit = (srgb(np.clip(body, 0, 1)) * (1 - 0.75 * np.clip(heat * 2.2, 0, 1)))[..., None] * np.array(soot)
+        color = 1 - (1 - np.clip(lit, 0, 1)) * (1 - ramp(heat, stops))
         picture = np.concatenate([color, np.clip(cover, 0, 1)[..., None]], axis=2)
-        save("fireball", i, fade_edges(sized(picture, size), round_off=True) * last)
+        save(name, i, fade_edges(sized(picture, size), round_off=True) * last)
 
 
 def puff(n, picks, size):

@@ -18,10 +18,12 @@ SHEETS = {
     "casino": ["ball", "peg", "bulb", "coin", "lever", "slots"],
     "cave": ["gem"],
     "anime": ["cloud_far", "cloud_near", "moon", "blast", "slash", "aura"],
+    "cinema": ["smoke", "moon_real", "nebula", "sea"],
+    "voidfire": ["voidfire"],
 }
 # Sheets of paint: red is how light falls on it, green its gloss. The game's shader adds the colour.
 WET = {"paint", "slosh"}
-SCRIPTS = ["light", "paint", "fire", "creatures", "casino", "anime"]
+SCRIPTS = ["light", "paint", "fire", "creatures", "casino", "anime", "cinema"]
 
 if __name__ == "__main__":
     wanted = [a for a in sys.argv[1:] if not a.startswith("--")] or SCRIPTS

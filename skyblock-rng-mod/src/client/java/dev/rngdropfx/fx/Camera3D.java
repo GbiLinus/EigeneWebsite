@@ -37,6 +37,8 @@ final class Camera3D {
 	 * grow fast, strong perspective), long is a telephoto lens (flat, compressed depth).
 	 */
 	final float distance;
+	/** The colour of the light the blocks of the scene stand in: white by day, darker and bluer at night. */
+	int daylight = 0xFFFFFF;
 	private final float cosYaw;
 	private final float sinYaw;
 	private final float cosPitch;
@@ -100,6 +102,17 @@ final class Camera3D {
 		out[0] = centerX + vx * zoom * scale;
 		out[1] = centerY - vy * zoom * scale;
 		out[2] = scale;
+	}
+
+	/** A block's own tint in the light of this scene. */
+	int inDaylight(int tint) {
+		if (daylight == 0xFFFFFF) {
+			return tint;
+		}
+		int r = (tint >> 16 & 255) * (daylight >> 16 & 255) / 255;
+		int g = (tint >> 8 & 255) * (daylight >> 8 & 255) / 255;
+		int b = (tint & 255) * (daylight & 255) / 255;
+		return tint & 0xFF000000 | r << 16 | g << 8 | b;
 	}
 
 	/** Depth of a world point: larger is nearer the camera. For drawing far things first. */

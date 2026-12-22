@@ -351,7 +351,7 @@ final class VoidSepulture {
 			camera.project(x1 * 0.9F, -1.6F, z1 * 0.9F, a);
 			camera.project(x2 * 0.9F, -1.6F, z2 * 0.9F, b);
 			Camera3D.fillPolygon(graphics, new float[] {a[0], b[0], tip[0]}, new float[] {a[1], b[1], tip[1]}, 3,
-					Camera3D.shaded(0x241A30, 0.6F + 0.3F * Math.max(0.0F, -nx * 0.4F + nz * 0.5F), 1.0F));
+					Camera3D.shaded(camera.inDaylight(0x241A30), 0.6F + 0.3F * Math.max(0.0F, -nx * 0.4F + nz * 0.5F), 1.0F));
 			Boxes3D.tiled(graphics, camera, x1, 0.0F, z1, x2 - x1, 0.0F, z2 - z1, x1 * 0.9F - x1, -1.6F, z1 * 0.9F - z1, END_STONE, 0x9C8CB8, 1.0F, nx,
 					0.0F, nz);
 		}

@@ -62,6 +62,12 @@ final class TotemReveal {
 	 */
 	static void draw(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size, float since, float length,
 			float alpha) {
+		draw(graphics, itemName, fallback, x, y, size, since, length, alpha, true);
+	}
+
+	/** The same with or without the totem's own glow and its square sparks. */
+	static void draw(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size, float since, float length,
+			float alpha, boolean sparks) {
 		if (since < 0.0F || size <= 0.5F) {
 			if (since > -3.0F) {
 				// Asks for the head's skin early, so it is there when the drop appears.
@@ -81,10 +87,12 @@ final class TotemReveal {
 		// A flat picture turning: keep a sliver when it is edge-on, so it never vanishes. Never mirror it:
 		// a mirrored picture is culled, so the back half of each turn shows the front again.
 		float squeeze = Math.max(0.06F, Math.abs(turn));
-		if (rest > 0.01F) {
+		if (sparks && rest > 0.01F) {
 			Shapes.light(graphics, cx, cy, drawn * 1.05F, FxMath.argb(0.4F * rest * alpha, 0xFFF0B8));
 		}
-		drawSparks(graphics, x, y, size, since, length, alpha);
+		if (sparks) {
+			drawSparks(graphics, x, y, size, since, length, alpha);
+		}
 		Dyes.Dye dye = Dyes.find(itemName);
 		if (dye != null) {
 			// A dye lands with a splash of its paint behind it.

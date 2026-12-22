@@ -246,7 +246,7 @@ final class Boxes3D {
 			return;
 		}
 		float light = Camera3D.light(nx / length, ny / length, nz / length);
-		texture(graphics, pa[0], pa[1], pb[0], pb[1], pc[0], pc[1], skin, u, v, w, h, Camera3D.shaded(tint, light, alpha), decal);
+		texture(graphics, pa[0], pa[1], pb[0], pb[1], pc[0], pc[1], skin, u, v, w, h, Camera3D.shaded(camera.inDaylight(tint), light, alpha), decal);
 	}
 
 	/** Draws a texture region onto a parallelogram on the stage: (0, 0) at A, (w, 0) at B, (0, h) at C. */
@@ -345,7 +345,7 @@ final class Boxes3D {
 		if (lengthU < 1.0E-4F || lengthV < 1.0E-4F) {
 			return;
 		}
-		int argb = Camera3D.shaded(tint, Camera3D.light(nx, ny, nz), alpha);
+		int argb = Camera3D.shaded(camera.inDaylight(tint), Camera3D.light(nx, ny, nz), alpha);
 		int tilesU = (int) Math.ceil(lengthU - 1.0E-3F);
 		int tilesV = (int) Math.ceil(lengthV - 1.0E-3F);
 		float[] a = new float[3];

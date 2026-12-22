@@ -270,6 +270,11 @@ public final class Atlas {
 			}
 		}
 
+		/** Whether its pictures can be drawn already. */
+		public boolean ready() {
+			return setup != null;
+		}
+
 		/** The sheet for drawing, or null while it is still being read. The common sheet is read at once if it must be. */
 		TextureSetup texture() {
 			if (setup != null) {

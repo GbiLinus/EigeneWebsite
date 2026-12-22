@@ -893,7 +893,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	}
 
 	/** Cracks of light spread over the Seraph as the Ferocity tears it apart. */
-	private static void drawCracks(GuiGraphicsExtractor graphics, Camera3D camera, float cracks, float bx) {
+	static void drawCracks(GuiGraphicsExtractor graphics, Camera3D camera, float cracks, float bx) {
 		if (cracks <= 0.0F) {
 			return;
 		}
@@ -1198,7 +1198,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	// ----- Small pieces -----
 
 	/** A damage number that pops, floats and fades: gold and starred for a hit, red for Ferocity. */
-	private static void damageNumber(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float since, float scale, float t,
+	static void damageNumber(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float since, float scale, float t,
 			boolean ferocity) {
 		float life = ferocity ? 0.75F : 0.9F;
 		float a = 1.0F - FxMath.clamp01((since - (life - 0.3F)) / 0.3F);

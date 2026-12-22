@@ -8,7 +8,6 @@ import java.util.function.Supplier;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
-import dev.rngdropfx.config.VoidgloomStyle;
 import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
@@ -189,8 +188,11 @@ public final class AnimationManager {
 	/** The Voidgloom film in the style of the settings. */
 	static HudAnimation voidgloomFilm(DropEvent event, int dropNumber, boolean preview) {
 		float duration = RngConfig.get().durationMultiplierValue();
-		return RngConfig.get().voidgloomStyleValue() == VoidgloomStyle.CLASSIC ? new VoidgloomAnimation(event, dropNumber, duration, preview)
-				: new VoidgloomAnime(event, dropNumber, duration, preview);
+		return switch (RngConfig.get().voidgloomStyleValue()) {
+			case ANIME -> new VoidgloomAnime(event, dropNumber, duration, preview);
+			case CINEMA -> new VoidgloomCinema(event, dropNumber, duration, preview);
+			case CLASSIC -> new VoidgloomAnimation(event, dropNumber, duration, preview);
+		};
 	}
 
 	/**

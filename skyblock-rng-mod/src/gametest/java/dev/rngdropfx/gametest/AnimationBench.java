@@ -72,6 +72,19 @@ public class AnimationBench implements FabricClientGameTest {
 			config.filmLook = false;
 			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
 		});
+		map.put("voidgloom_cinema", () -> {
+			config.voidgloomStyle = "CINEMA";
+			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
+		});
+		map.put("voidgloom_cinema_small", () -> {
+			config.voidgloomStyle = "CINEMA";
+			manager.triggerVoidgloom(RngCommands.voidgloomSample("small"), 1);
+		});
+		map.put("voidgloom_cinema_plain", () -> {
+			config.voidgloomStyle = "CINEMA";
+			config.filmLook = false;
+			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
+		});
 		map.put("voidgloom_classic", () -> {
 			config.voidgloomStyle = "CLASSIC";
 			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
