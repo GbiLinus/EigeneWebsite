@@ -144,10 +144,7 @@ final class AnimeStage {
 			int top = (int) Math.ceil(Math.max(c[1], c[3]));
 			int bottom = (int) Math.floor(Math.min(c[5], c[7]));
 			if (right > left && bottom > top) {
-				graphics.pose().pushMatrix();
-				graphics.pose().identity();
 				graphics.enableScissor(left, top, right, bottom);
-				graphics.pose().popMatrix();
 				panel.background(graphics);
 				panel.face(graphics);
 				graphics.disableScissor();

@@ -1,6 +1,8 @@
 package dev.rngdropfx.fx;
 
+import org.joml.Matrix3x2f;
 import org.joml.Quaternionf;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import net.minecraft.client.Minecraft;
@@ -152,31 +154,28 @@ final class Models3D {
 	/**
 	 * Draws a model that stands in the camera's world: its feet at ({@code x}, {@code y}, {@code z}), turned to
 	 * {@code facing} (see {@link Camera3D#facing}) and leaning forwards by {@code lean} radians around its pivot.
+	 * The pose must be on the stage, see {@link SceneFrame#push}.
 	 */
-	static void stand(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, LivingEntityRenderState state, float x, float y, float z,
+	static void stand(GuiGraphicsExtractor graphics, Camera3D camera, LivingEntityRenderState state, float x, float y, float z,
 			float facing, float lean, float pivot, float reach) {
 		float[] p = new float[3];
 		camera.project(x, y + pivot, z, p);
-		draw(graphics, state, frame.screenX(p[0]), frame.screenY(p[1]), camera.zoom * p[2] * frame.scale, camera.modelRotation(facing, lean), pivot,
-				reach);
+		draw(graphics, state, p[0], p[1], camera.zoom * p[2], camera.modelRotation(facing, lean), pivot, reach);
 	}
 
 	/**
 	 * Draws a model so that the point {@code pivot} blocks above its feet lands on ({@code x}, {@code y})
-	 * on the screen.
+	 * of the current pose.
 	 *
-	 * @param pixelsPerBlock size on screen, in GUI pixels per block
+	 * @param unitsPerBlock  size of a block, in units of the current pose
 	 * @param yaw            turn around the upright axis in radians: 0 faces the camera, +π/2 faces right
 	 * @param pitch          tilt towards the camera; negative looks down on the model from above
 	 * @param roll           turn in the screen plane, for a model that tumbles through the air
 	 * @param reach          blocks around the pivot that must stay visible (the model is cut off beyond)
 	 */
-	static void draw(GuiGraphicsExtractor graphics, LivingEntityRenderState state, float x, float y, float pixelsPerBlock, float yaw,
+	static void draw(GuiGraphicsExtractor graphics, LivingEntityRenderState state, float x, float y, float unitsPerBlock, float yaw,
 			float pitch, float roll, float pivot, float reach) {
-		if (state == null || pixelsPerBlock < 0.5F) {
-			return;
-		}
-		draw(graphics, state, x, y, pixelsPerBlock, new Quaternionf().rotateZ((float) Math.PI + roll).rotateX(pitch).rotateY(yaw), pivot, reach);
+		draw(graphics, state, x, y, unitsPerBlock, new Quaternionf().rotateZ((float) Math.PI + roll).rotateX(pitch).rotateY(yaw), pivot, reach);
 	}
 
 	/**
@@ -184,8 +183,14 @@ final class Models3D {
 	 * -z) onto the screen (x right, y down, z towards the viewer after the renderer's flip); see
 	 * {@link Camera3D#modelRotation}.
 	 */
-	static void draw(GuiGraphicsExtractor graphics, LivingEntityRenderState state, float x, float y, float pixelsPerBlock, Quaternionf rotation,
-			float pivot, float reach) {
+	static void draw(GuiGraphicsExtractor graphics, LivingEntityRenderState state, float unitX, float unitY, float unitsPerBlock,
+			Quaternionf rotation, float pivot, float reach) {
+		// The game draws a model at a place on the screen and does not look at the pose.
+		Matrix3x2f pose = graphics.pose();
+		Vector2f place = pose.transformPosition(unitX, unitY, new Vector2f());
+		float x = place.x;
+		float y = place.y;
+		float pixelsPerBlock = unitsPerBlock * (float) Math.hypot(pose.m00, pose.m01);
 		if (state == null || pixelsPerBlock < 0.5F) {
 			return;
 		}

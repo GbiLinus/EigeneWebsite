@@ -81,7 +81,6 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(6);
 			if (part(2)) {
 				crashPhoenixAndPreview(context, world);
-				animeFilm(context, world);
 			}
 			if (part(3)) {
 				areaScenes(context, world);
@@ -89,12 +88,15 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			if (part(4)) {
 				clipsToolsAndHud(context, world);
 			}
+			if (part(5)) {
+				animeFilm(context, world);
+			}
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
 	}
 
 	/**
-	 * Whether this run does part 1 to 4 of the test: all of them, or only those in the property
+	 * Whether this run does part 1 to 5 of the test: all of them, or only those in the property
 	 * {@code rngdropfx.gametest.parts} (e.g. "1,3"), so that several clients can share the work.
 	 */
 	private static boolean part(int number) {
@@ -397,11 +399,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("tellraw @a {\"text\":\"  Pick it up near the Nucleus Vault!\",\"color\":\"yellow\"}");
 	}
 
-	/** Part 2 as well: the Voidgloom film drawn like an anime, its shaders, the window, and the choice in the menu. */
+	/** Part 5: the Voidgloom film drawn like an anime, its shaders, the window, and the choice in the menu. */
 	private static void animeFilm(ClientGameTestContext context, TestSingleplayerContext world) {
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			RngConfig config = RngConfig.get();
+			config.voidgloomStyle = new RngConfig().voidgloomStyle;
 			check("ANIME".equals(config.voidgloomStyle), "the anime is not the style a fresh install plays");
 			config.voidgloom = true;
 			// The shots are short: half speed, so that a tick is not a whole pose.
@@ -458,12 +461,14 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		context.waitTicks(24);
 		context.takeScreenshot("rngdropfx-90m-menu-voidgloom");
+		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the anime's preview failed to render");
 		context.runOnClient(client -> {
 			menu(client).preview().stop();
 			RngConfig.get().voidgloomStyle = "CLASSIC";
 			menu(client).preview().playVoidgloom(RngCommands.voidgloomSample(), 1);
 		});
-		context.waitTicks(6);
+		context.waitTicks(20);
+		context.takeScreenshot("rngdropfx-90n-menu-voidgloom-classic");
 		check(java.util.List.of("IN", "OTS").contains(context.computeOnClient(client -> menu(client).preview().phase())), "the classic film did not play when chosen");
 		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the Voidgloom preview failed to render");
 		context.runOnClient(client -> menu(client).preview().stop());

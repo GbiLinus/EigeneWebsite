@@ -787,7 +787,7 @@ final class VoidgloomAnime implements HudAnimation {
 				state.walkAnimationSpeed = 0.8F;
 				state.walkAnimationPos = 2.2F;
 			}
-			Models3D.stand(graphics, frame, camera, state, you[0], you[1], you[2], you[3], you[4], PLAYER_PIVOT, 2.2F);
+			Models3D.stand(graphics, camera, state, you[0], you[1], you[2], you[3], you[4], PLAYER_PIVOT, 2.2F);
 		}
 
 		private void drawBoss(GuiGraphicsExtractor graphics) {
@@ -831,7 +831,7 @@ final class VoidgloomAnime implements HudAnimation {
 					x += (Shapes.hash(drawing) - 0.5F) * 0.08F;
 				}
 			}
-			Models3D.stand(graphics, frame, camera, state, x, 0.0F, z, facing, lean, BOSS_PIVOT, 2.6F);
+			Models3D.stand(graphics, camera, state, x, 0.0F, z, facing, lean, BOSS_PIVOT, 2.6F);
 		}
 
 		// ----- In front of the actors -----
@@ -1199,10 +1199,10 @@ final class VoidgloomAnime implements HudAnimation {
 				HumanoidRenderState state = boss ? Models3D.enderman(minecraft) : Models3D.player(minecraft);
 				if (state != null) {
 					float drift = 5.0F * (s - EYES_IN);
-					float x = frame.screenX((boss ? 205.0F - drift : 104.0F + drift) + shift);
-					float y = frame.screenY(boss ? 44.0F : 134.0F);
+					float x = (boss ? 205.0F - drift : 104.0F + drift) + shift;
+					float y = boss ? 44.0F : 134.0F;
 					float turn = boss ? -0.38F : 0.42F;
-					Models3D.draw(graphics, state, x, y, (boss ? 150.0F : 138.0F) * frame.scale, turn, boss ? 0.10F : 0.06F, 0.0F, boss ? 2.58F : 1.64F, 1.1F);
+					Models3D.draw(graphics, state, x, y, boss ? 150.0F : 138.0F, turn, boss ? 0.10F : 0.06F, 0.0F, boss ? 2.58F : 1.64F, 1.1F);
 				}
 				off(graphics);
 			}

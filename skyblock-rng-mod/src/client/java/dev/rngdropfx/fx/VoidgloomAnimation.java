@@ -666,7 +666,7 @@ final class VoidgloomAnimation implements HudAnimation {
 				case FOREGROUND -> {
 					// Over the shoulder, you are in front of the lens.
 					if (part <= OTS) {
-						drawPlayer(graphics, frame, camera, minecraft, t, part, you);
+						drawPlayer(graphics, camera, minecraft, t, part, you);
 					}
 				}
 			}
@@ -701,12 +701,12 @@ final class VoidgloomAnimation implements HudAnimation {
 		List<Piece> pieces = new ArrayList<>();
 		if (part < EXPLODE) {
 			camera.disc(graphics, bx, 0.02F, 0.0F, 0.55F, 18, FxMath.argb(0.45F, 0x000000));
-			pieces.add(new Piece(camera.depth(bx, 1.4F, 0.0F), () -> drawBoss(graphics, frame, camera, minecraft, t, part, you, bx)));
+			pieces.add(new Piece(camera.depth(bx, 1.4F, 0.0F), () -> drawBoss(graphics, camera, minecraft, t, part, you, bx)));
 		}
 		// At the end only the drop is on screen.
 		if (part > OTS && part < reveal && playerVisible(t, part)) {
 			camera.disc(graphics, you.x(), 0.02F, you.z(), 0.4F, 16, FxMath.argb(0.45F, 0x000000));
-			pieces.add(new Piece(camera.depth(you.x(), you.y() + 1.0F, you.z()), () -> drawPlayer(graphics, frame, camera, minecraft, t, part, you)));
+			pieces.add(new Piece(camera.depth(you.x(), you.y() + 1.0F, you.z()), () -> drawPlayer(graphics, camera, minecraft, t, part, you)));
 		}
 		pieces.sort((a, b) -> Float.compare(a.depth(), b.depth()));
 		for (Piece piece : pieces) {
@@ -721,7 +721,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	}
 
 	/** Draws a model standing at a world point, turned and sized as the camera sees it. */
-	private void drawPlayer(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you) {
+	private void drawPlayer(GuiGraphicsExtractor graphics, Camera3D camera, Minecraft minecraft, float t, int part, Actor you) {
 		HumanoidRenderState state = Models3D.player(minecraft);
 		if (state == null) {
 			return;
@@ -751,10 +751,10 @@ final class VoidgloomAnimation implements HudAnimation {
 				state.attackTime = Math.max(0.12F, swing(since));
 			}
 		}
-		Models3D.stand(graphics, frame, camera, state, you.x(), you.y(), you.z(), you.facing(), you.tilt(), PLAYER_PIVOT, 2.2F);
+		Models3D.stand(graphics, camera, state, you.x(), you.y(), you.z(), you.facing(), you.tilt(), PLAYER_PIVOT, 2.2F);
 	}
 
-	private void drawBoss(GuiGraphicsExtractor graphics, SceneFrame frame, Camera3D camera, Minecraft minecraft, float t, int part, Actor you,
+	private void drawBoss(GuiGraphicsExtractor graphics, Camera3D camera, Minecraft minecraft, float t, int part, Actor you,
 			float bx) {
 		EndermanRenderState state = Models3D.enderman(minecraft);
 		if (state == null) {
@@ -787,7 +787,7 @@ final class VoidgloomAnimation implements HudAnimation {
 						-0.25F * FxMath.easeOutCubic(FxMath.clamp01((k - KILL_CONTACT) / 0.12F)));
 			}
 		}
-		Models3D.stand(graphics, frame, camera, state, boss.x(), boss.y(), boss.z(), boss.facing(), boss.tilt(), BOSS_PIVOT, 2.6F);
+		Models3D.stand(graphics, camera, state, boss.x(), boss.y(), boss.z(), boss.facing(), boss.tilt(), BOSS_PIVOT, 2.6F);
 	}
 
 	// ----- Hits, Ferocity, the teleport and the explosion -----
