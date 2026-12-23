@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird das Bild schwarz, während ein brennender Phönix hindurchfliegt. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -248,7 +248,7 @@ Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst geset
 
 ## Phönix-Pet
 
-Findest du ein **Phoenix Pet**, wird der Bildschirm schwarz und ein brennender Phönix fliegt in einem Bogen durchs Bild, mit schlagenden Flügeln, langem Flammenschweif und Glut, die hinter ihm herabregnet. Danach sammelt sich das Feuer in der Mitte zu einem Feuerball, der aufflammt: Das Pet-Bild erscheint vor Feuerflügeln, einem Flammenkranz und Lichtstrahlen, darunter „Aus der Asche wiedergeboren“. Die ganze Szene dauert etwa 11 Sekunden; die Rücktaste beendet sie früher.
+Findest du ein **Phoenix Pet**, wird es Nacht, am unteren Rand glüht es wie von Glut, und ein brennender Phönix fliegt in einem Bogen durchs Bild, mit schlagenden Flügeln, langem Flammenschweif und Glut, die hinter ihm herabregnet. Danach sammelt sich das Feuer in der Mitte zu einem Feuerball, der aufflammt: Das Pet-Bild erscheint vor Feuerflügeln, einem Flammenkranz und Lichtstrahlen, darunter „Aus der Asche wiedergeboren“. Die ganze Szene dauert etwa 11 Sekunden; die Rücktaste beendet sie früher.
 
 - Die Mod startet die Animation bei deiner eigenen Zeile `Wow! <Name> found a Phoenix pet!` (auch mit Rang vor dem Namen oder mit „You“) oder bei `PET DROP! Phoenix`. Findet jemand anderes einen Phönix, passiert nichts.
 - Laut [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Phoenix_Pet) droppt das Phoenix Pet von jedem Mob auf öffentlichen Inseln und in Dungeons und gibt es seit dem Update vom 6. Oktober 2026 nur noch als SPECIAL oder VERY SPECIAL. Der genaue Wortlaut und die Farben der Chat-Zeile stammen aus dem Wiki und sind noch nicht im Spiel geprüft. Welche der beiden Seltenheiten du hast, steht nicht in der Zeile; die Animation ist für beide gleich.
@@ -284,10 +284,10 @@ Die Handlung folgt dem klassischen Film, ist aber neu inszeniert:
 2. **Sprint**: Du rennst auf ihn zu, mit Nachbildern und Speedlines.
 3. **Schlagabtausch**: gezeichnete Klingenbögen, jeder Treffer hält das Bild an. Der erste und der letzte sind ein **Impact Frame**: das Bild steht für einen Moment nur in Schwarz, Weiß und Violett. Danach schneidet die Ferocity in Rot, mit roten Schadenszahlen.
 4. **Verschwinden**: Du springst in Blitzen um ihn herum und hängst dann als Silhouette mit erhobener Klinge vor dem Mond.
-5. **Der Schnitt**: Das Bild wird schwarz, eine einzige Linie zieht hindurch, und das ganze Bild rutscht an ihr auseinander. Du stehst schon hinter ihm und steckst die Klinge weg.
+5. **Der Schnitt**: Alles wird für einen Moment violett, eine einzige Linie zieht hindurch, und das ganze Bild rutscht an ihr auseinander. Du stehst schon hinter ihm und steckst die Klinge weg.
 6. **Explosion**: Er platzt in einer gezeichneten Wolke.
 
-Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) kommt davor der Schnitt auf Schwarz, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 9,5 Sekunden, bei großen Drops etwa 11.
+Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) wird das Bild dafür ein zweites Mal aufgeschnitten, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 9,5 Sekunden, bei großen Drops etwa 11.
 
 Den Look machen sieben eigene Shader (`assets/rngdropfx/shaders/core/anime_*.fsh`):
 
@@ -316,7 +316,7 @@ Dieselbe Handlung wie im Anime, aber nichts daran ist gezeichnet: keine Tusche, 
 5. **Der Schnitt**: Ein haarfeiner Lichtstrich läuft durchs Bild, und der Raum rutscht an ihm auseinander. Danach bricht Licht aus dem Seraph.
 6. **Explosion**: Violettes Feuer hinter deinem Rücken, Brocken aus Obsidian fliegen, die Druckwelle verbiegt das Bild. Du siehst nicht hin.
 
-Danach der Drop vor der unscharfen Insel. Bei den vier großen Drops (siehe unten) wird das Bild schwarz, und der Drop zündet mit Funken und Lichtstrahlen aus dem Dunkeln. Der Film dauert knapp 10 Sekunden, bei großen Drops etwa 11,5. Statt Konfetti sprühen hier Funken; der Schalter **Konfetti** gilt auch für sie.
+Danach der Drop vor der unscharfen Insel. Bei den vier großen Drops (siehe unten) zündet vorher ein Licht im Rauch der Explosion und wird mit Funken und Lichtstrahlen zum Drop. Der Film dauert knapp 10 Sekunden, bei großen Drops etwa 11,5. Statt Konfetti sprühen hier Funken; der Schalter **Konfetti** gilt auch für sie.
 
 Den Look machen zehn eigene Shader (`assets/rngdropfx/shaders/core/cine_*.fsh`):
 
@@ -338,6 +338,8 @@ Mond, Nebel, Wolkenmeer, Rauch und Feuer sind in Blender gerendert oder als Gas 
 
 ### Klassisch
 
+Kein Film zeigt zwischendurch ein schwarzes Bild: Am Anfang und am Ende geht er weich ins Spiel über, und auch vor den großen Drops bleibt die Insel zu sehen. Dasselbe gilt für Revenant, Scatha und Tiki.
+
 Gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Ohne Item in der Hand kämpfst du in allen Fassungen mit einem Diamantschwert. Es gibt kein Namensschild und keine Lebensleiste.
 
 Das Set ist eine Insel des Ends im Stil der Void Sepulture, gebaut aus den echten Blocktexturen des Spiels:
@@ -358,7 +360,7 @@ Das Set ist eine Insel des Ends im Stil der Void Sepulture, gebaut aus den echte
 Danach der Drop:
 
 - **Normaler Drop**: Er springt aus der Explosion, die Schärfe wandert von der Insel zum Drop, und sein Name tippt sich ein. Etwa 9 Sekunden.
-- **Judgement Core, Byzantium Dye, Exceedingly Rare Ender Artifact Upgrade und Void Conqueror Enderman Skin**: harter Schnitt auf Schwarz und Stille. Dann zündet in der Mitte ein Lichtpunkt, zieht einen Lichtstreifen über das Bild und wird zum Drop, mit Lichtstrahlen und Konfetti. Etwa 10,5 Sekunden.
+- **Judgement Core, Byzantium Dye, Exceedingly Rare Ender Artifact Upgrade und Void Conqueror Enderman Skin**: vor der unscharfen Insel zündet ein Lichtpunkt, zieht einen Lichtstreifen über das Bild und wird zum Drop, mit Lichtstrahlen und Konfetti. Etwa 10,5 Sekunden.
 
 Am Ende ist nur noch der Drop zu sehen.
 
@@ -756,7 +758,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.6.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.7.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -767,7 +769,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.6.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.7.jar`.
 
 ### Bilder aus Blender
 
@@ -800,7 +802,7 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jede
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
 | `/rngmation phoenix` | Phönix-Animation (auch `/rngfx phoenix`) |
 | `/rngmation slots` | Dungeon-Slotmaschine mit einem zufälligen Dungeon-Drop (auch `/rngfx slots`) |
-| `/rngmation voidgloom [core\|dye\|upgrade\|skin\|small]` | Voidgloom-Film; `core` (Standard), `dye`, `upgrade` und `skin` mit Schnitt auf Schwarz, `small` als normaler Drop (auch `/rngfx voidgloom`) |
+| `/rngmation voidgloom [core\|dye\|upgrade\|skin\|small]` | Voidgloom-Film; `core` (Standard), `dye`, `upgrade` und `skin` mit dem Licht vor dem Drop, `small` als normaler Drop (auch `/rngfx voidgloom`) |
 | `/rngmation revenant [good\|poor]` | Revenant-Guillotine: `good` Kopf ab, `poor` grüne Soße (auch `/rngfx revenant`) |
 | `/rngmation scatha` | Scatha-Sniper-Schuss mit Headshot (auch `/rngfx scatha`) |
 | `/rngmation tiki [scriptures\|bubble\|mask\|dye]` | Tiki-Turm bis zu diesem Drop; ohne Angabe die Dye (auch `/rngfx tiki`) |

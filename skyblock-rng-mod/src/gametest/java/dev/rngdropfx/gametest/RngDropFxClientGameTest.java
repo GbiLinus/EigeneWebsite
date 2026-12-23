@@ -1,5 +1,6 @@
 package dev.rngdropfx.gametest;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.clips.AviReader;
 import dev.rngdropfx.clips.ClipRecorder;
@@ -29,6 +30,11 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
@@ -493,15 +499,15 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(3);
 		check(kind.equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Judgement Core did not play the film " + kind);
-		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
+		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"};
 		for (int i = 0; i < shots.length; i++) {
 			waitForShot(context, film, (String) shots[i][0]);
 			context.waitTicks((Integer) shots[i][1]);
-			context.takeScreenshot("rngdropfx-" + number + (char) ('a' + i) + "-" + name + "-" + shots[i][2]);
+			checkNotBlack(context.takeScreenshot("rngdropfx-" + number + (char) ('a' + i) + "-" + name + "-" + shots[i][2]));
 		}
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the film " + kind + " and switched itself off");
 
-		// Another drop: no cut to black.
+		// Another drop, without the light of the great ones.
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			RngConfig config = RngConfig.get();
@@ -725,15 +731,15 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Phoenix");
 		waitForPhase(context, "FLIGHT");
 		context.waitTicks(28);
-		context.takeScreenshot("rngdropfx-36-phoenix-flight");
+		checkNotBlack(context.takeScreenshot("rngdropfx-36-phoenix-flight"));
 		context.waitTicks(22);
-		context.takeScreenshot("rngdropfx-37-phoenix-flight-2");
+		checkNotBlack(context.takeScreenshot("rngdropfx-37-phoenix-flight-2"));
 		waitForPhase(context, "IGNITE");
 		context.waitTicks(8);
-		context.takeScreenshot("rngdropfx-38-phoenix-ignite");
+		checkNotBlack(context.takeScreenshot("rngdropfx-38-phoenix-ignite"));
 		waitForPhase(context, "REVEAL");
 		context.waitTicks(30);
-		context.takeScreenshot("rngdropfx-39-phoenix-reveal");
+		checkNotBlack(context.takeScreenshot("rngdropfx-39-phoenix-reveal"));
 		for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
 			context.waitTicks(2);
 		}
@@ -753,7 +759,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		});
 		waitForPhase(context, "FLIGHT");
 		context.waitTicks(34);
-		context.takeScreenshot("rngdropfx-40-phoenix-windowed");
+		checkNotBlack(context.takeScreenshot("rngdropfx-40-phoenix-windowed"));
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
 		context.waitTicks(3);
 		check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the Phoenix");
@@ -858,7 +864,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 				"Judgement Core did not play the Voidgloom film");
 		// The film's shots are short and a screenshot can take longer than one: wait for a shot or any after it.
-		String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
+		String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"};
 		waitForShot(context, film, "OTS");
 		context.waitTicks(16);
 		context.takeScreenshot("rngdropfx-50-voidgloom-over-the-shoulder");
@@ -878,6 +884,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(4);
 		context.takeScreenshot("rngdropfx-54b-voidgloom-explode");
 		waitForShot(context, film, "REVEAL");
+		// The light has not become the drop yet: the island must be there already.
+		checkNotBlack(context.takeScreenshot("rngdropfx-54c-voidgloom-light"));
 		context.waitTicks(36);
 		context.takeScreenshot("rngdropfx-55-voidgloom-great-reveal");
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed and switched itself off");
@@ -895,7 +903,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		context.waitTicks(10);
 
-		// An ordinary Voidgloom drop: no cut to black, the drop jumps out of the explosion.
+		// An ordinary Voidgloom drop: the drop jumps out of the explosion.
 		world.getServer().runCommand("tellraw @a {\"text\":\"CRAZY RARE DROP!  \",\"color\":\"light_purple\",\"bold\":true,"
 				+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"Sinful Dice\",\"color\":\"blue\",\"bold\":false},"
 				+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false}]}");
@@ -905,12 +913,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				"Sinful Dice did not play the Voidgloom film");
 		// On automatic quality the film goes on at the level the governor chose.
 		context.runOnClient(client -> RngConfig.get().filmQuality = "AUTO");
-		boolean[] black = {false};
 		for (int i = 0; i < 400 && !"REVEAL".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())); i++) {
-			black[0] |= "BLACK".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase()));
 			context.waitTick();
 		}
-		check(!black[0], "an ordinary drop cut to black");
 		context.waitTicks(30);
 		context.takeScreenshot("rngdropfx-55b-voidgloom-short-reveal");
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed on automatic quality");
@@ -935,20 +940,20 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		// Nobody pulls the rope: after half a second the blade falls by itself.
 		waitForShot(context, guillotine, "INTRO");
 		context.waitTicks(8);
-		context.takeScreenshot("rngdropfx-56-revenant-intro");
+		checkNotBlack(context.takeScreenshot("rngdropfx-56-revenant-intro"));
 		waitForShot(context, guillotine, "CUT");
 		context.waitTicks(6);
-		context.takeScreenshot("rngdropfx-57-revenant-cut");
+		checkNotBlack(context.takeScreenshot("rngdropfx-57-revenant-cut"));
 		waitForShot(context, guillotine, "ROLL");
 		context.waitTicks(10);
-		context.takeScreenshot("rngdropfx-58-revenant-roll");
+		checkNotBlack(context.takeScreenshot("rngdropfx-58-revenant-roll"));
 		waitForShot(context, guillotine, "SPILL");
 		context.waitTicks(8);
-		context.takeScreenshot("rngdropfx-59-revenant-spill");
+		checkNotBlack(context.takeScreenshot("rngdropfx-59-revenant-spill"));
 		setsStay(context, "revenant_wide", "revenant_up", "revenant_cut", "revenant_low");
 		waitForShot(context, guillotine, "REVEAL");
 		context.waitTicks(20);
-		context.takeScreenshot("rngdropfx-60-revenant-reveal");
+		checkNotBlack(context.takeScreenshot("rngdropfx-60-revenant-reveal"));
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
 		context.waitTicks(3);
 		check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the guillotine");
@@ -965,13 +970,13 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				"Undead Catalyst did not play the guillotine");
 		waitForShot(context, stuck, "CLANG");
 		context.waitTicks(4);
-		context.takeScreenshot("rngdropfx-61-revenant-clang");
+		checkNotBlack(context.takeScreenshot("rngdropfx-61-revenant-clang"));
 		waitForShot(context, stuck, "OOZE");
 		context.waitTicks(18);
-		context.takeScreenshot("rngdropfx-62-revenant-ooze");
+		checkNotBlack(context.takeScreenshot("rngdropfx-62-revenant-ooze"));
 		waitForShot(context, stuck, "REVEAL");
 		context.waitTicks(16);
-		context.takeScreenshot("rngdropfx-63-revenant-poor-reveal");
+		checkNotBlack(context.takeScreenshot("rngdropfx-63-revenant-poor-reveal"));
 		setsStay(context, "revenant_wide", "revenant_up", "revenant_cut", "revenant_low");
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
@@ -1022,23 +1027,23 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		String[] sniper = {"IN", "INTRO", "SCOPE", "SHOT1", "SHOT2", "SHOT3", "SHOT4", "AIM", "BULLET", "HEADSHOT", "REVEAL", "OUTRO"};
 		waitForShot(context, sniper, "INTRO");
 		context.waitTicks(24);
-		context.takeScreenshot("rngdropfx-69-scatha-approach");
+		checkNotBlack(context.takeScreenshot("rngdropfx-69-scatha-approach"));
 		waitForShot(context, sniper, "SHOT2");
 		context.waitTicks(14);
-		context.takeScreenshot("rngdropfx-70-scatha-shot");
+		checkNotBlack(context.takeScreenshot("rngdropfx-70-scatha-shot"));
 		setsStay(context, "scatha_lair", "scatha_scope", "scatha_flight", "scatha_head");
 		waitForShot(context, sniper, "AIM");
 		context.waitTicks(12);
-		context.takeScreenshot("rngdropfx-71-scatha-aim");
+		checkNotBlack(context.takeScreenshot("rngdropfx-71-scatha-aim"));
 		waitForShot(context, sniper, "BULLET");
 		context.waitTicks(10);
-		context.takeScreenshot("rngdropfx-72-scatha-bullet");
+		checkNotBlack(context.takeScreenshot("rngdropfx-72-scatha-bullet"));
 		waitForShot(context, sniper, "HEADSHOT");
 		context.waitTicks(10);
-		context.takeScreenshot("rngdropfx-72b-scatha-headshot");
+		checkNotBlack(context.takeScreenshot("rngdropfx-72b-scatha-headshot"));
 		waitForShot(context, sniper, "REVEAL");
 		context.waitTicks(18);
-		context.takeScreenshot("rngdropfx-73-scatha-reveal");
+		checkNotBlack(context.takeScreenshot("rngdropfx-73-scatha-reveal"));
 		setsStay(context, "scatha_lair", "scatha_scope", "scatha_flight", "scatha_head");
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed in the Scatha scene");
 		context.runOnClient(client -> {
@@ -1049,7 +1054,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx scatha did nothing");
 		waitForShot(context, sniper, "SHOT4");
 		context.waitTicks(14);
-		context.takeScreenshot("rngdropfx-74-scatha-command-shot");
+		checkNotBlack(context.takeScreenshot("rngdropfx-74-scatha-command-shot"));
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			RngConfig.get().durationMultiplier = 1.0F;
@@ -1066,16 +1071,16 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				"the Tiki Mask did not climb the Tiki tower");
 		waitForPhase(context, "ROW1");
 		context.waitTicks(8);
-		context.takeScreenshot("rngdropfx-76-tiki-cursor");
+		checkNotBlack(context.takeScreenshot("rngdropfx-76-tiki-cursor"));
 		waitForPhase(context, "ROW3");
 		context.waitTicks(20);
-		context.takeScreenshot("rngdropfx-77-tiki-climb");
+		checkNotBlack(context.takeScreenshot("rngdropfx-77-tiki-climb"));
 		waitForPhase(context, "ROW4");
 		context.waitTicks(21);
-		context.takeScreenshot("rngdropfx-78-tiki-top-miss");
+		checkNotBlack(context.takeScreenshot("rngdropfx-78-tiki-top-miss"));
 		waitForPhase(context, "REVEAL");
 		context.waitTicks(30);
-		context.takeScreenshot("rngdropfx-79-tiki-reveal");
+		checkNotBlack(context.takeScreenshot("rngdropfx-79-tiki-reveal"));
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			client.player.connection.sendCommand("rngfx tiki dye");
@@ -1084,7 +1089,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check("TikiAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx tiki dye did nothing");
 		waitForPhase(context, "FINALE");
 		context.waitTicks(20);
-		context.takeScreenshot("rngdropfx-80-tiki-perfect");
+		checkNotBlack(context.takeScreenshot("rngdropfx-80-tiki-perfect"));
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		context.waitTicks(10);
 
@@ -1119,7 +1124,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.setFullscreen(AnimationKind.VOIDGLOOM, false);
 			client.player.connection.sendCommand("rngfx voidgloom");
 		});
-		waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"}, "HITS");
+		waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"}, "HITS");
 		context.waitTicks(6);
 		context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
 		context.runOnClient(client -> {
@@ -2351,6 +2356,26 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
+	}
+
+	/** A film may be dark, but never a black picture: a fifth of what lies between its bars must show something. */
+	private static void checkNotBlack(Path screenshot) {
+		int seen = 0;
+		int all = 0;
+		try (InputStream in = Files.newInputStream(screenshot); NativeImage image = NativeImage.read(in)) {
+			for (int y = image.getHeight() / 7; y < image.getHeight() * 6 / 7; y += 3) {
+				for (int x = 0; x < image.getWidth(); x += 3) {
+					int color = image.getPixel(x, y);
+					all++;
+					if ((color >> 16 & 255) * 3 + (color >> 8 & 255) * 6 + (color & 255) > 240) {
+						seen++;
+					}
+				}
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		check(seen * 5 >= all, "a black picture: " + screenshot.getFileName() + " (" + 100 * seen / Math.max(1, all) + "% of it shows something)");
 	}
 
 	private static void check(boolean condition, String message) {

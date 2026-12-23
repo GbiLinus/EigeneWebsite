@@ -33,7 +33,7 @@ import org.joml.Matrix3x2f;
  */
 final class VoidgloomCinema extends VoidgloomDuel {
 	private static final float[] SHORT_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, 2.4F, 0.45F};
-	private static final float[] BIG_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 0.8F, 0.55F, 3.4F, 0.55F};
+	private static final float[] BIG_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 1.0F, 3.6F, 0.55F};
 	/** When the stare cuts to the Seraph's eyes and when to yours. */
 	private static final float ITS_EYES = 0.98F;
 	private static final float YOUR_EYES = 1.48F;
@@ -58,7 +58,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 	private static final int TRAIL = 0x7A6CFF;
 	private static final int BLOOD = 0xFF2A3C;
 	private static final int SMOKE = 0x4A3A66;
-	/** A great drop appears a moment after the cut to black. */
+	/** Before a great drop a light ignites in what is left of the fire. */
 	private static final float GREAT_DELAY = 0.3F;
 	private static final int[] EMBERS = {0xFFD8FF, 0xC77CFF, 0x8A6CFF};
 
@@ -75,24 +75,24 @@ final class VoidgloomCinema extends VoidgloomDuel {
 	}
 
 	@Override
-	void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, SceneFrame frame, float t, int x0, int y0, int x1, int y1) {
+	void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, FilmWindow window, float t) {
 		// Asks for the skin of a head early, so it is there when the drop appears.
 		ItemImages.cube(SceneReveal.imageName(event));
-		Shot shown = null;
-		if (!preview && RngConfig.get().filmLook) {
+		if (FilmWindow.staged(preview)) {
 			// The stage films the whole picture; in a window it is shown smaller.
 			SceneFrame stage = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), true);
 			Shot shot = new Shot(font, confetti, stage, graphics.guiWidth(), t, false);
-			if (CinemaStage.render(graphics, shot, stage, fullscreen, x0, y0, x1, y1)) {
-				shown = shot;
+			if (CinemaStage.render(graphics, shot, stage, window)) {
+				shot.titles(graphics, window.frame());
+				return;
 			}
 		}
-		if (shown == null) {
-			shown = new Shot(font, confetti, frame, graphics.guiWidth(), t, true);
-			CinemaStage.plain(graphics, shown);
-			shown.plainBars(graphics, frame);
-		}
-		shown.titles(graphics, frame);
+		window.plain(graphics, () -> {
+			Shot shot = new Shot(font, confetti, window.frame(), graphics.guiWidth(), t, true);
+			CinemaStage.plain(graphics, shot);
+			shot.plainBars(graphics, window.frame());
+			shot.titles(graphics, window.frame());
+		});
 	}
 
 	/** One moment of the film. */
@@ -185,6 +185,8 @@ final class VoidgloomCinema extends VoidgloomDuel {
 						look.blur = 0.85F;
 						look.shafts = 0.0F;
 						look.flare = 0.6F;
+						// Close up there is little but a dark head: a longer exposure.
+						look.exposure = close() == 2 ? 0.55F : 0.25F;
 					}
 				}
 				case DASH -> {
@@ -215,8 +217,8 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					} else {
 						look.blur = 0.40F;
 						look.focusRange = 60.0F * scale;
-						look.exposure = -0.55F * FxMath.clamp01(s / 0.1F);
-						look.colour = 0.80F;
+						look.exposure = -0.15F * FxMath.clamp01(s / 0.1F);
+						look.colour = 0.84F;
 					}
 				}
 				case CUT -> {
@@ -224,16 +226,17 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					look.focusRange = 70.0F * scale;
 					look.splitAngle = CUT_ANGLE;
 					if (s < LINE) {
-						look.exposure = -1.5F;
-						look.colour = 0.45F;
+						// The world holds its breath: a little darker and paler, but still there.
+						look.exposure = -0.35F;
+						look.colour = 0.55F;
 						look.cutRun = FxMath.easeOutCubic(s / LINE);
 						look.cutGlow = 1.0F;
 					} else if (s < CLOSED) {
 						float open = FilmRig.settle((s - LINE) / 0.55F);
 						look.split = 0.40F * open;
 						look.cutGlow = 0.25F + 0.75F * (1.0F - FxMath.clamp01((s - LINE) / 0.45F));
-						look.exposure = flash ? 1.3F * (1.0F - FxMath.clamp01((s - LINE) / 0.16F)) - 0.25F * open : -0.25F * open;
-						look.colour = 0.45F + 0.40F * open;
+						look.exposure = flash ? 1.3F * (1.0F - FxMath.clamp01((s - LINE) / 0.16F)) - 0.12F * open : -0.12F * open;
+						look.colour = 0.55F + 0.30F * open;
 					} else {
 						float shut = FxMath.clamp01((s - CLOSED) / 0.05F);
 						look.split = 0.40F * (1.0F - shut);
@@ -271,17 +274,15 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					look.shaftX = frame.screenX(160.0F);
 					look.shaftY = frame.screenY(drop.y());
 					float since = clock.sinceReveal(t);
-					if (dark()) {
-						look.shafts = part < reveal ? 0.0F : 0.8F * FxMath.clamp01((since - 0.3F) / 0.25F) * clock.revealVisibility(t);
-						look.flare = part < reveal ? 0.0F : 1.0F;
-						look.exposure = part < reveal || !flash ? 0.0F : 1.2F * (1.0F - FxMath.clamp01(Math.abs(since - 0.32F) / 0.14F));
-					} else {
-						// The focus is pulled from the island to the drop.
-						float pulled = FilmRig.smooth(since / 0.5F);
-						look.blur = 0.20F + 0.55F * pulled;
-						look.focusRange = 70.0F * scale * (1.0F - pulled);
-						look.shafts = 0.55F * pulled * clock.revealVisibility(t);
-						look.exposure = -0.25F * pulled;
+					// The focus is pulled from the island to the drop.
+					float pulled = FilmRig.smooth(since / 0.5F);
+					look.blur = 0.20F + 0.55F * pulled;
+					look.focusRange = 70.0F * scale * (1.0F - pulled);
+					look.shafts = (great ? 0.7F * FxMath.clamp01((since - GREAT_DELAY) / 0.25F) : 0.55F * pulled) * clock.revealVisibility(t);
+					look.exposure = great ? 0.10F * pulled : -0.10F * pulled;
+					if (great) {
+						look.flare = 1.0F;
+						look.exposure += flash ? 0.9F * (1.0F - FxMath.clamp01(Math.abs(since - GREAT_DELAY - 0.02F) / 0.14F)) : 0.0F;
 					}
 				}
 			}
@@ -351,12 +352,8 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		@Override
 		public void scenery(GuiGraphicsExtractor graphics) {
 			on(graphics);
-			if (dark()) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, 0xFF000000);
-			} else {
-				CinemaSky.draw(graphics, camera, t, moon());
-				VoidSepulture.drawArena(graphics, camera, t, VoidSepulture.Beams.NONE);
-			}
+			CinemaSky.draw(graphics, camera, t, moon());
+			VoidSepulture.drawArena(graphics, camera, t, VoidSepulture.Beams.NONE);
 			off(graphics);
 		}
 
@@ -383,23 +380,20 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		@Override
 		public void behind(GuiGraphicsExtractor graphics) {
 			on(graphics);
-			if (dark()) {
-				if (part >= reveal) {
+			if (plain) {
+				plainShadows(graphics);
+			}
+			if (close() == 0 && !leaping()) {
+				groundFog(graphics);
+			}
+			if (part == BLAST || part >= reveal) {
+				groundRing(graphics);
+				fire(graphics, 1.0F);
+			}
+			if (part >= reveal) {
+				drop.behind(graphics, plain);
+				if (great) {
 					behindGreatDrop(graphics);
-				}
-			} else {
-				if (plain) {
-					plainShadows(graphics);
-				}
-				if (close() == 0 && !leaping()) {
-					groundFog(graphics);
-				}
-				if (part == BLAST || part >= reveal) {
-					groundRing(graphics);
-					fire(graphics, 1.0F);
-				}
-				if (part >= reveal) {
-					drop.behind(graphics, plain);
 				}
 			}
 			off(graphics);
@@ -490,7 +484,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			}
 		}
 
-		/** Black. A point of light ignites, flares across the lens, and smoke drifts through its glow. */
+		/** A point of light ignites, flares across the lens, and smoke drifts through its glow. */
 		private void behindGreatDrop(GuiGraphicsExtractor graphics) {
 			float since = clock.sinceReveal(t);
 			float visible = clock.revealVisibility(t);
@@ -505,14 +499,10 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				float near = 1.0F - FxMath.clamp01((float) Math.hypot(px - x, py - y) / 170.0F);
 				Shapes.light(graphics, px, py, 58.0F + 40.0F * Shapes.hash(i * 5 + 83), FxMath.argb(0.13F * haze * (0.3F + near), FxMath.mix(color, 0x7A3CFF, 0.5F)));
 			}
-			drop.ignition(graphics);
 			float ignite = FxMath.clamp01(since / 0.3F);
 			float after = FxMath.clamp01((since - 0.3F) / 0.6F);
 			Shapes.light(graphics, x, y, 4.0F + 30.0F * ignite * ignite + 80.0F * FxMath.easeOutCubic(after), FxMath.argb(visible * (0.9F - 0.60F * after), color));
 			Shapes.light(graphics, x, y, 2.0F + 12.0F * ignite + 26.0F * FxMath.easeOutCubic(after), FxMath.argb(visible * (1.0F - 0.55F * after), 0xFFFFFF));
-			if (plain && since > 0.3F && RngConfig.get().lightRays) {
-				Shapes.rays(graphics, x, y, 150.0F, t * 0.12F, FxMath.argb(0.35F * haze, color));
-			}
 		}
 
 		// ----- The actors -----
@@ -521,12 +511,9 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		public List<CinemaStage.Actor> actors() {
 			List<CinemaStage.Actor> cast = new ArrayList<>(2);
 			if (part >= reveal) {
-				if (clock.sinceReveal(t) >= (great ? 0.3F : 0.0F)) {
+				if (clock.sinceReveal(t) >= (great ? GREAT_DELAY : 0.0F)) {
 					cast.add(CinemaStage.Actor.plain(this::drawDrop));
 				}
-				return cast;
-			}
-			if (dark()) {
 				return cast;
 			}
 			float[] you = close() == 1 ? null : you();
@@ -615,8 +602,8 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			float dark = 0.22F + 0.45F * back;
 			float color = 0.0F;
 			if (close() == 2) {
-				strength = 0.60F;
-				dark = 0.35F;
+				strength = 0.70F;
+				dark = 0.12F;
 				angle = 2.2F;
 			} else if (close() == 1) {
 				strength = 0.75F;
@@ -647,7 +634,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				strength = boss ? 1.0F : FilmRig.lerp(strength, 1.0F, grown);
 				dark = boss ? 0.55F : dark;
 			} else if (part == CUT && boss) {
-				// Its outline must show in the dark.
+				// Its outline must show in the pale light.
 				strength = 1.0F;
 			} else if (part == BLAST) {
 				float burn = 1.0F - 0.6F * FxMath.clamp01(s / 0.8F);
@@ -670,11 +657,9 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		public void front(GuiGraphicsExtractor graphics) {
 			on(graphics);
 			if (part >= reveal) {
-				if (!great) {
-					debris(graphics);
-				}
-				FilmDrop.embers(graphics, EMBERS, t, great ? 26 : 34, clock.revealVisibility(t) * (great ? FxMath.clamp01((clock.sinceReveal(t) - 0.5F) / 0.6F) : 1.0F));
-			} else if (!dark()) {
+				debris(graphics);
+				FilmDrop.embers(graphics, EMBERS, t, great ? 26 : 34, clock.revealVisibility(t));
+			} else {
 				switch (part) {
 					case IN, STARE -> {
 						if (close() == 1) {

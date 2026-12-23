@@ -101,6 +101,27 @@ public final class Plate {
 		Paint.sprite(graphics, picture, x, y, STAGE_WIDTH - x, STAGE_HEIGHT - y, argb);
 	}
 
+	/** The set and its mirror images around it: for a camera that swings past the edge of the picture. */
+	public void drawEndless(GuiGraphicsExtractor graphics, int argb) {
+		float width = STAGE_WIDTH * REACH;
+		float height = STAGE_HEIGHT * REACH;
+		float x = (STAGE_WIDTH - width) / 2.0F;
+		float y = (STAGE_HEIGHT - height) / 2.0F;
+		for (int row = -1; row <= 1; row++) {
+			for (int column = -1; column <= 1; column++) {
+				if (row == 0 && column == 0) {
+					continue;
+				}
+				float left = x + (column == 0 ? 0.0F : column > 0 ? 2.0F * width : 0.0F);
+				float right = left + (column == 0 ? width : -width);
+				float top = y + (row == 0 ? 0.0F : row > 0 ? 2.0F * height : 0.0F);
+				float bottom = top + (row == 0 ? height : -height);
+				Paint.sprite(graphics, picture, left, top, right, top, right, bottom, left, bottom, argb);
+			}
+		}
+		draw(graphics, argb);
+	}
+
 	/** Adds the picture to what is below it: for a set that holds only the light of some lamps, in any colour. */
 	public void light(GuiGraphicsExtractor graphics, int argb) {
 		float x = STAGE_WIDTH * (1.0F - REACH) / 2.0F;

@@ -322,9 +322,8 @@ final class RevenantAnimation implements HudAnimation {
 		int height = graphics.guiHeight();
 		Atlas.keepPlates(SETS);
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		frame.drawBackdrop(graphics, cover, SAUCE);
-		Shot shown = PlateShot.show(graphics, frame, fullscreen, preview, (on, plain) -> new Shot(font, on, t, plain));
-		shown.titles(graphics, frame, 1.0F - cover);
+		PlateShot.show(graphics, FilmWindow.of(graphics, frame, cover, SAUCE), preview, (on, plain) -> new Shot(font, on, t, plain),
+				shown -> shown.titles(graphics, frame, cover));
 		if (!preview && clock.partAt(t) <= reveal) {
 			SceneReveal.skipHint(graphics, font, cover);
 		}
@@ -1251,14 +1250,14 @@ final class RevenantAnimation implements HudAnimation {
 		// ----- Over the film -----
 
 		/** Sharp over the picture: the bars, its name with its health, the titles of the drop, the fades. */
-		void titles(GuiGraphicsExtractor graphics, SceneFrame on, float fade) {
+		void titles(GuiGraphicsExtractor graphics, SceneFrame on, float cover) {
 			on.push(graphics);
 			on.clip(graphics);
 			bars(graphics, bars());
 			if (part >= reveal) {
 				prize.titles(graphics);
 			} else if (struck < 0.5F) {
-				float out = 1.0F - FxMath.clamp01((struck - 0.25F) / 0.25F);
+				float out = cover * (1.0F - FxMath.clamp01((struck - 0.25F) / 0.25F));
 				float y = BARS + 6.0F;
 				FilmDrop.credit(graphics, font, "REVENANT HORROR", 160.0F, y, 0.7F, 2.5F, t - 0.04F, 0xFFD8CC, out);
 				// Its health is gone in a blink when the blade hits.
@@ -1270,9 +1269,6 @@ final class RevenantAnimation implements HudAnimation {
 			if (!good && part < reveal && struck > 0.4F) {
 				FilmDrop.credit(graphics, font, Component.translatable("rngdropfx.revenant.stuck").getString(), 160.0F, BARS + 6.0F, 0.8F, 2.0F, struck - 0.4F, SAUCE_LIGHT,
 						1.0F);
-			}
-			if (fade > 0.01F) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(fade, 0x000000));
 			}
 			on.unclip(graphics);
 			on.pop(graphics);

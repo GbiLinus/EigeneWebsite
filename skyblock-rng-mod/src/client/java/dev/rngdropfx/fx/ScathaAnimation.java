@@ -244,10 +244,9 @@ final class ScathaAnimation implements HudAnimation {
 		ItemImages.cube(SceneReveal.imageName(event));
 		Atlas.keepPlates(SETS);
 		SceneFrame frame = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), fullscreen);
-		frame.drawBackdrop(graphics, cover, ACCENT);
 		Skin skin = skin();
-		Shot shown = PlateShot.show(graphics, frame, fullscreen, preview, (on, plain) -> new Shot(font, on, t, plain, skin));
-		shown.titles(graphics, frame, 1.0F - cover);
+		PlateShot.show(graphics, FilmWindow.of(graphics, frame, cover, ACCENT), preview, (on, plain) -> new Shot(font, on, t, plain, skin),
+				shown -> shown.titles(graphics, frame));
 		if (!preview && clock.partAt(t) <= REVEAL) {
 			SceneReveal.skipHint(graphics, font, cover);
 		}
@@ -710,7 +709,12 @@ final class ScathaAnimation implements HudAnimation {
 			off(graphics);
 			on(graphics);
 			if (plate.ready()) {
-				plate.draw(graphics, plain ? 0xFFFFFFFF : SET);
+				if (SCOPED.equals(set)) {
+					// Beside the tube more is seen of the hall than was painted.
+					plate.drawEndless(graphics, plain ? 0xFFFFFFFF : SET);
+				} else {
+					plate.draw(graphics, plain ? 0xFFFFFFFF : SET);
+				}
 			} else {
 				Paint.fillGradient(graphics, -20, -12, 340, 110, 0xFF120C22, 0xFF3A2358);
 				Paint.fillGradient(graphics, -20, 110, 340, 192, 0xFF1C1630, 0xFF07050C);
@@ -1302,7 +1306,7 @@ final class ScathaAnimation implements HudAnimation {
 		// ----- Over the film -----
 
 		/** Sharp over the picture: the scope with its lists, the bars, the titles, the fades. */
-		void titles(GuiGraphicsExtractor graphics, SceneFrame on, float fade) {
+		void titles(GuiGraphicsExtractor graphics, SceneFrame on) {
 			on.push(graphics);
 			on.clip(graphics);
 			if (SCOPED.equals(set)) {
@@ -1319,9 +1323,6 @@ final class ScathaAnimation implements HudAnimation {
 				FilmDrop.credit(graphics, font, "SCATHA", 160.0F, BARS + 6.0F, 0.9F, 4.0F, t - 0.45F, 0xFF9A90, out);
 			} else if (part == HEADSHOT) {
 				headshotTitle(graphics);
-			}
-			if (fade > 0.01F) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(fade, 0x000000));
 			}
 			on.unclip(graphics);
 			on.pop(graphics);
@@ -1353,16 +1354,17 @@ final class ScathaAnimation implements HudAnimation {
 			FilmDrop.credit(graphics, font, kind, 160.0F, y + 9.0F * pop + 6.0F, 0.55F, 2.5F, burst - 0.12F, 0xF0E8FF, seen);
 		}
 
-		/** The scope: darkness around a round view with the glass' own reflections, a fine reticle, the lists beside it. */
+		/** The scope: the dim hall around a round view with the glass' own reflections, a fine reticle, the lists beside it. */
 		private void scope(GuiGraphicsExtractor graphics) {
-			// Raising it to the eye: the view opens out of the dark.
+			// Raising it to the eye: the tube closes in from outside the picture.
 			float raise = part == SCOPE ? FxMath.easeOutCubic(FxMath.clamp01(s / 0.28F)) : 1.0F;
 			float kick = recoil(t);
 			float cx = SCOPE_X + 0.10F * kick * FilmRig.noise(t * 3.0F, 41);
 			float cy = SCOPE_Y - 0.22F * kick;
-			float r = SCOPE_R * FilmRig.lerp(1.55F, 1.0F, raise) * (1.0F - 0.0022F * kick);
-			float outer = 262.0F;
-			Shapes.ring(graphics, cx, cy, (r + outer) / 2.0F, outer - r, 0xFF050409);
+			float r = SCOPE_R * FilmRig.lerp(2.5F, 1.0F, raise) * (1.0F - 0.0022F * kick);
+			float outer = Math.max(262.0F, r + 14.0F);
+			// Beside the tube the other eye still sees the hall, dim and violet.
+			Shapes.ring(graphics, cx, cy, (r + outer) / 2.0F, outer - r, FxMath.argb(0.74F * raise, 0x140C26));
 			// The tube: turned metal that catches the hall's colours.
 			Shapes.ring(graphics, cx, cy, r + 7.0F, 7.0F, 0xFF0D0B14);
 			Shapes.ring(graphics, cx, cy, r + 3.6F, 0.8F, 0xFF262233);
@@ -1380,7 +1382,6 @@ final class ScathaAnimation implements HudAnimation {
 			arc(graphics, cx, cy, r - 6.0F, 2.2F, -2.2F, 0.7F, 0xDCE8FF, 0.16F);
 			arc(graphics, cx, cy, r - 10.0F, 1.2F, -2.1F, 0.45F, 0xDCE8FF, 0.12F);
 			if (raise < 0.6F) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(1.0F - raise / 0.6F, 0x000000));
 				return;
 			}
 			reticle(graphics, cx, cy, r);

@@ -38,14 +38,12 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>Then the drop. An ordinary drop jumps out of the explosion with its name. The great drops (the
  * Judgement Core, the Byzantium Dye, the Exceedingly Rare Ender Artifact Upgrader and the Void
- * Conqueror skin) get a cut to black and a moment of silence, then a light ignites in the dark and
- * becomes the drop.
+ * Conqueror skin) get more: a light ignites before the blurred island, flares across the lens and becomes the drop.
  */
 final class VoidgloomAnimation implements HudAnimation {
-	private static final String[] SHORT_PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"};
+	private static final String[] PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"};
 	private static final float[] SHORT_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.9F, 2.4F, 0.45F};
-	private static final String[] BIG_PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
-	private static final float[] BIG_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.7F, 0.6F, 3.4F, 0.55F};
+	private static final float[] BIG_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.95F, 3.7F, 0.55F};
 	private static final int IN = 0;
 	private static final int OTS = 1;
 	private static final int SPRINT = 2;
@@ -54,7 +52,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	private static final int KILL = 5;
 	private static final int EXPLODE = 6;
 
-	/** The drops that get the cut to black and the light. */
+	/** The drops that get the light. */
 	private static final String[] GREAT_DROPS = {"judgement core", "byzantium dye", "exceedingly rare ender artifact upgrade", "void conqueror"};
 
 	// ----- The world, in blocks -----
@@ -113,9 +111,6 @@ final class VoidgloomAnimation implements HudAnimation {
 	private final boolean preview;
 	private final boolean fullscreen;
 	private final boolean great;
-	private final String[] parts;
-	/** The cut to black before a great drop, or -1. */
-	private final int black;
 	private final int reveal;
 	private final SceneClock clock;
 	private final TimeWarp hitsWarp;
@@ -129,7 +124,6 @@ final class VoidgloomAnimation implements HudAnimation {
 	private boolean jackpot;
 	private boolean explosionBurst;
 	private boolean revealBurst;
-	private boolean silenced;
 
 	VoidgloomAnimation(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
 		this.event = event;
@@ -138,10 +132,8 @@ final class VoidgloomAnimation implements HudAnimation {
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.VOIDGLOOM);
 		this.great = isGreatDrop(event.itemName());
-		this.parts = great ? BIG_PARTS : SHORT_PARTS;
-		this.reveal = java.util.Arrays.asList(parts).indexOf("REVEAL");
-		this.black = great ? reveal - 1 : -1;
-		this.clock = new SceneClock(parts, great ? BIG_LENGTHS : SHORT_LENGTHS, reveal, great ? 2.4F : 1.6F);
+		this.reveal = java.util.Arrays.asList(PARTS).indexOf("REVEAL");
+		this.clock = new SceneClock(PARTS, great ? BIG_LENGTHS : SHORT_LENGTHS, reveal, great ? 2.4F : 1.6F);
 		List<TimeWarp.Segment> holds = new ArrayList<>();
 		for (float contact : HIT_CONTACTS) {
 			holds.add(TimeWarp.Segment.hold(filmTimeBeforeHolds(contact, holds), HOLD));
@@ -152,7 +144,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		splitBoss();
 	}
 
-	/** True for the drops that get the cut to black: the Judgement Core, the Byzantium Dye, the Upgrader and the skin. */
+	/** True for the great drops: the Judgement Core, the Byzantium Dye, the Upgrader and the skin. */
 	static boolean isGreatDrop(String itemName) {
 		String name = itemName.toLowerCase(Locale.ROOT);
 		for (String great : GREAT_DROPS) {
@@ -302,13 +294,6 @@ final class VoidgloomAnimation implements HudAnimation {
 			if (sound && t - cue.at() < 0.3F && clock.partAt(t) <= reveal) {
 				SoundScheduler.playNow(minecraft, cue.sound(), cue.pitch(), cue.volume());
 			}
-		}
-		// The cut to black is silent: the explosion stops with the picture.
-		if (great && !silenced && clock.partAt(t) == black) {
-			silenced = true;
-			minecraft.getSoundManager().stop(SoundEvents.GENERIC_EXPLODE.value().location(), null);
-			minecraft.getSoundManager().stop(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST.location(), null);
-			minecraft.getSoundManager().stop(SoundEvents.ENDERMAN_DEATH.location(), null);
 		}
 		if (!jackpot && clock.sinceReveal(t) >= (great ? 0.3F : 0.0F)) {
 			jackpot = true;
@@ -570,9 +555,6 @@ final class VoidgloomAnimation implements HudAnimation {
 			case KILL -> new FilmStage.Look(0.6F, 0.8F, 1.0F / 48.0F, 2, false);
 			case EXPLODE -> new FilmStage.Look(0.4F, 0.6F, 1.0F / 40.0F, 4, false);
 			default -> {
-				if (great && part >= black) {
-					yield new FilmStage.Look(0.0F, 1.0F, 0.0F, 1, false);
-				}
 				// A focus pull from the island to the drop.
 				yield new FilmStage.Look(0.95F * FilmRig.smooth(clock.sinceReveal(t) / 0.45F), 0.9F, 0.0F, 1, false);
 			}
@@ -594,7 +576,7 @@ final class VoidgloomAnimation implements HudAnimation {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		frame.drawBackdrop(graphics, cover, VOID);
+		FilmWindow window = FilmWindow.of(graphics, frame, cover, VOID);
 		FilmStage.Scene scene = new FilmStage.Scene() {
 			@Override
 			public void draw(GuiGraphicsExtractor stage, float time, FilmStage.Layer layer) {
@@ -607,27 +589,17 @@ final class VoidgloomAnimation implements HudAnimation {
 				return VoidgloomAnimation.this.look(time);
 			}
 		};
-		int x0 = fullscreen ? 0 : Math.round(frame.left);
-		int y0 = fullscreen ? 0 : Math.round(frame.top);
-		int x1 = fullscreen ? width : Math.round(frame.left + SceneFrame.WIDTH * frame.scale);
-		int y1 = fullscreen ? height : Math.round(frame.top + SceneFrame.HEIGHT * frame.scale);
-		if (preview || !RngConfig.get().filmLook || !FilmStage.INSTANCE.render(graphics, scene, t, x0, y0, x1, y1)) {
-			for (FilmStage.Layer layer : FilmStage.Layer.values()) {
-				drawLayer(graphics, font, confetti, t, frame, width, layer);
-			}
+		if (FilmWindow.staged(preview) && FilmStage.INSTANCE.render(graphics, scene, t, window)) {
+			letterbox(graphics, frame, cover);
+		} else {
+			window.plain(graphics, () -> {
+				for (FilmStage.Layer layer : FilmStage.Layer.values()) {
+					drawLayer(graphics, font, confetti, t, frame, width, layer);
+				}
+				letterbox(graphics, frame, 1.0F);
+			});
 		}
-
-		// Over the film: the black bars and the fades, sharp and untouched by the grade.
-		frame.push(graphics);
-		frame.clip(graphics);
-		drawLetterbox(graphics, t, cover);
-		float fade = 1.0F - cover;
-		if (fade > 0.01F) {
-			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
-		}
-		frame.unclip(graphics);
-		frame.pop(graphics);
-		if (!preview && clock.partAt(t) < parts.length - 1) {
+		if (!preview && clock.partAt(t) < PARTS.length - 1) {
 			SceneReveal.skipHint(graphics, font, cover);
 		}
 	}
@@ -637,37 +609,35 @@ final class VoidgloomAnimation implements HudAnimation {
 		int part = clock.partAt(t);
 		frame.push(graphics);
 		frame.clip(graphics);
-		if (great && part >= black) {
-			if (layer == FilmStage.Layer.SCENE) {
-				drawGreatReveal(graphics, font, confetti, t, part, frame, width);
+		Minecraft minecraft = Minecraft.getInstance();
+		Actor you = player(t, part);
+		Camera3D camera = camera(t, part, you);
+		boolean revealing = part >= reveal;
+		switch (layer) {
+			case BACKGROUND -> {
+				drawBackground(graphics, camera, t, part);
+				if (revealing) {
+					// The focus moves from the island to the drop: everything behind it goes soft and dark.
+					drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
+					float dim = 0.45F * FxMath.clamp01(clock.sinceReveal(t) / 0.5F);
+					Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(dim, 0x05020A));
+				}
 			}
-		} else {
-			Minecraft minecraft = Minecraft.getInstance();
-			Actor you = player(t, part);
-			Camera3D camera = camera(t, part, you);
-			boolean revealing = part >= reveal;
-			switch (layer) {
-				case BACKGROUND -> {
-					drawBackground(graphics, camera, t, part);
-					if (revealing) {
-						// The focus moves from the island to the drop: everything behind it goes soft and dark.
-						drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
-						float dim = 0.45F * FxMath.clamp01(clock.sinceReveal(t) / 0.5F);
-						Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(dim, 0x05020A));
-					}
-				}
-				case SCENE -> {
-					if (revealing) {
-						drawShortReveal(graphics, font, camera, t, confetti, frame, width);
+			case SCENE -> {
+				if (revealing) {
+					if (great) {
+						drawGreatReveal(graphics, font, confetti, t, frame, width);
 					} else {
-						drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
+						drawShortReveal(graphics, font, camera, t, confetti, frame, width);
 					}
+				} else {
+					drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
 				}
-				case FOREGROUND -> {
-					// Over the shoulder, you are in front of the lens.
-					if (part <= OTS) {
-						drawPlayer(graphics, camera, minecraft, t, part, you);
-					}
+			}
+			case FOREGROUND -> {
+				// Over the shoulder, you are in front of the lens.
+				if (part <= OTS) {
+					drawPlayer(graphics, camera, minecraft, t, part, you);
 				}
 			}
 		}
@@ -831,8 +801,7 @@ final class VoidgloomAnimation implements HudAnimation {
 			drawCracks(graphics, camera, FxMath.clamp01((k - 0.22F) / 0.4F), bx);
 		}
 		if (part == EXPLODE) {
-			// Before a great drop the picture cuts to black: no confetti may fall into the dark.
-			if (!great && !explosionBurst && RngConfig.get().confetti && confetti != null) {
+			if (!explosionBurst && RngConfig.get().confetti && confetti != null) {
 				explosionBurst = true;
 				camera.project(bx, BOSS_PIVOT, 0.0F, p);
 				confetti.burst(frame.screenX(p[0]), frame.screenY(p[1]), 110, new int[] {VOID, VOID_LIGHT, 0xFFFFFF, 0x2BD4C4}, 1.2F);
@@ -1078,16 +1047,10 @@ final class VoidgloomAnimation implements HudAnimation {
 	}
 
 	/**
-	 * The great drop: black and silence, then a point of light ignites in the dark, flares across the
-	 * lens, opens into rays and becomes the drop, and its name types itself in.
+	 * The great drop: a point of light ignites before the island, flares across the lens, opens into rays
+	 * and becomes the drop, and its name types itself in.
 	 */
-	private void drawGreatReveal(GuiGraphicsExtractor graphics, Font font, Confetti confetti, float t, int part, SceneFrame frame, int width) {
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
-		Paint.fill(graphics, 0, 0, w, h, 0xFF000000);
-		if (part < reveal) {
-			return;
-		}
+	private void drawGreatReveal(GuiGraphicsExtractor graphics, Font font, Confetti confetti, float t, SceneFrame frame, int width) {
 		float since = clock.sinceReveal(t);
 		float visible = clock.revealVisibility(t);
 		float cx = 160.0F;
@@ -1148,15 +1111,19 @@ final class VoidgloomAnimation implements HudAnimation {
 	}
 
 	/** Wide-screen bars over and under the picture. */
-	private void drawLetterbox(GuiGraphicsExtractor graphics, float t, float alpha) {
+	private void letterbox(GuiGraphicsExtractor graphics, SceneFrame frame, float alpha) {
 		int bar = Math.round(LETTERBOX);
 		if (bar <= 0) {
 			return;
 		}
 		int w = Math.round(SceneFrame.WIDTH);
 		int h = Math.round(SceneFrame.HEIGHT);
+		frame.push(graphics);
+		frame.clip(graphics);
 		Paint.fill(graphics, 0, 0, w, bar, FxMath.argb(alpha, 0x000000));
 		Paint.fill(graphics, 0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
+		frame.unclip(graphics);
+		frame.pop(graphics);
 	}
 
 	/** Impact frames: a flash on the hits, red on the Ferocity, white on the blast. */

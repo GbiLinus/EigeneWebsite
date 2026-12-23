@@ -145,17 +145,17 @@ final class CinemaStage {
 	}
 
 	/**
-	 * Films the scene, which fills the stage {@code from}, and puts it on the screen inside the given rectangle (GUI
-	 * units).
+	 * Films the scene, which fills the stage {@code from}, and shows it.
 	 *
 	 * @return false if the stage does not work or the frame rate asks for the plain scene
 	 */
-	static boolean render(GuiGraphicsExtractor screen, Scene scene, SceneFrame from, boolean whole, int x0, int y0, int x1, int y1) {
-		float left = whole ? x0 : from.left;
-		float top = whole ? y0 : from.top;
-		float right = whole ? x1 : from.left + SceneFrame.WIDTH * from.scale;
-		float bottom = whole ? y1 : from.top + SceneFrame.HEIGHT * from.scale;
-		return FilmStage.INSTANCE.film(screen, left, top, right, bottom, x0, y0, x1, y1, (stage, level) -> draw(stage, scene, level));
+	static boolean render(GuiGraphicsExtractor screen, Scene scene, SceneFrame from, FilmWindow window) {
+		boolean whole = window.frame().fullscreen;
+		float left = whole ? window.x0() : from.left;
+		float top = whole ? window.y0() : from.top;
+		float right = whole ? window.x1() : from.left + SceneFrame.WIDTH * from.scale;
+		float bottom = whole ? window.y1() : from.top + SceneFrame.HEIGHT * from.scale;
+		return FilmStage.INSTANCE.film(screen, left, top, right, bottom, window, (stage, level) -> draw(stage, scene, level));
 	}
 
 	/** The scene without any shader, straight onto the screen. */

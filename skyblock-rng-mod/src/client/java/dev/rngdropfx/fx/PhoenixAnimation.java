@@ -24,6 +24,8 @@ import net.minecraft.world.item.Items;
  */
 final class PhoenixAnimation implements HudAnimation {
 	/** Fire colours from the hottest to the coolest. */
+	private static final int NIGHT = 0x1C1026;
+	private static final int EMBER_GLOW = 0x6E2A12;
 	private static final int[] FIRE = {0xFFF7D6, 0xFFE07A, 0xFFB238, 0xFF7A1A, 0xE8401C, 0xA81F2E};
 	private static final int EMBERS = 110;
 	private static final float EMBER_LIFE = 1.7F;
@@ -170,7 +172,8 @@ final class PhoenixAnimation implements HudAnimation {
 		int height = graphics.guiHeight();
 		float darkness = timeline.darkness(t);
 		float cover = fullscreen ? 1.0F : 0.74F;
-		Paint.fill(graphics, 0, 0, width, height, FxMath.argb(darkness * cover, 0x000000));
+		// A night sky that glows from the embers below: dark enough for the fire, but never a black picture.
+		Paint.fillGradient(graphics, 0, 0, width, height, FxMath.argb(darkness * cover, NIGHT), FxMath.argb(darkness * cover, EMBER_GLOW));
 		if (darkness <= 0.01F) {
 			return;
 		}

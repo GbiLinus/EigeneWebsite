@@ -17,6 +17,7 @@ import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.FxPipelines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -156,30 +157,29 @@ public final class FilmStage {
 	}
 
 	/**
-	 * Films the scene at time {@code t} and puts the picture on the screen, inside the given
-	 * rectangle (GUI units; the scene draws in GUI units too, the same as on the screen).
+	 * Films the scene at time {@code t} and shows it (the scene draws in GUI units, the same as on the screen).
 	 *
 	 * @return false if the stage could not film it, or the frame rate asks for the plain scene; then
 	 *         draw the scene plainly
 	 */
-	boolean render(GuiGraphicsExtractor screen, Scene scene, float t, int x0, int y0, int x1, int y1) {
-		return film(screen, x0, y0, x1, y1, (stage, level) -> shoot(scene, t, level));
+	boolean render(GuiGraphicsExtractor screen, Scene scene, float t, FilmWindow window) {
+		return film(screen, window, (stage, level) -> shoot(scene, t, level));
 	}
 
 	/**
-	 * Lets a studio make a picture and puts it on the screen, inside the given rectangle (GUI units).
+	 * Lets a studio make a picture and shows it.
 	 *
 	 * @return false if that failed, or the frame rate asks for the plain scene; then draw the scene plainly
 	 */
-	boolean film(GuiGraphicsExtractor screen, int x0, int y0, int x1, int y1, Studio studio) {
-		return film(screen, x0, y0, x1, y1, x0, y0, x1, y1, studio);
+	boolean film(GuiGraphicsExtractor screen, FilmWindow window, Studio studio) {
+		return film(screen, window.x0(), window.y0(), window.x1(), window.y1(), window, studio);
 	}
 
 	/**
 	 * The same for a picture that fills the stage's whole target but is shown smaller: the part from ({@code fromX0},
-	 * {@code fromY0}) to ({@code fromX1}, {@code fromY1}) of it lands in the rectangle on the screen.
+	 * {@code fromY0}) to ({@code fromX1}, {@code fromY1}) of it lands in the window.
 	 */
-	boolean film(GuiGraphicsExtractor screen, float fromX0, float fromY0, float fromX1, float fromY1, int x0, int y0, int x1, int y1, Studio studio) {
+	boolean film(GuiGraphicsExtractor screen, float fromX0, float fromY0, float fromX1, float fromY1, FilmWindow window, Studio studio) {
 		if (broken) {
 			return false;
 		}
@@ -191,8 +191,8 @@ public final class FilmStage {
 			return false;
 		}
 		try {
-			Window window = minecraft.getWindow();
-			prepareTargets(Math.max(1, window.getWidth()), Math.max(1, window.getHeight()));
+			Window screenSize = minecraft.getWindow();
+			prepareTargets(Math.max(1, screenSize.getWidth()), Math.max(1, screenSize.getHeight()));
 			guiWidth = screen.guiWidth();
 			guiHeight = screen.guiHeight();
 			RenderTarget picture = studio.make(this, level);
@@ -203,7 +203,11 @@ public final class FilmStage {
 			float u1 = fromX1 / guiWidth;
 			float v0 = TOP_V + (BOTTOM_V - TOP_V) * (fromY0 / guiHeight);
 			float v1 = TOP_V + (BOTTOM_V - TOP_V) * (fromY1 / guiHeight);
-			screen.blit(picture.getColorTextureView(), sampler, x0, y0, x1, y1, u0, u1, v0, v1);
+			window.under(screen);
+			if (window.cover() >= 1.0F || !Paint.picture(screen, texture(picture), window.x0(), window.y0(), window.x1(), window.y1(), u0, u1, v0, v1,
+					FxMath.argb(window.cover(), 0xFFFFFF))) {
+				screen.blit(picture.getColorTextureView(), sampler, window.x0(), window.y0(), window.x1(), window.y1(), u0, u1, v0, v1);
+			}
 			// What the caller draws next lies over the film.
 			screen.nextStratum();
 			return true;

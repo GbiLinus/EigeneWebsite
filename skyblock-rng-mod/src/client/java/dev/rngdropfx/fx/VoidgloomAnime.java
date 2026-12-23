@@ -29,12 +29,12 @@ import net.minecraft.sounds.SoundEvents;
  *   <li><b>Blast.</b> The Seraph goes up in a cloud of drawn smoke while you do not look back.</li>
  * </ol>
  *
- * <p>Then the drop, with the cut to black before the great ones as in the film. The figures move on twos (twelve
+ * <p>Then the drop, for which the picture is cut open once more if it is a great one. The figures move on twos (twelve
  * poses a second) like drawn ones, while the camera moves smoothly.
  */
 final class VoidgloomAnime extends VoidgloomDuel {
 	private static final float[] SHORT_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, 2.4F, 0.45F};
-	private static final float[] BIG_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.7F, 0.5F, 3.3F, 0.55F};
+	private static final float[] BIG_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.95F, 3.5F, 0.55F};
 	/** Poses a second. */
 	private static final float POSES = 12.0F;
 	/** When the panels with the eyes cut in and when they are gone. */
@@ -63,11 +63,11 @@ final class VoidgloomAnime extends VoidgloomDuel {
 	}
 
 	@Override
-	void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, SceneFrame frame, float t, int x0, int y0, int x1, int y1) {
-		Drawing drawing = new Drawing(font, confetti, frame, graphics.guiWidth(), t);
-		if (preview || !RngConfig.get().filmLook || !AnimeStage.render(graphics, drawing, x0, y0, x1, y1)) {
+	void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, FilmWindow window, float t) {
+		Drawing drawing = new Drawing(font, confetti, window.frame(), graphics.guiWidth(), t);
+		if (!FilmWindow.staged(preview) || !AnimeStage.render(graphics, drawing, window)) {
 			drawing.plain = true;
-			AnimeStage.plain(graphics, drawing);
+			window.plain(graphics, () -> AnimeStage.plain(graphics, drawing));
 		}
 	}
 
@@ -164,12 +164,8 @@ final class VoidgloomAnime extends VoidgloomDuel {
 		@Override
 		public void scenery(GuiGraphicsExtractor graphics) {
 			on(graphics);
-			if (dark()) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, 0xFF000000);
-			} else {
-				AnimeSky.draw(graphics, camera, t, moon());
-				VoidSepulture.drawArena(graphics, camera, t, VoidSepulture.Beams.NONE);
-			}
+			AnimeSky.draw(graphics, camera, t, moon());
+			VoidSepulture.drawArena(graphics, camera, t, VoidSepulture.Beams.NONE);
 			off(graphics);
 		}
 
@@ -193,12 +189,12 @@ final class VoidgloomAnime extends VoidgloomDuel {
 		@Override
 		public void behind(GuiGraphicsExtractor graphics) {
 			on(graphics);
-			if (dark()) {
-				if (part >= reveal) {
+			if (part >= reveal) {
+				if (great) {
 					behindGreatDrop(graphics);
+				} else {
+					behindDrop(graphics);
 				}
-			} else if (part >= reveal) {
-				behindDrop(graphics);
 			} else {
 				if (part == DASH) {
 					wind(graphics, 34, 1.0F, false);
@@ -322,7 +318,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 
 		@Override
 		public void actors(GuiGraphicsExtractor graphics) {
-			if (dark() || part >= reveal) {
+			if (part >= reveal) {
 				return;
 			}
 			on(graphics);
@@ -346,12 +342,12 @@ final class VoidgloomAnime extends VoidgloomDuel {
 		@Override
 		public void front(GuiGraphicsExtractor graphics) {
 			on(graphics);
-			if (dark()) {
-				if (part >= reveal) {
+			if (part >= reveal) {
+				if (great) {
 					greatDrop(graphics);
+				} else {
+					drop(graphics);
 				}
-			} else if (part >= reveal) {
-				drop(graphics);
 			} else {
 				switch (part) {
 					case STARE -> {
@@ -553,10 +549,10 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			}
 		}
 
-		/** One white line across the black, then the glow of what was cut. */
+		/** The world goes violet, one white line runs across it, then the glow of what was cut. */
 		private void cut(GuiGraphicsExtractor graphics) {
 			if (s < LINE) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(1.0F, 0x050009));
+				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.55F, 0x4A1488));
 				float run = FxMath.easeOutCubic(FxMath.clamp01(s / (LINE * 0.8F)));
 				float angle = (float) Math.toRadians(-CUT_ANGLE);
 				float dx = (float) Math.cos(angle) * 200.0F;
@@ -749,7 +745,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			if (smoke < 0.95F) {
 				Paint.sprite(graphics, TOON_BLAST.at(smoke / 0.95F), p[0] - size / 2.0F, p[1] - size * 0.55F, p[0] + size / 2.0F, p[1] + size * 0.45F, 0xFFFFFFFF);
 			}
-			Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.52F * FxMath.clamp01(since / 0.3F), INK));
+			Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.40F * FxMath.clamp01(since / 0.3F), INK));
 			burst(graphics, 160.0F, 68.0F, since, visible, event.itemColor() == 0 ? VOID_LIGHT : FxMath.mix(event.itemColor(), PINK, 0.4F));
 		}
 
@@ -825,18 +821,18 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			float since = clock.sinceReveal(t);
 			float visible = clock.revealVisibility(t);
 			int color = event.itemColor() == 0 ? PINK : event.itemColor();
-			// The black is cut open: a line of light, then two edges that draw apart with the light behind them.
+			// The picture is cut open once more: a line of light, then two edges that draw apart with the light behind them.
 			float open = FxMath.easeOutCubic(FxMath.clamp01((since - 0.12F) / 0.4F));
 			if (open > 0.0F) {
-				Paint.fillGradient(graphics, 0, 0, (int) W, (int) H, FxMath.argb(visible, 0x1B0440), FxMath.argb(visible, 0x7A1AA8));
-				burst(graphics, 160.0F, 70.0F, since - 0.12F, visible, FxMath.mix(color, PINK, 0.55F));
 				float slope = (float) Math.tan(Math.toRadians(-CUT_ANGLE));
 				float gap = 190.0F * open;
+				float left = 90.0F - 170.0F * slope;
+				float right = 90.0F + 170.0F * slope;
+				Paint.quad(graphics, -10.0F, left - gap, 330.0F, right - gap, 330.0F, right + gap, -10.0F, left + gap, 0xFF1B0440, 0xFF1B0440, 0xFF7A1AA8, 0xFF7A1AA8);
+				// The rays reach over the edges while these draw apart: so they grow with the gap.
+				burst(graphics, 160.0F, 70.0F, since - 0.12F, visible * open * open, FxMath.mix(color, PINK, 0.55F));
 				for (int half = -1; half <= 1; half += 2) {
-					float left = 90.0F - 170.0F * slope + half * gap;
-					float right = 90.0F + 170.0F * slope + half * gap;
-					Paint.quad(graphics, -10.0F, left, 330.0F, right, 330.0F, right + half * 400.0F, -10.0F, left + half * 400.0F, FxMath.argb(1.0F, 0x050009));
-					Sprites.bar(graphics, -10.0F, left, 330.0F, right, 2.6F, 0xFFFFFFFF);
+					Sprites.bar(graphics, -10.0F, left + half * gap, 330.0F, right + half * gap, 2.6F, 0xFFFFFFFF);
 				}
 			}
 			if (since < 0.13F) {

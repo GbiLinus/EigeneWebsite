@@ -123,12 +123,12 @@ final class AnimeStage {
 	}
 
 	/**
-	 * Draws the scene and puts it on the screen inside the given rectangle (GUI units).
+	 * Draws the scene and shows it.
 	 *
 	 * @return false if the stage does not work or the frame rate asks for the plain scene
 	 */
-	static boolean render(GuiGraphicsExtractor screen, Scene scene, int x0, int y0, int x1, int y1) {
-		return FilmStage.INSTANCE.film(screen, x0, y0, x1, y1, (stage, level) -> draw(stage, scene, level));
+	static boolean render(GuiGraphicsExtractor screen, Scene scene, FilmWindow window) {
+		return FilmStage.INSTANCE.film(screen, window, (stage, level) -> draw(stage, scene, level));
 	}
 
 	/** The scene without any shader, straight onto the screen. */

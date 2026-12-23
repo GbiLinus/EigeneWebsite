@@ -1,6 +1,7 @@
 package dev.rngdropfx.fx;
 
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
@@ -69,27 +70,23 @@ abstract class PlateShot implements CinemaStage.Scene {
 	 * Films a moment on the {@link CinemaStage}, or draws it plainly if there is no stage or the scene is a preview.
 	 *
 	 * @param shoot makes the shot for a frame, plain or not
-	 * @return the shot that is on the screen, for what goes over it
+	 * @param over  draws what goes over the shot that is on the screen
 	 */
-	static <S extends PlateShot> S show(GuiGraphicsExtractor graphics, SceneFrame frame, boolean fullscreen, boolean preview,
-			BiFunction<SceneFrame, Boolean, S> shoot) {
-		int width = graphics.guiWidth();
-		int height = graphics.guiHeight();
-		if (!preview && RngConfig.get().filmLook) {
-			int x0 = fullscreen ? 0 : Math.round(frame.left);
-			int y0 = fullscreen ? 0 : Math.round(frame.top);
-			int x1 = fullscreen ? width : Math.round(frame.left + W * frame.scale);
-			int y1 = fullscreen ? height : Math.round(frame.top + H * frame.scale);
+	static <S extends PlateShot> void show(GuiGraphicsExtractor graphics, FilmWindow window, boolean preview, BiFunction<SceneFrame, Boolean, S> shoot, Consumer<S> over) {
+		if (FilmWindow.staged(preview)) {
 			// The stage films the whole picture; in a window it is shown smaller.
-			SceneFrame stage = SceneFrame.fit(width, height, true);
+			SceneFrame stage = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), true);
 			S shot = shoot.apply(stage, false);
-			if (CinemaStage.render(graphics, shot, stage, fullscreen, x0, y0, x1, y1)) {
-				return shot;
+			if (CinemaStage.render(graphics, shot, stage, window)) {
+				over.accept(shot);
+				return;
 			}
 		}
-		S shot = shoot.apply(frame, true);
-		CinemaStage.plain(graphics, shot);
-		return shot;
+		window.plain(graphics, () -> {
+			S shot = shoot.apply(window.frame(), true);
+			CinemaStage.plain(graphics, shot);
+			over.accept(shot);
+		});
 	}
 
 	// ----- The camera -----

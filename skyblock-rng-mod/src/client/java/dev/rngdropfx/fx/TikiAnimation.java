@@ -417,9 +417,8 @@ final class TikiAnimation implements HudAnimation {
 		ItemImages.cube(SceneReveal.imageName(event));
 		Atlas.keepPlates(sets);
 		SceneFrame frame = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), fullscreen);
-		frame.drawBackdrop(graphics, cover, ACCENT);
-		Shot shown = PlateShot.show(graphics, frame, fullscreen, preview, (on, plain) -> new Shot(font, on, t, plain));
-		shown.titles(graphics, frame, 1.0F - cover);
+		PlateShot.show(graphics, FilmWindow.of(graphics, frame, cover, ACCENT), preview, (on, plain) -> new Shot(font, on, t, plain),
+				shown -> shown.titles(graphics, frame));
 		if (!preview && clock.partAt(t) <= reveal) {
 			SceneReveal.skipHint(graphics, font, cover);
 		}
@@ -1475,7 +1474,7 @@ final class TikiAnimation implements HudAnimation {
 
 		// ----- The titles, sharp over the film -----
 
-		void titles(GuiGraphicsExtractor graphics, SceneFrame on, float fade) {
+		void titles(GuiGraphicsExtractor graphics, SceneFrame on) {
 			on.push(graphics);
 			on.clip(graphics);
 			bars(graphics, bars());
@@ -1491,9 +1490,6 @@ final class TikiAnimation implements HudAnimation {
 			} else {
 				ladder(graphics);
 				verdict(graphics);
-			}
-			if (fade > 0.01F) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(fade, 0x000000));
 			}
 			on.unclip(graphics);
 			on.pop(graphics);

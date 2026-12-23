@@ -31,11 +31,10 @@ import net.minecraft.world.item.ItemStack;
  *   <li><b>Blast.</b> The Seraph goes up while you do not look back.</li>
  * </ol>
  *
- * <p>Then the drop, with a cut to black before the great ones.
+ * <p>Then the drop, bigger for the great ones.
  */
 abstract class VoidgloomDuel implements HudAnimation {
-	static final String[] SHORT_PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"};
-	static final String[] BIG_PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
+	static final String[] PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"};
 	static final int IN = 0;
 	static final int STARE = 1;
 	static final int DASH = 2;
@@ -92,9 +91,6 @@ abstract class VoidgloomDuel implements HudAnimation {
 	final boolean preview;
 	final boolean fullscreen;
 	final boolean great;
-	final String[] parts;
-	/** The cut to black before a great drop, or -1. */
-	final int black;
 	final int reveal;
 	final SceneClock clock;
 	final TimeWarp clash;
@@ -103,11 +99,10 @@ abstract class VoidgloomDuel implements HudAnimation {
 	ItemStack fallback;
 	int cuesPlayed;
 	boolean revealBurst;
-	boolean silenced;
 
 	/**
 	 * @param shortLengths seconds of each part before an ordinary drop
-	 * @param bigLengths   seconds of each part before a great one, which has the cut to black
+	 * @param bigLengths   seconds of each part before a great one
 	 */
 	VoidgloomDuel(DropEvent event, int dropNumber, float durationMultiplier, boolean preview, float[] shortLengths, float[] bigLengths) {
 		this.event = event;
@@ -116,10 +111,8 @@ abstract class VoidgloomDuel implements HudAnimation {
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.VOIDGLOOM);
 		this.great = VoidgloomAnimation.isGreatDrop(event.itemName());
-		this.parts = great ? BIG_PARTS : SHORT_PARTS;
-		this.reveal = java.util.Arrays.asList(parts).indexOf("REVEAL");
-		this.black = great ? reveal - 1 : -1;
-		this.clock = new SceneClock(parts, great ? bigLengths : shortLengths, reveal, great ? 2.4F : 1.6F);
+		this.reveal = java.util.Arrays.asList(PARTS).indexOf("REVEAL");
+		this.clock = new SceneClock(PARTS, great ? bigLengths : shortLengths, reveal, great ? 2.4F : 1.6F);
 		this.clash = clashWarp();
 		buildCues();
 	}
@@ -225,12 +218,6 @@ abstract class VoidgloomDuel implements HudAnimation {
 				SoundScheduler.playNow(minecraft, cue.sound(), cue.pitch(), cue.volume());
 			}
 		}
-		if (great && !silenced && clock.partAt(t) == black) {
-			silenced = true;
-			minecraft.getSoundManager().stop(SoundEvents.GENERIC_EXPLODE.value().location(), null);
-			minecraft.getSoundManager().stop(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST.location(), null);
-			minecraft.getSoundManager().stop(SoundEvents.ENDERMAN_DEATH.location(), null);
-		}
 	}
 
 	@Override
@@ -287,14 +274,10 @@ abstract class VoidgloomDuel implements HudAnimation {
 			this.screenWidth = screenWidth;
 			this.t = t;
 			this.part = clock.partAt(t);
-			this.s = clock.since(Math.min(part, parts.length - 1), t);
+			this.s = clock.since(Math.min(part, PARTS.length - 1), t);
 			this.drawing = (int) (s * (poses > 0.0F ? poses : 24.0F)) + part * 40;
 			this.pose = poses > 0.0F ? (int) (s * poses) / poses : s;
 			this.camera = camera();
-		}
-
-		boolean dark() {
-			return great && part >= black;
 		}
 
 		// ----- The story -----
@@ -358,7 +341,7 @@ abstract class VoidgloomDuel implements HudAnimation {
 			float centerX = 160.0F;
 			float centerY = 92.0F;
 			float lens = 14.0F;
-			float u = part < parts.length ? clock.local(part, t) : 1.0F;
+			float u = part < PARTS.length ? clock.local(part, t) : 1.0F;
 			if (part <= STARE) {
 				// Low behind you, looking up at the Seraph before the moon.
 				u = part == IN ? 0.0F : u;
@@ -576,8 +559,8 @@ abstract class VoidgloomDuel implements HudAnimation {
 
 	// ----- Rendering -----
 
-	/** Draws the film at one moment into the given rectangle of the screen (GUI units), with its shaders or without. */
-	abstract void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, SceneFrame frame, float t, int x0, int y0, int x1, int y1);
+	/** Shows the film at one moment, with its shaders or without. */
+	abstract void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, FilmWindow window, float t);
 
 	@Override
 	public final void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
@@ -592,21 +575,8 @@ abstract class VoidgloomDuel implements HudAnimation {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		frame.drawBackdrop(graphics, cover, VOID);
-		int x0 = fullscreen ? 0 : Math.round(frame.left);
-		int y0 = fullscreen ? 0 : Math.round(frame.top);
-		int x1 = fullscreen ? width : Math.round(frame.left + W * frame.scale);
-		int y1 = fullscreen ? height : Math.round(frame.top + H * frame.scale);
-		show(graphics, font, confetti, frame, t, x0, y0, x1, y1);
-		float fade = 1.0F - cover;
-		if (fade > 0.01F) {
-			frame.push(graphics);
-			frame.clip(graphics);
-			Paint.fill(graphics, 0, 0, Math.round(W), Math.round(H), FxMath.argb(fade, 0x000000));
-			frame.unclip(graphics);
-			frame.pop(graphics);
-		}
-		if (!preview && clock.partAt(t) < parts.length - 1) {
+		show(graphics, font, confetti, FilmWindow.of(graphics, frame, cover, VOID), t);
+		if (!preview && clock.partAt(t) < PARTS.length - 1) {
 			SceneReveal.skipHint(graphics, font, cover);
 		}
 	}

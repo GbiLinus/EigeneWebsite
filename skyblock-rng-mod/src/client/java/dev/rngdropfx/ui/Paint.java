@@ -25,6 +25,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -32,6 +34,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
 /**
@@ -86,6 +89,25 @@ public final class Paint {
 		}
 		STATE = state;
 		SCISSOR = scissor;
+	}
+
+	/**
+	 * Draws a texture that is no picture of the {@link Atlas} (a film the mod shot itself) in a colour, or partly clear.
+	 *
+	 * @return false if the GUI's render state is not reachable; then nothing was drawn
+	 */
+	public static boolean picture(GuiGraphicsExtractor graphics, TextureSetup texture, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int argb) {
+		if (STATE == null) {
+			return false;
+		}
+		try {
+			GuiRenderState state = (GuiRenderState) STATE.invokeExact(graphics);
+			ScreenRectangle scissor = (ScreenRectangle) SCISSOR.invokeExact(graphics);
+			state.addGuiElement(new BlitRenderState(RenderPipelines.GUI_TEXTURED, texture, new Matrix3x2f(graphics.pose()), x0, y0, x1, y1, u0, u1, v0, v1, argb, scissor));
+			return true;
+		} catch (Throwable e) {
+			return false;
+		}
 	}
 
 	// ----- The open batch (render thread only) -----
