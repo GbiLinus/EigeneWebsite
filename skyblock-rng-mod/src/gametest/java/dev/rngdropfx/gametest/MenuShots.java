@@ -23,7 +23,7 @@ import net.minecraft.world.item.component.ItemLore;
 
 /**
  * Pictures of single menu pages without the whole client test, to look at while building them:
- * {@code -Drngdropfx.menushots=planner} (several with commas). The full test takes the same steps.
+ * {@code -Drngdropfx.menushots=planner} (several with commas, {@code search:word} for a search). The full test takes the same steps.
  */
 public final class MenuShots implements FabricClientGameTest {
 	@Override
@@ -52,9 +52,13 @@ public final class MenuShots implements FabricClientGameTest {
 				switch (name) {
 					case "planner" -> planner(context, "menu-planner");
 					default -> {
-						context.runOnClient(client -> menu(client).openTab(name));
+						if (name.startsWith("search:")) {
+							context.getInput().typeChars(name.substring(7));
+						} else {
+							context.runOnClient(client -> menu(client).openTab(name));
+						}
 						context.waitTicks(12);
-						context.takeScreenshot("menu-" + name);
+						context.takeScreenshot("menu-" + name.replace(':', '-'));
 					}
 				}
 				context.runOnClient(client -> client.gui.screen().onClose());

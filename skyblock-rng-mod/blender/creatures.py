@@ -280,7 +280,7 @@ def wings(count, width, samples):
     """Only the two wings, open towards the eye, for the pet to stand in front of."""
     scene = fresh(width, width // 2, samples)
     scene.cycles.transparent_max_bounces = 24
-    scene.camera.data.ortho_scale = 2.95
+    scene.camera.data.ortho_scale = 3.36
     look(scene.camera, (-10, 0, 0.6), (0, 0, 0.17))
     background(0.35, linear(0xFFC890))
     light((-6, 0, 7), 420, size=3.0, color=linear(0xFFF0C8))
@@ -302,7 +302,7 @@ def bake(quick, only=None):
     samples = 8 if quick else 48
     jobs = {
         "phoenix": lambda: phoenix(4 if quick else 16, 192 if quick else 448, samples),
-        "wings": lambda: wings(3 if quick else 10, 240 if quick else 576, samples),
+        "wings": lambda: wings(3 if quick else 10, 272 if quick else 656, samples),
     }
     for name, job in jobs.items():
         if not only or name in only:

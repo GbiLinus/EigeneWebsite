@@ -352,9 +352,9 @@ final class PhoenixAnimation implements HudAnimation {
 		}
 
 		// Two wings of fire, slowly beating, opened from the middle.
-		float wingWidth = unit * 0.98F * (0.35F + 0.65F * FxMath.easeOutBack(FxMath.clamp01(since / 0.7F)));
+		float wingWidth = unit * 1.115F * (0.35F + 0.65F * FxMath.easeOutBack(FxMath.clamp01(since / 0.7F)));
 		float wingHeight = wingWidth / 2.0F;
-		float wingTop = cy - wingHeight * 0.68F;
+		float wingTop = cy - wingHeight * 0.658F;
 		Paint.film(graphics, WINGS, t * 0.42F, cx - wingWidth / 2.0F, wingTop, cx + wingWidth / 2.0F, wingTop + wingHeight, FxMath.argb(alpha * in, 0xFFFFFF));
 		// Darker where the texts will be.
 		Shapes.shadow(graphics, cx, cy + unit * 0.24F, unit * 0.5F, unit * 0.2F, 0.75F * alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F));

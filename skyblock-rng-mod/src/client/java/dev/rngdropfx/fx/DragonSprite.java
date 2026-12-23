@@ -17,9 +17,9 @@ final class DragonSprite {
 	private static final int HURT = 0xFF5A48;
 	private static final int EYE = 0xE07BFF;
 	/** How wide and high the picture is, and where in it the dragon's chest is. */
-	private static final float SIDE = 76.0F;
-	private static final float LEFT = -0.577F * SIDE;
-	private static final float TOP = -0.556F * SIDE;
+	private static final float SIDE = 85.5F;
+	private static final float LEFT = -0.5684F * SIDE;
+	private static final float TOP = -0.5498F * SIDE;
 
 	private static final Atlas.Flipbook BODY = Atlas.book("dragon");
 	private static final Atlas.Flipbook RIM = Atlas.book("dragon_rim");
@@ -46,7 +46,7 @@ final class DragonSprite {
 		Paint.light(graphics, RIM.loop(beats), LEFT, TOP, LEFT + SIDE, TOP + SIDE, FxMath.argb(alpha * FxMath.clamp01(rimAlpha), rim));
 		float glow = FxMath.clamp01(eyes) * alpha;
 		if (glow > 0.01F) {
-			Shapes.light(graphics, 0.281F * SIDE, -0.048F * SIDE, 5.0F, FxMath.argb(glow * 0.75F, EYE));
+			Shapes.light(graphics, 0.2498F * SIDE, -0.0427F * SIDE, 5.0F, FxMath.argb(glow * 0.75F, EYE));
 		}
 	}
 }

@@ -6,9 +6,9 @@ Measures are blocks. The chest is at the origin, x is forward, y up and z toward
 from blocks import *
 
 FRAMES = 24
-SIZE = 512
-# How many blocks the picture is wide and high.
-VIEW = 8.8
+SIZE = 576
+# How many blocks the picture is wide and high: room for the tail and the wing tips in every frame of the beat.
+VIEW = 9.9
 # A block of the dragon has this many pixels: big ones, so they are still seen when it flies by small.
 PIXELS = 8
 # The middle of the picture.

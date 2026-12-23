@@ -767,7 +767,7 @@ final class TikiAnimation implements HudAnimation {
 			SceneFrame frame, int width) {
 		float alpha = clock.revealVisibility(t) * cover;
 		Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
-				FxMath.argb(0.6F * FxMath.clamp01(sinceReveal / 0.5F) * alpha, 0x060812));
+				FxMath.argb(0.86F * FxMath.clamp01(sinceReveal / 0.5F) * alpha, 0x060812));
 		int accent = level == TikiTower.ROWS ? AQUAMARINE : WikiTiki.rowColor(level - 1);
 		if (!revealConfetti && config.confetti) {
 			revealConfetti = true;
