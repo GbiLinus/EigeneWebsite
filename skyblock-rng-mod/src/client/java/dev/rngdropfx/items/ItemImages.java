@@ -258,6 +258,30 @@ public final class ItemImages {
 		return BlockFaces.cube(resolved.stack());
 	}
 
+	/** A plain white block, to be coloured. */
+	public static Cube plainCube() {
+		return BlockFaces.cube(new ItemStack(Items.CONCRETE.white()));
+	}
+
+	/** A downloaded picture of an item. */
+	public record Picture(Identifier texture, int width, int height) {
+	}
+
+	/** The picture {@link #draw} would show for this item, if that is a downloaded one and it is there; else null. */
+	public static Picture picture(String itemName) {
+		RngConfig config = RngConfig.get();
+		Source source = Source.parse(config.itemImageSource);
+		if (source != Source.AUTO && source != Source.INTERNET || itemName == null || itemName.isBlank()) {
+			return null;
+		}
+		Resolved resolved = resolve(itemName);
+		if (resolved.packModel() && source != Source.INTERNET) {
+			return null;
+		}
+		IconTextures.Icon icon = IconTextures.get(resolved.iconId(), config.internetAccess);
+		return icon.state() == IconTextures.State.READY ? new Picture(icon.texture(), icon.width(), icon.height()) : null;
+	}
+
 	/** Forgets what was found, e.g. after resource packs or settings changed. */
 	public static void invalidate() {
 		CACHE.clear();

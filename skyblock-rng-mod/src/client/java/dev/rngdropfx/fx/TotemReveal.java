@@ -108,51 +108,79 @@ final class TotemReveal {
 			graphics.pose().popMatrix();
 			return;
 		}
+		body(graphics, itemName, fallback, cx, cy, drawn, spin(u) + sway(since - length), tilt, alpha, dye == null ? 0 : dye.colorAt(since));
+	}
+
+	/** The drop as a solid body, turned as given: a head or a block as a cube, anything else as thick as Minecraft's items. */
+	static void body(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float cx, float cy, float size, float spin, float tilt,
+			float alpha, int bounce) {
 		ItemImages.Cube cube = ItemImages.cube(itemName);
 		if (cube != null) {
-			drawCube(graphics, cube, cx, cy, drawn, spin(u), tilt);
+			drawCube(graphics, cube, cx, cy, size, spin, tilt, CUBE_PITCH, alpha, bounce);
 			return;
 		}
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(cx, cy);
-		graphics.pose().rotate(tilt);
-		graphics.pose().scale(squeeze, 1.0F);
-		ItemImages.draw(graphics, itemName, fallback, 0.0F, 0.0F, drawn);
-		graphics.pose().popMatrix();
-	}
-
-	/**
-	 * Heads (pets, dyes) and blocks turn as real cubes: the head with its hat layer, the block with its
-	 * texture on every side. They settle turned a little to the side and seen a little from above, like
-	 * a block in the inventory, so the front and one side show.
-	 */
-	static void drawCube(GuiGraphicsExtractor graphics, ItemImages.Cube cube, float cx, float cy, float size, float spin, float tilt) {
-		drawCube(graphics, cube, cx, cy, size, spin, tilt, CUBE_PITCH);
-	}
-
-	/** Like the other, seen from {@code pitch} radians above (negative: from below, so its bottom shows). */
-	static void drawCube(GuiGraphicsExtractor graphics, ItemImages.Cube cube, float cx, float cy, float size, float spin, float tilt, float pitch) {
-		// A cube seen from its edge is about 1.4 blocks wide: one block is a bit more than half the size.
-		Camera3D camera = new Camera3D(0.0F, 0.0F, 0.0F, 0.0F, pitch, tilt, size * 0.6F, cx, cy, 6.0F);
-		// The front of a head looks along -z, away from this camera: half a turn shows it, an eighth more the side.
-		float angle = spin + (float) (Math.PI * 1.25);
-		// An upright model basis: in a mirrored one the head would show its inside (the bottom and back walls).
-		Boxes3D.Basis basis = Boxes3D.Basis.upright(0.0F, 0.0F, 0.0F).turned(0.0F, 1.0F, 0.0F, angle);
-		Boxes3D.Skin skin = new Boxes3D.Skin(cube.texture(), cube.width(), cube.height());
-		if (cube.head()) {
-			Boxes3D.Basis head = basis.scaled(2.0F);
-			Boxes3D.box(graphics, camera, head, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.0F, skin, 0, 0, false, 0xFFFFFF, 1.0F, null);
-			Boxes3D.box(graphics, camera, head, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.5F, skin, 32, 0, false, 0xFFFFFF, 1.0F, null);
-		} else {
-			Boxes3D.cube(graphics, camera, basis, 16.0F, skin, 0xFFFFFF, 1.0F);
+		ItemImages.Picture picture = ItemImages.picture(itemName);
+		SolidItem plate = picture == null ? null : SolidItem.plate(picture.texture(), picture.width(), picture.height());
+		if (plate != null) {
+			plate.draw(graphics, cx, cy, size, spin, 0.10F, tilt, alpha, bounce, 0xFFFFFF);
+			return;
+		}
+		// An item of the game: its picture in slices, one behind the other, as thick as one of its pixels.
+		float turn = (float) Math.cos(spin);
+		float depth = (float) Math.sin(spin) * size / 16.0F * (turn < 0.0F ? -1.0F : 1.0F);
+		int slices = Math.max(1, Math.min(9, 1 + Math.round(Math.abs(depth) * 1.5F)));
+		for (int i = 0; i < slices; i++) {
+			float back = slices == 1 ? 0.0F : i / (float) (slices - 1) - 0.5F;
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(cx, cy);
+			graphics.pose().rotate(tilt);
+			graphics.pose().translate(depth * back, 0.0F);
+			// Never mirrored: the game leaves out a mirrored picture.
+			graphics.pose().scale(Math.max(0.04F, Math.abs(turn)), 1.0F);
+			ItemImages.draw(graphics, itemName, fallback, 0.0F, 0.0F, size);
+			graphics.pose().popMatrix();
 		}
 	}
 
+	/** Once it has landed a drop keeps turning a little to both sides, so it is seen to be solid. */
+	private static float sway(float rested) {
+		if (rested <= 0.0F) {
+			return 0.0F;
+		}
+		return 0.55F * (float) Math.sin(rested * 1.25F) * FilmRig.smooth(rested / 0.8F);
+	}
+
 	/**
-	 * The drop at rest after its flight: a head or block stays a cube, turned the way it landed; other items
-	 * are their picture. For the scenes that keep showing the drop once the totem flight is over.
+	 * Heads (pets, dyes) and blocks turn as real cubes with rounded edges: the head with its hat layer standing out
+	 * from it, the block with its texture on every side. At rest they are turned a little to the side and seen a little
+	 * from above, like a block in the inventory, so the front and one side show.
+	 *
+	 * @param pitch  how far the camera looks down onto it (negative: from below, so its bottom shows)
+	 * @param bounce the colour of the light from below, 0 for none
 	 */
-	static void drawResting(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size) {
+	static void drawCube(GuiGraphicsExtractor graphics, ItemImages.Cube cube, float cx, float cy, float size, float spin, float tilt, float pitch,
+			float alpha, int bounce) {
+		// A cube seen from its edge is about 1.4 blocks wide: one block is a bit more than half the size.
+		SolidItem.of(cube).draw(graphics, cx, cy, size * 0.6F, spin + (float) Math.PI / 4.0F, pitch, tilt, alpha, bounce, 0xFFFFFF);
+	}
+
+	/** A plain cube in a colour, for a dye whose own head has not been loaded yet. */
+	static boolean drawPlainCube(GuiGraphicsExtractor graphics, float cx, float cy, float size, float spin, float tilt, float pitch, float alpha,
+			int color) {
+		ItemImages.Cube cube = ItemImages.plainCube();
+		if (cube == null) {
+			return false;
+		}
+		SolidItem.of(cube).draw(graphics, cx, cy, size * 0.6F, spin + (float) Math.PI / 4.0F, pitch, tilt, alpha, color, color);
+		return true;
+	}
+
+	/**
+	 * The drop at rest after its flight, for the scenes that keep showing it once the totem flight is over.
+	 *
+	 * @param rested seconds since it landed
+	 */
+	static void drawResting(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float x, float y, float size, float rested) {
 		Dyes.Dye dye = Dyes.find(itemName);
 		if (dye != null) {
 			float time = (SceneTime.nanos() % 3_600_000_000_000L) / 1.0E9F;
@@ -163,12 +191,7 @@ final class TotemReveal {
 			}
 			return;
 		}
-		ItemImages.Cube cube = ItemImages.cube(itemName);
-		if (cube != null) {
-			drawCube(graphics, cube, x, y, size, 0.0F, 0.0F);
-		} else {
-			ItemImages.draw(graphics, itemName, fallback, x, y, size);
-		}
+		body(graphics, itemName, fallback, x, y, size, sway(rested), 0.0F, 1.0F, 0);
 	}
 
 	/** Green and yellow sparks bursting out of the drop and falling, like the totem's. */

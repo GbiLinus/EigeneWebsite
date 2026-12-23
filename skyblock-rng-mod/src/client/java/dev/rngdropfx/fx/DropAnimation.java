@@ -303,17 +303,19 @@ final class DropAnimation implements HudAnimation {
 
 		float headerWidth = textWidth(font, header, true) * headerScale;
 		float itemTextWidth = textWidth(font, item, false) * itemScale;
-		float iconSize = 16.0F * itemScale;
-		float itemRowWidth = iconSize + 6.0F + itemTextWidth;
+		// The drop itself stands on the left, as a solid body as high as the lines beside it.
+		float itemRowWidth = itemTextWidth;
 		float subWidth = font.width(sub);
 		float footerWidth = font.width(footer);
 		float priceHeight = price == null ? 0.0F : lineHeight * 0.9F + 3.0F;
 		float priceWidth = price == null ? 0.0F : PriceTag.reservedWidth(font) * 0.9F;
 
-		float panelWidth = Math.max(170.0F, Math.max(Math.max(headerWidth, itemRowWidth), Math.max(Math.max(subWidth, footerWidth), priceWidth))
-				+ 28.0F);
+		float bodySize = BODY + 4.0F * Math.max(0, tierLevel - 2);
+		float column = bodySize + 10.0F;
+		float panelWidth = Math.max(180.0F, Math.max(Math.max(headerWidth, itemRowWidth), Math.max(Math.max(subWidth, footerWidth), priceWidth))
+				+ 24.0F + column);
 		float headerHeight = lineHeight * headerScale;
-		float itemRowHeight = Math.max(iconSize, lineHeight * itemScale);
+		float itemRowHeight = lineHeight * itemScale + 2.0F;
 		float panelHeight = 8 + headerHeight + 6 + itemRowHeight + 5 + lineHeight + 3 + lineHeight + priceHeight + 6 + 2 + 6;
 
 		int left = Math.round(-panelWidth / 2.0F);
@@ -346,46 +348,40 @@ final class DropAnimation implements HudAnimation {
 		drawSparkles(graphics, left, top, right, bottom, time, visible, accent, 4 + 2 * tierLevel);
 
 		float y = top + 8;
+		// Everything written is centered on the part right of the drop.
+		float middle = (left + column + 4.0F + right) / 2.0F;
+		drawBody(graphics, left + 6.0F + bodySize / 2.0F, (top + bottom) / 2.0F - 1.0F, bodySize, bottom - 14.0F, time, visible, accent);
 
 		// Headline.
-		float headerX = -headerWidth / 2.0F;
+		float headerX = middle - headerWidth / 2.0F;
 		float wave = tierLevel >= 4 ? 1.2F : 0.0F;
 		drawChars(graphics, font, header, headerX, y, headerScale, true, visible, wave, time,
 				(index, charCenter) -> headerColor(index, charCenter, time, accent, headerWidth / headerScale));
 		y += headerHeight + 6;
 
-		// Icon and item name.
-		float rowX = -itemRowWidth / 2.0F;
-		float bob = (float) Math.sin(time * 3.0F) * 1.5F;
-		float iconScale = itemScale * (0.4F + 0.6F * visible);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(rowX + iconSize / 2.0F, y + itemRowHeight / 2.0F + bob);
-		graphics.pose().rotate((float) Math.sin(time * 2.0F) * 0.12F);
-		graphics.pose().scale(iconScale, iconScale);
-		ItemImages.draw(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, 16.0F);
-		graphics.pose().popMatrix();
-
+		// Item name.
+		float rowX = middle - itemRowWidth / 2.0F;
 		float textY = y + (itemRowHeight - lineHeight * itemScale) / 2.0F;
 		float textWidthUnscaled = itemTextWidth / itemScale;
 		int itemColor = event.itemColor();
-		drawChars(graphics, font, item, rowX + iconSize + 6.0F, textY, itemScale, false, visible, 0.0F, time,
+		drawChars(graphics, font, item, rowX, textY, itemScale, false, visible, 0.0F, time,
 				(index, charCenter) -> shine(itemColor, charCenter, time, textWidthUnscaled));
 		y += itemRowHeight + 5;
 
 		// Category and bonus.
-		graphics.text(font, sub, Math.round(-subWidth / 2.0F), Math.round(y), FxMath.argb(visible, themed ? Theme.TEXT_SUB : 0xC8C8D2), !themed);
+		graphics.text(font, sub, Math.round(middle - subWidth / 2.0F), Math.round(y), FxMath.argb(visible, themed ? Theme.TEXT_SUB : 0xC8C8D2), !themed);
 		y += lineHeight + 3;
 
 		// Tier and drop counter.
 		int footerColor = FxMath.mix(tier == DropTier.RNGESUS_INCARNATE ? accent : tier.color(), themed ? Theme.TEXT_MUTED : 0xFFFFFF,
 				themed ? 0.55F : 0.25F);
-		graphics.text(font, footer, Math.round(-footerWidth / 2.0F), Math.round(y), FxMath.argb(visible * 0.9F, footerColor), !themed);
+		graphics.text(font, footer, Math.round(middle - footerWidth / 2.0F), Math.round(y), FxMath.argb(visible * 0.9F, footerColor), !themed);
 		y += lineHeight;
 
 		// What it is worth.
 		if (price != null) {
 			y += 3;
-			PriceTag.draw(graphics, price, font, 0.0F, y, 0.9F, visible, left + 6.0F, right - 6.0F);
+			PriceTag.draw(graphics, price, font, middle, y, 0.9F, visible, left + column, right - 6.0F);
 			y += lineHeight * 0.9F;
 		}
 		y += 6;
@@ -401,6 +397,35 @@ final class DropAnimation implements HudAnimation {
 		} else {
 			Paint.fill(graphics, barLeft, barTop, barRight, barTop + 2, FxMath.argb(0.25F * visible, 0xFFFFFF));
 			Paint.fill(graphics, barLeft, barTop, barLeft + Math.round((barRight - barLeft) * remaining), barTop + 2, FxMath.argb(0.9F * visible, accent));
+		}
+	}
+
+	/** Size of the drop on the banner for the first tiers; it grows with the rarer ones. */
+	private static final float BODY = 42.0F;
+
+	/** The drop on its place in the banner: it lands there like a totem, then turns slowly over a pool of light. */
+	private void drawBody(GuiGraphicsExtractor graphics, float cx, float cy, float size, float ground, float time, float visible, int accent) {
+		float bob = (float) Math.sin(time * 2.2F) * size * 0.035F;
+		float landed = FxMath.clamp01(time / 0.7F);
+		Shapes.light(graphics, cx, cy, size * 0.95F, FxMath.argb(0.42F * visible, accent));
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(cx, ground);
+		graphics.pose().scale(1.0F, 0.28F);
+		Shapes.light(graphics, 0.0F, 0.0F, size * 0.62F, FxMath.argb(0.55F * visible, FxMath.mix(accent, 0xFFFFFF, 0.25F)));
+		Shapes.ring(graphics, 0.0F, 0.0F, size * 0.44F, 0.8F, FxMath.argb(0.55F * visible, accent));
+		graphics.pose().popMatrix();
+		Shapes.shadow(graphics, cx, ground, size * (0.34F - 0.03F * bob / Math.max(1.0F, size * 0.035F)), size * 0.07F, 0.6F * visible);
+		// Two quick turns while the banner pops, then on at a walking pace.
+		float rest = 1.0F - landed;
+		float spin = (float) (Math.PI * 4.0) * (1.0F - rest * rest * rest) + 0.75F * (float) Math.sin(Math.max(0.0F, time - 0.7F) * 1.1F);
+		float grown = size * 0.92F * (0.3F + 0.7F * FxMath.easeOutBack(landed));
+		TotemReveal.body(graphics, event.itemName(), event.category().icon(), cx, cy + bob, grown, spin, rest * 0.3F * (float) Math.sin(time * 14.0F),
+				visible, accent);
+		for (int i = 0; i < 4; i++) {
+			float twinkle = FxMath.pulse(time * 0.9F + i * 0.7F, 3.0F);
+			double angle = Math.PI * 2.0 * Shapes.hash(i * 17 + 40) + time * 0.3F;
+			Shapes.spark(graphics, cx + (float) Math.cos(angle) * size * 0.5F, cy + (float) Math.sin(angle) * size * 0.42F, size * 0.30F * twinkle, 0.0F,
+					FxMath.argb(visible * twinkle * landed, i % 2 == 0 ? 0xFFFFFF : FxMath.mix(accent, 0xFFFFFF, 0.5F)));
 		}
 	}
 

@@ -383,7 +383,7 @@ final class PhoenixAnimation implements HudAnimation {
 			TotemReveal.draw(graphics, event.itemName() + " Pet", fallback(), cx, cy, unit * 0.16F, since, TotemReveal.FLIGHT, alpha);
 		} else {
 			float bob = (float) Math.sin(t * 2.2F) * unit * 0.008F;
-			TotemReveal.drawResting(graphics, event.itemName() + " Pet", fallback(), cx, cy + bob, unit * 0.16F);
+			TotemReveal.drawResting(graphics, event.itemName() + " Pet", fallback(), cx, cy + bob, unit * 0.16F, since - TotemReveal.FLIGHT);
 		}
 
 		// Texts.

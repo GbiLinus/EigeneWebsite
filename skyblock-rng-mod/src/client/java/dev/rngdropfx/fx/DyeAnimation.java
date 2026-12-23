@@ -41,9 +41,9 @@ final class DyeAnimation implements HudAnimation {
 	private static final float CARD_Y = 30.0F;
 	private static final float CARD_WIDTH = 70.0F;
 	/** The head: where it settles, how big, and where its splash lies under it. */
-	private static final float HEAD_Y = 67.0F;
-	private static final float HEAD_SIZE = 58.0F;
-	private static final float HEAD_SPLASH_Y = 105.0F;
+	private static final float HEAD_Y = 66.0F;
+	private static final float HEAD_SIZE = 66.0F;
+	private static final float HEAD_SPLASH_Y = 108.0F;
 	/** When the flight starts after the splash, and how long it takes. */
 	private static final float FLIGHT_START = 0.05F;
 	private static final float FLIGHT = 1.0F;

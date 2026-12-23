@@ -345,6 +345,36 @@ public final class Paint {
 		}
 	}
 
+	/**
+	 * A piece of a texture on a four-cornered shape: its top left, top right, bottom right and bottom left corner,
+	 * each with its own tint. The region is in texels, like in {@link #texture}, but may be parts of texels.
+	 */
+	public static void texture(GuiGraphicsExtractor graphics, Identifier texture, int textureWidth, int textureHeight, float u0, float v0, float u1,
+			float v1, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int c1, int c2, int c3, int c4) {
+		if (((c1 | c2 | c3 | c4) >>> 24) == 0 || !place(graphics, x1, y1, x2, y2, x3, y3, x4, y4)) {
+			return;
+		}
+		Region region = block(texture);
+		boolean onSheet = region != Region.NONE;
+		Batch batch = join(graphics, onSheet ? Region.class : Minecraft.getInstance().getTextureManager().getTexture(texture));
+		if (batch == null) {
+			return;
+		}
+		float left = u0 / textureWidth;
+		float top = v0 / textureHeight;
+		float right = u1 / textureWidth;
+		float bottom = v1 / textureHeight;
+		if (onSheet) {
+			left = region.u0 + left * (region.u1 - region.u0);
+			right = region.u0 + right * (region.u1 - region.u0);
+			top = region.v0 + top * (region.v1 - region.v0);
+			bottom = region.v0 + bottom * (region.v1 - region.v0);
+		}
+		int k = batch.quad();
+		batch.uv(k, left, top, right, top, right, bottom, left, bottom);
+		batch.colors(k, c1, c2, c3, c4);
+	}
+
 	/** Where a block's picture lies on the sheet with all of them, 0..1. */
 	private record Region(float u0, float v0, float u1, float v1) {
 		static final Region NONE = new Region(0.0F, 0.0F, 0.0F, 0.0F);

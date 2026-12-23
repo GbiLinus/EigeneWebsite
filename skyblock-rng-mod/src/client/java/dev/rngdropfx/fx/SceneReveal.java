@@ -60,7 +60,7 @@ final class SceneReveal {
 			TotemReveal.draw(graphics, imageName(event), fallback, itemX, itemY, itemSize, since, TotemReveal.FLIGHT, alpha);
 		} else {
 			float bob = (float) Math.sin(t * 2.2F) * itemSize * 0.03F;
-			TotemReveal.drawResting(graphics, imageName(event), fallback, itemX, itemY + bob, itemSize);
+			TotemReveal.drawResting(graphics, imageName(event), fallback, itemX, itemY + bob, itemSize, since - TotemReveal.FLIGHT);
 		}
 
 		float textAlpha = alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F);

@@ -162,15 +162,9 @@ final class DyeArt {
 
 		dev.rngdropfx.items.ItemImages.Cube cube = dev.rngdropfx.items.ItemImages.cube(itemName);
 		if (cube != null) {
-			TotemReveal.drawCube(graphics, cube, cx, cy + bob, size, spin, tilt, pitch);
-		} else {
-			float squeeze = Math.max(0.06F, Math.abs((float) Math.cos(spin)));
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(cx, cy + bob);
-			graphics.pose().rotate(tilt);
-			graphics.pose().scale(squeeze, 1.0F);
-			dev.rngdropfx.items.ItemImages.draw(graphics, itemName, fallback, 0.0F, 0.0F, size);
-			graphics.pose().popMatrix();
+			TotemReveal.drawCube(graphics, cube, cx, cy + bob, size, spin, tilt, pitch, alpha, paint);
+		} else if (!TotemReveal.drawPlainCube(graphics, cx, cy + bob, size, spin, tilt, pitch, alpha, paint)) {
+			TotemReveal.body(graphics, itemName, fallback, cx, cy + bob, size, spin, tilt, alpha, paint);
 		}
 		if (!extras) {
 			return;
@@ -188,32 +182,122 @@ final class DyeArt {
 		}
 	}
 
+	/** Across a stream, from one edge to the other; beyond them it fades out, so its edges are smooth. */
+	private static final float[] ACROSS = {-1.16F, -1.0F, -0.72F, -0.36F, 0.0F, 0.36F, 0.72F, 1.0F, 1.16F};
+	private static final int STREAM_STEPS = 26;
+	private static final float[] STREAM_X = new float[STREAM_STEPS + 1];
+	private static final float[] STREAM_Y = new float[STREAM_STEPS + 1];
+	private static final float[] STREAM_R = new float[STREAM_STEPS + 1];
+	private static final float[] STREAM_Z = new float[STREAM_STEPS + 1];
+	private static final int[][] STREAM_COLORS = new int[STREAM_STEPS + 1][ACROSS.length];
+	/** How far across the stream the lamp's reflection lies. */
+	private static final float[] STREAM_LAMP = new float[STREAM_STEPS + 1];
+	private static final int[] STREAM_SHINE = new int[STREAM_STEPS + 1];
+
 	/**
-	 * Three streams of paint on a tilted ring around the head, each a big drop with smaller ones after it. Drawn
-	 * twice: the far half before the head, the near half after it, so they pass behind and in front of it.
+	 * Three streams of paint that fly on a tilted ring around the head: each a round, wet band that swells at its
+	 * front and runs out into a thin tail with a few drops after it. Drawn twice: the far half before the head, the
+	 * near half after it, so they pass behind and in front of it.
 	 */
 	private static void drawOrbit(GuiGraphicsExtractor graphics, Dyes.Dye dye, float cx, float cy, float size, float time, float alpha,
 			boolean front) {
 		int streams = 3;
-		int drops = 9;
 		for (int stream = 0; stream < streams; stream++) {
 			double head = Math.PI * 2.0 * stream / streams + time * 1.5F;
-			// The last drop first, so the big one lies on top.
-			for (int k = drops - 1; k >= 0; k--) {
-				float u = k / (float) (drops - 1);
-				double angle = head - u * 0.85F;
+			float length = 1.35F + 0.25F * (float) Math.sin(time * 1.1F + stream * 2.1F);
+			for (int k = 0; k <= STREAM_STEPS; k++) {
+				float u = k / (float) STREAM_STEPS;
+				orbit(head - u * length, cx, cy, size, time, u, k);
+				// Full right behind the front, then ever thinner, with a slow swell running through it.
+				float body = (float) Math.pow(1.0F - u, 0.75) * (1.0F + 0.16F * (float) Math.sin(u * 11.0F - time * 7.0F));
+				STREAM_R[k] = size * 0.088F * (0.74F + 0.26F * STREAM_Z[k]) * body + size * 0.004F;
+			}
+			// The drops after the tail.
+			for (int k = 0; k < 3; k++) {
+				double angle = head - length - 0.13F * (k + 1);
 				float depth = (float) Math.sin(angle);
-				if (depth > 0.0F != front) {
+				if (depth > 0.0F == front) {
+					float x = orbitX(angle, cx, size);
+					float y = orbitY(angle, cy, size, time, 1.0F);
+					int paint = color(dye, time, stream * 0.33F + 0.25F);
+					drop(graphics, x, y, size * (0.024F - 0.006F * k), FxMath.argb(alpha, shade(paint, Math.min(0.0F, 0.3F * depth))));
+				}
+			}
+			for (int k = 0; k <= STREAM_STEPS; k++) {
+				int before = Math.max(0, k - 1);
+				int after = Math.min(STREAM_STEPS, k + 1);
+				float dx = STREAM_X[after] - STREAM_X[before];
+				float dy = STREAM_Y[after] - STREAM_Y[before];
+				float along = Math.max(0.001F, (float) Math.sqrt(dx * dx + dy * dy));
+				float nx = -dy / along;
+				float ny = dx / along;
+				STREAM_LAMP[k] = 0.6F * (nx * -0.59F + ny * -0.81F);
+				int paint = color(dye, time, stream * 0.33F + 0.25F * k / STREAM_STEPS);
+				float far = Math.min(0.0F, 0.32F * STREAM_Z[k]);
+				for (int a = 0; a < ACROSS.length; a++) {
+					float o = Math.max(-1.0F, Math.min(1.0F, ACROSS[a]));
+					// The band is round: its side towards the lamp (up to the left) is lit, the other one in shade.
+					float lit = o * (nx * -0.50F + ny * -0.68F) + (float) Math.sqrt(1.0F - o * o) * 0.54F;
+					float tone = 0.62F * lit - 0.30F + far;
+					STREAM_COLORS[k][a] = FxMath.argb(a == 0 || a == ACROSS.length - 1 ? 0.0F : alpha, shade(paint, tone));
+				}
+				STREAM_SHINE[k] = FxMath.argb(alpha * 0.75F * (1.0F + far * 2.0F) * (1.0F - 0.7F * k / STREAM_STEPS), shade(paint, 0.85F));
+			}
+			// The tail first, so the front lies on top.
+			for (int k = STREAM_STEPS - 1; k >= 0; k--) {
+				if (STREAM_Z[k] + STREAM_Z[k + 1] > 0.0F != front) {
 					continue;
 				}
-				float wave = (float) Math.sin(angle * 3.0 + time * 2.0F) * size * 0.03F * u;
-				float x = cx + (float) Math.cos(angle) * size * 0.92F;
-				float y = cy + depth * size * 0.28F - (float) Math.cos(angle) * size * 0.12F + wave;
-				float near = 0.72F + 0.28F * depth;
-				float drop = size * 0.115F * near * (1.0F - 0.80F * u);
-				drop(graphics, x, y, drop, FxMath.argb(alpha, shade(color(dye, time, stream * 0.33F + u * 0.2F), depth < 0.0F ? 0.3F * depth : 0.0F)));
+				for (int a = 0; a + 1 < ACROSS.length; a++) {
+					band(graphics, k, ACROSS[a], ACROSS[a + 1], STREAM_COLORS[k][a], STREAM_COLORS[k][a + 1], STREAM_COLORS[k + 1][a + 1],
+							STREAM_COLORS[k + 1][a]);
+				}
+				if (k > 0) {
+					// The wet light along the side towards the lamp.
+					float side = STREAM_LAMP[k];
+					band(graphics, k, side - 0.10F, side + 0.10F, STREAM_SHINE[k], STREAM_SHINE[k], STREAM_SHINE[k + 1], STREAM_SHINE[k + 1]);
+				}
+			}
+			if (STREAM_Z[0] > 0.0F == front) {
+				int paint = color(dye, time, stream * 0.33F);
+				drop(graphics, STREAM_X[0], STREAM_Y[0], STREAM_R[0] * 1.03F, FxMath.argb(alpha, shade(paint, Math.min(0.0F, 0.3F * STREAM_Z[0]))));
 			}
 		}
+	}
+
+	private static float orbitX(double angle, float cx, float size) {
+		return cx + (float) Math.cos(angle) * size * 0.92F;
+	}
+
+	private static float orbitY(double angle, float cy, float size, float time, float u) {
+		float wave = (float) Math.sin(angle * 3.0 + time * 2.0F) * size * 0.035F * u;
+		return cy + (float) Math.sin(angle) * size * 0.28F - (float) Math.cos(angle) * size * 0.12F + wave;
+	}
+
+	private static void orbit(double angle, float cx, float cy, float size, float time, float u, int k) {
+		STREAM_X[k] = orbitX(angle, cx, size);
+		STREAM_Y[k] = orbitY(angle, cy, size, time, u);
+		STREAM_Z[k] = (float) Math.sin(angle);
+	}
+
+	/** A piece of a stream between two of its steps, from {@code a0} to {@code a1} across it. */
+	private static void band(GuiGraphicsExtractor graphics, int k, float a0, float a1, int c0, int c1, int c2, int c3) {
+		float[] x = STREAM_X;
+		float[] y = STREAM_Y;
+		int before = Math.max(0, k - 1);
+		int after = Math.min(STREAM_STEPS, k + 2);
+		float ax = x[k + 1] - x[before];
+		float ay = y[k + 1] - y[before];
+		float al = Math.max(0.001F, (float) Math.sqrt(ax * ax + ay * ay));
+		float bx = x[after] - x[k];
+		float by = y[after] - y[k];
+		float bl = Math.max(0.001F, (float) Math.sqrt(bx * bx + by * by));
+		float nx = -ay / al * STREAM_R[k];
+		float ny = ax / al * STREAM_R[k];
+		float mx = -by / bl * STREAM_R[k + 1];
+		float my = bx / bl * STREAM_R[k + 1];
+		Paint.quad(graphics, x[k] + nx * a0, y[k] + ny * a0, x[k] + nx * a1, y[k] + ny * a1, x[k + 1] + mx * a1, y[k + 1] + my * a1,
+				x[k + 1] + mx * a0, y[k + 1] + my * a0, c0, c1, c2, c3);
 	}
 
 	/** A round drop of paint. */

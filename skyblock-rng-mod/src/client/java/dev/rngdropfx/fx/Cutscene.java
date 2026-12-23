@@ -332,7 +332,7 @@ final class Cutscene implements HudAnimation {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(centerX, y);
 		graphics.pose().rotate(tilt);
-		TotemReveal.drawResting(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, size);
+		TotemReveal.drawResting(graphics, event.itemName(), event.category().icon(), 0.0F, 0.0F, size, time - IMPACT);
 		graphics.pose().popMatrix();
 	}
 
