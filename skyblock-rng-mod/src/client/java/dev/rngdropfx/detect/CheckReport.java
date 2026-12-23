@@ -12,7 +12,9 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +49,23 @@ public final class CheckReport {
 	private static final String FILE_NAME = "report.txt";
 	/** A player in the tab list, "[215] [MVP+] Name", or in the sidebar of a dungeon, "[M] Name 12,000". */
 	private static final Pattern TAB_PLAYER = Pattern.compile("(\\[(?:\\d+|[MABHT])]\\s+(?:\\[[^\\]]+]\\s+)?)\\w{3,16}");
+	/** A colour code as the report writes it, "&d". */
+	private static final String CODE = "&[0-9a-fk-orA-FK-OR]";
+	private static final String CODES = "(?:" + CODE + ")*";
+	/** A player with a rank, wherever they are: "[MVP+] Name", also with colour codes in between. */
+	private static final Pattern RANKED = Pattern.compile(
+			"(\\[" + CODES + "(?:VIP|MVP|YOUTUBE|ADMIN|GM|MOD|HELPER|OWNER)(?:" + CODE + "|\\+)*]" + CODES + "\\s+" + CODES + ")\\w{3,16}");
+	/** The two sides of a gift or a trade on an item: "From: Name". */
+	private static final Pattern SIDE = Pattern.compile(
+			"((?<![A-Za-z])(?:From|To|Owner|Seller|Buyer|Bidder|Recipient)" + CODES + ":" + CODES + "\\s*" + CODES + ")\\w{3,16}(?![\\w ]*\\w)");
+	/** The number of an item or a player, with or without dashes. */
+	private static final Pattern NUMBER = Pattern.compile("(?i)(?<![0-9a-f])[0-9a-f]{8}(-?)[0-9a-f]{4}\\1[0-9a-f]{4}\\1[0-9a-f]{4}\\1[0-9a-f]{12}(?![0-9a-f])");
+	/** The item data the mod reads. Of everything else only the name goes into the report, never the value. */
+	private static final Set<String> READ = Set.of("id", "modifier", "enchantments", "gems", "runes", "attributes", "upgrade_level", "dungeon_item_level",
+			"dungeon_item", "hot_potato_count", "rarity_upgrades", "art_of_war_count", "artOfPeaceApplied", "farming_for_dummies_count",
+			"levelable_overclocks", "bookworm_books", "polarvoid", "wet_book_count", "wood_singularity_count", "mana_disintegrator_count",
+			"jalapeno_count", "divan_powder_coating", "tuned_transmission", "ethermerge", "talisman_enrichment", "drill_part_engine",
+			"drill_part_fuel_tank", "drill_part_upgrade_module", "power_ability_scroll", "ability_scroll", "line", "hook", "sinker");
 	private static final Deque<String> LINES = new ArrayDeque<>();
 	private static String sackLine = "";
 	private static String sackTooltip = "";
@@ -63,7 +82,8 @@ public final class CheckReport {
 		if (event == null && !ChatLog.isCandidate(text)) {
 			return;
 		}
-		LINES.addLast(ChatLog.entry(LocalDateTime.now(), outcome, text, ChatLog.legacy(message), event));
+		// Now, not when the report is made: whoever is in the line may have left by then.
+		LINES.addLast(hideNames(ChatLog.entry(LocalDateTime.now(), outcome, text, ChatLog.legacy(message), event), names(Minecraft.getInstance())));
 		if (LINES.size() > KEPT) {
 			LINES.removeFirst();
 		}
@@ -130,11 +150,22 @@ public final class CheckReport {
 				lines.add("| " + ChatLog.legacy(line) + (maxed.isEmpty() ? "" : "   <- max: " + String.join(", ", maxed)));
 			}
 		}
-		if (tag.contains("uuid")) {
-			tag.putString("uuid", "(hidden)");
-		}
-		lines.add("Data: " + tag);
+		lines.addAll(data(tag));
 		return lines;
+	}
+
+	/** The item's data as far as the mod reads it, and the names of the rest: that may hold numbers of players and items. */
+	static List<String> data(CompoundTag tag) {
+		CompoundTag read = new CompoundTag();
+		List<String> rest = new ArrayList<>();
+		for (String key : new TreeSet<>(tag.keySet())) {
+			if (READ.contains(key)) {
+				read.put(key, tag.get(key).copy());
+			} else {
+				rest.add(key);
+			}
+		}
+		return rest.isEmpty() ? List.of("Data: " + read) : List.of("Data: " + read, "More data, values left out: " + String.join(", ", rest));
 	}
 
 	static String layout(Map<String, List<String>> parts) {
@@ -164,13 +195,17 @@ public final class CheckReport {
 		return names;
 	}
 
-	/** Takes the names of players out of a text, where they stand as words of their own. */
+	/** Takes the names of players out of a text, where they stand as words of their own, and the numbers of players and items. */
 	static String hideNames(String text, Collection<String> names) {
-		String hidden = TAB_PLAYER.matcher(text).replaceAll(match -> Matcher.quoteReplacement(match.group(1) + "(player)"));
+		String hidden = NUMBER.matcher(text).replaceAll("(hidden)");
+		for (Pattern player : List.of(TAB_PLAYER, RANKED, SIDE)) {
+			hidden = player.matcher(hidden).replaceAll(match -> Matcher.quoteReplacement(match.group(1) + "(player)"));
+		}
 		List<String> words = names.stream().filter(name -> name != null && name.matches("\\w{3,16}")).distinct().map(Pattern::quote).toList();
 		if (words.isEmpty()) {
 			return hidden;
 		}
-		return Pattern.compile("(?<!\\w)(?:" + String.join("|", words) + ")(?!\\w)").matcher(hidden).replaceAll("(player)");
+		// The letter of a colour code before the name does not belong to it.
+		return Pattern.compile("(?:(?<!\\w)|(?<=" + CODE + "))(?:" + String.join("|", words) + ")(?!\\w)").matcher(hidden).replaceAll("(player)");
 	}
 }

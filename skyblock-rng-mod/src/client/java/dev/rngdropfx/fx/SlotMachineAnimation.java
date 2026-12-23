@@ -76,6 +76,12 @@ final class SlotMachineAnimation implements HudAnimation {
 	/** The baked lever: half its picture's width and height; it turns around the middle. */
 	private static final float LEVER_HALF = 30.0F;
 
+	/** What rolls down at the reveal: over the window's frame and the text plate, between the golden pillars, above the tray. */
+	private static final float SHUTTER_X = 97.5F;
+	private static final float SHUTTER_TOP = 45.0F;
+	private static final float SHUTTER_BOTTOM = 169.0F;
+	private static final float SHUTTER_SLAT = 9.0F;
+
 	private static final Atlas.Sprite CABINET = Atlas.sprite("slots");
 	private static final Atlas.Flipbook LEVER = Atlas.book("lever");
 	private static final Atlas.Flipbook COIN = Atlas.book("coin");
@@ -296,22 +302,33 @@ final class SlotMachineAnimation implements HudAnimation {
 		float sinceReveal = clock.sinceReveal(t);
 		if (sinceReveal >= 0.0F) {
 			float alpha = clock.revealVisibility(t) * visible;
-			float dim = FxMath.clamp01(sinceReveal / 0.4F) * alpha;
-			UiDraw.roundRect(graphics, Math.round(BODY_LEFT), 0, Math.round(BODY_RIGHT), Math.round(PANEL_HEIGHT), 10,
-					FxMath.argb(0.72F * dim, 0x07030A));
+			drawShutter(graphics, sinceReveal, alpha);
 			// The drop rises out of the middle reel.
 			float rise = FxMath.easeOutCubic(FxMath.clamp01(sinceReveal / 0.6F));
-			float itemY = PAY_LINE + (64.0F - PAY_LINE) * rise;
+			float itemY = PAY_LINE + (73.0F - PAY_LINE) * rise;
 			float size = 22.0F + 26.0F * rise;
 			SceneReveal.draw(graphics, font, event, dropNumber, targetFallback(), t, sinceReveal, 0.0F, itemY, size, 0.0F, 104.0F, alpha, CRIMSON,
-					Component.translatable("rngdropfx.slots.subtitle").getString(), true, config.lightRays, -PANEL_WIDTH / 2.0F,
-					PANEL_WIDTH / 2.0F);
+					Component.translatable("rngdropfx.slots.subtitle").getString(), true, config.lightRays, -SHUTTER_X, SHUTTER_X);
 		}
 		graphics.pose().popMatrix();
 
 		if (!preview && clock.partAt(t) < PARTS.length - 1) {
 			SceneReveal.skipHint(graphics, font, visible);
 		}
+	}
+
+	/** The shutter that rolls down over the reels and the text plate: the drop and its name stand before it. */
+	private static void drawShutter(GuiGraphicsExtractor graphics, float since, float alpha) {
+		float bottom = SHUTTER_TOP + (SHUTTER_BOTTOM - SHUTTER_TOP) * FxMath.easeOutCubic(FxMath.clamp01(since / 0.35F));
+		int above = FxMath.argb(alpha, 0x2C0A18);
+		int below = FxMath.argb(alpha, 0x0B0408);
+		Paint.quad(graphics, -SHUTTER_X, SHUTTER_TOP, SHUTTER_X, SHUTTER_TOP, SHUTTER_X, bottom, -SHUTTER_X, bottom, above, above, below, below);
+		for (float y = bottom - SHUTTER_SLAT; y > SHUTTER_TOP; y -= SHUTTER_SLAT) {
+			Paint.rect(graphics, -SHUTTER_X, y, SHUTTER_X, y + 0.5F, FxMath.argb(0.45F * alpha, 0x000000));
+			Paint.rect(graphics, -SHUTTER_X, y + 0.5F, SHUTTER_X, y + 1.0F, FxMath.argb(0.05F * alpha, 0xFFFFFF));
+		}
+		Paint.rect(graphics, -SHUTTER_X, bottom - 1.5F, SHUTTER_X, bottom, FxMath.argb(alpha, GOLD));
+		Paint.rect(graphics, -SHUTTER_X, bottom, SHUTTER_X, bottom + 0.8F, FxMath.argb(0.8F * alpha, 0x6B3F12));
 	}
 
 	private ItemStack targetFallback() {
@@ -414,7 +431,8 @@ final class SlotMachineAnimation implements HudAnimation {
 		int windowRight = round(reelCenter(2) + REEL_WIDTH / 2.0F + 4.0F);
 		int top = round(WINDOW_TOP);
 		int bottom = round(WINDOW_BOTTOM);
-		Paint.fill(graphics, windowLeft, top, windowRight, bottom, FxMath.argb(visible, 0x0A0508));
+		// A little higher than the window: the cabinet covers the rest.
+		Paint.fill(graphics, windowLeft, top - 2, windowRight, bottom + 2, FxMath.argb(visible, 0x0A0508));
 
 		for (int reel = 0; reel < SlotReels.REELS; reel++) {
 			float cx = reelCenter(reel);
