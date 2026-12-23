@@ -447,7 +447,8 @@ final class PhoenixRebirth implements HudAnimation {
 			int fixed = RngConfig.get().filmQualityValue().fixedLevel();
 			int level = fixed >= 0 ? fixed : FilmStage.autoLevel();
 			int quality = plain ? preview ? Cosmos.GOOD : Cosmos.CHEAP : level >= 2 ? Cosmos.CHEAP : level == 1 ? Cosmos.GOOD : Cosmos.FINE_RAYS;
-			space.draw(graphics, area[0], area[1], area[2], area[3], t, quality);
+			// From the rebirth on there is only a dim, soft cloud: more steps would cost much and show nothing.
+			space.draw(graphics, area[0], area[1], area[2], area[3], t, part >= REBIRTH ? Math.min(quality, Cosmos.GOOD) : quality);
 		}
 
 		@Override
