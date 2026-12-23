@@ -30,6 +30,8 @@ public final class BackgroundWriter {
 		thread.setPriority(Thread.NORM_PRIORITY - 1);
 		return thread;
 	});
+	/** What else is to be done, in this order, before the files above. Guarded by {@link #PENDING}. */
+	private static final java.util.ArrayDeque<Job> JOBS = new java.util.ArrayDeque<>();
 	/** True while the worker has files to write or is writing one. Guarded by {@link #PENDING}. */
 	private static boolean busy;
 	private static final java.util.concurrent.atomic.AtomicInteger WRITTEN = new java.util.concurrent.atomic.AtomicInteger();
@@ -56,11 +58,63 @@ public final class BackgroundWriter {
 		}
 	}
 
+	/** Adds a line to the end of {@code path} soon, on the writer's thread. The line before it stays whole even if the game crashes. */
+	public static void append(Path path, Supplier<String> line) {
+		run(() -> {
+			String text = line.get();
+			Files.createDirectories(path.toAbsolutePath().getParent());
+			boolean whole = true;
+			if (Files.isRegularFile(path) && Files.size(path) > 0L) {
+				// A crash may have left half a line: the next one must not be stuck to it.
+				try (java.nio.channels.SeekableByteChannel end = Files.newByteChannel(path)) {
+					java.nio.ByteBuffer last = java.nio.ByteBuffer.allocate(1);
+					end.position(end.size() - 1L).read(last);
+					whole = last.get(0) == '\n';
+				}
+			}
+			Files.writeString(path, (whole ? "" : "\n") + text + "\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE,
+					java.nio.file.StandardOpenOption.APPEND);
+		});
+	}
+
+	/** Something to do with files. */
+	@FunctionalInterface
+	public interface Job {
+		void run() throws IOException;
+	}
+
+	/** Does something with files on the writer's thread, before whatever is handed in later. */
+	public static void run(Job job) {
+		synchronized (PENDING) {
+			JOBS.add(job);
+			if (!busy) {
+				busy = true;
+				WORKER.execute(BackgroundWriter::drain);
+			}
+		}
+	}
+
 	private static void drain() {
 		while (true) {
 			Path path;
 			Supplier<String> text;
+			Job job;
 			synchronized (PENDING) {
+				job = JOBS.poll();
+			}
+			if (job != null) {
+				try {
+					job.run();
+					WRITTEN.incrementAndGet();
+				} catch (IOException | RuntimeException e) {
+					RngDropFxClient.LOGGER.error("Could not save", e);
+				}
+				continue;
+			}
+			synchronized (PENDING) {
+				if (!JOBS.isEmpty()) {
+					continue;
+				}
 				Iterator<Map.Entry<Path, Supplier<String>>> next = PENDING.entrySet().iterator();
 				if (!next.hasNext()) {
 					busy = false;
@@ -109,7 +163,7 @@ public final class BackgroundWriter {
 	public static boolean flush(long timeoutMillis) {
 		long deadline = System.currentTimeMillis() + timeoutMillis;
 		synchronized (PENDING) {
-			while (busy || !PENDING.isEmpty()) {
+			while (busy || !PENDING.isEmpty() || !JOBS.isEmpty()) {
 				long left = deadline - System.currentTimeMillis();
 				if (left <= 0L) {
 					return false;

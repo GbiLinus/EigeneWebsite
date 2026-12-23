@@ -21,15 +21,12 @@ class ProfitTest {
 		assertEquals(ProfitArea.SPIDERS_DEN, ProfitArea.of("area: spider's den"));
 		assertEquals(ProfitArea.HUB, ProfitArea.of("area: hub"));
 		assertEquals(ProfitArea.THE_END, ProfitArea.of("area: the end"));
-		// The dungeon hub and the private island have no tracker.
-		assertNull(ProfitArea.of("area: dungeon hub"));
-		assertNull(ProfitArea.of("area: private island"));
+		assertEquals(ProfitArea.PRIVATE_ISLAND, ProfitArea.of("area: private island"));
+		assertNull(ProfitArea.of("area: dungeon hub"), "nothing is made in the dungeon hub");
 		assertNull(ProfitArea.of(""));
 		assertNull(ProfitArea.of(null));
 		assertEquals(ProfitArea.SLAYER_VOIDGLOOM, ProfitArea.ofSlayer("SLAYER_VOIDGLOOM"));
 		assertNull(ProfitArea.ofSlayer("MINING"));
-		assertTrue(ProfitArea.CRYSTAL_HOLLOWS.countsRuns());
-		assertFalse(ProfitArea.KUUDRA.countsRuns());
 		assertEquals(ProfitArea.GARDEN, ProfitArea.parse("garden"));
 		assertNull(ProfitArea.parse("NOWHERE"));
 	}
@@ -140,11 +137,13 @@ class ProfitTest {
 
 	@Test
 	void brokenFilesAreRepaired() {
-		ProfitTrackers.Data data = new ProfitTrackers.Data();
-		data.areas = null;
+		ProfitData data = new ProfitData();
+		data.trackers = null;
+		data.days = null;
 		data.saved = null;
-		ProfitTrackers.Data fixed = ProfitTrackers.repair(data);
-		assertTrue(fixed.areas.isEmpty());
+		ProfitData fixed = ProfitData.repair(data);
+		assertTrue(fixed.trackers.isEmpty());
+		assertTrue(fixed.days.isEmpty());
 		assertTrue(fixed.saved.isEmpty());
 		ProfitSession session = new ProfitSession();
 		session.items.put("BAD", null);
@@ -160,31 +159,6 @@ class ProfitTest {
 		assertEquals("0:05", ProfitTable.duration(5_000L));
 		assertEquals("12:34", ProfitTable.duration(754_000L));
 		assertEquals("1:02:03", ProfitTable.duration(3_723_000L));
-	}
-
-	@Test
-	void whatIsSavedDoesNotChangeWhileItIsWritten() {
-		ProfitTrackers.Data data = new ProfitTrackers.Data();
-		ProfitTrackers.AreaRecord record = new ProfitTrackers.AreaRecord();
-		record.session = new ProfitSession("MINING", "", 1000L);
-		record.session.add("COAL", "COAL", "Coal", 5, 1000L);
-		record.history.add(new ProfitSession("MINING", "old", 10L));
-		data.areas.put("MINING", record);
-		data.custom = new ProfitSession(ProfitTrackers.CUSTOM, "mine", 1000L);
-		data.customRunning = true;
-
-		ProfitTrackers.Data copy = ProfitTrackers.snapshot(data);
-		record.session.add("COAL", "COAL", "Coal", 7, 2000L);
-		record.history.clear();
-		data.custom.addCoins(50, 2000L);
-		data.areas.clear();
-
-		ProfitTrackers.AreaRecord saved = copy.areas.get("MINING");
-		assertEquals(5L, saved.session.items.get("COAL").count);
-		assertEquals(1, saved.history.size());
-		assertEquals("old", saved.history.get(0).name);
-		assertEquals(0L, copy.custom.coins);
-		assertTrue(copy.customRunning);
 	}
 
 	@Test
@@ -215,19 +189,6 @@ class ProfitTest {
 	}
 
 	@Test
-	void costsOfARunStartOverWithTheNext() {
-		RunCosts costs = new RunCosts();
-		costs.spend("JUNGLE_KEY", "Jungle Key", 2);
-		costs.spend("FTX_3070", "FTX 3070", 1);
-		costs.refund("FTX_3070", 1);
-		costs.refund("JUNGLE_KEY", 1);
-		Map<String, ProfitSession.Item> run = costs.takeRun();
-		assertEquals(1, run.size());
-		assertEquals(1, run.get("JUNGLE_KEY").count);
-		assertTrue(costs.takeRun().isEmpty());
-	}
-
-	@Test
 	void costsAreMergedCopiedFrozenAndRepaired() {
 		ProfitSession a = new ProfitSession("CRYSTAL_HOLLOWS", "", 0L);
 		a.spend("JUNGLE_KEY", "JUNGLE_KEY", "Jungle Key", 1, 1L);
@@ -242,17 +203,6 @@ class ProfitTest {
 		a.costs = null;
 		a.repair();
 		assertTrue(a.costs.isEmpty());
-	}
-
-	@Test
-	void theClockOfARunIncludesTheWay() {
-		ProfitSession session = new ProfitSession("CRYSTAL_HOLLOWS", "", 0L);
-		long now = 1_000_000L;
-		assertTrue(ProfitTrackers.clockRuns(ProfitArea.CRYSTAL_HOLLOWS, session, now - 1000L, now), "on the way to the first crystal");
-		assertFalse(ProfitTrackers.clockRuns(ProfitArea.CRYSTAL_HOLLOWS, session, now - ProfitTrackers.IDLE_MS, now), "standing around");
-		assertFalse(ProfitTrackers.clockRuns(ProfitArea.DWARVEN_MINES, session, now - 1000L, now), "elsewhere from the first item on");
-		session.add("X", "X", "X", 1, now - 1000L);
-		assertTrue(ProfitTrackers.clockRuns(ProfitArea.DWARVEN_MINES, session, 0L, now));
 	}
 
 	@Test

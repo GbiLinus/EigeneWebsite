@@ -65,6 +65,10 @@ public final class AreaDetector {
 	private static String areaText = "";
 	/** Coins in the purse (or piggy bank) as the sidebar shows them; -1 if it shows none. */
 	private static long purse = -1L;
+	/** Motes in the Rift's purse as the sidebar shows them; -1 outside the Rift. */
+	private static long motes = -1L;
+	/** The tier of the slayer quest in the sidebar, from 1; 0 for none. */
+	private static int slayerTier;
 	private static int ticksUntilUpdate;
 
 	private AreaDetector() {
@@ -83,6 +87,8 @@ public final class AreaDetector {
 		slayer = null;
 		areaText = "";
 		purse = -1L;
+		motes = -1L;
+		slayerTier = 0;
 		ticksUntilUpdate = 0;
 	}
 
@@ -107,16 +113,27 @@ public final class AreaDetector {
 		}
 		slayer = foundSlayer;
 		area = firstMatch(all, AREAS);
+		slayerTier = foundSlayer == null ? 0 : slayerTier(sidebar);
 		purse = purse(sidebar);
+		motes = amount(sidebar, "motes:");
 		areaText = areaBuilder.toString().trim();
 	}
 
 	/** The coins of the sidebar's "Purse:" or "Piggy:" line ("Purse: 12,345,678.5 (+50)"); -1 without one. */
 	static long purse(List<String> sidebar) {
+		return amount(sidebar, "purse:", "piggy:");
+	}
+
+	/** The number after one of these labels in the sidebar; -1 without one. */
+	static long amount(List<String> sidebar, String... labels) {
 		for (String line : sidebar) {
 			String trimmed = line.trim();
 			String lower = trimmed.toLowerCase(Locale.ROOT);
-			if (!lower.startsWith("purse:") && !lower.startsWith("piggy:")) {
+			boolean found = false;
+			for (String label : labels) {
+				found |= lower.startsWith(label);
+			}
+			if (!found) {
 				continue;
 			}
 			String value = trimmed.substring(trimmed.indexOf(':') + 1).trim();
@@ -135,6 +152,36 @@ public final class AreaDetector {
 			}
 		}
 		return -1L;
+	}
+
+	/** The tier in the sidebar's slayer line, "Voidgloom Seraph IV"; 0 without one. */
+	static int slayerTier(List<String> sidebar) {
+		for (String line : sidebar) {
+			String lower = line.trim().toLowerCase(Locale.ROOT);
+			for (String[] boss : SLAYER_BOSSES) {
+				if (lower.startsWith(boss[0])) {
+					return switch (lower.substring(boss[0].length()).trim()) {
+						case "i" -> 1;
+						case "ii" -> 2;
+						case "iii" -> 3;
+						case "iv" -> 4;
+						case "v" -> 5;
+						default -> 0;
+					};
+				}
+			}
+		}
+		return 0;
+	}
+
+	/** The tier of the running slayer quest, from 1; 0 if not known. */
+	public static int slayerTier() {
+		return slayerTier;
+	}
+
+	/** Motes in the Rift's purse as the sidebar shows them, or -1. */
+	public static long motes() {
+		return motes;
 	}
 
 	/** Coins in the purse as the sidebar shows them, or -1. */

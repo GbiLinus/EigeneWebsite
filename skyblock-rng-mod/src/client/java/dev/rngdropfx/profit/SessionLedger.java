@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Books what comes into and goes out of the inventory on one tracker, so it counts what you made, not what
+ * Books what comes into and goes out of the inventory, so it counts what you made, not what
  * moved: items it counted that leave again come off (raw items an auto-compactor turns into their enchanted
  * form, food you eat); items you had before that you drop and pick up again within a minute do not count. In the
  * Crystal Hollows, what a run uses up of what you brought (see {@link RunCosts}) is booked as a cost.
@@ -62,6 +62,13 @@ public final class SessionLedger {
 			}
 		}
 		return rest;
+	}
+
+	/** Items went out that no tracker had counted: they may come back without counting. */
+	void gone(String key, long count, long now) {
+		expire(now);
+		returnable.merge(key, (int) Math.min(Integer.MAX_VALUE, count), Integer::sum);
+		returnableAt.put(key, now);
 	}
 
 	private void expire(long now) {

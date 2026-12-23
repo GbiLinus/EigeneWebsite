@@ -403,6 +403,10 @@ public final class RngCommands {
 					RngDropFxClient.openMenuNextTick("profit_live");
 					return 1;
 				})
+				.then(literal("stats").executes(context -> {
+					RngDropFxClient.openMenuNextTick("profit_stats");
+					return 1;
+				}))
 				.then(literal("start")
 						.executes(context -> profitStart(context.getSource(), null))
 						.then(argument("name", StringArgumentType.greedyString())

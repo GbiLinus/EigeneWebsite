@@ -414,20 +414,66 @@ Die Bühne der Dye-Animation ist größer als die der anderen Szenen (soweit der
 
 ## Profit-Tracker
 
-Die Mod zählt mit, was du verdienst, und zeigt es in einem Panel auf dem Bildschirm (verschiebbar im HUD-Editor):
+Die Mod zählt mit, was du mit dem verdienst, was du gerade machst. Fängst du z. B. an, **Diamanten abzubauen**, gleitet der Diamant-Tracker auf den Bildschirm; hörst du auf, geht er nach 30 Sekunden wieder (einstellbar, 10 bis 180). Verschieben kannst du ihn im HUD-Editor. Wer lieber immer einen sieht, schaltet „Nur bei der Aktion zeigen“ aus.
+
+Im Panel stehen:
 
 - oben der Name des Trackers, seine **Uhr** (▶ läuft, ❚❚ pausiert) und die **Uhrzeit**,
-- bei Nucleus-Runs die Zahl der Runs, die Durchschnittszeit und der Durchschnittsgewinn pro Run,
+- bei Nucleus-Runs, Slayer und Dungeons die Zahl der Runs, Bosse oder Truhen mit Durchschnittszeit und -gewinn,
 - die **Items**, die wertvollsten zuerst, mit Anzahl und Wert: Bazaar-Items zum **Sell-Order-Preis** (SO, oder auf Wunsch zum Sofortverkauf, IS), alles andere zum **niedrigsten BIN** im Auktionshaus,
-- unten die Summen „LBIN“, „Sell Order“ und Coins, der **Profit** und der **Profit pro Stunde**.
+- unten die Summen „LBIN“, „Sell Order“, Coins und Kosten, der **Profit** und der **Profit pro Stunde**, im Rift dazu die **Motes**.
 
-Gezählt wird, was ins Inventar kommt, während kein Menü offen ist (Verschieben in Truhen, im Bazaar, beim Craften oder im eigenen Inventar zählt nicht), was direkt in die Sacks geht (aus dem Tooltip der `[Sacks]`-Zeile), jeder Crystal-Nucleus-Loot und Coins, die ohne offenes Menü in die Purse kommen. Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item). In den Crystal Hollows zählt auch, was ein Nucleus-Run **kostet**: Jungle Key, die sechs Roboterteile oder ein Precursor Apparatus, Goblin Eggs, Wishing Compass, Ascension Rope, Pickonimbus und Bob-omb. Verlässt eines davon dein Inventar, ohne dass ein Menü offen ist, gilt es als verbraucht und geht mit seinem Preis vom Profit ab. Etwas, das du vorher schon hattest, fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles zählen nicht ein zweites Mal, wenn du es aufhebst.
+### Welche Tracker es gibt
 
-**Bereiche:** Jeder Bereich hat seinen eigenen Tracker: Crystal Hollows (mit Nucleus-Runs), Dwarven Mines, Glacite Mineshaft, Deep Caverns, Gold Mine, Dungeons, Kuudra, Crimson Isle, The End, Garden, Farming Islands, Rift, Hub (Diana), Spider's Den, The Park, Galatea, Backwater Bayou und Jerry's Workshop, dazu einer pro Slayer-Quest (Revenant, Tarantula, Sven, Voidgloom, Inferno, Riftstalker). Er startet von selbst, wenn du dort bist, und taucht dann auf dem Bildschirm auf. Seine Uhr läuft ab dem ersten Item und hält nach drei Minuten ohne Items an; in den Crystal Hollows läuft sie ab der Ankunft und solange du dich bewegst, denn der Weg zu den Kristallen gehört zum Run. Bist du zehn Minuten weg, endet die Sitzung und wird **ohne Nachfrage gespeichert**, mit den Preisen von diesem Moment; der Gesamtwert des Bereichs zählt weiter. Unter Profit → Bereiche siehst du für jeden Bereich den Gesamtwert, die letzten Sitzungen mit Dauer und Profit pro Stunde, und kannst ihn ausschalten, die Sitzung beenden oder ihn zurücksetzen (zweimal klicken).
+| Aktion | Eigener Tracker für |
+| --- | --- |
+| Mining, Farming, Foraging | jedes Material: Diamant, Kohle, Mithril & Titanium, Gemstones, Glacite, Weizen, Karotten, Feigenholz ... |
+| Fischen und Kampf | jeden Ort |
+| Slayer | jeden Boss, mit den Startkosten der Quest |
+| Crystal Nucleus | die Runs, siehe unten |
+| Dungeons und Kuudra | die Truhen, die du öffnest, mit ihrem Preis |
+| Rift | das Rift allgemein und Wilted Berberis, Caducous Stem, Agaricus Cap, Half-Eaten Carrot, Hemovibe, Living Metal, Timite, dazu Slayer: Riftstalker |
+| Sonstiges | was ohne erkannte Aktion reinkommt, nach Ort |
 
-**Eigener Tracker:** Unter Profit → Tracker gibst du einen Namen ein und startest ihn; er läuft, bis du ihn pausierst oder abschließt, egal wo du bist, und hat Vorrang auf dem Bildschirm. Beim Abschließen fragt das Menü nach dem Namen, unter dem er gespeichert wird; „Nicht speichern“ wirft ihn weg. Gespeicherte Tracker stehen unter Profit → Gespeichert mit allen Items und ihrem Wert. Schneller geht es mit `/rngfx profit start <Name>`, `pause`, `resume`, `finish [Name]` (mit Name wird sofort gespeichert) und `discard`.
+Was du machst, liest die Mod aus dem Block, den du abbaust, der ausgeworfenen Angel, deinen Treffern, der laufenden Slayer-Quest und der Skill-Zeile über der Hotbar. Drei Blöcke oder drei Sekunden braucht sie dafür; ein einzelnes Erz am Weg ändert nichts, ein Goblin an der Ader auch nicht. Die Uhr läuft nur zwischen zwei Zeichen derselben Aktion, die höchstens eine Minute auseinanderliegen. Warten, Reden oder ein Abend im Auktionshaus drücken deinen Stundenlohn also nicht.
 
-Alles steht in `.minecraft/config/rngdropfx-profit.json` und wird im Hintergrund gespeichert. Preise kommen aus derselben Quelle wie in den Animationen (Hypixels Bazaar-Liste, SkyCofl für den niedrigsten BIN); ohne Internet zählen die Tracker weiter, nur ohne Wert.
+### Crystal Nucleus
+
+Der Nucleus-Tracker speichert **nur Runs**, jeden als eigenen Eintrag: das Loot-Bundle, was der Run **gekostet** hat (Jungle Key, die sechs Roboterteile oder ein Precursor Apparatus, Goblin Eggs, Wishing Compass, Ascension Rope, Pickonimbus, Bob-omb) und wie lange er gedauert hat. Was du dazwischen abbaust, aufhebst oder an Coins bekommst, landet beim jeweiligen Mining-Tracker oder unter Crystal Hollows, nie im Run; solange du abbaust, steht auch die Uhr des Runs. Unterwegs zeigt das Panel „Run 4: 2/5 Kristalle“ mit Zeit und Kosten, nach dem Bundle eine Minute lang das Ergebnis. Runs mit weniger als zwei Stunden Abstand werden zusammen angezeigt. Unter Profit → Alle Tracker stehen die letzten Runs mit Nummer, Zeit, Kosten und Gewinn und der beste.
+
+### Rift
+
+Im Rift zählen **Motes** in einer eigenen Zeile und werden nie mit Coins vermischt. Items, die das Rift verlassen dürfen und einen Preis haben, zählen in Coins; alles andere zählt mit dem Preis des Motes Grubbers (MOT). Beides steht in Hypixels eigener Item-Liste. Manche Rift-Items kauft niemand, die stehen dann ohne Wert da.
+
+### Statistik
+
+Unter **Profit → Statistik** (auch `/rngfx profit stats`), für heute, 7 Tage, 30 Tage oder insgesamt:
+
+- Profit, Profit pro Stunde, Zeit und Sitzungen, dazu wie viel aus der Purse, aus Bazaar-Items und aus Auktions-Items kam und was es gekostet hat,
+- der Profit Tag für Tag (insgesamt: Monat für Monat) als Balken; der unter der Maus wird benannt,
+- **wo das Geld herkam**, nach Ort oder nach Aktion: Zeit, Coins pro Stunde, Profit und Anteil,
+- die wertvollsten Items,
+- was **nicht mitgezählt** wurde und warum.
+
+### Damit die Zahlen stimmen
+
+- Jede Einnahme gehört zu **genau einem** Tracker. Deshalb zählt in der Statistik nichts doppelt. Dein eigener Tracker läuft daneben und ist nicht Teil der Statistik.
+- Nicht gezählt wird, was in Menüs passiert (Truhen, Bazaar, Handel, Bank, Crafting), was du mit `/gfs` aus den Sacks oder aus dem Stash holst, einzelne Items, die älter als zehn Minuten sind (die hat dir jemand gegeben), alles in den ersten Sekunden nach einem Weltwechsel und Sprünge der Purse über 5 Millionen auf einmal.
+- Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item). Was du fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles oder einer Truhe zählen nicht ein zweites Mal, wenn du sie aufhebst.
+- Nach zehn Minuten ohne die Aktion endet eine Sitzung. Sie wird gebucht, sobald alle Preise da sind, und behält diese Preise für immer. Ohne Internet wartet sie bis zu sieben Tage darauf.
+- Ist doch etwas falsch gezählt, klickst du die Sitzung unter Profit → Alle Tracker an und löschst nur sie. Dort kannst du einen Tracker auch ausschalten, seine Sitzung beenden oder ihn ganz zurücksetzen (zweimal klicken).
+
+### Wo alles gespeichert wird
+
+- `.minecraft/config/rngdropfx-profit.json`: Summen, Sitzungen und Tage. Eine Kopie vom Vortag liegt als `rngdropfx-profit.bak.json` daneben, und mit den geteilten Einstellungen eine im gemeinsamen Ordner für neue Versionen und Instanzen.
+- `.minecraft/config/rngdropfx-profit/2026-12.jsonl`: das **Journal**. Jede gebuchte Sitzung ist eine Zeile, die nie mehr geändert wird. Geht die Hauptdatei kaputt oder stürzt das Spiel ab, baut die Mod sie daraus wieder auf.
+- Daten aus 5.5 und älter werden beim ersten Start übernommen; die alte Datei bleibt als `rngdropfx-profit.v1.json` liegen. Die alten Sitzungen der Crystal Hollows stehen dann unter „Sonstiges: Crystal Hollows“, denn dort waren Runs und Mining vermischt.
+
+Preise kommen aus derselben Quelle wie in den Animationen (Hypixels Bazaar-Liste, SkyCofl für den niedrigsten BIN).
+
+### Eigener Tracker
+
+Unter Profit → Tracker gibst du einen Namen ein und startest ihn; er läuft, bis du ihn pausierst oder abschließt, egal wo du bist, und hat Vorrang auf dem Bildschirm. Beim Abschließen fragt das Menü nach dem Namen, unter dem er gespeichert wird; „Nicht speichern“ wirft ihn weg. Gespeicherte Tracker stehen unter Profit → Gespeichert mit allen Items und ihrem Wert. Schneller geht es mit `/rngfx profit start <Name>`, `pause`, `resume`, `finish [Name]` (mit Name wird sofort gespeichert) und `discard`.
 
 ## Sammelalbum und Clips
 
@@ -710,7 +756,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.5.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.6.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -721,7 +767,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.5.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.6.jar`.
 
 ### Bilder aus Blender
 
@@ -747,7 +793,7 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jede
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
 | `/rngfx report` | Prüfbericht: was Hypixel schickt und was die Mod daraus liest, in die Zwischenablage und nach `rngdropfx/report.txt` |
-| `/rngfx profit` | Profit-Seite öffnen; `start [Name]`, `pause`, `resume`, `finish [Name]`, `discard` steuern den eigenen Tracker |
+| `/rngfx profit` | Profit-Seite öffnen; `stats` öffnet die Statistik; `start [Name]`, `pause`, `resume`, `finish [Name]`, `discard` steuern den eigenen Tracker |
 | `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
@@ -788,11 +834,13 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `dyeAnimation` | `true` | eigene Animation für Dyes (Farbklecks, die Dye, Farbkarte) |
 | `dyeLook` | `HEAD` | Aussehen der Dye: `HEAD` (Kopf mit kreisenden Farbtropfen) oder `FLASK` (Glasflasche) |
 | `dyeTotem` | `FLIGHT` | Totem-Animation der Dye: `OFF`, `FLIGHT` (Totem-Flug) oder `FULL` (dazu Minecrafts Totem-Animation) |
-| `profitTracker` | `true` | Profit-Tracker für Bereiche, Slayer-Quests und den eigenen Tracker |
+| `profitTracker` | `true` | Profit-Tracker für jede Aktion und den eigenen Tracker |
 | `profitHud` | `true` | Tracker-Panel auf dem Bildschirm |
+| `profitOnlyActive` | `true` | Tracker nur zeigen, während du die Aktion machst |
+| `profitHideAfter` | `30` | Sekunden nach dem letzten Zeichen der Aktion bis zum Ausblenden (10 bis 180) |
 | `profitRows` | `8` | Items im Panel (3 bis 20) |
 | `profitInstaSell` | `false` | Bazaar-Items zum Sofortverkauf statt zum Sell-Order-Preis |
-| `profitAreasOff` | leer | Bereiche, deren Tracker aus ist, z. B. `["HUB"]` |
+| `profitAreasOff` | leer | Tracker, die aus sind, z. B. `["MINING/COAL", "OTHER/HUB"]` |
 | `worldParticles`, `confetti`, `screenFlash`, `lightRays`, `screenShake`, `totemAnimation`, `banner`, `edgeGlow` | `true` | einzelne Effekte |
 | `itemImageSource` | `AUTO` | Item-Bilder: `AUTO`, `RESOURCE_PACK`, `INTERNET`, `OFF` |
 | `internetAccess` | `true` | Itemliste, Item-Bilder und Preise laden |
@@ -932,7 +980,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 381 Unit-Tests: Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 406 Unit-Tests: Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 

@@ -55,7 +55,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Statistics and trophies are written in the background; the last of them before the game closes.
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
 				.register(client -> {
-					dev.rngdropfx.profit.ProfitTrackers.save();
+					dev.rngdropfx.profit.ProfitTrackers.close();
 					dev.rngdropfx.config.BackgroundWriter.flush(5000L);
 				});
 		DropStats.load();
@@ -68,6 +68,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Drops are found in the line as the server sent it, before any mod (this one included) changes it for the chat.
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
 			if (overlay) {
+				dev.rngdropfx.profit.ProfitTrackers.onActionBar(message);
 				return true;
 			}
 			long measured = dev.rngdropfx.perf.ModProfiler.start();
@@ -87,6 +88,15 @@ public final class RngDropFxClient implements ClientModInitializer {
 		});
 		// Your own name in its colours; only the chat shown to you changes.
 		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message : dev.rngdropfx.chat.NameStyle.style(message));
+
+		// For the profit trackers: what you fight, and items you take out of the sacks by command, which are no profit.
+		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide()) {
+				dev.rngdropfx.profit.ProfitTrackers.onHit(entity);
+			}
+			return net.minecraft.world.InteractionResult.PASS;
+		});
+		net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.COMMAND.register(dev.rngdropfx.profit.ProfitTrackers::onCommand);
 
 		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::measuredTick);
 

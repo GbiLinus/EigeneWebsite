@@ -22,7 +22,7 @@ import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
-import dev.rngdropfx.profit.ProfitArea;
+import dev.rngdropfx.profit.ProfitTrackers;
 import dev.rngdropfx.profit.SackMessage;
 import dev.rngdropfx.tools.Enchants;
 import dev.rngdropfx.tools.HeldItem;
@@ -110,10 +110,9 @@ public final class CheckReport {
 		AreaDetector.update(minecraft);
 		String version = FabricLoader.getInstance().getModContainer(RngDropFxClient.MOD_ID).map(mod -> mod.getMetadata().getVersion().getFriendlyString())
 				.orElse("?");
-		ProfitArea profit = ProfitArea.of(AreaDetector.areaText());
 		parts.put("General", List.of("RNG Drop FX " + version + ", " + LocalDateTime.now().withNano(0), "On Hypixel: " + DropPipeline.isOnHypixel()));
-		parts.put("Place", List.of("Tab list: " + AreaDetector.areaText().replace('\n', ' '), "Drop area: " + AreaDetector.area(),
-				"Slayer: " + AreaDetector.slayer(), "Profit area: " + profit, "Purse: " + AreaDetector.purse()));
+		parts.put("Place", List.of("Tab list: " + AreaDetector.areaText().replace('\n', ' '), "Drop area: " + AreaDetector.area()));
+		parts.put("Profit trackers", ProfitTrackers.report());
 		parts.put("Sidebar as sent", AreaDetector.sidebarLines(minecraft));
 		parts.put("Tab list as sent", AreaDetector.tabLines(minecraft).stream().filter(line -> line.contains(":")).toList());
 		parts.put("Item in the hand", held(minecraft.player == null ? ItemStack.EMPTY : minecraft.player.getMainHandItem()));

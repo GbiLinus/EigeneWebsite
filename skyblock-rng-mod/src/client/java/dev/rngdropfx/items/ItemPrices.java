@@ -267,7 +267,7 @@ public final class ItemPrices {
 	 *
 	 * @param market where the item is sold, or null while unknown
 	 */
-	public record Quote(Market market, long sellOrder, long instaSell, long lowestBin, boolean loading) {
+	public record Quote(Market market, double sellOrder, double instaSell, long lowestBin, boolean loading) {
 		public static final Quote NONE = new Quote(null, 0L, 0L, 0L, false);
 		static final Quote WAITING = new Quote(null, 0L, 0L, 0L, true);
 
@@ -275,12 +275,12 @@ public final class ItemPrices {
 			return market != null;
 		}
 
-		/** One item's worth: the Bazaar's sell order (or instant sell) price, or the lowest BIN. */
-		public long each(boolean instaSell) {
+		/** One item's worth: the Bazaar's sell order (or instant sell) price with its decimals, or the lowest BIN. */
+		public double each(boolean instaSell) {
 			if (market == Market.BAZAAR) {
 				return instaSell && this.instaSell > 0 ? this.instaSell : sellOrder;
 			}
-			return market == Market.AUCTION ? lowestBin : 0L;
+			return market == Market.AUCTION ? lowestBin : 0.0;
 		}
 	}
 
@@ -311,7 +311,7 @@ public final class ItemPrices {
 			Double sellOrder = products.get(candidate);
 			if (sellOrder != null && sellOrder > 0.0) {
 				Double insta = bazaarInstaSell.get(candidate);
-				return new Quote(Market.BAZAAR, Math.round(sellOrder), insta == null ? 0L : Math.round(insta), 0L, false);
+				return new Quote(Market.BAZAAR, sellOrder, insta == null ? 0.0 : insta, 0L, false);
 			}
 		}
 		if (bazaarAt == 0L) {

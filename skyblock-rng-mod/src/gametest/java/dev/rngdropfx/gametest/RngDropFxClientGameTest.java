@@ -88,6 +88,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			if (part(4)) {
 				clipsToolsAndHud(context, world);
 			}
+			if (part(6)) {
+				profit(context, world);
+			}
 			if (part(5)) {
 				newFilms(context, world);
 			}
@@ -96,7 +99,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * Whether this run does part 1 to 5 of the test: all of them, or only those in the property
+	 * Whether this run does part 1 to 6 of the test: all of them, or only those in the property
 	 * {@code rngdropfx.gametest.parts} (e.g. "1,3"), so that several clients can share the work.
 	 */
 	private static boolean part(int number) {
@@ -1192,10 +1195,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Part 4: clips, tools, the HUD, the album and the profit trackers. */
+	/** Part 4: clips, tools, the HUD, and the album. */
 	private static void clipsToolsAndHud(ClientGameTestContext context, TestSingleplayerContext world) {
 		if (!part(1)) {
-			// The profit trackers at the end look for the Nucleus run of section 5.
+			// As after part 1: a Nucleus run has been played.
 			nucleusRun(world);
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(5);
@@ -2053,7 +2056,17 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(3);
 
-		// 46. Profit trackers. Your own tracker counts items picked up into the inventory (with Hypixel's item ID)
+	}
+
+	/** Part 6: the profit trackers. */
+	private static void profit(ClientGameTestContext context, TestSingleplayerContext world) {
+		// 46. A Nucleus run first, for its tracker.
+		nucleusRun(world);
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2000L);
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(20);
+		// Your own tracker counts items picked up into the inventory (with Hypixel's item ID)
 		// and items that go into the sacks; finishing it asks for a name, and it is saved under that name.
 		context.runOnClient(client -> client.player.connection.sendCommand("rngfx profit start Gametest"));
 		context.waitTicks(10);
@@ -2061,7 +2074,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("give @a minecraft:coal[minecraft:custom_data={id:\"ENCHANTED_COAL\"}] 32");
 		world.getServer().runCommand("give @a minecraft:diamond[minecraft:custom_data={id:\"JUDGEMENT_CORE\"}] 1");
 		world.getConnection().waitForClientboundPackets();
-		context.waitTicks(12);
+		waitMillis(context, 2000L);
 		check(context.computeOnClient(client -> {
 			dev.rngdropfx.profit.ProfitSession.Item coal = dev.rngdropfx.profit.ProfitTrackers.custom().items.get("ENCHANTED_COAL");
 			return coal != null && coal.count == 32;
@@ -2072,7 +2085,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(4);
 		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().itemCount()) == beforeSacks + 1280,
-				"the sack line was not counted");
+				"the sack line was not counted: before " + beforeSacks + ", then "
+						+ context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().items.entrySet().stream()
+								.map(entry -> entry.getValue().count + " " + entry.getKey()).toList()));
 		// Items moved in a menu do not count: clearing and refilling while the inventory screen is open.
 		context.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player)));
 		context.waitTicks(6);
@@ -2080,10 +2095,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(6);
 		context.runOnClient(client -> client.gui.setScreen(null));
-		context.waitTicks(10);
+		waitMillis(context, 2500L);
 		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.custom().itemCount()) == beforeSacks + 1280,
 				"items that came in while a menu was open were counted");
-		context.waitTicks(30);
+		waitMillis(context, 1500L);
 		context.takeScreenshot("rngdropfx-99w-profit-hud-own");
 		context.runOnClient(client -> client.player.connection.sendCommand("rngfx profit finish"));
 		context.waitTicks(16);
@@ -2098,25 +2113,94 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> menu(client).openTab("profit_saved"));
 		context.waitTicks(12);
 		context.takeScreenshot("rngdropfx-99y-profit-saved");
-		// The Crystal Hollows tracker counted the Nucleus run of section 5 by itself and shows up there.
-		check(context.computeOnClient(client -> {
-			dev.rngdropfx.profit.ProfitTrackers.AreaRecord record = dev.rngdropfx.profit.ProfitTrackers.record(dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS);
-			return record != null && dev.rngdropfx.profit.ProfitTrackers.total(dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS).runs >= 1;
-		}), "the Nucleus run was not counted in the Crystal Hollows tracker");
-		context.runOnClient(client -> menu(client).openTab("profit_areas"));
-		context.waitTicks(12);
-		context.takeScreenshot("rngdropfx-99z-profit-areas");
+		// Every run is an entry of the Nucleus tracker, and nothing else is.
+		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.total(dev.rngdropfx.profit.TrackerId.NUCLEUS).runs) >= 1,
+				"the Nucleus run was not counted");
 		context.runOnClient(client -> {
 			client.gui.screen().onClose();
-			dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS);
+			dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(dev.rngdropfx.profit.ProfitArea.DEEP_CAVERNS);
 		});
-		context.waitTicks(30);
+		waitMillis(context, 1500L);
+		// The result of the run stays on the screen for ten seconds; then what you do goes first.
+		waitMillis(context, 8000L);
+		// Being in a place shows nothing; starting to mine diamonds does.
+		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.digForTest("diamond_ore", 6));
+		world.getServer().runCommand("give @a minecraft:diamond[minecraft:custom_data={id:\"ENCHANTED_DIAMOND\"}] 12");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2000L);
 		check(context.computeOnClient(client -> {
 			dev.rngdropfx.profit.ProfitTrackers.Shown profitShown = dev.rngdropfx.profit.ProfitTrackers.shown();
-			return profitShown != null && profitShown.area() == dev.rngdropfx.profit.ProfitArea.CRYSTAL_HOLLOWS;
-		}), "the area's tracker did not show up in its area");
-		context.takeScreenshot("rngdropfx-99z2-profit-hud-area");
+			return profitShown != null && dev.rngdropfx.profit.TrackerId.of(dev.rngdropfx.profit.Gather.DIAMOND).equals(profitShown.tracker())
+					&& profitShown.session().items.containsKey("ENCHANTED_DIAMOND");
+		}), "mining diamonds did not bring up the diamond tracker: " + context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.report()));
+		context.takeScreenshot("rngdropfx-99z-profit-hud-diamond");
+		// What /gfs brings is no profit.
+		long diamonds = context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount());
+		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.onCommand("gfs ENCHANTED_DIAMOND 64"));
+		world.getServer().runCommand("give @a minecraft:diamond[minecraft:custom_data={id:\"ENCHANTED_DIAMOND\"}] 64");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2000L);
+		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount()) == diamonds, "items out of the sacks were counted");
+		// The Rift, with its own currency; first until what comes in counts again.
+		waitMillis(context, 4000L);
+		context.runOnClient(client -> {
+			dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(dev.rngdropfx.profit.ProfitArea.RIFT);
+			dev.rngdropfx.profit.ProfitTrackers.digForTest("dead_bush", 6);
+		});
+		world.getServer().runCommand("give @a minecraft:lapis_lazuli[minecraft:custom_data={id:\"TIMITE\"}] 5");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2000L);
+		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().items.containsKey("TIMITE")), "the Rift's tracker did not show up");
+		context.takeScreenshot("rngdropfx-99z2-profit-hud-rift");
+		context.runOnClient(client -> {
+			dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(null);
+			ProfitSamples.book();
+			client.gui.setScreen(new RngMenuScreen(null));
+			menu(client).openTab("profit_stats");
+		});
+		context.waitTicks(20);
+		context.takeScreenshot("rngdropfx-99z3-profit-stats");
+		double[] statsMiddle = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
+				client.getWindow().getScreenHeight() * 0.6});
+		context.getInput().setCursorPos(statsMiddle[0], statsMiddle[1]);
+		for (int page = 4; page <= 5; page++) {
+			for (int i = 0; i < 5; i++) {
+				context.getInput().scroll(-1.0);
+				context.waitTicks(1);
+			}
+			context.waitTicks(12);
+			context.takeScreenshot("rngdropfx-99z" + page + "-profit-stats-more");
+		}
+		context.runOnClient(client -> menu(client).openTab("profit_areas"));
+		context.waitTicks(14);
+		context.takeScreenshot("rngdropfx-99z6-profit-trackers");
+		// The runs of the Nucleus, one by one.
+		context.getInput().setCursorPos(640.0, 497.0);
+		context.waitTicks(3);
+		context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+		for (int i = 0; i < 6; i++) {
+			context.getInput().scroll(-1.0);
+			context.waitTicks(1);
+		}
+		context.waitTicks(12);
+		context.takeScreenshot("rngdropfx-99z7-profit-nucleus-runs");
+		context.runOnClient(client -> client.gui.screen().onClose());
+		waitMillis(context, 1500L);
+		// Only the run's result may still stand there, for its minute.
+		check(context.computeOnClient(client -> {
+			dev.rngdropfx.profit.ProfitTrackers.Shown left = dev.rngdropfx.profit.ProfitTrackers.shown();
+			return left == null || dev.rngdropfx.profit.TrackerId.NUCLEUS.equals(left.tracker());
+		}), "a tracker stayed on the screen without an action");
 		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.setAreaForTest(null));
+	}
+
+	/** Waits this long by the clock: the test's ticks can be shorter than a twentieth of a second, the trackers go by the time. */
+	private static void waitMillis(ClientGameTestContext context, long millis) {
+		long end = System.currentTimeMillis() + millis;
+		while (System.currentTimeMillis() < end) {
+			context.waitTicks(2);
+		}
 	}
 
 	private static final String DRAGON_PET_DROP = "tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"

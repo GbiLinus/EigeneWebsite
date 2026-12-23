@@ -125,6 +125,7 @@ public final class RngMenuScreen extends Screen {
 		CLIPS(Category.COLLECTION, Items.OBSERVER, 0xF97362),
 		SHARDS(Category.COLLECTION, Items.PRISMARINE_SHARD, 0x2EE6CF),
 		PROFIT_LIVE(Category.PROFIT, Items.CLOCK, 0xF5C542),
+		PROFIT_STATS(Category.PROFIT, Items.SPYGLASS, 0xFF8A3D),
 		PROFIT_AREAS(Category.PROFIT, Items.FILLED_MAP, 0x79D65A),
 		PROFIT_SAVED(Category.PROFIT, Items.WRITABLE_BOOK, 0x6C8CFF),
 		HUD(Category.DISPLAY, Items.CLOCK, 0x4FA8FF),
@@ -789,13 +790,22 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("profit_settings"), List.of(
 						toggle("profit_tracker", () -> c.profitTracker, v -> c.profitTracker = v),
 						toggle("profit_hud", () -> c.profitHud, v -> c.profitHud = v),
+						toggle("profit_only_active", () -> c.profitOnlyActive, v -> c.profitOnlyActive = v),
+						slider("profit_hide_after", 10, 180, 5, () -> c.profitHideAfter, v -> c.profitHideAfter = (int) Math.round(v),
+								v -> (int) Math.round(v) + " s"),
 						slider("profit_rows", 3, 20, 1, () -> c.profitRows, v -> c.profitRows = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))),
 						toggle("profit_insta", () -> c.profitInstaSell, v -> c.profitInstaSell = v),
 						new Rows.Note(tr("rngdropfx.menu.profit.note"))))));
 		pages.put(Tab.PROFIT_AREAS, List.of(
 				new Section(section("profit_areas"), List.of(
 						new Rows.Note(tr("rngdropfx.menu.profit.areas.note")),
-						new ProfitPanel.Areas(section("profit_areas"))))));
+						new ProfitPanel.Trackers(section("profit_areas"))))));
+		pages.put(Tab.PROFIT_STATS, List.of(
+				new Section(section("profit_overview"), List.of(new ProfitStatsPanel.Overview(section("profit_overview")))),
+				new Section(section("profit_days"), List.of(new ProfitStatsPanel.Days(section("profit_days")))),
+				new Section(section("profit_ranking"), List.of(new ProfitStatsPanel.Ranking(section("profit_ranking")))),
+				new Section(section("profit_items"), List.of(new ProfitStatsPanel.TopItems(section("profit_items")))),
+				new Section(section("profit_left"), List.of(new ProfitStatsPanel.LeftOut(section("profit_left"))))));
 		pages.put(Tab.PROFIT_SAVED, List.of(
 				new Section(section("profit_saved"), List.of(new ProfitPanel.Saved(section("profit_saved"))))));
 

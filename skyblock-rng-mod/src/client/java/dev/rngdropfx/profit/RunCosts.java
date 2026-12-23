@@ -16,34 +16,8 @@ public final class RunCosts {
 			"CONTROL_SWITCH", "SYNTHETIC_HEART", "PRECURSOR_APPARATUS", "GOBLIN_EGG", "GOBLIN_EGG_GREEN", "GOBLIN_EGG_YELLOW", "GOBLIN_EGG_RED",
 			"GOBLIN_EGG_BLUE", "WISHING_COMPASS", "ASCENSION_ROPE", "PICKONIMBUS", "BOB_OMB");
 
-	/** What was used since the last loot bundle. */
-	private final Map<String, ProfitSession.Item> sinceLastRun = new LinkedHashMap<>();
-
 	/** Whether an item counts as a cost when it is used up in the Crystal Hollows. */
 	public static boolean isCost(String id) {
 		return id != null && USED_UP.contains(id);
-	}
-
-	void spend(String key, String name, long count) {
-		if (count > 0) {
-			sinceLastRun.computeIfAbsent(key, k -> new ProfitSession.Item(name, key)).count += count;
-		}
-	}
-
-	void refund(String key, long count) {
-		ProfitSession.Item item = sinceLastRun.get(key);
-		if (item != null && count > 0) {
-			item.count -= count;
-			if (item.count <= 0) {
-				sinceLastRun.remove(key);
-			}
-		}
-	}
-
-	/** What the run that just ended used up; the next one starts at nothing. */
-	Map<String, ProfitSession.Item> takeRun() {
-		Map<String, ProfitSession.Item> run = new LinkedHashMap<>(sinceLastRun);
-		sinceLastRun.clear();
-		return run;
 	}
 }

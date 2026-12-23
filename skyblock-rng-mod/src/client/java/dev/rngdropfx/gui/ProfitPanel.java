@@ -3,15 +3,18 @@ package dev.rngdropfx.gui;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import dev.rngdropfx.config.RngConfig;
-import dev.rngdropfx.profit.ProfitArea;
 import dev.rngdropfx.profit.ProfitSession;
 import dev.rngdropfx.profit.ProfitTable;
 import dev.rngdropfx.profit.ProfitTrackers;
 import dev.rngdropfx.profit.ProfitValues;
+import dev.rngdropfx.profit.TrackerId;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -22,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The rows of the profit pages: the controls of your own tracker (start, pause, finish, save under a name),
- * the tracker that counts now as a table, every area's tracker with its sessions, and your saved trackers.
+ * the tracker that counts now as a table, every tracker with its sessions, and your saved trackers.
  */
 final class ProfitPanel {
 	private ProfitPanel() {
@@ -48,7 +51,7 @@ final class ProfitPanel {
 	}
 
 	/** Buttons laid out from the right, with their hover animation. */
-	private static final class ButtonBar {
+	static final class ButtonBar {
 		private final List<Hit> hits = new ArrayList<>();
 		private final float[] hover = new float[8];
 
@@ -234,7 +237,7 @@ final class ProfitPanel {
 		@Override
 		int height(RngMenuScreen ui, int width) {
 			ProfitTrackers.Shown shown = ProfitTrackers.shown();
-			return shown == null ? 30 : ProfitTable.height(shown.session(), shown.area(), ROWS) + 8;
+			return shown == null ? 30 : ProfitTable.height(shown.session(), shown.tracker(), ROWS, !shown.extra().isEmpty()) + 8;
 		}
 
 		@Override
@@ -245,87 +248,120 @@ final class ProfitPanel {
 						y + 11, Theme.argb(1.0F, Theme.TEXT_MUTED));
 				return;
 			}
-			ProfitTable.draw(graphics, ui.font(), shown.session(), shown.area(), shown.title(), shown.running(), x + 4, y + 4, w - 8, ROWS,
-					RngConfig.get().profitInstaSell, 1.0F);
+			ProfitTable.draw(graphics, ui.font(), shown.session(), shown.tracker(), shown.title(), shown.running(), x + 4, y + 4, w - 8, ROWS,
+					RngConfig.get().profitInstaSell, shown.extra(), 1.0F);
 		}
 	}
 
-	// ----- Every area -----
+	// ----- Every tracker -----
 
-	/** Every area's tracker: what it made so far; click one for its total, its sessions and buttons. */
-	static final class Areas extends Rows.Row {
+	/** Every tracker that counted something, the last used first; click one for its total, its sessions or runs, and buttons. */
+	static final class Trackers extends Rows.Row {
 		private static final int LINE = 22;
+		private static final int SESSION_LINE = 13;
+		private static final int SESSIONS = 10;
+		private static final long KEEP_MS = 500L;
 		private final ButtonBar buttons = new ButtonBar();
-		private final float[] hover = new float[ProfitArea.values().length];
-		private ProfitArea selected = ProfitArea.CRYSTAL_HOLLOWS;
+		private final Map<TrackerId, Float> hover = new HashMap<>();
+		/** What the list shows, worked out twice a second: totals and sessions are sums over many items. */
+		private List<Map.Entry<TrackerId, ProfitSession>> list = List.of();
+		private List<ProfitSession> sessions = List.of();
+		private long listAt;
+		private TrackerId selected;
+		private ProfitSession opened;
 		private boolean confirmReset;
+		private boolean confirmDelete;
+		private int sessionsTop;
 
-		Areas(String title) {
-			super(title, names());
+		Trackers(String title) {
+			super(title, "");
 		}
 
-		private static String names() {
-			StringBuilder text = new StringBuilder();
-			for (ProfitArea area : ProfitArea.values()) {
-				text.append(tr(area.translationKey())).append(' ');
+		private void refresh() {
+			long now = System.currentTimeMillis();
+			if (now - listAt < KEEP_MS) {
+				return;
 			}
-			return text.toString();
+			listAt = now;
+			Map<TrackerId, ProfitSession> totals = new LinkedHashMap<>(ProfitTrackers.totals());
+			// A tracker that is off and empty must stay reachable, to switch it on again.
+			for (String key : RngConfig.get().profitAreasOff) {
+				TrackerId tracker = TrackerId.parse(key);
+				if (tracker != null) {
+					totals.putIfAbsent(tracker, new ProfitSession(tracker, null, 0L));
+				}
+			}
+			list = List.copyOf(totals.entrySet());
+			if (!list.isEmpty() && !totals.containsKey(selected)) {
+				selected = list.get(0).getKey();
+			}
+			sessions = selected == null || list.isEmpty() ? List.of() : ProfitTrackers.sessions(selected);
+			if (opened != null && !sessions.contains(opened)) {
+				opened = null;
+			}
 		}
 
-		private int detailHeight() {
-			ProfitSession total = ProfitTrackers.total(selected);
-			ProfitTrackers.AreaRecord record = ProfitTrackers.record(selected);
-			int history = record == null ? 0 : Math.min(6, record.history.size());
-			return 26 + ProfitTable.height(total, selected, 10) + 14 + Math.max(1, history) * 11 + 8;
+		private ProfitSession totalOf(TrackerId tracker) {
+			for (Map.Entry<TrackerId, ProfitSession> entry : list) {
+				if (entry.getKey().equals(tracker)) {
+					return entry.getValue();
+				}
+			}
+			return new ProfitSession();
 		}
 
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return 6 + ProfitArea.values().length * LINE + detailHeight();
+			refresh();
+			if (list.isEmpty()) {
+				return 30;
+			}
+			int height = 6 + list.size() * LINE + 26 + ProfitTable.height(totalOf(selected), selected, 10, false) + 18
+					+ Math.max(1, Math.min(SESSIONS, sessions.size())) * SESSION_LINE + 6;
+			return opened == null ? height : height + 22 + ProfitTable.height(opened, selected, 12, false) + 6;
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			refresh();
+			buttons.clear();
 			Font font = ui.font();
+			if (list.isEmpty()) {
+				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.trackers.none"), w - Rows.PAD_X * 2), x + Rows.PAD_X, y + 11,
+						Theme.argb(1.0F, Theme.TEXT_MUTED));
+				return;
+			}
 			boolean insta = RngConfig.get().profitInstaSell;
 			int cursor = y + 4;
 			int right = x + w - Rows.PAD_X;
-			for (ProfitArea area : ProfitArea.values()) {
-				int index = area.ordinal();
+			for (Map.Entry<TrackerId, ProfitSession> entry : list) {
+				TrackerId tracker = entry.getKey();
+				ProfitSession total = entry.getValue();
 				boolean over = hovered && mouseY >= cursor && mouseY < cursor + LINE && mouseX >= x && mouseX < x + w;
-				hover[index] = UiDraw.approach(hover[index], over ? 1.0F : 0.0F, ui.dt(), 16.0F);
-				boolean chosen = area == selected;
-				if (chosen || hover[index] > 0.01F) {
+				float glow = UiDraw.approach(hover.getOrDefault(tracker, 0.0F), over ? 1.0F : 0.0F, ui.dt(), 16.0F);
+				hover.put(tracker, glow);
+				boolean chosen = tracker.equals(selected);
+				if (chosen || glow > 0.01F) {
 					UiDraw.roundRect(graphics, x + 4, cursor, x + w - 4, cursor + LINE - 2, 4,
-							Theme.argb(chosen ? 0.9F : 0.6F * hover[index], chosen ? Theme.mix(Theme.HOVER, area.color(), 0.15F) : Theme.HOVER));
+							Theme.argb(chosen ? 0.9F : 0.6F * glow, chosen ? Theme.mix(Theme.HOVER, tracker.color(), 0.15F) : Theme.HOVER));
 				}
-				graphics.item(new ItemStack(area.icon()), x + Rows.PAD_X, cursor + 2);
-				boolean enabled = ProfitTrackers.areaEnabled(area);
-				boolean here = area == ProfitTrackers.currentArea() || area == ProfitTrackers.currentSlayer();
-				String name = tr(area.translationKey());
+				graphics.item(new ItemStack(tracker.icon()), x + Rows.PAD_X, cursor + 2);
+				boolean enabled = ProfitTrackers.enabled(tracker);
+				String name = tracker.title();
 				UiDraw.text(graphics, font, name, x + Rows.PAD_X + 22, cursor + 6,
-						Theme.argb(1.0F, enabled ? Theme.mix(Theme.TEXT, area.color(), 0.25F) : Theme.TEXT_FAINT));
-				int nameEnd = x + Rows.PAD_X + 22 + font.width(name) + 6;
-				if (here) {
-					String tag = tr("rngdropfx.menu.profit.here");
+						Theme.argb(1.0F, enabled ? Theme.mix(Theme.TEXT, tracker.color(), 0.25F) : Theme.TEXT_FAINT));
+				if (ProfitTrackers.isActive(tracker)) {
+					int nameEnd = x + Rows.PAD_X + 22 + font.width(name) + 6;
+					String tag = tr("rngdropfx.menu.profit.counting");
 					UiDraw.roundRect(graphics, nameEnd, cursor + 4, nameEnd + font.width(tag) + 8, cursor + 15, 5, Theme.argb(0.25F, Theme.SUCCESS));
 					UiDraw.text(graphics, font, tag, nameEnd + 4, cursor + 6, Theme.argb(1.0F, Theme.SUCCESS));
 				}
-				// The total and, if one runs, the session.
-				ProfitSession total = ProfitTrackers.total(area);
-				String value;
-				if (!enabled) {
-					value = tr("rngdropfx.menu.profit.off");
-				} else if (total.isEmpty()) {
-					value = "–";
-				} else {
-					ProfitValues.Valuation valuation = ProfitValues.of(total, insta);
-					value = ProfitTable.coins(valuation.total());
-					if (area.countsRuns() && total.runs > 0) {
-						value = tr("rngdropfx.menu.profit.runs_short", total.runs) + "  ·  " + value;
-					}
+				String value = !enabled ? tr("rngdropfx.menu.profit.off") : total.isEmpty() ? "–" : worth(ProfitValues.of(total, insta));
+				if (enabled && tracker.countsRuns() && total.runs > 0) {
+					value = runs(tracker, total.runs) + "  ·  " + value;
 				}
-				UiDraw.text(graphics, font, value, right - font.width(value), cursor + 6, Theme.argb(1.0F, total.isEmpty() ? Theme.TEXT_FAINT : 0xFFD45A));
+				UiDraw.text(graphics, font, value, right - font.width(value), cursor + 6,
+						Theme.argb(1.0F, total.isEmpty() || !enabled ? Theme.TEXT_FAINT : 0xFFD45A));
 				cursor += LINE;
 			}
 			drawDetail(graphics, ui, cursor + 4, mouseX, mouseY, hovered, insta);
@@ -333,63 +369,98 @@ final class ProfitPanel {
 
 		private void drawDetail(GuiGraphicsExtractor graphics, RngMenuScreen ui, int top, int mouseX, int mouseY, boolean hovered, boolean insta) {
 			Font font = ui.font();
-			buttons.clear();
 			int right = x + w - Rows.PAD_X;
 			Paint.fill(graphics, x + Rows.PAD_X, top - 2, right, top - 1, Theme.argb(1.0F, Theme.LINE));
-			ProfitArea area = selected;
-			boolean enabled = ProfitTrackers.areaEnabled(area);
+			TrackerId tracker = selected;
+			boolean enabled = ProfitTrackers.enabled(tracker);
 			int left = buttons.add(graphics, ui, right, top + 2, tr(confirmReset ? "rngdropfx.menu.profit.reset_sure" : "rngdropfx.menu.profit.reset"),
 					false, mouseX, mouseY, hovered, () -> {
 						if (confirmReset) {
-							ProfitTrackers.resetArea(area);
-							confirmReset = false;
-						} else {
-							confirmReset = true;
+							ProfitTrackers.reset(tracker);
 						}
+						confirmReset = !confirmReset;
+						listAt = 0L;
 					});
-			left = buttons.add(graphics, ui, left - 4, top + 2, tr("rngdropfx.menu.profit.end_session"), false, mouseX, mouseY, hovered,
-					() -> ProfitTrackers.endSession(area));
-			buttons.add(graphics, ui, left - 4, top + 2, tr(enabled ? "rngdropfx.menu.profit.switch_off" : "rngdropfx.menu.profit.switch_on"), !enabled,
-					mouseX, mouseY, hovered, () -> {
-						List<String> off = RngConfig.get().profitAreasOff;
-						if (enabled) {
-							off.add(area.id());
-						} else {
-							off.remove(area.id());
-						}
-					});
-			UiDraw.label(graphics, font, tr("rngdropfx.menu.profit.total_of", tr(area.translationKey())), x + Rows.PAD_X, top + 6,
-					Theme.argb(1.0F, Theme.mix(Theme.TEXT_FAINT, area.color(), 0.6F)));
-			int tableTop = top + 24;
-			ProfitSession total = ProfitTrackers.total(area);
-			int height = ProfitTable.draw(graphics, font, total, area, "", false, x + 4, tableTop, w - 8, 10, insta, 1.0F);
-			int cursor = tableTop + height + 2;
-			UiDraw.label(graphics, font, tr("rngdropfx.menu.profit.sessions"), x + Rows.PAD_X, cursor, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			if (!tracker.equals(TrackerId.NUCLEUS)) {
+				left = buttons.add(graphics, ui, left - 4, top + 2, tr("rngdropfx.menu.profit.end_session"), false, mouseX, mouseY, hovered, () -> {
+					ProfitTrackers.endSession(tracker);
+					listAt = 0L;
+				});
+			}
+			left = buttons.add(graphics, ui, left - 4, top + 2, tr(enabled ? "rngdropfx.menu.profit.switch_off" : "rngdropfx.menu.profit.switch_on"),
+					!enabled, mouseX, mouseY, hovered, () -> ProfitTrackers.setEnabled(tracker, !enabled));
+			UiDraw.label(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.total_of", tracker.title()), (left - x - Rows.PAD_X - 8) * 3 / 4),
+					x + Rows.PAD_X, top + 6, Theme.argb(1.0F, Theme.mix(Theme.TEXT_FAINT, tracker.color(), 0.6F)));
+			int cursor = top + 24;
+			cursor += ProfitTable.draw(graphics, font, totalOf(tracker), tracker, "", false, x + 4, cursor, w - 8, 10, insta, "", 1.0F) + 2;
+			boolean nucleus = tracker.equals(TrackerId.NUCLEUS);
+			UiDraw.label(graphics, font, tr(nucleus ? "rngdropfx.menu.profit.run_list" : "rngdropfx.menu.profit.sessions"), x + Rows.PAD_X, cursor,
+					Theme.argb(1.0F, Theme.TEXT_FAINT));
+			if (nucleus && sessions.size() > 1) {
+				drawBest(graphics, font, right, cursor, insta);
+			}
 			cursor += 12;
-			ProfitTrackers.AreaRecord record = ProfitTrackers.record(area);
-			List<ProfitSession> sessions = new ArrayList<>();
-			if (record != null && record.session != null && !record.session.isEmpty()) {
-				sessions.add(record.session);
-			}
-			if (record != null) {
-				sessions.addAll(record.history);
-			}
+			sessionsTop = cursor;
 			if (sessions.isEmpty()) {
-				UiDraw.text(graphics, font, tr("rngdropfx.menu.profit.no_sessions"), x + Rows.PAD_X, cursor, Theme.argb(1.0F, Theme.TEXT_FAINT));
+				UiDraw.text(graphics, font, tr("rngdropfx.menu.profit.no_sessions"), x + Rows.PAD_X, cursor + 2, Theme.argb(1.0F, Theme.TEXT_FAINT));
 				return;
 			}
-			for (int i = 0; i < Math.min(6, sessions.size()); i++) {
+			int runs = totalOf(tracker).runs;
+			for (int i = 0; i < Math.min(SESSIONS, sessions.size()); i++) {
 				ProfitSession session = sessions.get(i);
 				ProfitValues.Valuation valuation = ProfitValues.of(session, insta);
-				String when = session.finished() ? date(session.startedAt) : tr("rngdropfx.menu.profit.now");
-				String runs = area.countsRuns() ? "  ·  " + tr("rngdropfx.menu.profit.runs_short", session.runs) : "";
-				String line = when + "  ·  " + ProfitTable.duration(session.activeMs) + runs;
-				UiDraw.text(graphics, font, line, x + Rows.PAD_X, cursor, Theme.argb(1.0F, session.finished() ? Theme.TEXT_SUB : Theme.SUCCESS));
-				String value = ProfitTable.coins(valuation.total()) + (valuation.perHour() > 0 ? "  (" + tr("rngdropfx.profit.per_hour",
-						ProfitTable.coins(valuation.perHour())) + ")" : "");
-				UiDraw.text(graphics, font, value, right - font.width(value), cursor, Theme.argb(1.0F, 0xFFD45A));
-				cursor += 11;
+				boolean over = hovered && mouseY >= cursor && mouseY < cursor + SESSION_LINE;
+				if (over || session == opened) {
+					UiDraw.roundRect(graphics, x + 4, cursor, x + w - 4, cursor + SESSION_LINE - 1, 3, Theme.argb(session == opened ? 0.9F : 0.5F, Theme.HOVER));
+				}
+				String line = session.finished() ? date(session.startedAt) : tr("rngdropfx.menu.profit.now");
+				if (nucleus) {
+					line = "#" + (runs - i) + "  ·  " + line;
+				}
+				line += "  ·  " + ProfitTable.duration(session.activeMs);
+				if (tracker.countsRuns() && !nucleus) {
+					line += "  ·  " + runs(tracker, session.runs);
+				} else if (tracker.gather() != null && session.place() != null) {
+					line += "  ·  " + tr(session.place().translationKey());
+				}
+				if (valuation.costs() > 0) {
+					line += "  ·  " + tr("rngdropfx.profit.costs_total", ProfitTable.coins(-valuation.costs()));
+				}
+				String value = worth(valuation);
+				if (valuation.perHour() > 0 && !nucleus) {
+					value += "  (" + tr("rngdropfx.profit.per_hour", ProfitTable.coins(valuation.perHour())) + ")";
+				}
+				UiDraw.text(graphics, font, UiDraw.ellipsize(font, line, right - x - Rows.PAD_X - font.width(value) - 8), x + Rows.PAD_X, cursor + 2,
+						Theme.argb(1.0F, session.finished() ? Theme.TEXT_SUB : Theme.SUCCESS));
+				UiDraw.text(graphics, font, value, right - font.width(value), cursor + 2, Theme.argb(1.0F, valuation.total() < 0 ? Theme.DANGER : 0xFFD45A));
+				cursor += SESSION_LINE;
 			}
+			if (opened == null) {
+				return;
+			}
+			ProfitSession session = opened;
+			cursor += 4;
+			buttons.add(graphics, ui, right, cursor, tr(confirmDelete ? "rngdropfx.menu.profit.delete_sure" : "rngdropfx.menu.profit.delete"), false, mouseX,
+					mouseY, hovered, () -> {
+						if (confirmDelete) {
+							ProfitTrackers.delete(session);
+							opened = null;
+							listAt = 0L;
+						}
+						confirmDelete = !confirmDelete;
+					});
+			UiDraw.label(graphics, font, tr("rngdropfx.menu.profit.delete_hint"), x + Rows.PAD_X, cursor + 4, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			ProfitTable.draw(graphics, font, session, tracker, date(session.startedAt), false, x + 4, cursor + 20, w - 8, 12, insta, "", 1.0F);
+		}
+
+		/** The best of the runs in the list and their mean time. */
+		private void drawBest(GuiGraphicsExtractor graphics, Font font, int right, int top, boolean insta) {
+			long best = Long.MIN_VALUE;
+			for (ProfitSession run : sessions) {
+				best = Math.max(best, ProfitValues.of(run, insta).total());
+			}
+			String text = tr("rngdropfx.menu.profit.best_run", ProfitTable.coins(best));
+			UiDraw.text(graphics, font, text, right - font.width(text), top, Theme.argb(1.0F, Theme.TEXT_MUTED));
 		}
 
 		@Override
@@ -398,9 +469,18 @@ final class ProfitPanel {
 				return true;
 			}
 			int index = (int) ((mouseY - y - 4) / LINE);
-			if (mouseY >= y + 4 && index >= 0 && index < ProfitArea.values().length) {
-				selected = ProfitArea.values()[index];
+			if (mouseY >= y + 4 && index >= 0 && index < list.size()) {
+				selected = list.get(index).getKey();
+				opened = null;
 				confirmReset = false;
+				listAt = 0L;
+				ui.clickSound(1.0F);
+				return true;
+			}
+			int row = (int) ((mouseY - sessionsTop) / SESSION_LINE);
+			if (mouseY >= sessionsTop && row >= 0 && row < Math.min(SESSIONS, sessions.size())) {
+				opened = opened == sessions.get(row) ? null : sessions.get(row);
+				confirmDelete = false;
 				ui.clickSound(1.0F);
 				return true;
 			}
@@ -409,8 +489,27 @@ final class ProfitPanel {
 
 		@Override
 		boolean clickableAt(double mouseX, double mouseY) {
-			return buttons.over(mouseX, mouseY) || (mouseY >= y + 4 && mouseY < y + 4 + ProfitArea.values().length * LINE);
+			return buttons.over(mouseX, mouseY) || mouseY >= y + 4 && mouseY < y + 4 + list.size() * LINE
+					|| mouseY >= sessionsTop && mouseY < sessionsTop + Math.min(SESSIONS, sessions.size()) * SESSION_LINE;
 		}
+	}
+
+	/** Coins, and Motes beside them in the Rift. */
+	static String worth(ProfitValues.Valuation valuation) {
+		if (valuation.motes() == 0L) {
+			return ProfitTable.coins(valuation.total());
+		}
+		String motes = tr("rngdropfx.profit.motes", ProfitTable.coins(valuation.motes()));
+		return valuation.total() == 0L ? motes : motes + "  ·  " + ProfitTable.coins(valuation.total());
+	}
+
+	/** "12 Runs", "12 Bosses" or "12 Chests". */
+	static String runs(TrackerId tracker, int count) {
+		return tr(switch (tracker.activity()) {
+			case SLAYER -> "rngdropfx.menu.profit.bosses_short";
+			case DUNGEON, KUUDRA -> "rngdropfx.menu.profit.chests_short";
+			default -> "rngdropfx.menu.profit.runs_short";
+		}, count);
 	}
 
 	// ----- Saved trackers -----
@@ -434,7 +533,7 @@ final class ProfitPanel {
 			}
 			int height = 6 + saved.size() * LINE;
 			if (selected != null && saved.contains(selected)) {
-				height += 26 + ProfitTable.height(selected, null, 12) + 6;
+				height += 26 + ProfitTable.height(selected, null, 12, false) + 6;
 			}
 			return height;
 		}
@@ -482,7 +581,7 @@ final class ProfitPanel {
 						}
 					});
 			UiDraw.label(graphics, font, session.name, x + Rows.PAD_X, cursor + 4, Theme.argb(1.0F, Theme.TEXT_FAINT));
-			ProfitTable.draw(graphics, font, session, null, session.name, false, x + 4, cursor + 22, w - 8, 12, insta, 1.0F);
+			ProfitTable.draw(graphics, font, session, null, session.name, false, x + 4, cursor + 22, w - 8, 12, insta, "", 1.0F);
 		}
 
 		@Override

@@ -85,17 +85,21 @@ public final class RngConfig {
 	 */
 	public String dyeTotem = DyeTotem.FLIGHT.name();
 	/**
-	 * Profit trackers: every area and slayer quest counts what comes in (items picked up, items into the sacks,
-	 * Crystal Nucleus loot bundles, coins) and saves it by itself; plus your own tracker.
+	 * Profit trackers: whatever you do (mining diamonds, fishing, a slayer quest, Nucleus runs, the Rift) counts what
+	 * comes in on a tracker of its own and saves it by itself; plus your own tracker.
 	 */
 	public boolean profitTracker = true;
-	/** The profit tracker panel on the screen: your own tracker, or the one of the area you are in. */
+	/** The profit tracker panel on the screen: your own tracker, or the one of what you do. */
 	public boolean profitHud = true;
 	/** How many items the profit panel lists, 3 to 20. */
 	public int profitRows = 8;
+	/** Show a tracker only while you do what it counts; otherwise it stays as long as you are in the place. */
+	public boolean profitOnlyActive = true;
+	/** How many seconds after the last sign of the action the tracker leaves the screen. */
+	public int profitHideAfter = 30;
 	/** Bazaar items at the instant sell price instead of the sell order price. */
 	public boolean profitInstaSell = false;
-	/** Areas whose tracker is switched off, by id ("CRYSTAL_HOLLOWS"). */
+	/** Trackers that are switched off, by key ("MINING/COAL", "OTHER/HUB"), or a whole kind ("FISHING"). */
 	public List<String> profitAreasOff = new ArrayList<>();
 	/**
 	 * Writes chat lines that look like drops into {@code .minecraft/rngdropfx/chat-log.txt}, those the mod
@@ -923,6 +927,7 @@ public final class RngConfig {
 		profitAreasOff = profitAreasOff == null ? new ArrayList<>() : new ArrayList<>(profitAreasOff);
 		profitAreasOff.removeIf(id -> id == null);
 		profitRows = Math.max(3, Math.min(20, profitRows));
+		profitHideAfter = Math.max(10, Math.min(180, profitHideAfter));
 		if (voidgloomMinTier == null) {
 			voidgloomMinTier = "CRAZY_RARE";
 		}

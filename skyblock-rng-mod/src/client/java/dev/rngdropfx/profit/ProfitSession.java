@@ -13,8 +13,12 @@ import java.util.Map;
 public final class ProfitSession {
 	/** The name the player gave it, or an empty one. */
 	public String name = "";
-	/** A {@link ProfitArea} id, or "CUSTOM" for the player's own tracker. */
+	/** The {@link ProfitArea} it happened in, or "CUSTOM" for the player's own tracker. */
 	public String area = "";
+	/** The {@link TrackerId} it belongs to, as its key; empty for the player's own. */
+	public String tracker = "";
+	/** Its number, the same in every file, so nothing is ever booked twice; empty for the player's own and for totals. */
+	public String id = "";
 	/** When it started and ended (0: still running), in milliseconds since 1970. */
 	public long startedAt;
 	public long endedAt;
@@ -22,21 +26,34 @@ public final class ProfitSession {
 	public long activeMs;
 	/** When something last came in, in milliseconds since 1970. */
 	public long lastGainAt;
-	/** Crystal Nucleus runs. */
+	/** The last sign of the action, in milliseconds since 1970. */
+	public long lastActionAt;
+	/** Crystal Nucleus runs, slayer bosses or reward chests. */
 	public int runs;
 	/** Coins that came into the purse. */
 	public long coins;
+	/** Coins it cost to start: slayer quests and reward chests. */
+	public long spent;
+	/** Motes that came into the Rift's purse, and what was paid there. */
+	public long motes;
+	public long spentMotes;
 	/** What came in, by item: the SkyBlock ID or, without one, the name's key. */
 	public Map<String, Item> items = new LinkedHashMap<>();
-	/** What a Crystal Nucleus run used up that was not found on the way: the Jungle Key, the robot parts, the egg. */
+	/** What it used up that was not found on the way: a Nucleus run's Jungle Key and robot parts, a Kuudra Key. */
 	public Map<String, Item> costs = new LinkedHashMap<>();
+
+	/** What stands in an item's {@code market} when its price is in Motes. */
+	public static final String MOTES = "MOTES";
+
+	/** The market of an item that had no price when the session was booked: it stays without one. */
+	public static final String NONE = "NONE";
 
 	/** One kind of item. {@code each} and {@code market} are the price when the session ended, if it did. */
 	public static final class Item {
 		public String name = "";
 		public String id = "";
 		public long count;
-		public long each;
+		public double each;
 		public String market = "";
 
 		public Item() {
@@ -55,6 +72,29 @@ public final class ProfitSession {
 		this.area = area;
 		this.name = name == null ? "" : name;
 		this.startedAt = now;
+	}
+
+	/** A tracker's session. */
+	public ProfitSession(TrackerId tracker, ProfitArea place, long now) {
+		this(place == null ? "" : place.id(), "", now);
+		this.tracker = tracker.key();
+		this.id = Long.toString(now, 36) + "-" + Integer.toString(java.util.concurrent.ThreadLocalRandom.current().nextInt(0x3FFFFFFF), 36);
+		this.lastActionAt = now;
+	}
+
+	/** The tracker it belongs to, or null for the player's own. */
+	public TrackerId trackerId() {
+		return TrackerId.parse(tracker);
+	}
+
+	/** Where it happened, or null. */
+	public ProfitArea place() {
+		return ProfitArea.parse(area);
+	}
+
+	/** Whether it happened in the Rift, where items are worth Motes. */
+	public boolean inRift() {
+		return place() == ProfitArea.RIFT;
 	}
 
 	/** Adds {@code count} of an item, filed under {@code key}. */
@@ -115,6 +155,13 @@ public final class ProfitSession {
 		}
 	}
 
+	public void addMotes(long amount, long now) {
+		if (amount > 0) {
+			motes += amount;
+			lastGainAt = now;
+		}
+	}
+
 	public void addRun(long now) {
 		runs++;
 		lastGainAt = now;
@@ -122,7 +169,7 @@ public final class ProfitSession {
 
 	/** Whether anything came in yet. */
 	public boolean isEmpty() {
-		return items.isEmpty() && costs.isEmpty() && coins == 0 && runs == 0;
+		return items.isEmpty() && costs.isEmpty() && coins == 0 && motes == 0 && spent == 0 && spentMotes == 0 && runs == 0;
 	}
 
 	public boolean finished() {
@@ -157,6 +204,12 @@ public final class ProfitSession {
 		copy.lastGainAt = lastGainAt;
 		copy.runs = runs;
 		copy.coins = coins;
+		copy.tracker = tracker;
+		copy.id = id;
+		copy.lastActionAt = lastActionAt;
+		copy.spent = spent;
+		copy.motes = motes;
+		copy.spentMotes = spentMotes;
 		copyItems(items, copy.items);
 		copyItems(costs, copy.costs);
 		return copy;
@@ -172,21 +225,67 @@ public final class ProfitSession {
 		}
 	}
 
+	/** Adds the items; one that has a price of its own keeps what all of them were worth, so its price becomes the mean. */
 	private static void mergeItems(Map<String, Item> from, Map<String, Item> to) {
 		for (Map.Entry<String, Item> entry : from.entrySet()) {
-			Item item = to.computeIfAbsent(entry.getKey(), k -> new Item(entry.getValue().name, entry.getValue().id));
-			item.count += entry.getValue().count;
+			Item more = entry.getValue();
+			Item item = to.computeIfAbsent(entry.getKey(), k -> new Item(more.name, more.id));
+			if (!more.market.isEmpty()) {
+				boolean coins = !item.market.equals(MOTES) && !item.market.equals(NONE) && !item.market.isEmpty();
+				if (item.count <= 0 || item.market.isEmpty()) {
+					item.market = more.market;
+					item.each = more.each;
+				} else {
+					item.each = (item.each * item.count + more.each * more.count) / (item.count + more.count);
+					item.market = coins || more.market.equals(NONE) ? item.market : more.market;
+				}
+			}
+			item.count += more.count;
 		}
 	}
 
-	/** Adds everything of {@code other} to this one: items, costs, coins, runs and time. */
+	private static void subtractItems(Map<String, Item> from, Map<String, Item> less) {
+		for (Map.Entry<String, Item> entry : less.entrySet()) {
+			Item item = from.get(entry.getKey());
+			if (item == null) {
+				continue;
+			}
+			long left = item.count - entry.getValue().count;
+			if (left <= 0) {
+				from.remove(entry.getKey());
+				continue;
+			}
+			if (!item.market.isEmpty() && !entry.getValue().market.isEmpty()) {
+				item.each = Math.max(0.0, (item.each * item.count - entry.getValue().each * entry.getValue().count) / left);
+			}
+			item.count = left;
+		}
+	}
+
+	/** Adds everything of {@code other} to this one: items, costs, coins, Motes, runs and time. */
 	public void merge(ProfitSession other) {
 		mergeItems(other.items, items);
 		mergeItems(other.costs, costs);
 		coins += other.coins;
+		spent += other.spent;
+		motes += other.motes;
+		spentMotes += other.spentMotes;
 		runs += other.runs;
 		activeMs += other.activeMs;
 		lastGainAt = Math.max(lastGainAt, other.lastGainAt);
+		lastActionAt = Math.max(lastActionAt, other.lastActionAt);
+	}
+
+	/** Takes everything of {@code other} off again, e.g. a session you delete. */
+	public void subtract(ProfitSession other) {
+		subtractItems(items, other.items);
+		subtractItems(costs, other.costs);
+		coins = Math.max(0L, coins - other.coins);
+		spent = Math.max(0L, spent - other.spent);
+		motes = Math.max(0L, motes - other.motes);
+		spentMotes = Math.max(0L, spentMotes - other.spentMotes);
+		runs = Math.max(0, runs - other.runs);
+		activeMs = Math.max(0L, activeMs - other.activeMs);
 	}
 
 	/** Repairs what a hand-edited or older file may lack. */
@@ -202,6 +301,15 @@ public final class ProfitSession {
 		activeMs = Math.max(0L, activeMs);
 		runs = Math.max(0, runs);
 		coins = Math.max(0L, coins);
+		spent = Math.max(0L, spent);
+		motes = Math.max(0L, motes);
+		spentMotes = Math.max(0L, spentMotes);
+		if (tracker == null) {
+			tracker = "";
+		}
+		if (id == null) {
+			id = "";
+		}
 	}
 
 	private static Map<String, Item> repairItems(Map<String, Item> items) {
