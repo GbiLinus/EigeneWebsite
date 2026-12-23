@@ -1180,6 +1180,7 @@ final class TikiAnimation implements HudAnimation {
 				}
 				beams(graphics);
 				cursorLight(graphics);
+				auraFrames(graphics);
 				sparks(graphics);
 			} else if (part == finale) {
 				for (int r = 0; r < TikiTower.ROWS; r++) {
@@ -1227,17 +1228,54 @@ final class TikiAnimation implements HudAnimation {
 			float unit = camera.zoom * p[2];
 			float seen = in < LAND ? 1.0F : 1.0F - (in - LAND) / 0.05F;
 			Shapes.light(graphics, p[0], p[1], 1.35F * unit, FxMath.argb(0.42F * seen, 0xFFC860));
+			square(graphics, row, box, 1.5F, 0xFFE08A, seen);
+		}
+
+		/** A frame of light around a block. */
+		private void square(GuiGraphicsExtractor graphics, int r, int box, float wide, int color, float seen) {
 			float h = SIZE * 0.53F;
-			float z = 0.40F;
 			float[][] at = new float[4][3];
 			for (int i = 0; i < 4; i++) {
-				camera.project(blockX(box) + (i == 0 || i == 3 ? -h : h), blockY(row) + (i < 2 ? h : -h), z, at[i]);
+				camera.project(blockX(box) + (i == 0 || i == 3 ? -h : h), blockY(r) + (i < 2 ? h : -h), 0.40F, at[i]);
 			}
 			for (int i = 0; i < 4; i++) {
 				float[] a = at[i];
 				float[] b = at[(i + 1) % 4];
-				Sprites.bar(graphics, a[0], a[1], b[0], b[1], 1.5F, FxMath.argb(seen, 0xFFE08A));
-				Shapes.light(graphics, a[0], a[1], 5.0F, FxMath.argb(0.8F * seen, 0xFFD070));
+				Sprites.bar(graphics, a[0], a[1], b[0], b[1], wide, FxMath.argb(seen, color));
+				Shapes.light(graphics, a[0], a[1], 3.4F * wide, FxMath.argb(0.8F * seen, color));
+			}
+		}
+
+		/** In the top row the aura counts: the masks of the last two rows stand in a frame of theirs, so you see if they match. */
+		private void auraFrames(GuiGraphicsExtractor graphics) {
+			if (row < TikiTower.ROWS - 1) {
+				return;
+			}
+			float in = sinceRow(row, t);
+			float breath = 0.82F + 0.18F * (float) Math.sin(t * 7.0F);
+			for (int r = row - 1; r <= row; r++) {
+				float seen = FxMath.clamp01((in - (r == row ? LAND + 0.18F : 0.10F)) / 0.12F) * breath;
+				float missed = r == row && !tower.climbs(row) ? sinceVerdict() : -1.0F;
+				if (missed >= 0.0F) {
+					// The wrong one goes out like a bad lamp.
+					seen *= FilmRig.noise(t * 22.0F, 91) > -0.1F ? 1.0F : 0.25F;
+				}
+				if (seen <= 0.01F) {
+					continue;
+				}
+				int box = tower.pick[r];
+				int aura = tower.auraColor(r, box);
+				square(graphics, r, box, 2.6F, aura, 0.75F * seen);
+				square(graphics, r, box, 1.1F, FxMath.mix(aura, 0xFFFFFF, 0.55F), seen);
+				camera.project(blockX(box), blockY(r), 0.35F, p);
+				float unit = camera.zoom * p[2];
+				for (int i = 0; i < 10; i++) {
+					// Wisps that rise from its edges.
+					float run = (t * 0.9F + i / 10.0F) % 1.0F;
+					float side = (i % 2 == 0 ? -1.0F : 1.0F) * (0.62F + 0.10F * Shapes.hash(r * 32 + i + 700));
+					Paint.sprite(graphics, SMOKE.at(0.08F + 0.7F * run), p[0] + side * unit * SIZE * 0.85F, p[1] + unit * (0.7F - 1.5F * run), unit * (0.24F + 0.24F * run), unit * (0.36F + 0.34F * run),
+							i * 1.3F, FxMath.argb(0.60F * seen * FxMath.clamp01(run * 5.0F) * (1.0F - run), aura), true);
+				}
 			}
 		}
 
@@ -1509,13 +1547,15 @@ final class TikiAnimation implements HudAnimation {
 			if (since < 0.0F) {
 				return;
 			}
+			float seen = 1.0F - FxMath.clamp01(tower.climbs(row) ? (since - 0.2F) / 0.1F : (since - 0.75F) / 0.15F);
+			// The word needs a calm ground: what is behind it can be as bright as itself.
+			Paint.fillGradient(graphics, 0, (int) BARS, (int) W, 58, FxMath.argb(0.72F * seen * FxMath.clamp01(since / 0.08F), 0x050A0C), 0x00050A0C);
 			if (!tower.climbs(row)) {
 				String key = tower.miss == TikiTower.Miss.AURA ? "rngdropfx.tiki.wrong_aura" : "rngdropfx.tiki.wrong_eyes";
-				slam(graphics, Component.translatable(key).getString(), since, 24.0F, 1.7F, MISS, 1.0F - FxMath.clamp01((since - 0.75F) / 0.15F));
+				slam(graphics, Component.translatable(key).getString(), since, 24.0F, 1.7F, MISS, seen);
 			} else {
 				String key = row == 0 ? "rngdropfx.tiki.eyes_set" : "rngdropfx.tiki.match";
-				slam(graphics, Component.translatable(key).getString(), since, 24.0F, row == 0 ? 1.5F : 1.8F + 0.2F * row, row == 0 ? eyes() : MATCH,
-						1.0F - FxMath.clamp01((since - 0.2F) / 0.1F));
+				slam(graphics, Component.translatable(key).getString(), since, 24.0F, row == 0 ? 1.5F : 1.8F + 0.2F * row, row == 0 ? eyes() : MATCH, seen);
 			}
 		}
 
