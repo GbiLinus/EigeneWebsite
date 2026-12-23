@@ -2263,25 +2263,26 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the switch did not choose the new Phoenix film");
 		waitForPhase(context, "FLIGHT");
 		context.waitTicks(64);
-		checkNotBlack(context.takeScreenshot("rngdropfx-40b-singularity-flight"));
+		checkNotBlack(context.takeScreenshot("rngdropfx-40b-singularity-flight"), IN_BLACK_SPACE);
 		waitForPhase(context, "BIRTH");
 		context.waitTicks(30);
-		checkNotBlack(context.takeScreenshot("rngdropfx-40c-singularity-birth"));
+		checkNotBlack(context.takeScreenshot("rngdropfx-40c-singularity-birth"), IN_BLACK_SPACE);
 		waitForPhase(context, "FEED");
 		context.waitTicks(40);
-		checkNotBlack(context.takeScreenshot("rngdropfx-40d-singularity-feed"));
+		checkNotBlack(context.takeScreenshot("rngdropfx-40d-singularity-feed"), IN_BLACK_SPACE);
 		waitForPhase(context, "COLLAPSE");
-		context.waitTicks(14);
-		checkNotBlack(context.takeScreenshot("rngdropfx-40e-singularity-collapse"));
+		// Before it is only a point of light.
+		context.waitTicks(8);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40e-singularity-collapse"), IN_BLACK_SPACE);
 		waitForPhase(context, "NOVA");
 		context.waitTicks(10);
 		checkNotBlack(context.takeScreenshot("rngdropfx-40f-singularity-nova"));
 		waitForPhase(context, "REBIRTH");
 		context.waitTicks(40);
-		checkNotBlack(context.takeScreenshot("rngdropfx-40g-singularity-rebirth"));
+		checkNotBlack(context.takeScreenshot("rngdropfx-40g-singularity-rebirth"), IN_BLACK_SPACE);
 		waitForPhase(context, "REVEAL");
 		context.waitTicks(36);
-		checkNotBlack(context.takeScreenshot("rngdropfx-40h-singularity-reveal"));
+		checkNotBlack(context.takeScreenshot("rngdropfx-40h-singularity-reveal"), IN_BLACK_SPACE);
 		for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
 			context.waitTicks(2);
 		}
@@ -2574,8 +2575,16 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** The Phoenix film plays in black space on purpose: there only the bird, the embers and the ring give light. */
+	private static final int IN_BLACK_SPACE = 5;
+
 	/** A film may be dark, but never a black picture: a fifth of what lies between its bars must show something. */
 	private static void checkNotBlack(Path screenshot) {
+		checkNotBlack(screenshot, 20);
+	}
+
+	/** @param percent how much of the picture must show something */
+	private static void checkNotBlack(Path screenshot, int percent) {
 		int seen = 0;
 		int all = 0;
 		try (InputStream in = Files.newInputStream(screenshot); NativeImage image = NativeImage.read(in)) {
@@ -2591,7 +2600,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
-		check(seen * 5 >= all, "a black picture: " + screenshot.getFileName() + " (" + 100 * seen / Math.max(1, all) + "% of it shows something)");
+		check(seen * 100L >= (long) percent * all, "a black picture: " + screenshot.getFileName() + " (" + 100 * seen / Math.max(1, all) + "% of it shows something)");
 	}
 
 	private static void check(boolean condition, String message) {
