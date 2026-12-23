@@ -38,6 +38,20 @@ class AnimationSwitchesTest {
 	}
 
 	@Test
+	void theTikiFilmFillsTheScreenOnceAfterTheUpdate() {
+		RngConfig config = new RngConfig();
+		config.setFullscreen(AnimationKind.TIKI, false);
+		config.setFullscreen(AnimationKind.SCATHA, false);
+		config.repairValues();
+		assertTrue(config.isFullscreen(AnimationKind.TIKI));
+		assertFalse(config.isFullscreen(AnimationKind.SCATHA));
+		// From then on the player's own switch counts.
+		config.setFullscreen(AnimationKind.TIKI, false);
+		config.repairValues();
+		assertFalse(config.isFullscreen(AnimationKind.TIKI));
+	}
+
+	@Test
 	void missingMapsFallBackToTheDefaults() {
 		RngConfig config = new RngConfig();
 		config.fullscreen = null;

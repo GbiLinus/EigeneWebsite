@@ -101,6 +101,13 @@ public final class Plate {
 		Paint.sprite(graphics, picture, x, y, STAGE_WIDTH - x, STAGE_HEIGHT - y, argb);
 	}
 
+	/** Adds the picture to what is below it: for a set that holds only the light of some lamps, in any colour. */
+	public void light(GuiGraphicsExtractor graphics, int argb) {
+		float x = STAGE_WIDTH * (1.0F - REACH) / 2.0F;
+		float y = STAGE_HEIGHT * (1.0F - REACH) / 2.0F;
+		Paint.light(graphics, picture, x, y, STAGE_WIDTH - x, STAGE_HEIGHT - y, argb);
+	}
+
 	/** Draws once more what stands before the actors. */
 	public void drawCutout(GuiGraphicsExtractor graphics, int argb) {
 		if (cutout == null) {

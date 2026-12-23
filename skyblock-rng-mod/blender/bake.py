@@ -22,20 +22,22 @@ SHEETS = {
     "smoke": ["smoke", "mist"],
     "revenant": ["blade"],
     "scatha": ["bullet"],
+    "tiki": ["tower", "tower_fire"],
     "voidfire": ["voidfire"],
 }
 # Sheets of paint: red is how light falls on it, green its gloss. The game's shader adds the colour.
 WET = {"paint", "slosh"}
 # Sheets kept as JPEG with a grey picture of what they cover: a third of the size, and nobody sees it in motion.
-PHOTOS = {"dragon", "voidfire", "phoenix", "anime", "fire", "cinema", "smoke", "scatha", "revenant", "plinko"}
-SCRIPTS = ["light", "paint", "fire", "dragon", "creatures", "casino", "anime", "cinema", "guillotine", "graveyard", "bullet", "cavern"]
+PHOTOS = {"dragon", "voidfire", "phoenix", "anime", "fire", "cinema", "smoke", "scatha", "revenant", "plinko", "tiki"}
+SCRIPTS = ["light", "paint", "fire", "dragon", "creatures", "casino", "anime", "cinema", "guillotine", "graveyard", "bullet", "cavern", "tiki", "bayou"]
 
 
 def shots():
     """The painted sets, by film and camera."""
+    import bayou
     import cavern
     import graveyard
-    return {"revenant": graveyard.SHOTS, "scatha": cavern.SHOTS}
+    return {"revenant": graveyard.SHOTS, "scatha": cavern.SHOTS, "tiki": bayou.SHOTS}
 
 
 if __name__ == "__main__":

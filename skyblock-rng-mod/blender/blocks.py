@@ -436,9 +436,11 @@ def haze(eye, rays, away, thickness, height):
     """How much air lies between the camera and what a pixel shows, when it is thickest on the ground."""
     y0 = eye[1]
     y1 = y0 + rays[..., 1] * away
-    dy = np.where(np.abs(y1 - y0) < 1e-3, 1e-3, y1 - y0)
-    # Never thicker than on the ground itself.
+    level = np.abs(y1 - y0) < 1e-2
+    dy = np.where(level, 1.0, y1 - y0)
+    # Never thicker than on the ground itself; a look along the ground stays in one layer all the way.
     layer = height * (np.exp(-np.maximum(y0, 0) / height) - np.exp(-np.maximum(y1, 0) / height)) / dy
+    layer = np.where(level, np.exp(-np.maximum(y0, 0) / height), layer)
     return 1 - np.exp(-thickness * away * np.abs(layer))
 
 

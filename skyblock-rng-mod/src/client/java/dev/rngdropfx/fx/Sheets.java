@@ -34,7 +34,7 @@ final class Sheets {
 				Atlas.prepare("revenant", "paint", "smoke");
 				RevenantAnimation.prepare();
 			}
-			case TIKI -> Atlas.prepare("fire");
+			case TIKI -> Atlas.prepare("fire", "smoke", "tiki");
 			default -> {
 			}
 		}

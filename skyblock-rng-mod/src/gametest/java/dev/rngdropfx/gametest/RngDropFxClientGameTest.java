@@ -1079,8 +1079,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(3);
 		check("TikiAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "/rngfx tiki dye did nothing");
-		waitForPhase(context, "ROW4");
-		context.waitTicks(24);
+		waitForPhase(context, "FINALE");
+		context.waitTicks(20);
 		context.takeScreenshot("rngdropfx-80-tiki-perfect");
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		context.waitTicks(10);

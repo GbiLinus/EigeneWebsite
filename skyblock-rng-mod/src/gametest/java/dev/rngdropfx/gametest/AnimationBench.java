@@ -101,6 +101,7 @@ public class AnimationBench implements FabricClientGameTest {
 		map.put("revenant_poor", () -> manager.triggerRevenant(RngCommands.revenantSample(false), 1, false));
 		map.put("scatha", () -> manager.triggerScatha(RngCommands.scathaSample(), 1));
 		map.put("tiki", () -> manager.triggerTiki(RngCommands.tikiSample(4), 1));
+		map.put("tikimiss", () -> manager.triggerTiki(RngCommands.tikiSample(2), 1));
 		return map;
 	}
 

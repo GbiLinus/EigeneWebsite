@@ -150,6 +150,8 @@ Unter Anzeige → **Max-Enchants** heben sich Verzauberungen auf ihrem höchsten
 
 Das Tempo ist einstellbar (0 steht still), Ultimates zählen auf Wunsch nicht mit, Fett geht auch. Eine Vorschau zeigt alles sofort. Es gilt für jedes Item mit Verzauberungen, auch in Truhen und im Auktionshaus. Das höchste Level kommt aus derselben Liste wie beim [Item-Planer](#item-planer); Efficiency V ist bei einer Axt Maximum, bei einem Bohrer erst X. Nur du siehst die Farben.
 
+Die Farben gelten auch, wenn die Mod [Iconographic](https://modrinth.com/mod/iconographic) den Item-Text umbaut: Namen und Level-Schilder der Max-Verzauberungen laufen dort im gewählten Aussehen, auch mit Hintergrund hinter den Namen, dazu der Titel verzauberter Bücher. Was Maximum ist, sagt in diesem Fall Iconographic. Getestet mit Version 1.0.0-beta.7 für Minecraft 26.2.
+
 Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
 
 ## Cutscenes
@@ -419,9 +421,9 @@ Die Mod zählt mit, was du verdienst, und zeigt es in einem Panel auf dem Bildsc
 - die **Items**, die wertvollsten zuerst, mit Anzahl und Wert: Bazaar-Items zum **Sell-Order-Preis** (SO, oder auf Wunsch zum Sofortverkauf, IS), alles andere zum **niedrigsten BIN** im Auktionshaus,
 - unten die Summen „LBIN“, „Sell Order“ und Coins, der **Profit** und der **Profit pro Stunde**.
 
-Gezählt wird, was ins Inventar kommt, während kein Menü offen ist (Verschieben in Truhen, im Bazaar, beim Craften oder im eigenen Inventar zählt nicht), was direkt in die Sacks geht (aus dem Tooltip der `[Sacks]`-Zeile), jeder Crystal-Nucleus-Loot und Coins, die ohne offenes Menü in die Purse kommen. Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item). Etwas, das du vorher schon hattest, fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles zählen nicht ein zweites Mal, wenn du es aufhebst.
+Gezählt wird, was ins Inventar kommt, während kein Menü offen ist (Verschieben in Truhen, im Bazaar, beim Craften oder im eigenen Inventar zählt nicht), was direkt in die Sacks geht (aus dem Tooltip der `[Sacks]`-Zeile), jeder Crystal-Nucleus-Loot und Coins, die ohne offenes Menü in die Purse kommen. Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item). In den Crystal Hollows zählt auch, was ein Nucleus-Run **kostet**: Jungle Key, die sechs Roboterteile oder ein Precursor Apparatus, Goblin Eggs, Wishing Compass, Ascension Rope, Pickonimbus und Bob-omb. Verlässt eines davon dein Inventar, ohne dass ein Menü offen ist, gilt es als verbraucht und geht mit seinem Preis vom Profit ab. Etwas, das du vorher schon hattest, fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles zählen nicht ein zweites Mal, wenn du es aufhebst.
 
-**Bereiche:** Jeder Bereich hat seinen eigenen Tracker: Crystal Hollows (mit Nucleus-Runs), Dwarven Mines, Glacite Mineshaft, Deep Caverns, Gold Mine, Dungeons, Kuudra, Crimson Isle, The End, Garden, Farming Islands, Rift, Hub (Diana), Spider's Den, The Park, Galatea, Backwater Bayou und Jerry's Workshop, dazu einer pro Slayer-Quest (Revenant, Tarantula, Sven, Voidgloom, Inferno, Riftstalker). Er startet von selbst, wenn du dort bist, und taucht dann auf dem Bildschirm auf. Seine Uhr läuft ab dem ersten Item und hält nach drei Minuten ohne Items an. Bist du zehn Minuten weg, endet die Sitzung und wird **ohne Nachfrage gespeichert**, mit den Preisen von diesem Moment; der Gesamtwert des Bereichs zählt weiter. Unter Profit → Bereiche siehst du für jeden Bereich den Gesamtwert, die letzten Sitzungen mit Dauer und Profit pro Stunde, und kannst ihn ausschalten, die Sitzung beenden oder ihn zurücksetzen (zweimal klicken).
+**Bereiche:** Jeder Bereich hat seinen eigenen Tracker: Crystal Hollows (mit Nucleus-Runs), Dwarven Mines, Glacite Mineshaft, Deep Caverns, Gold Mine, Dungeons, Kuudra, Crimson Isle, The End, Garden, Farming Islands, Rift, Hub (Diana), Spider's Den, The Park, Galatea, Backwater Bayou und Jerry's Workshop, dazu einer pro Slayer-Quest (Revenant, Tarantula, Sven, Voidgloom, Inferno, Riftstalker). Er startet von selbst, wenn du dort bist, und taucht dann auf dem Bildschirm auf. Seine Uhr läuft ab dem ersten Item und hält nach drei Minuten ohne Items an; in den Crystal Hollows läuft sie ab der Ankunft und solange du dich bewegst, denn der Weg zu den Kristallen gehört zum Run. Bist du zehn Minuten weg, endet die Sitzung und wird **ohne Nachfrage gespeichert**, mit den Preisen von diesem Moment; der Gesamtwert des Bereichs zählt weiter. Unter Profit → Bereiche siehst du für jeden Bereich den Gesamtwert, die letzten Sitzungen mit Dauer und Profit pro Stunde, und kannst ihn ausschalten, die Sitzung beenden oder ihn zurücksetzen (zweimal klicken).
 
 **Eigener Tracker:** Unter Profit → Tracker gibst du einen Namen ein und startest ihn; er läuft, bis du ihn pausierst oder abschließt, egal wo du bist, und hat Vorrang auf dem Bildschirm. Beim Abschließen fragt das Menü nach dem Namen, unter dem er gespeichert wird; „Nicht speichern“ wirft ihn weg. Gespeicherte Tracker stehen unter Profit → Gespeichert mit allen Items und ihrem Wert. Schneller geht es mit `/rngfx profit start <Name>`, `pause`, `resume`, `finish [Name]` (mit Name wird sofort gespeichert) und `discard`.
 
@@ -620,7 +622,9 @@ Die Drops des Seemonsters **Wiki Tiki** spielen den **Tiki-Tiki-Turm** aus vier 
 
 In jeder Kiste steckt eine Tiki-Maske. Die erste Maske legt die Augenfarbe fest, weiter hoch geht es nur mit gleichen Augen. Oben zählt zusätzlich die Aura: Nur mit gleichen Augen **und** gleicher Aura gibt es die Dye, „PERFEKTER TURM!“. Dein Drop entscheidet, wie hoch du kommst: Bei einer Tiki Mask scheitert die oberste Reihe an anderen Augen oder an der falschen Aura, danach decken sich die übrigen Kisten auf.
 
-Dazu läuft ein eigener **Phonk-Beat** aus Notenblock-Klängen (Kuhglocke, Bass, Kick, Snare, Hi-Hat), der beim Scheitern abbricht und bei der Dye bis zur Enthüllung weiterläuft. Die Szene dauert 7 bis 10 Sekunden. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
+Gedreht ist das als Film in einer nächtlichen Sumpflagune: Das Wasser brodelt, zwei Augen leuchten in der Tiefe, und mit dem ersten Schlag der Trommel bricht der Wiki Tiki durch, ein Turm aus altem Holz mit seinem Kopf obendrauf, der einen Ring aus Feuer sprüht. Die Kamera taucht zur untersten Reihe und wird mit jedem Treffer eine Reihe höher gerissen. Die gewählte Kiste springt heraus, dreht sich um und zeigt eine geschnitzte Maske; passen die Augen, schießt ein Strahl von Maske zu Maske und die Feuerschalen der Reihe gehen an. Links steht, welcher Drop auf welcher Reihe liegt. Passt es nicht, gehen die Feuer aus und die Maske, die gepasst hätte, blinkt. Bei der Dye läuft das Licht durch den ganzen Turm bis in den Kopf und als Säule in den Himmel. Masken, Turm und Lagune sind eigene Modelle (`blender/tiki.py`, `blender/bayou.py`).
+
+Dazu läuft ein eigener **Phonk-Beat** aus Notenblock-Klängen (Kuhglocke, Bass, Kick, Snare, Hi-Hat), der beim Scheitern abbricht und bei der Dye bis zur Enthüllung weiterläuft. Die Szene dauert 9 bis 13 Sekunden und läuft standardmäßig als Vollbild; nach dem Update auf 5.5 schaltet sich das einmal ein, danach gilt dein Schalter. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
 
 ### Der Tiki-Tiki-Song
 
@@ -661,7 +665,7 @@ Dragon Crash, Dungeon-Slots, Voidgloom, Revenant und Tiki Tiki listen im Menü (
 
 Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Banner, Cutscene, Movie Mode, Dragon Crash, Nucleus Plinko, Phoenix Pet, Dungeon-Slots, Voidgloom Seraph, Revenant Horror, Scatha und Wiki Tiki.
 
-- **Vollbild**: Die Animation läuft groß auf einer eigenen dunklen Bühne mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash, Plinko und Slots werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Ohne Vollbild laufen Voidgloom, Revenant und Scatha in einem Fenster über der Welt. Standard: an bei Phönix, Voidgloom, Revenant und Scatha.
+- **Vollbild**: Die Animation läuft groß auf einer eigenen dunklen Bühne mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash, Plinko und Slots werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Ohne Vollbild laufen Voidgloom, Revenant, Scatha und Tiki Tiki in einem Fenster über der Welt. Standard: an bei Phönix, Voidgloom, Revenant, Scatha und Tiki Tiki.
 - **Chat aus**: Der Chat ist versteckt, solange die Animation läuft oder in der Warteschlange steht, damit die Chat-Zeile den Drop nicht verrät. Bei Plinko gilt das schon, während die Mod die Beute-Zeilen des Nucleus-Runs sammelt. Öffnest du den Chat mit `T`, siehst du ihn trotzdem. Standard: bei allem außer dem Banner an.
 - Zwei Knopfzeilen schalten Vollbild oder Chat aus für alle Animationen auf einmal an oder aus.
 
@@ -669,15 +673,17 @@ Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Ba
 
 Nach einem Crystal-Nucleus-Run schickt Hypixel laut [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Crystal_Nucleus) die Meldung `CRYSTAL NUCLEUS LOOT BUNDLE` mit allen Belohnungen. Die Mod sammelt diese Zeilen und zeigt ein Plinko-Brett mit 8 Stiftreihen und 9 Fächern. Jede Belohnung fällt als silberne Kugel mit einem „?“ durch die Stifte. Was drin ist, siehst du erst, wenn die Kugel in ihr Fach fällt: Das Fach blitzt auf und das Item springt heraus.
 
-| Fach | Belohnungen |
-|---|---|
-| Mitte: **JACKPOT** | Divan's Alloy, Jade Dye, Quick Claw |
-| Episch | Flawless Gemstones, Fine Jasper, Recall Potion, Treasurite ×10 |
-| Selten | Fine Gemstones, Wishing Compass, Precious Pearl, Claw Fossil, Flawed Jasper, Gemstone Mixture, Enchanted Books, Essence |
-| Gut | Jaderald, Gemstone Grahams, Crystals, Fossilien, Divan Fragment, Prehistoric Egg, Oil Barrel |
-| Normal (außen) | Flawed Gemstones, Pickonimbus, Bob-omb, Powder |
+Die Fächer richten sich nach dem **Wert der Kugel** (Preis mal Anzahl), je weiter innen, desto mehr:
 
-Unbekannte Items landen nach ihrer Seltenheitsfarbe. Der Weg jeder Kugel steht vorher fest, sie landet also immer im richtigen Fach. Landet eine Kugel im Jackpot, gibt es Fanfare, Konfetti und „JACKPOT!“. Danach spielt das Jackpot-Item seine eigene Drop-Animation (Cutscene); das lässt sich abschalten. Die Dye ist der größte Jackpot (RNGESUS INCARNATE), dann Divan's Alloy (PRAY RNGESUS), dann Quick Claw (CRAZY RARE).
+| Fach | Wert | Zum Beispiel |
+|---|---|---|
+| Mitte: **JACKPOT** | egal | Divan's Alloy, Jade Dye, Quick Claw |
+| daneben | ab 500k | Flawless Gemstones, Jaderald, Precious Pearl, Gemstone Mixture |
+| | ab 100k | Divan Fragment, Claw Fossil, Recall Potion |
+| | ab 15k | Fine Gemstones, Helix Fossil, Pickonimbus |
+| außen | darunter | Powder, Kristalle, Essence, Oil Barrel, Prehistoric Egg |
+
+Es zählen die Preise von jetzt: Wird ein Item teurer, rückt es nach innen. Ohne Preis (kein Internet) gilt die Liste oben, Stand Dezember 2026; Items, die sie nicht kennt, landen nach ihrer Seltenheitsfarbe. Rechts neben dem Brett steht jede Belohnung mit ihrem Wert, die wertvollste oben. Am Ende kommt die Abrechnung: Wert der Beute, was der Run verbraucht hat, der **Profit** und nach mehreren Runs der Durchschnitt. Der Profit-Tracker rechnet mit denselben Zahlen. Der Weg jeder Kugel steht vorher fest, sie landet also immer im richtigen Fach. Landet eine Kugel im Jackpot, gibt es Fanfare, Konfetti und „JACKPOT!“. Danach spielt das Jackpot-Item seine eigene Drop-Animation (Cutscene); das lässt sich abschalten. Die Dye ist der größte Jackpot (RNGESUS INCARNATE), dann Divan's Alloy (PRAY RNGESUS), dann Quick Claw (CRAZY RARE).
 
 Die genaue Form der einzelnen Belohnungszeilen ist im Wiki nicht dokumentiert. Die Mod versteht darum Mengen als `2x Item`, `Item x2` und `Item (2)`. Testen geht ohne Run mit `/rngmation plinko`, `/rngmation plinko claw`, `/rngmation plinko dye` oder den Knöpfen im Menü.
 
@@ -704,7 +710,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.4.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.5.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -715,7 +721,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.4.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.5.jar`.
 
 ### Bilder aus Blender
 
@@ -821,7 +827,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `tiki` | `true` | Tiki-Tiki-Turm für die Drops des Wiki Tiki |
 | `tikiSong` | `true` | Song aus dem eigenen Ressourcenpaket (`rngdropfx:tiki_tiki`): 5 Sekunden beim Fang eines Wiki Tiki, das Intro beim Turm |
 | `sceneDrops` | leer | Schalter pro Szene und Drop, z. B. `"REVENANT:warden heart": false`; fehlt ein Eintrag, gilt die Regel der Szene |
-| `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `SCATHA` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI`): als Vollbild abspielen |
+| `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI`): als Vollbild abspielen |
 | `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
 | `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
 | `plinkoJackpotDrop` | `true` | Jackpot spielt danach seine Drop-Animation |
@@ -926,7 +932,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 367 Unit-Tests: Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 381 Unit-Tests: Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 

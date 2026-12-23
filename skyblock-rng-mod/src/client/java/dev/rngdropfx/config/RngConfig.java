@@ -211,6 +211,8 @@ public final class RngConfig {
 
 	/** Per animation ({@link AnimationKind} ids): play it in fullscreen, on a dark stage instead of over the world. */
 	public Map<String, Boolean> fullscreen = new LinkedHashMap<>();
+	/** Set once the Tiki tower was switched to fullscreen, see {@link #fullscreen}. */
+	public boolean tikiFilm;
 	/** Per animation ({@link AnimationKind} ids): hide the chat while it plays, so the drop line does not spoil it. */
 	public Map<String, Boolean> hideChat = new LinkedHashMap<>();
 
@@ -955,6 +957,11 @@ public final class RngConfig {
 		}
 		cutsceneAreas = areas;
 		fullscreen = repairSwitches(fullscreen, true);
+		if (!tikiFilm) {
+			// Once: the Tiki tower was a small board and is a film now, which fills the screen like the others.
+			fullscreen.put(AnimationKind.TIKI.id(), true);
+			tikiFilm = true;
+		}
 		hideChat = repairSwitches(hideChat, false);
 		ignoredItems = ignoredItems == null ? new ArrayList<>() : new ArrayList<>(ignoredItems);
 		ignoredItems.removeIf(item -> item == null || item.isBlank());
