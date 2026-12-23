@@ -670,6 +670,70 @@ final class Rows {
 		}
 	}
 
+	/** A sign between two strips of hazard tape: this page is not finished yet. */
+	static final class Planned extends Row {
+		private static final int TAPE = 8;
+		private static final int YELLOW = 0xFFC52E;
+		private static final int BLACK = 0x17120A;
+		private List<String> lines = List.of();
+		private int linesWidth = -1;
+
+		Planned(String title, String text) {
+			super(title, text);
+		}
+
+		private List<String> lines(RngMenuScreen ui, int width) {
+			if (width != linesWidth) {
+				linesWidth = width;
+				lines = wrap(ui.font(), description, width - PAD_X * 2 - 26, 8);
+			}
+			return lines;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return 2 * TAPE + 2 * PAD_Y + 14 + lines(ui, width).size() * 10;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			tape(graphics, y + 1);
+			tape(graphics, y + h - TAPE - 1);
+			int top = y + TAPE + PAD_Y;
+			// The sign: a triangle with an exclamation mark.
+			float left = x + PAD_X;
+			Paint.triangle(graphics, left + 9.0F, top - 1.0F, left - 1.0F, top + 18.0F, left + 19.0F, top + 18.0F, Theme.argb(1.0F, YELLOW));
+			Paint.rect(graphics, left + 8.0F, top + 6.0F, left + 10.0F, top + 12.0F, Theme.argb(1.0F, BLACK));
+			Paint.rect(graphics, left + 8.0F, top + 14.0F, left + 10.0F, top + 16.0F, Theme.argb(1.0F, BLACK));
+			UiDraw.text(graphics, ui.font(), title, x + PAD_X + 26, top + 1, Theme.argb(1.0F, YELLOW));
+			List<String> text = lines(ui, w);
+			for (int i = 0; i < text.size(); i++) {
+				UiDraw.text(graphics, ui.font(), text.get(i), x + PAD_X + 26, top + 14 + i * 10, Theme.argb(1.0F, Theme.TEXT_SUB));
+			}
+		}
+
+		private void tape(GuiGraphicsExtractor graphics, int top) {
+			int left = x + 2;
+			int right = x + w - 2;
+			Paint.fill(graphics, left, top, right, top + TAPE, Theme.argb(1.0F, BLACK));
+			// Stripes in steps of two pixels, so they are as blocky as the rest.
+			for (int row = 0; row < TAPE; row += 2) {
+				for (int at = left - 24 + TAPE - row; at < right; at += 24) {
+					int from = Math.max(left, at);
+					int to = Math.min(right, at + 12);
+					if (to > from) {
+						Paint.fill(graphics, from, top + row, to, top + row + 2, Theme.argb(1.0F, YELLOW));
+					}
+				}
+			}
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+	}
+
 	/** Two labelled on/off switches in one row, e.g. fullscreen and hide chat for one animation. */
 	static final class SwitchPair extends SettingRow {
 		/** One switch of the pair. */
@@ -1460,9 +1524,13 @@ final class Rows {
 		/**
 		 * One switch of the grid.
 		 *
-		 * @param image the name of an item picture to show instead of {@code icon}, or null
+		 * @param image  the name of an item picture to show instead of {@code icon}, or null
+		 * @param getter null for a cell without a switch: a click only calls {@code setter}
 		 */
 		record Cell(String name, ItemStack icon, String image, int color, BooleanSupplier getter, Consumer<Boolean> setter) {
+			boolean on() {
+				return getter == null || getter.getAsBoolean();
+			}
 		}
 
 		CategoryGrid(String title, List<Cell> cells) {
@@ -1471,7 +1539,7 @@ final class Rows {
 			this.hovers = new float[cells.size()];
 			this.anims = new float[cells.size()];
 			for (int i = 0; i < cells.size(); i++) {
-				anims[i] = cells.get(i).getter().getAsBoolean() ? 1.0F : 0.0F;
+				anims[i] = cells.get(i).on() ? 1.0F : 0.0F;
 			}
 		}
 
@@ -1516,7 +1584,7 @@ final class Rows {
 				int cellX = x + 4 + (i % columns) * cellWidth;
 				int cellY = y + 4 + (i / columns) * CELL_HEIGHT;
 				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
-				anims[i] = UiDraw.approach(anims[i], cell.getter().getAsBoolean() ? 1.0F : 0.0F, ui.dt(), 18.0F);
+				anims[i] = UiDraw.approach(anims[i], cell.on() ? 1.0F : 0.0F, ui.dt(), 18.0F);
 				if (hovers[i] > 0.01F) {
 					UiDraw.roundRect(graphics, cellX + 1, cellY + 1, cellX + cellWidth - 1, cellY + CELL_HEIGHT - 1, 4,
 							Theme.argb(0.7F * hovers[i], Theme.HOVER));
@@ -1528,13 +1596,15 @@ final class Rows {
 					graphics.item(cell.icon(), cellX + 9, cellY + 5);
 				}
 				int nameColor = Theme.mix(Theme.TEXT_FAINT, Theme.mix(Theme.TEXT_SUB, Theme.TEXT, hovers[i]), 0.35F + 0.65F * anims[i]);
-				int nameWidth = cellWidth - 9 - 20 - 26 - 4;
+				int nameWidth = cellWidth - 9 - 20 - (cell.getter() == null ? 6 : 30);
 				String shownName = UiDraw.ellipsize(font, cell.name(), nameWidth);
 				UiDraw.text(graphics, font, shownName, cellX + 30, cellY + 9, Theme.argb(1.0F, nameColor));
 				if (under == i && !shownName.equals(cell.name())) {
 					ui.tooltip(Component.literal(cell.name()), mouseX, mouseY);
 				}
-				drawSwitch(graphics, ui.palette(), cellX + cellWidth - 26, cellY + 8, 20, 10, anims[i], hovers[i] * 0.6F);
+				if (cell.getter() != null) {
+					drawSwitch(graphics, ui.palette(), cellX + cellWidth - 26, cellY + 8, 20, 10, anims[i], hovers[i] * 0.6F);
+				}
 			}
 		}
 
@@ -1545,6 +1615,11 @@ final class Rows {
 				return false;
 			}
 			Cell cell = cells.get(index);
+			if (cell.getter() == null) {
+				ui.clickSound(1.0F);
+				cell.setter().accept(true);
+				return true;
+			}
 			boolean next = !cell.getter().getAsBoolean();
 			cell.setter().accept(next);
 			ui.changed();

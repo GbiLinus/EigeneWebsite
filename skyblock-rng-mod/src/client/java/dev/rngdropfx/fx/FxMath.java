@@ -9,6 +9,11 @@ final class FxMath {
 		return value < 0.0F ? 0.0F : Math.min(value, 1.0F);
 	}
 
+	/** An angle (radians) between minus and plus half a turn. */
+	static float wrap(float angle) {
+		return (float) Math.IEEEremainder(angle, Math.PI * 2.0);
+	}
+
 	/** ARGB colour from an alpha of 0..1 and an RGB colour. */
 	static int argb(float alpha, int rgb) {
 		int a = Math.round(clamp01(alpha) * 255.0F);

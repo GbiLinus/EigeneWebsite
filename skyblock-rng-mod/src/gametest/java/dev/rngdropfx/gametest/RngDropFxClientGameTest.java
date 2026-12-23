@@ -38,6 +38,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -734,6 +735,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(3);
 
+		languageAndAreas(context);
+
 		// 17. The Phoenix pet: another player's find plays nothing, your own blacks out the screen for the flight.
 		int phoenixBefore = context.computeOnClient(client -> DropStats.sessionTotal());
 		world.getServer().runCommand(phoenixLine("Eye_Guy"));
@@ -786,6 +789,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			context.waitTicks(2);
 		}
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skipped Phoenix did not end");
+		singularity(context, world, self);
 
 		// 18. Fullscreen: the Crash, the banner and the cutscene on their own dark stage.
 		context.runOnClient(client -> {
@@ -2236,6 +2240,89 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			+ "{\"text\":\" (+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
 
 	/** The server's line for a Phoenix pet find, coloured roughly like Hypixel's. */
+	/** The long Phoenix film: off until its switch is on, then your drop plays it from the flight to the pet. */
+	private static void singularity(ClientGameTestContext context, TestSingleplayerContext world, String self) {
+		context.runOnClient(client -> {
+			check(!new RngConfig().phoenixSingularity, "the new Phoenix film is on before anybody chose it");
+			RngConfig.get().setFullscreen(AnimationKind.PHOENIX, true);
+			RngConfig.get().phoenixSingularity = true;
+		});
+		world.getServer().runCommand(phoenixLine(self));
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the switch did not choose the new Phoenix film");
+		waitForPhase(context, "FLIGHT");
+		context.waitTicks(64);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40b-singularity-flight"));
+		waitForPhase(context, "BIRTH");
+		context.waitTicks(30);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40c-singularity-birth"));
+		waitForPhase(context, "FEED");
+		context.waitTicks(40);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40d-singularity-feed"));
+		waitForPhase(context, "COLLAPSE");
+		context.waitTicks(14);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40e-singularity-collapse"));
+		waitForPhase(context, "NOVA");
+		context.waitTicks(10);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40f-singularity-nova"));
+		waitForPhase(context, "REBIRTH");
+		context.waitTicks(40);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40g-singularity-rebirth"));
+		waitForPhase(context, "REVEAL");
+		context.waitTicks(36);
+		checkNotBlack(context.takeScreenshot("rngdropfx-40h-singularity-reveal"));
+		for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+			context.waitTicks(2);
+		}
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the new Phoenix film did not end");
+		// Its test command plays the film it names; the skip key ends it.
+		context.runOnClient(client -> client.player.connection.sendCommand("rngmation phoenix flight"));
+		context.waitTicks(4);
+		check("PhoenixAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the command did not play the flight");
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig.get().phoenixSingularity = false;
+			client.player.connection.sendCommand("rngmation phoenix singularity");
+		});
+		waitForPhase(context, "FLIGHT");
+		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the command did not play the new film");
+		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+		context.waitTicks(3);
+		check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the new Phoenix film");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(2);
+	}
+
+	/** The mod speaks the language its button says, whatever the game speaks; and every area has a page. */
+	private static void languageAndAreas(ClientGameTestContext context) {
+		context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+		context.waitTicks(6);
+		context.runOnClient(client -> menu(client).openTab("general"));
+		context.waitTicks(8);
+		context.takeScreenshot("rngdropfx-33b-menu-language");
+		String[][] expected = {{"GERMAN", "Angeln"}, {"ENGLISH", "Fishing"}, {"GAME", "Fishing"}};
+		for (String[] language : expected) {
+			context.runOnClient(client -> {
+				RngConfig.get().language = language[0];
+				String text = Component.translatable("rngdropfx.menu.tab.fishing").getString();
+				check(language[1].equals(text), "in " + language[0] + " the fishing page is called " + text);
+				check("Options".equals(Component.translatable("menu.options").getString().replace("...", "")), "the language of the game changed too");
+			});
+		}
+		for (String area : List.of("tarantula", "sven", "inferno", "riftstalker", "kuudra", "crimson_isle", "zealots", "diana", "fishing", "trophy_fishing", "mining",
+				"garden", "rift", "pets")) {
+			context.runOnClient(client -> menu(client).openTab(area));
+			context.waitTicks(2);
+			check(context.computeOnClient(client -> menu(client).tabVisible(area)), "the page " + area + " is not in the sidebar");
+		}
+		context.runOnClient(client -> menu(client).openTab("diana"));
+		context.waitTicks(12);
+		context.takeScreenshot("rngdropfx-33c-menu-area-planned");
+		context.runOnClient(client -> client.gui.screen().onClose());
+		context.waitTicks(3);
+	}
+
 	private static String phoenixLine(String name) {
 		return "tellraw @a [{\"text\":\"Wow! \",\"color\":\"light_purple\",\"bold\":true},"
 				+ "{\"text\":\"" + name + "\",\"color\":\"aqua\",\"bold\":false},"

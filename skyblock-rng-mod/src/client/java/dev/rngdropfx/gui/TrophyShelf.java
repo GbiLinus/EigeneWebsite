@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.rngdropfx.clips.ClipRecorder;
+import dev.rngdropfx.config.ModTexts;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
@@ -399,8 +400,7 @@ final class TrophyShelf extends Rows.Row {
 
 	/** Day and time, the year only if it is not this year: "16.12. 09:41" or "Dec 16, 09:41". */
 	static String shortDate(long millis) {
-		String language = Minecraft.getInstance().getLanguageManager().getSelected();
-		boolean german = language != null && language.startsWith("de");
+		boolean german = ModTexts.code().startsWith("de");
 		Instant instant = Instant.ofEpochMilli(millis);
 		boolean thisYear = instant.atZone(ZoneId.systemDefault()).getYear() == java.time.LocalDate.now().getYear();
 		String pattern = german ? (thisYear ? "dd.MM. HH:mm" : "dd.MM.yy") : (thisYear ? "MMM d, HH:mm" : "MMM d, yyyy");
@@ -408,8 +408,7 @@ final class TrophyShelf extends Rows.Row {
 	}
 
 	static String date(long millis) {
-		String language = Minecraft.getInstance().getLanguageManager().getSelected();
-		String pattern = language != null && language.startsWith("de") ? "dd.MM.yy HH:mm" : "yyyy-MM-dd HH:mm";
+		String pattern = ModTexts.code().startsWith("de") ? "dd.MM.yy HH:mm" : "yyyy-MM-dd HH:mm";
 		return DateTimeFormatter.ofPattern(pattern).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis));
 	}
 

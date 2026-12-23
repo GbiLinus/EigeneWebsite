@@ -51,6 +51,27 @@ public final class MenuShots implements FabricClientGameTest {
 				context.waitTicks(10);
 				switch (name) {
 					case "planner" -> planner(context, "menu-planner");
+					case "GAME", "GERMAN", "ENGLISH" -> context.runOnClient(client -> RngConfig.get().language = name);
+					case "singularity" -> {
+						// A clock that stands still at the moment wanted: drawing without a graphics card is slow.
+						java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_000_000_000L);
+						context.runOnClient(client -> {
+							dev.rngdropfx.fx.SceneTime.setSourceForTest(now::get);
+							menu(client).openTab("phoenix");
+							menu(client).preview().playPhoenix(dev.rngdropfx.command.RngCommands.phoenixSample(), 1, true);
+						});
+						context.waitTicks(20);
+						for (float time : new float[] {3.9F, 12.0F, 17.5F}) {
+							now.set(1_000_000_000L + (long) (time * 1.0E9F));
+							context.waitTicks(2);
+							context.takeScreenshot("menu-singularity-" + time);
+						}
+						context.getInput().setCursorPos(760, 420);
+						context.getInput().scroll(-8);
+						context.waitTicks(14);
+						context.takeScreenshot("menu-singularity-switch");
+						context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(null));
+					}
 					default -> {
 						if (name.startsWith("search:")) {
 							context.getInput().typeChars(name.substring(7));

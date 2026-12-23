@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt; auf Wunsch entsteht danach eine **Singularität**, aus deren Explosion er neu geboren wird. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -87,14 +87,15 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 
 - **Suche:** einfach lostippen (oder `Strg+F`). Gesucht wird über alle Reiter. `Esc` leert die Suche, ein zweites `Esc` schließt das Menü.
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
+- **Sprache:** Ganz oben unter Allgemein wechseln die Knöpfe „Deutsch“ und „English“ sofort alle Texte der Mod, egal welche Sprache Minecraft hat.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
-- **Gruppen:** Die Seitenleiste ist in sechs Gruppen geordnet: Animationen, Szenen (eine Seite pro Mob), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
+- **Gruppen:** Die Seitenleiste ist in sieben Gruppen geordnet: Animationen, Szenen (eine Seite pro Mob), Gebiete (eine Seite pro Gebiet mit RNG-Drops), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
 - In kleinen Fenstern zeigt die Seitenleiste nur Symbole (die Gruppe als Symbol, der Name als Tooltip). Passt die größte Gruppe nicht hinein (kleines Fenster, große GUI-Skalierung), rücken die Reiter enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
 
 | Gruppe | Reiter | Inhalt |
 |---|---|---|
-| Animationen | Allgemein | Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Chat-Mitschnitt |
+| Animationen | Allgemein | Sprache der Mod, Mod an/aus, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Chat-Mitschnitt |
 | | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | | Sounds | Sound-Stil (Kristall, Klassisch, Arcade, Orchester), Hörprobe für jede Stufe und den Reveal, Sounds an/aus, Lautstärke, Totem-Sound, Fanfare |
 | | Cutscenes | Vorschau-Bühne mit allen Szenen, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Test-Knöpfe |
@@ -104,6 +105,7 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | | Phönix, Dungeons, Voidgloom, Revenant, Scatha, Tiki Tiki | jede Szene auf ihrer eigenen Seite: an/aus, ab welcher Stufe, Drops pro Szene, Vorschau direkt im Menü, Test-Knöpfe |
 | | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | | Dyes | Dye-Animation an/aus, Aussehen (Kopf oder Flasche), Totem-Animation (aus, Totem-Flug, voll), Ausprobieren |
+| Gebiete | Tarantula, Sven, Inferno, Riftstalker, Kuudra, Crimson Isle, Zealots, Diana, Angeln, Trophy Fish, Mining, Garden, The Rift, Haustiere | Schild „Vorsicht, in Planung!“, solange das Gebiet keine eigene Szene hat; Drops an/aus, ab wann eine Cutscene läuft, die bekannten Drops (ein Klick testet sie) |
 | Sammlung | Trophäen | das Sammelalbum: eine Seite pro Event, ein Sticker pro Drop |
 | | Clips | deine Clips als Karten, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | | Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
@@ -248,13 +250,32 @@ Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst geset
 
 ## Phönix-Pet
 
+Für das Phoenix Pet gibt es zwei Filme: den **Flug** (Standard) und die **Singularität**. Der Schalter „Neuer Film: Singularität“ (Menü → Szenen → Phönix) wählt, welcher bei deinem Drop läuft. Ansehen kannst du beide jederzeit auf derselben Seite, ohne etwas umzustellen.
+
+### Flug
+
 Findest du ein **Phoenix Pet**, wird es Nacht, am unteren Rand glüht es wie von Glut, und ein brennender Phönix fliegt in einem Bogen durchs Bild, mit schlagenden Flügeln, langem Flammenschweif und Glut, die hinter ihm herabregnet. Danach sammelt sich das Feuer in der Mitte zu einem Feuerball, der aufflammt: Das Pet-Bild erscheint vor Feuerflügeln, einem Flammenkranz und Lichtstrahlen, darunter „Aus der Asche wiedergeboren“. Die ganze Szene dauert etwa 11 Sekunden; die Rücktaste beendet sie früher.
+
+### Singularität
+
+Der lange Film, rund 25 Sekunden im Kino-Format:
+
+1. **Flug:** Aus einem Licht zwischen den Sternen wird der Phönix. Er fliegt einmal durchs Bild und lässt seine Glut stehen.
+2. **Stille:** Die Glut hält an und beginnt, um etwas zu kreisen, das man nicht sieht.
+3. **Geburt:** In der Mitte öffnet sich ein Schwarzes Loch. Es verbiegt das Licht der Sterne, und die Glut fällt in einen Feuerring um es herum.
+4. **Hunger:** Die Kamera sinkt an die Kante des Rings, er wird weißglühend, Strahlen schießen aus den Polen.
+5. **Kollaps und Explosion:** Alles stürzt in einen Punkt, für einen Moment ist es still, dann explodiert er.
+6. **Wiedergeburt:** Aus der Feuerwolke steigt der Phönix, öffnet die Flügel und schreit; vor ihm erscheint das Pet mit Preis.
+
+Weltraum, Schwarzes Loch und Explosion berechnet ein eigener Shader bei jedem Bild neu, der die Lichtstrahlen wirklich um das Loch biegt; auf schwächeren Grafikkarten rechnet er mit weniger Schritten. Die Musik in drei Teilen stammt aus einem Skript der Mod (`music/phoenix_singularity.py`). Die Rücktaste beendet den Film früher.
+
+### Regeln
 
 - Die Mod startet die Animation bei deiner eigenen Zeile `Wow! <Name> found a Phoenix pet!` (auch mit Rang vor dem Namen oder mit „You“) oder bei `PET DROP! Phoenix`. Findet jemand anderes einen Phönix, passiert nichts.
 - Laut [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Phoenix_Pet) droppt das Phoenix Pet von jedem Mob auf öffentlichen Inseln und in Dungeons und gibt es seit dem Update vom 6. Oktober 2026 nur noch als SPECIAL oder VERY SPECIAL. Der genaue Wortlaut und die Farben der Chat-Zeile stammen aus dem Wiki und sind noch nicht im Spiel geprüft. Welche der beiden Seltenheiten du hast, steht nicht in der Zeile; die Animation ist für beide gleich.
 - Skins wie die Ice, Flamingo oder Seagull Phoenix Skin lösen die Animation nicht aus.
 - Steht der Bereich Pets auf Anti Downtime, zeigt der Phönix nur das Banner. Schaltest du die Phönix-Animation im Menü (Cutscenes → Phoenix Pet) ab, läuft stattdessen die normale Cutscene.
-- Testen: `/rngmation phoenix`, der Knopf im Menü oder die Vorschau-Bühne.
+- Testen: `/rngmation phoenix` (der eingestellte Film), `/rngmation phoenix flight`, `/rngmation phoenix singularity`, die Knöpfe im Menü oder die Vorschau-Bühne.
 
 ## Dungeon-Slots
 
@@ -761,7 +782,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.8.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.9.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -772,7 +793,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.8.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.9.jar`.
 
 ### Bilder aus Blender
 
@@ -803,7 +824,7 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jede
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
 | `/rngmation movie [stufe]` | Test-Film im Movie Mode, auch wenn er aus ist (auch `/rngfx movie`) |
-| `/rngmation phoenix` | Phönix-Animation (auch `/rngfx phoenix`) |
+| `/rngmation phoenix [flight\|singularity]` | Phönix-Animation: der eingestellte Film oder der genannte (auch `/rngfx phoenix`) |
 | `/rngmation slots` | Dungeon-Slotmaschine mit einem zufälligen Dungeon-Drop (auch `/rngfx slots`) |
 | `/rngmation voidgloom [core\|dye\|upgrade\|skin\|small]` | Voidgloom-Film; `core` (Standard), `dye`, `upgrade` und `skin` mit dem Licht vor dem Drop, `small` als normaler Drop (auch `/rngfx voidgloom`) |
 | `/rngmation revenant [good\|poor]` | Revenant-Guillotine: `good` Kopf ab, `poor` grüne Soße (auch `/rngfx revenant`) |
@@ -866,6 +887,8 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `dragonCrashMin` | `1.0` | Crash erst ab diesem Wert: `1`, `5`, `10`, `25`, `50`, `75` oder `100` |
 | `dragonNeedsEye` | `true` | Drachen-Animationen nur, wenn du selbst mindestens ein Summoning Eye gesetzt hast |
 | `phoenix` | `true` | Phönix-Animation beim Phoenix Pet |
+| `phoenixSingularity` | `false` | der lange Film mit der Singularität statt des Flugs |
+| `language` | `GAME` | Sprache der Mod: `GAME` (wie Minecraft), `GERMAN` oder `ENGLISH` |
 | `slots` | `true` | Slotmaschine für große Dungeon-Drops |
 | `slotsMinTier` | `PRAY_RNGESUS` | Slots ab dieser Stufe |
 | `voidgloom` | `true` | Voidgloom-Film für Voidgloom-Drops |
@@ -985,8 +1008,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 406 Unit-Tests: Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, jeder Menütext in beiden Sprachen
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
+./gradlew test                 # 420 Unit-Tests: Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

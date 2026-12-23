@@ -117,6 +117,9 @@ public final class RngConfig {
 	/** Coloured glow along the screen edges. */
 	public boolean edgeGlow = true;
 
+	/** The language of the mod's texts, a {@link ModLanguage}: GAME (the one Minecraft is set to), GERMAN or ENGLISH. */
+	public String language = ModLanguage.GAME.name();
+
 	/** Where item pictures come from: AUTO, RESOURCE_PACK, INTERNET or OFF. See README. */
 	public String itemImageSource = "AUTO";
 	/** Allows downloading the SkyBlock item list and item pictures. */
@@ -166,6 +169,8 @@ public final class RngConfig {
 
 	/** The Phoenix pet drop: the screen goes black and a phoenix flies across it. */
 	public boolean phoenix = true;
+	/** Which film that is: true for the long one with the singularity, false for the flight of all versions before it. */
+	public boolean phoenixSingularity = false;
 
 	/** Dungeon loot spins a slot machine: three reels with dungeon items stop one by one on the drop. */
 	public boolean slots = true;
@@ -867,6 +872,7 @@ public final class RngConfig {
 
 	/** Replaces nulls left by a hand-edited file and adds new categories. */
 	private void repair() {
+		language = ModLanguage.parse(language).name();
 		if (minTier == null) {
 			minTier = "RARE";
 		}

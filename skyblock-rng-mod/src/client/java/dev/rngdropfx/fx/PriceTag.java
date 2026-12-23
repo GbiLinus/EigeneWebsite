@@ -2,6 +2,7 @@ package dev.rngdropfx.fx;
 
 import java.util.Locale;
 
+import dev.rngdropfx.config.ModTexts;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.items.ItemPrices;
 import net.minecraft.client.Minecraft;
@@ -132,8 +133,8 @@ public final class PriceTag {
 
 	/** German and many other languages write 82,5 instead of 82.5. */
 	private static boolean decimalComma() {
-		String language = Minecraft.getInstance().getLanguageManager().getSelected();
-		if (language == null || language.length() < 2) {
+		String language = ModTexts.code();
+		if (language.length() < 2) {
 			return false;
 		}
 		return switch (language.substring(0, 2)) {

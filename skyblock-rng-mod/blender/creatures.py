@@ -6,6 +6,7 @@ the one before it.
 import numpy as np
 
 from studio import *
+from mathutils import Matrix
 
 
 def linear(rgb):
@@ -50,8 +51,11 @@ def tube(name, points, radii, mat, sides=20, squash=None, detail=6):
 class Wing:
     """Bends points given along the span and the chord into place; side is -1 towards the eye, 1 away from it."""
 
-    def __init__(self, shoulder, side, joints, angles):
-        self.shoulder, self.side, self.joints, self.angles = np.array(shoulder, float), side, joints, angles
+    def __init__(self, shoulder, side, joints, angles, over=1, sweep=0.0):
+        """over is -1 for a wing that is seen from below: its rows of feathers then lie on that side. sweep (degrees) turns
+        the whole wing towards the head."""
+        self.shoulder, self.side, self.joints, self.angles, self.over = np.array(shoulder, float), side, joints, angles, over
+        self.cos, self.sin = np.cos(np.radians(sweep)), np.sin(np.radians(sweep))
 
     def at(self, span, back, lift=0.0):
         """span outwards, back towards the tail, lift off the surface."""
@@ -67,9 +71,10 @@ class Wing:
             y += np.cos(a) * step
             z += np.sin(a) * step
             start = end
+        lift *= self.over
         y -= np.sin(angle) * lift
         z += np.cos(angle) * lift
-        x = -back
+        x, y = -back * self.cos + y * self.sin, y * self.cos + back * self.sin
         return tuple(self.shoulder + np.array([x, self.side * y, z]))
 
 
@@ -193,13 +198,13 @@ def feathered_wing(wing, fold, phase, side):
     return out
 
 
-def phoenix_wings(phase, spread, shoulders, mat, solid_mat, lift=8, beat=40):
+def phoenix_wings(phase, spread, shoulders, mat, solid_mat, lift=8, beat=40, over=1, sweep=0.0):
     a1 = np.radians(lift + beat * np.sin(phase))
     a2 = a1 + np.radians(4 + 0.55 * beat * np.sin(phase - 0.7))
     a3 = a2 + np.radians(8 + 0.75 * beat * np.sin(phase - 1.25))
     fold = spread * (1 - 0.13 * max(0.0, np.cos(phase)))
     for s in (-1, 1):
-        wing = Wing((shoulders[0], s * shoulders[1], shoulders[2]), s, (0.36 * fold, 0.74 * fold), (a1, a2, a3))
+        wing = Wing((shoulders[0], s * shoulders[1], shoulders[2]), s, (0.36 * fold, 0.74 * fold), (a1, a2, a3), over, sweep)
         blades("Wing", feathered_wing(wing, fold, phase, s), mat)
         W = lambda q, c: wing.at(q * fold, c, 0.03)
         tube("Arm", [W(0, 0.02), W(0.36, -0.05), W(0.74, -0.14), W(0.99, -0.07)], [0.060, 0.042, 0.030, 0.008], solid_mat, 12)
@@ -210,7 +215,7 @@ def warm(rgb, glow):
     return mat
 
 
-def phoenix(count, width, samples):
+def phoenix(count, width, samples, name="phoenix"):
     """In flight to the right."""
     scene = fresh(width, width * 15 // 16, samples)
     scene.cycles.transparent_max_bounces = 24
@@ -221,7 +226,7 @@ def phoenix(count, width, samples):
     light((-4, 5, 3), 300, size=3.0, color=linear(0xFF7A30))
     mat = plumage()
     gold, orange, beak, eye, glint = warm(0xFFB43A, 0.38), warm(0xFF7A18, 0.4), material("Beak", Base_Color=linear(0xFFE9A8), Roughness=0.25), material("Eye", Base_Color=(0.01, 0.004, 0.0), Roughness=0.1), emission((1, 1, 0.9), 3)
-    clean("phoenix")
+    clean(name)
     for i in range(count):
         clear()
         phase = TAU * i / count
@@ -273,7 +278,7 @@ def phoenix(count, width, samples):
             feathers.append((streamer, 0.08, 0.95, 0.30))
         blades("Plumes", feathers, mat, n=18)
         phoenix_wings(phase, 1.0, (0.08, 0.10, 0.10 + bob), mat, orange)
-        save("phoenix", i, solid(render()))
+        save(name, i, solid(render()))
 
 
 def wings(count, width, samples):
@@ -298,10 +303,87 @@ def wings(count, width, samples):
         save("wings", i, solid(render()))
 
 
+def upright(name, poses, width, samples):
+    """Risen from the fire, its breast towards the eye and its head in profile. A pose is (phase, spread, sweep, beat, tail)."""
+    scene = fresh(width, width, samples)
+    scene.cycles.transparent_max_bounces = 24
+    scene.camera.data.ortho_scale = 4.2
+    look(scene.camera, (10, 0, 0.4), (0, 0, 0.16))
+    background(0.35, linear(0xFFC890))
+    light((6, -2, 7), 420, size=3.0, color=linear(0xFFF0C8))
+    light((5, 3, -3), 200, size=3.0, color=linear(0xFF6A20))
+    light((-5, 0, 3), 300, size=3.0, color=linear(0xFF8A30))
+    mat = plumage()
+    gold, orange, beak, eye, glint = warm(0xFFB43A, 0.38), warm(0xFFB040, 0.5), material("Beak", Base_Color=linear(0xFFE9A8), Roughness=0.25), material("Eye", Base_Color=(0.01, 0.004, 0.0), Roughness=0.1), emission((1, 1, 0.9), 3)
+    clean(name)
+    for i, (phase, spread, sweep, beat, tail) in enumerate(poses):
+        clear()
+        # Built lying down with its head to the right and its breast below, then stood up.
+        spine = [(-0.44, 0, 0.02), (-0.26, 0, 0.0), (-0.02, 0, -0.03), (0.17, 0, -0.02), (0.32, -0.015, 0.0), (0.45, 0.0, -0.01)]
+        tube("Body", spine, [0.030, 0.088, 0.138, 0.120, 0.064, 0.056], gold, squash=[0.8, 0.95, 1, 1, 1, 1])
+        head = sphere(0.088, (0.505, 0.030, -0.015), gold, 32, 16)
+        head.scale = (0.98, 1.12, 0.95)
+        tube("Beak", [(0.505, 0.105, -0.015), (0.492, 0.165, -0.015), (0.450, 0.215, -0.015)], [0.042, 0.027, 0.003], beak, 12, squash=[0.9, 0.9, 1])
+        sphere(0.019, (0.527, 0.072, -0.092), eye, 16, 10)
+        sphere(0.006, (0.533, 0.080, -0.110), glint, 8, 6)
+        feathers = []
+        for k in range(6):
+            a = 2.25 - k * 0.20 + 0.08 * np.sin(phase + k)
+            l = 0.36 - 0.03 * abs(k - 2)
+
+            def crest(u, v, a=a, l=l, k=k):
+                w = leaf(u, 0.027)
+                bend = a + 0.55 * u
+                # Up from the crown and blown to the back of the head.
+                return (0.575 - 0.012 * k + np.sin(bend) * l * u + np.cos(bend) * v * w, 0.035 - 0.022 * k + np.cos(bend) * l * u - np.sin(bend) * v * w, -0.015 - 0.008 * k + v * 0.01)
+            feathers.append((crest, 0.05, 0.85, 0.5))
+        for ring in range(12):
+            x = 0.42 - ring * 0.070
+            r = np.interp(x, [-0.44, -0.26, -0.02, 0.17, 0.32, 0.45], [0.030, 0.090, 0.142, 0.124, 0.068, 0.060])
+            z = np.interp(x, [-0.44, -0.02, 0.17, 0.32], [0.02, -0.03, -0.02, 0.0])
+            for k in range(16):
+                a = TAU * (k + 0.5 * (ring % 2)) / 16
+
+                def tile(u, v, x=x, r=r, z=z, a=a):
+                    w = leaf(u, 0.036) / max(r, 0.05)
+                    q = r * (1.0 + 0.10 * u) + 0.006
+                    return (x - 0.15 * u, np.cos(a + v * w) * q, z + np.sin(a + v * w) * q)
+                feathers.append((tile, 0.16 + 0.022 * ring, 0.46 + 0.032 * ring, 0.0))
+        for k in range(9):
+            f = k - 4
+            l = (1.30 - 0.055 * abs(f) - (0.16 if k % 2 else 0)) * (0.45 + 0.55 * tail)
+
+            def streamer(u, v, f=f, l=l, k=k):
+                w = 0.018 + 0.014 * u + 0.046 * np.exp(-((u - 0.86) / 0.075) ** 2)
+                w *= np.clip((1.0 - u) / 0.05, 0, 1) ** 0.6
+                wave = np.sin(phase - u * 4.6 + k * 0.7) * 0.10 * u ** 1.1
+                return (-0.36 - l * u, f * (0.018 + 0.125 * tail * u ** 0.9) + wave + v * w, 0.02 + 0.012 * f * u + 0.2 * v * w)
+            feathers.append((streamer, 0.08, 0.95, 0.30))
+        blades("Plumes", feathers, mat, n=18)
+        phoenix_wings(phase, 1.22 * spread, (0.12, 0.08, 0.02), mat, orange, lift=6, beat=beat, over=-1, sweep=sweep + 0.7 * beat * np.sin(phase))
+        for obj in bpy.context.scene.objects:
+            if obj.type == "MESH":
+                obj.matrix_world = Matrix.Rotation(np.radians(-82), 4, "Y") @ obj.matrix_basis
+        save(name, i, solid(render()))
+
+
+def risen(count):
+    """Its wings close to its body, then thrown open."""
+    out = []
+    for i in range(count):
+        u = i / count
+        open_ = u * u * (3 - 2 * u)
+        out.append((-1.3 * (1 - open_), 0.34 + 0.66 * open_, -62 + 100 * open_, 17 * open_, open_))
+    return out
+
+
 def bake(quick, only=None):
     samples = 8 if quick else 48
     jobs = {
         "phoenix": lambda: phoenix(4 if quick else 16, 192 if quick else 448, samples),
+        "phoenix_far": lambda: phoenix(4 if quick else 12, 256 if quick else 800, samples, "phoenix_far"),
+        "phoenix_rise": lambda: upright("phoenix_rise", risen(4 if quick else 15), 256 if quick else 736, samples),
+        "phoenix_hover": lambda: upright("phoenix_hover", [(TAU * i / (4 if quick else 12), 1.0, 38, 17, 1.0) for i in range(4 if quick else 12)], 256 if quick else 864, samples),
         "wings": lambda: wings(3 if quick else 10, 272 if quick else 656, samples),
     }
     for name, job in jobs.items():

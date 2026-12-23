@@ -48,9 +48,14 @@ public final class AnimationPreview {
 				RngConfig.get().durationMultiplierValue(), true));
 	}
 
-	/** Plays the Phoenix flight for this drop. */
+	/** Plays the Phoenix film from the settings for this drop. */
 	public void playPhoenix(DropEvent event, int dropNumber) {
-		start(Kind.PHOENIX, new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), true));
+		playPhoenix(event, dropNumber, RngConfig.get().phoenixSingularity);
+	}
+
+	/** Plays one of the two Phoenix films: the long one with the singularity, or the flight. */
+	public void playPhoenix(DropEvent event, int dropNumber, boolean singularity) {
+		start(Kind.PHOENIX, AnimationManager.phoenixFilm(event, dropNumber, singularity, true));
 	}
 
 	/** Plays the dungeon slot machine for this drop. */

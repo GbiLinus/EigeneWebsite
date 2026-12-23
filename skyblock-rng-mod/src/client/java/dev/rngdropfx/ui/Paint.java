@@ -110,6 +110,25 @@ public final class Paint {
 		}
 	}
 
+	/**
+	 * Adds an element of the mod's own; it gets what of the screen may be drawn on (null for all).
+	 *
+	 * @return false if the GUI's render state is not reachable; then nothing was drawn
+	 */
+	public static boolean element(GuiGraphicsExtractor graphics, java.util.function.Function<ScreenRectangle, GuiElementRenderState> element) {
+		if (STATE == null) {
+			return false;
+		}
+		try {
+			GuiRenderState state = (GuiRenderState) STATE.invokeExact(graphics);
+			ScreenRectangle scissor = (ScreenRectangle) SCISSOR.invokeExact(graphics);
+			state.addGuiElement(element.apply(scissor));
+			return true;
+		} catch (Throwable e) {
+			return false;
+		}
+	}
+
 	// ----- The open batch (render thread only) -----
 
 	private static Batch open;

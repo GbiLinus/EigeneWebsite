@@ -16,12 +16,14 @@ import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.DropSound;
 import dev.rngdropfx.config.DyeLook;
 import dev.rngdropfx.config.FilmQuality;
+import dev.rngdropfx.config.ModLanguage;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.VoidgloomStyle;
 import dev.rngdropfx.config.SceneDrops;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.detect.ItemDatabase;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.AnimationPreview;
@@ -66,6 +68,7 @@ public final class RngMenuScreen extends Screen {
 	private enum Category {
 		ANIMATIONS(Items.NETHER_STAR, 0xFF6BB5),
 		SCENES(Items.DRAGON_HEAD, 0xB06BFF),
+		AREAS(Items.GRASS_BLOCK, 0x79D65A),
 		COLLECTION(Items.BOOK, 0xFFC23D),
 		PROFIT(Items.GOLD_INGOT, 0xF5C542),
 		DISPLAY(Items.GLOW_ITEM_FRAME, 0x4FA8FF),
@@ -123,6 +126,21 @@ public final class RngMenuScreen extends Screen {
 		TIKI(Category.SCENES, Items.TROPICAL_FISH, 0x3FA9F5),
 		PLINKO(Category.SCENES, Items.AMETHYST_CLUSTER, 0xE86BFF),
 		DYES(Category.SCENES, Items.DYE.magenta(), 0xFF6BB5),
+		// The areas that have no scene of their own yet: see areaPage.
+		TARANTULA(Category.AREAS, Items.SPIDER_EYE, 0xE0475F),
+		SVEN(Category.AREAS, Items.BONE, 0xC9D3E0),
+		INFERNO(Category.AREAS, Items.BLAZE_ROD, 0xFF8A3D),
+		RIFTSTALKER(Category.AREAS, Items.REDSTONE, 0xE0203F),
+		KUUDRA(Category.AREAS, Items.MAGMA_CREAM, 0xFF8C00),
+		CRIMSON_ISLE(Category.AREAS, Items.NETHERITE_SCRAP, 0xFF5555),
+		ZEALOTS(Category.AREAS, Items.ENDER_EYE, 0xB04DFF),
+		DIANA(Category.AREAS, Items.GOLDEN_SHOVEL, 0xF5C542),
+		FISHING(Category.AREAS, Items.FISHING_ROD, 0x3FA9F5),
+		TROPHY_FISHING(Category.AREAS, Items.PUFFERFISH, 0xFF7F50),
+		MINING(Category.AREAS, Items.DIAMOND_PICKAXE, 0x2EE6CF),
+		GARDEN(Category.AREAS, Items.WHEAT, 0x79D65A),
+		RIFT(Category.AREAS, Items.AMETHYST_SHARD, 0xE070FF),
+		PETS(Category.AREAS, Items.EGG, 0xFF6BB5),
 		TROPHIES(Category.COLLECTION, Items.TOTEM_OF_UNDYING, 0xFFC23D),
 		CLIPS(Category.COLLECTION, Items.OBSERVER, 0xF97362),
 		SHARDS(Category.COLLECTION, Items.PRISMARINE_SHARD, 0x2EE6CF),
@@ -548,7 +566,24 @@ public final class RngMenuScreen extends Screen {
 	private void buildPages() {
 		RngConfig c = RngConfig.get();
 
+		pages.put(Tab.TARANTULA, areaPage(c, DropCategory.SLAYER_TARANTULA));
+		pages.put(Tab.SVEN, areaPage(c, DropCategory.SLAYER_SVEN));
+		pages.put(Tab.INFERNO, areaPage(c, DropCategory.SLAYER_INFERNO));
+		pages.put(Tab.RIFTSTALKER, areaPage(c, DropCategory.SLAYER_RIFTSTALKER));
+		pages.put(Tab.KUUDRA, areaPage(c, DropCategory.KUUDRA));
+		pages.put(Tab.CRIMSON_ISLE, areaPage(c, DropCategory.CRIMSON_ISLE));
+		pages.put(Tab.ZEALOTS, areaPage(c, DropCategory.END));
+		pages.put(Tab.DIANA, areaPage(c, DropCategory.DIANA));
+		pages.put(Tab.FISHING, areaPage(c, DropCategory.FISHING));
+		pages.put(Tab.TROPHY_FISHING, areaPage(c, DropCategory.TROPHY_FISHING));
+		pages.put(Tab.MINING, areaPage(c, DropCategory.MINING));
+		pages.put(Tab.GARDEN, areaPage(c, DropCategory.GARDEN));
+		pages.put(Tab.RIFT, areaPage(c, DropCategory.RIFT));
+		pages.put(Tab.PETS, areaPage(c, DropCategory.PETS));
+
 		pages.put(Tab.GENERAL, List.of(
+				new Section(section("language"), List.of(
+						new Rows.Buttons(tr("rngdropfx.menu.language"), tr("rngdropfx.menu.language.tip"), languageButtons(c)))),
 				new Section(section("master"), List.of(
 						toggle("enabled", () -> c.enabled, v -> c.enabled = v),
 						toggle("only_hypixel", () -> c.onlyOnHypixel, v -> c.onlyOnHypixel = v),
@@ -716,13 +751,23 @@ public final class RngMenuScreen extends Screen {
 								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
 								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot())))))))));
 		pages.put(Tab.PHOENIX, List.of(
-				scenePreview(() -> preview.playPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1)),
+				new Section(section("watch"), List.of(
+						new Rows.PreviewStage(section("watch"), preview),
+						new Rows.Buttons(tr("rngdropfx.menu.phoenix.watch"), tr("rngdropfx.menu.phoenix.watch.tip"), List.of(
+								new Button(tr("rngdropfx.menu.phoenix.flight"), !c.phoenixSingularity,
+										() -> preview.playPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1, false)),
+								new Button(tr("rngdropfx.menu.phoenix.singularity"), c.phoenixSingularity,
+										() -> preview.playPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1, true)),
+								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))))),
 				new Section(section("phoenix"), List.of(
 						toggle("phoenix", () -> c.phoenix, v -> c.phoenix = v),
+						toggle("phoenix_singularity", () -> c.phoenixSingularity, v -> c.phoenixSingularity = v),
 						new Rows.Note(tr("rngdropfx.menu.phoenix.note")),
 						new Rows.Buttons(tr("rngdropfx.menu.test_phoenix"), tr("rngdropfx.menu.test_phoenix.tip"), List.of(
-								new Button(tr("rngdropfx.menu.phoenix_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1)))))))));
+								new Button(tr("rngdropfx.menu.phoenix.flight"), false, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1, false))),
+								new Button(tr("rngdropfx.menu.phoenix.singularity"), true, () -> closeAndRun(() ->
+										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.total() + 1, true)))))))));
 		pages.put(Tab.DUNGEONS, List.of(
 				scenePreview(() -> preview.playSlots(RngCommands.slotsSample(), DropStats.total() + 1)),
 				new Section(section("slots"), List.of(
@@ -978,21 +1023,77 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	/** One choice per area: from which tier a cutscene plays there, or Anti Downtime. */
-	private List<Rows.Row> areaCutsceneRows(RngConfig c) {
+	/** One button per language; the one in use is lit. */
+	private List<Button> languageButtons(RngConfig c) {
+		List<Button> buttons = new ArrayList<>();
+		for (ModLanguage language : ModLanguage.values()) {
+			buttons.add(new Button(tr(language.translationKey()), ModLanguage.parse(c.language) == language, () -> {
+				c.language = language.name();
+				changed();
+				// Every text of the menu is new.
+				buildPages();
+			}));
+		}
+		return buttons;
+	}
+
+	/** The page of an area whose drops have no scene of their own yet: what plays instead, and which drops it knows. */
+	private List<Section> areaPage(RngConfig c, DropCategory category) {
+		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
+		for (ItemDatabase.Entry entry : ItemDatabase.inCategory(category)) {
+			String name = entry.label();
+			if (name != null && !hasScene(name)) {
+				cells.add(new Rows.CategoryGrid.Cell(name, category.icon(), name, entry.minTier().color(), null, clicked -> closeAndRun(() ->
+						DropPipeline.playTest(new dev.rngdropfx.detect.DropEvent(entry.minTier(), category, "", name, entry.minTier().color(),
+								"+120% ✯ Magic Find", "Test")))));
+			}
+		}
+		List<Section> sections = new ArrayList<>();
+		sections.add(new Section(section("planned"), List.of(
+				new Rows.Planned(tr("rngdropfx.menu.planned"), tr("rngdropfx.menu.planned.text", tr(category.translationKey()))))));
+		sections.add(new Section(section("area_now"), List.of(
+				new Rows.Toggle(tr("rngdropfx.menu.option.area_on"), tr("rngdropfx.menu.option.area_on.tip"),
+						() -> c.isCategoryEnabled(category), v -> c.categories.put(category.id(), v)),
+				areaCutscene(c, category, tr("rngdropfx.menu.option.area_cutscene")),
+				new Rows.Buttons(tr("rngdropfx.menu.area_test"), tr("rngdropfx.menu.area_test.tip"), List.of(
+						new Button(tr(DropTier.VERY_RARE.translationKey()), false, () -> closeAndRun(() ->
+								DropPipeline.playTest(RngCommands.sample(DropTier.VERY_RARE, category)))),
+						new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), true, () -> closeAndRun(() ->
+								DropPipeline.playTest(RngCommands.sample(DropTier.PRAY_RNGESUS, category)))))))));
+		if (!cells.isEmpty()) {
+			sections.add(new Section(section("area_drops"), List.of(
+					new Rows.Note(tr("rngdropfx.menu.area_drops.note")),
+					new Rows.CategoryGrid(section("area_drops"), cells))));
+		}
+		return sections;
+	}
+
+	/** Whether a drop has a scene of its own although the rest of its area has none. */
+	private static boolean hasScene(String item) {
+		return dev.rngdropfx.detect.PhoenixPet.isPhoenix(item) || dev.rngdropfx.detect.ScathaPet.isScatha(item)
+				|| dev.rngdropfx.detect.WikiTiki.level(item) > 0 || dev.rngdropfx.detect.DragonLoot.classify(item, 0xFFAA00) != null
+				|| dev.rngdropfx.items.Dyes.find(item) != null;
+	}
+
+	/** From which tier a cutscene plays in an area. */
+	private static Rows.Choice<String> areaCutscene(RngConfig c, DropCategory category, String title) {
 		List<String> values = new ArrayList<>();
 		values.add(RngConfig.AREA_DEFAULT);
 		for (DropTier tier : DropTier.values()) {
 			values.add(tier.name());
 		}
 		values.add(RngConfig.AREA_ANTI_DOWNTIME);
+		return new Rows.Choice<>(title, tr("rngdropfx.menu.area.tip"), values, () -> c.cutsceneAreaValue(category), v -> c.setCutsceneArea(category, v),
+				RngMenuScreen::areaName, RngMenuScreen::areaColor).withDetails(RngMenuScreen::areaDetail);
+	}
+
+	private List<Rows.Row> areaCutsceneRows(RngConfig c) {
 		List<Rows.Row> rows = new ArrayList<>();
 		rows.add(new Rows.Buttons(tr("rngdropfx.menu.area_all"), tr("rngdropfx.menu.area_all.tip"), List.of(
 				new Button(tr("rngdropfx.menu.area.default"), false, () -> setAllAreas(RngConfig.AREA_DEFAULT)),
 				new Button(tr("rngdropfx.menu.area.anti_downtime"), false, () -> setAllAreas(RngConfig.AREA_ANTI_DOWNTIME)))));
 		for (DropCategory category : DropCategory.values()) {
-			rows.add(new Rows.Choice<>(tr(category.translationKey()), tr("rngdropfx.menu.area.tip"), values,
-					() -> c.cutsceneAreaValue(category), v -> c.setCutsceneArea(category, v), RngMenuScreen::areaName,
-					RngMenuScreen::areaColor).withDetails(RngMenuScreen::areaDetail));
+			rows.add(areaCutscene(c, category, tr(category.translationKey())));
 		}
 		return rows;
 	}

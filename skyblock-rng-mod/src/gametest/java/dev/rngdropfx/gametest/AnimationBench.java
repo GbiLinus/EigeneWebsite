@@ -58,7 +58,16 @@ public class AnimationBench implements FabricClientGameTest {
 		map.put("plinko", () -> manager.triggerPlinko(NucleusDemo.rewards("Jade Dye"), dev.rngdropfx.profit.ProfitTrackers.Run.sample(), true));
 		map.put("slots", () -> manager.triggerSlots(RngCommands.slotsSample(), 1));
 		map.put("crash", () -> manager.triggerCrash(RngCommands.dragonSample(DragonLoot.Kind.PET_LEGENDARY), 4));
-		map.put("phoenix", () -> manager.triggerPhoenix(RngCommands.phoenixSample(), 1));
+		map.put("phoenix", () -> manager.triggerPhoenix(RngCommands.phoenixSample(), 1, false));
+		map.put("singularity", () -> manager.triggerPhoenix(RngCommands.phoenixSample(), 1, true));
+		map.put("singularity_plain", () -> {
+			config.filmLook = false;
+			manager.triggerPhoenix(RngCommands.phoenixSample(), 1, true);
+		});
+		map.put("singularity_window", () -> {
+			config.setFullscreen(dev.rngdropfx.config.AnimationKind.PHOENIX, false);
+			manager.triggerPhoenix(RngCommands.phoenixSample(), 1, true);
+		});
 		map.put("voidgloom", () -> {
 			config.voidgloomStyle = "ANIME";
 			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);

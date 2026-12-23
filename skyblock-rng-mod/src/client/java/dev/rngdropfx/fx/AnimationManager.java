@@ -171,7 +171,22 @@ public final class AnimationManager {
 	/** Queues the Phoenix flight, whatever the settings say. Used for the Phoenix pet, the test buttons and commands. */
 	public void triggerPhoenix(DropEvent event, int dropNumber) {
 		PriceTag.prefetch(event);
-		enqueue(AnimationKind.PHOENIX, () -> new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+		triggerPhoenix(event, dropNumber, RngConfig.get().phoenixSingularity);
+	}
+
+	/** The same with one of the two films: the long one with the singularity, or the flight. */
+	public void triggerPhoenix(DropEvent event, int dropNumber, boolean singularity) {
+		PriceTag.prefetch(event);
+		enqueue(AnimationKind.PHOENIX, () -> phoenixFilm(event, dropNumber, singularity, false));
+	}
+
+	static HudAnimation phoenixFilm(DropEvent event, int dropNumber, boolean singularity, boolean preview) {
+		float duration = RngConfig.get().durationMultiplierValue();
+		if (singularity) {
+			PhoenixRebirth.prepare();
+			return new PhoenixRebirth(event, dropNumber, duration, preview);
+		}
+		return new PhoenixAnimation(event, dropNumber, duration, preview);
 	}
 
 	/** Queues the dungeon slot machine, whatever the settings say. Used for dungeon loot, the test buttons and commands. */

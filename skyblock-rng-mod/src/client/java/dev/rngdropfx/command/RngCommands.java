@@ -99,7 +99,7 @@ public final class RngCommands {
 				.then(cutsceneCommand())
 				.then(movieCommand())
 				.then(crashCommand())
-				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
+				.then(phoenixCommand())
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(voidgloomCommand())
 				.then(revenantCommand())
@@ -115,7 +115,7 @@ public final class RngCommands {
 				.then(cutsceneCommand())
 				.then(movieCommand())
 				.then(crashCommand())
-				.then(literal("phoenix").executes(context -> phoenix(context.getSource())))
+				.then(phoenixCommand())
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(voidgloomCommand())
 				.then(revenantCommand())
@@ -565,9 +565,15 @@ public final class RngCommands {
 		return 1;
 	}
 
-	private static int phoenix(FabricClientCommandSource source) {
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> phoenixCommand() {
+		return literal("phoenix").executes(context -> phoenix(context.getSource(), RngConfig.get().phoenixSingularity))
+				.then(literal("flight").executes(context -> phoenix(context.getSource(), false)))
+				.then(literal("singularity").executes(context -> phoenix(context.getSource(), true)));
+	}
+
+	private static int phoenix(FabricClientCommandSource source, boolean singularity) {
 		DropEvent event = phoenixSample();
-		AnimationManager.INSTANCE.triggerPhoenix(event, DropStats.total() + 1);
+		AnimationManager.INSTANCE.triggerPhoenix(event, DropStats.total() + 1, singularity);
 		send(source, tr("rngdropfx.cmd.phoenix"));
 		return 1;
 	}
