@@ -51,7 +51,7 @@ final class ChecklistBoard extends Rows.Row {
 
 	@Override
 	String searchText() {
-		StringBuilder text = new StringBuilder(super.searchText()).append(" checklist checkliste upgrade drill bohrer nucleus waffe weapon armor rüstung");
+		StringBuilder text = new StringBuilder(super.searchText()).append(" checklist checkliste nucleus");
 		for (Checklists.Checklist list : Checklists.all()) {
 			text.append(' ').append(list.title.toLowerCase(java.util.Locale.ROOT));
 		}

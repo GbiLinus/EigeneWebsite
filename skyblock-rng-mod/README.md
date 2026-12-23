@@ -111,8 +111,10 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | | Bereiche | alle 24 Bereichs- und Slayer-Tracker mit Gesamtwert, Sitzungen, an/aus, Sitzung beenden, zurücksetzen |
 | | Gespeichert | deine gespeicherten Tracker mit allen Items, löschen |
 | Anzeige | HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
+| | Max-Enchants | Verzauberungen auf dem höchsten Level im Item-Text als Regenbogen, in deiner Farbe oder mit Glanz, mit Vorschau |
 | | Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
-| Werkzeuge | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Upgrade-Checklisten, Max-Verzauberungen |
+| Werkzeuge | Item-Planer | was deinem Item zum Maximum fehlt: jede Verzauberung, jeder Stern, Edelstein und jedes Teil mit Preis, billigster nächster Schritt, Einkaufsliste |
+| | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Checklisten |
 | | Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
 | | Leistung | live gemessen: wie viel die Mod von jedem Frame braucht, Verlauf der letzten Frames, jeder Teil einzeln, Speicher |
 | | Profile | Einstellungen über alle Instanzen und Versionen behalten, Profil-Code kopieren, Code importieren mit Rückgängig, gespeicherte Profile |
@@ -136,6 +138,17 @@ Unter Design → **Dein Name** färbt „Name im Farbverlauf“ deinen eigenen N
 - Eine Vorschau zeigt eine Chatzeile, wie andere sie sehen und wie du sie siehst.
 - Nur ganze Namen werden gefärbt (`Lost_Linus2` ist nicht `Lost_Linus`); der Rest der Zeile behält Farben, Hover und Klicks.
 - **Nur du siehst es.** Hypixel schickt allen anderen deinen normalen Namen; welche Farben ein Name für alle hat, legt der Server fest, keine Mod. Die Drop-Erkennung liest jede Zeile, bevor sie eingefärbt wird.
+
+### Max-Verzauberungen im Item-Text
+
+Unter Anzeige → **Max-Enchants** heben sich Verzauberungen auf ihrem höchsten Level im Item-Text ab, z. B. „Critical VII“. Niedrigere Level und der Rest des Textes bleiben, wie der Server sie schickt.
+
+- **Regenbogen** (Standard): die Farben laufen durch die Buchstaben, auch von Zeile zu Zeile.
+- **Eigene Farbe:** eine Farbe als Hex-Code oder per Schnellwahl (Gold, Rot, Pink, Aqua, Grün).
+- **Glanz:** deine Farbe, über die ein Licht läuft.
+- **Aus** lässt alles, wie es ist.
+
+Das Tempo ist einstellbar (0 steht still), Ultimates zählen auf Wunsch nicht mit, Fett geht auch. Eine Vorschau zeigt alles sofort. Es gilt für jedes Item mit Verzauberungen, auch in Truhen und im Auktionshaus. Das höchste Level kommt aus derselben Liste wie beim [Item-Planer](#item-planer); Efficiency V ist bei einer Axt Maximum, bei einem Bohrer erst X. Nur du siehst die Farben.
 
 Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
 
@@ -377,7 +390,7 @@ Der Hintergrund einer Szene wird einmal pro Bild gezeichnet und in halber Größ
 
 In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems. Erst danach erscheinen Name und Preis.
 
-Wenn eine Dye landet, platzt hinter ihr ein Klecks ihrer Farbe, und sie bleibt als Kopf mit kreisenden Farbtropfen stehen (oder als Flasche, siehe [Dyes](#dyes)). Köpfe und Blöcke drehen sich als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Andere Items bleiben ein flaches Bild, das sich dreht. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich das flache Bild.
+Wenn eine Dye landet, platzt hinter ihr ein Klecks ihrer Farbe, und sie bleibt als Kopf mit kreisenden Farbtropfen stehen (oder als Flasche, siehe [Dyes](#dyes)). Köpfe und Blöcke drehen sich als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Jedes andere Item ist ein fester Körper aus seinen Pixeln, mit Vorder-, Rückseite und jeder Kante dazwischen, ohne Lücken. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich so lange ein Würfel in seiner Farbe.
 
 Dazu spielt der Totem-Sound und darunter ein Akkord im gewählten [Sound-Stil](#sounds); beim Stil „Klassisch“ ist es die Fanfare, die Minecraft bei den schwersten Fortschritten (Herausforderungen) spielt. Mit `sounds: false` bleibt beides stumm. Unter Animationen → Sounds haben Totem-Sound und Fanfare (der Akkord) je einen eigenen Regler (0 bis 200 %, 0 % schaltet aus). Der normale Banner bleibt, wie er ist; ab `totemMinTier` zeigt er die echte Totem-Animation von Minecraft.
 
@@ -450,15 +463,28 @@ Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
 
 **Bazaar-Schutz.** „Sell Sacks Now“ und „Sell Inventory Now“ brauchen einen zweiten Klick. Der erste Klick wird nicht an den Server geschickt; der Knopf bekommt einen roten Rahmen, über der Truhe steht „Nochmal klicken“. Ein zweiter Klick auf denselben Knopf innerhalb von drei Sekunden verkauft. Beide Schutzschalter sind ab Werk an.
 
-**Upgrade-Checklisten.** Neue Listen aus Vorlagen: Bohrer (Engine, Tank, Modul, Verzauberungen, Edelsteine, Reforge, Recombobulator, Divan's Powder Coating), Nucleus-Run (die fünf Kristalle und wo es sie gibt), Waffe und Rüstung (Potato Books, Recombobulator, Art of War/Peace, Reforge, Verzauberungen, Edelsteine, Sterne). Es gibt auch eine leere Liste.
+**Checklisten.** Neue Listen für den Nucleus-Run (die fünf Kristalle und wo es sie gibt) oder leer für alles andere. Listen für Bohrer, Waffe und Rüstung aus älteren Versionen bleiben erhalten; für Items gibt es jetzt den [Item-Planer](#item-planer).
 - Schritte abhaken, eigene hinzufügen (Enter), mit „×“ entfernen.
 - Den Titel umbenennen per Klick, die Liste per Pfeil zuklappen.
 - Mit „↺“ alle Haken entfernen, etwa für den nächsten Nucleus-Run. Mit „✕“ löschen (zweimal klicken).
 - Gespeichert in `.minecraft/config/rngdropfx-checklists.json`.
 
-**Max-Verzauberungen.** Item oder Typ eintippen (z. B. „Hyperion“, „Divan's Drill“, „Bohrer“) und auswählen. Die Liste zeigt jede Verzauberung, die das Item haben kann, mit ihrer höchsten Stufe. Gruppen, von denen nur eine passt, stehen als „Nur eins von“. Die Ultimate-Verzauberungen stehen extra. Ein `*` erklärt Besonderheiten, z. B. Efficiency VI bis X mit Sil Ex oder Verzauberungen wie Compact und Champion, die beim Benutzen steigen.
-- Die Daten stammen aus dem öffentlichen [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT-Lizenz, Copyright (c) 2020 Moulberry). Grundlage sind die Verzauberungen pro Item-Typ und das höchste Verzauberungsbuch jeder Verzauberung, mitgeliefert als `assets/rngdropfx/enchants.json`.
-- Der Item-Typ kommt aus Hypixels Itemliste.
+### Item-Planer
+
+Werkzeuge → **Item-Planer** zeigt, was einem Item zum Maximum fehlt und was es kostet.
+
+- **Aus der Hand lesen:** Halte das Item und drück den Knopf. Die Mod liest, was Hypixel auf dem Item speichert: Verzauberungen, Hot Potato und Fuming Potato Books, Recombobulator, Reforge, Sterne und Master-Sterne, Edelsteine und offene Slots, Bohrer- und Angelteile, Ability Scrolls und mehr. Hältst du das Item später wieder, aktualisiert sich der Plan von selbst. Zwei gleiche Schwerter bekommen zwei Pläne.
+- **Oder suchen:** ein Item („Hyperion“, „Divan's Drill“) oder eine ganze Item-Art („Bohrer“). Ein gesuchtes Item wird erst gemerkt, wenn du etwas daran änderst oder „Merken“ drückst.
+- **Oben** steht das Item als drehender 3D-Körper mit Fortschritt und dem, was insgesamt noch fehlt. Mit der Maus auf dem Betrag erscheint die Einkaufsliste, ein Klick kopiert sie.
+- **Am billigsten** nennt die nächsten Schritte mit dem kleinsten Preis.
+- **Die Schritte** sind nach Aufwertung, Sternen, Edelsteinen, Teilen, Ultimate und Verzauberungen geordnet, jeder mit Bild, Stand („V › VII“, „2/5“) und Preis. Filter: Alles, Fehlt noch, Nach Preis.
+  - Klick: erledigt. Umschalt-Klick: eine Stufe weiter. Rechtsklick: nicht nötig, zählt nicht mit.
+  - Der kleine Pfeil öffnet die Auswahl, wo nur eins passt: Ultimate, Reforge, Edelstein, Angelteile, Thunderlord oder Thunderbolt. Vorgewählt ist, was die meisten nehmen; Magier-Waffen bekommen Ultimate Wise und Heroic.
+  - Klick auf einen Preis schickt einmal `/bz <Item>` oder `/ahs <Item>`, wie selbst getippt.
+- **Anheften** zeigt den Plan mit den drei billigsten Schritten im Spiel; Platz und Größe im HUD-Editor.
+- **Preise:** Bazaar (Kaufpreis) oder niedrigstes Sofortkauf-Angebot. Ist es billiger, ein Buch aus kleineren zusammenzusetzen, rechnet der Planer so („16× Chimera I“). Die Kosten für Sterne und Edelstein-Slots kommen aus Hypixels Itemliste. Ein „+“ hinter einem Betrag heißt, dass für etwas kein Preis bekannt ist.
+- Verzauberungen, ihre höchsten Level und die Reforges stammen aus dem [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki) (CC BY-SA 4.0), Stand Dezember 2026, mitgeliefert als `assets/rngdropfx/enchants.json` und `reforges.json`.
+- Gespeichert in `.minecraft/config/rngdropfx-plans.json`, wie die Einstellungen für alle Instanzen.
 
 ## HUD
 
@@ -475,7 +501,7 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
 - **Mausrad** über einem Teil macht ihn größer oder kleiner (0,5× bis 2×). **Rechtsklick** setzt ihn auf seinen Platz zurück, „Alles zurücksetzen“ alle.
 - **Pfeiltasten** schieben den zuletzt angefassten Teil um 1 Pixel, mit Shift um 10. `R` setzt ihn zurück. **Esc** oder „Fertig“ speichert.
 - Liegen Teile übereinander, packt die Maus den kleineren. Das Drop-Banner zeigt der Editor nur als durchsichtigen Umriss. Die Werkzeugleiste sucht sich den freiesten Platz und lässt sich selbst wegziehen.
-- Verschiebbar: die Hotbar samt Herzen, Hunger, Rüstung, Luft, Erfahrungsleiste und Itemname (als eine Gruppe, auch die normale Hotbar von Minecraft), das Inventar, die Statusleiste, die Sidebar, der Don-Expresso-Countdown und das Drop-Banner. Ohne Sidebar vom Server zeigt der Editor eine Beispiel-Sidebar zum Platzieren. Die Größe des Banners ist die Banner-Größe unter Allgemein. Ausgeschaltete Teile zeigt der Editor blass.
+- Verschiebbar: die Hotbar samt Herzen, Hunger, Rüstung, Luft, Erfahrungsleiste und Itemname (als eine Gruppe, auch die normale Hotbar von Minecraft), das Inventar, die Statusleiste, die Sidebar, der Don-Expresso-Countdown, der Profit-Tracker, der angeheftete Item-Plan und das Drop-Banner. Ohne Sidebar vom Server zeigt der Editor eine Beispiel-Sidebar zum Platzieren. Die Größe des Banners ist die Banner-Größe unter Allgemein. Ausgeschaltete Teile zeigt der Editor blass.
 - Ein Teil merkt sich, in welchem Drittel des Bildschirms er sitzt, und hängt dort am Rand oder an der Mitte. So bleibt er bei einem anderen Fenster oder einer anderen GUI-Größe an seiner Stelle und nie außerhalb des Bildschirms. Gespeichert in `hudLayout`.
 
 - **Inventar auf dem Bildschirm:** Die 27 Plätze deines Inventars (die drei Reihen über der Hotbar) stehen in einer Ecke, mit Anzahl und Haltbarkeit wie im Inventar. Oben rechts steht, wie viele Plätze frei sind: gelb ab 3, rot bei 0. Standard ist unten rechts; in einem schmalen Fenster sitzt es dort über Hotbar und Herzen. Bei offenem Inventar oder einer offenen Truhe (jedes Fenster, das das Inventar selbst zeigt), mit F1, während eines Movie-Mode-Films und solange eine Drop-Szene läuft, ist es weg (beim kleinen Banner bleibt es). So zeichnet die Mod beim Öffnen einer Truhe nichts doppelt.
@@ -503,7 +529,7 @@ Der Reiter **Leistung** zeigt live, wie viel die Mod von jedem Frame braucht:
 
 - **Überblick:** die Zeit der Mod pro Frame (z. B. „0,15 ms pro Frame“), ihr Anteil an deiner Frame-Zeit und ein Urteil: unter 2 % „Kaum spürbar“, bis 5 % „Leicht spürbar“, darüber „Spürbar“. Darunter die Frame-Zeit des Spiels, die FPS und der langsamste Frame der Mod.
 - **Verlauf:** die letzten 300 Frames als Balken, der ganze Frame blass, der Teil der Mod in der Farbe des Reiters, mit Linien bei 60 und 30 FPS. Ruckler der Mod sieht man als Spitze.
-- **Teile der Mod:** Drop-Animationen, Sidebar, eigene Hotbar, Inventar auf dem Bildschirm, Statusleiste, Don-Expresso-Countdown, dieses Menü, Clip-Aufnahme, Arbeit pro Tick und Chat-Erkennung, jeweils mit Ø pro Frame, Spitze und Aufrufen pro Sekunde, der teuerste oben. Darunter ein Tipp, wo man den teuersten Teil abschaltet oder kleiner stellt. „Messung neu starten“ vergisst die letzten Sekunden.
+- **Teile der Mod:** Drop-Animationen, Sidebar, eigene Hotbar, Inventar auf dem Bildschirm, Statusleiste, Profit-Tracker, Item-Plan, Don-Expresso-Countdown, dieses Menü, Clip-Aufnahme, Arbeit pro Tick und Chat-Erkennung, jeweils mit Ø pro Frame, Spitze und Aufrufen pro Sekunde, der teuerste oben. Darunter ein Tipp, wo man den teuersten Teil abschaltet oder kleiner stellt. „Messung neu starten“ vergisst die letzten Sekunden.
 - **Speicher und Hintergrund:** Arbeitsspeicher des ganzen Spiels, Größe des Clip-Puffers, Item-Bilder im Speicher und wie viele Dateien im Hintergrund gespeichert wurden.
 
 Gemessen wird die Zeit, die der Code der Mod im Render-Thread braucht, gemittelt über die letzten 5 Sekunden. Jede Messung sind zwei Zeitstempel und eine Addition, also ein paar Nanosekunden; sie läuft immer mit. Speichern, Downloads und Preise laufen im Hintergrund und halten keinen Frame auf. Mit der Messung wurden die HUD-Teile schneller: Ein Panel zeichnet seinen Schatten aus 4 statt 8 Ebenen, ein Inventarplatz besteht aus 7 statt rund 20 Flächen. Seit 5.0 werden Profit-Liste, Sidebar und Statusleiste nur ein paarmal pro Sekunde neu gesetzt und dazwischen fertig gezeichnet. Im Test (Software-Rendering) braucht das ganze HUD 0,9 statt 2,6 ms pro Frame, der Dragon Crash 1,0 statt 5,0 ms und Plinko 0,7 statt 2,2 ms; mit einer echten Grafikkarte ist es weniger.
@@ -678,7 +704,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.2.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.3.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -689,7 +715,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.2.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.3.jar`.
 
 ### Bilder aus Blender
 
@@ -811,6 +837,9 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `nameStylePreset` | `"ICE"` | `ICE`, `FIRE`, `TOXIC`, `AMETHYST`, `GOLD`, `OCEAN`, `SUNSET`, `RAINBOW` oder `CUSTOM` |
 | `nameStyleRank` / `nameStyleBold` | `true` / `false` | Rang davor mit einfärben / fett |
 | `nameStyleFrom` / `nameStyleTo` | `"#2B5BD7"` / `"#FFFFFF"` | die zwei Farben von `CUSTOM` |
+| `maxEnchants` | `"RAINBOW"` | Max-Verzauberungen im Item-Text: `OFF`, `RAINBOW`, `COLOR` oder `SHINE` |
+| `maxEnchantsColor` / `maxEnchantsSpeed` | `"#FFC83D"` / `1.0` | Farbe von `COLOR` und `SHINE` / Tempo, 0 steht still |
+| `maxEnchantsUltimate` / `maxEnchantsBold` | `true` / `false` | Ultimates mitfärben / fett |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
 | `totemSoundVolume` | `1.0` | Lautstärke des Totem-Sounds beim Reveal (0 bis 2) |
@@ -892,13 +921,13 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 335 Unit-Tests: Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
+./gradlew test                 # 357 Unit-Tests: Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
 
-Der Client-Test besteht aus fünf Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`).
+Der Client-Test besteht aus fünf Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants`).
 
 ## Statistik
 
