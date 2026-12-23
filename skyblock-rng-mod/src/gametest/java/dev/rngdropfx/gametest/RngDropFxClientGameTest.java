@@ -942,6 +942,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForShot(context, guillotine, "SPILL");
 		context.waitTicks(8);
 		context.takeScreenshot("rngdropfx-59-revenant-spill");
+		setsStay(context, "revenant_wide", "revenant_up", "revenant_cut", "revenant_low");
 		waitForShot(context, guillotine, "REVEAL");
 		context.waitTicks(20);
 		context.takeScreenshot("rngdropfx-60-revenant-reveal");
@@ -968,6 +969,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForShot(context, stuck, "REVEAL");
 		context.waitTicks(16);
 		context.takeScreenshot("rngdropfx-63-revenant-poor-reveal");
+		setsStay(context, "revenant_wide", "revenant_up", "revenant_cut", "revenant_low");
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			RngConfig.get().durationMultiplier = 1.0F;
@@ -1021,6 +1023,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForShot(context, sniper, "SHOT2");
 		context.waitTicks(14);
 		context.takeScreenshot("rngdropfx-70-scatha-shot");
+		setsStay(context, "scatha_lair", "scatha_scope", "scatha_flight", "scatha_head");
 		waitForShot(context, sniper, "AIM");
 		context.waitTicks(12);
 		context.takeScreenshot("rngdropfx-71-scatha-aim");
@@ -1033,6 +1036,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForShot(context, sniper, "REVEAL");
 		context.waitTicks(18);
 		context.takeScreenshot("rngdropfx-73-scatha-reveal");
+		setsStay(context, "scatha_lair", "scatha_scope", "scatha_flight", "scatha_head");
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed in the Scatha scene");
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
@@ -1179,6 +1183,13 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 		});
 		context.waitTicks(3);
+	}
+
+	/** However long a film takes, none of its sets may be taken off the graphics card while it runs. */
+	private static void setsStay(ClientGameTestContext context, String... sets) {
+		for (String set : sets) {
+			check(context.computeOnClient(client -> dev.rngdropfx.ui.Atlas.plate(set).ready()), "the set " + set + " is gone in the middle of its film");
+		}
 	}
 
 	/** Part 4: clips, tools, the HUD, the album and the profit trackers. */

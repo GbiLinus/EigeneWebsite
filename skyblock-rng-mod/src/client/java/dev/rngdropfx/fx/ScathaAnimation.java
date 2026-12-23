@@ -242,6 +242,7 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		// Asks for the skin of a head early, so it is there when the drop appears.
 		ItemImages.cube(SceneReveal.imageName(event));
+		Atlas.keepPlates(SETS);
 		SceneFrame frame = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), fullscreen);
 		frame.drawBackdrop(graphics, cover, ACCENT);
 		Skin skin = skin();

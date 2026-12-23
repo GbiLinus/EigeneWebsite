@@ -224,6 +224,16 @@ public final class Atlas {
 		}
 	}
 
+	/** Painted sets a film is showing or will show soon: they stay, and come back if they were taken away. */
+	public static void keepPlates(String... names) {
+		for (String name : names) {
+			Plate plate = PLATES.get(name);
+			if (plate != null) {
+				plate.keep();
+			}
+		}
+	}
+
 	/** Whether pictures are still being read. Used by the automated client test. */
 	public static boolean busy() {
 		for (Page page : PAGES.values()) {
@@ -334,6 +344,7 @@ public final class Atlas {
 
 		/** Whether it should be read now, at this size; if so, it counts as being read. */
 		boolean claim(boolean half) {
+			usedAt = System.nanoTime();
 			if (reading || failed || decoded != null || setup != null && (half || !halved)) {
 				return false;
 			}
@@ -411,6 +422,17 @@ public final class Atlas {
 					size.close();
 				}
 			}
+		}
+
+		/** Counts as used now; false if it is not on the graphics card. */
+		boolean keep() {
+			usedAt = System.nanoTime();
+			return setup != null;
+		}
+
+		/** Whether it was read at half its size. */
+		boolean halved() {
+			return halved;
 		}
 
 		/** Whether its pictures can be drawn already. */

@@ -320,6 +320,7 @@ final class RevenantAnimation implements HudAnimation {
 		ItemImages.cube(SceneReveal.imageName(event));
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
+		Atlas.keepPlates(SETS);
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
 		frame.drawBackdrop(graphics, cover, SAUCE);
 		Shot shown = PlateShot.show(graphics, frame, fullscreen, preview, (on, plain) -> new Shot(font, on, t, plain));

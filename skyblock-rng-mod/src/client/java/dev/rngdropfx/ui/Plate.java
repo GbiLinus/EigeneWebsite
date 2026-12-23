@@ -80,6 +80,20 @@ public final class Plate {
 		return picture.page().ready() && (cutout == null || cutout.page().ready());
 	}
 
+	/**
+	 * Keeps it on the graphics card, all of it: a shot that does not draw the cut-out must not lose it. Reads it again if
+	 * it was taken back.
+	 */
+	void keep() {
+		boolean there = picture.page().keep();
+		if (cutout != null) {
+			there &= cutout.page().keep();
+		}
+		if (!there) {
+			request(picture.page().halved());
+		}
+	}
+
 	/** Draws the set. The pose must be on the stage. */
 	public void draw(GuiGraphicsExtractor graphics, int argb) {
 		float x = STAGE_WIDTH * (1.0F - REACH) / 2.0F;

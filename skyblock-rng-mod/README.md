@@ -704,7 +704,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.3.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.4.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -715,7 +715,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.3.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.4.jar`.
 
 ### Bilder aus Blender
 
@@ -728,7 +728,7 @@ python bake.py                         # alles neu rendern und auf die Bögen pa
 python bake.py --quick fire            # nur ein Skript, klein und körnig zum Ausprobieren
 ```
 
-Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jedes Bild ist auf seinen Inhalt zugeschnitten, und große Bögen liegen als JPEG mit einem grauen Bild für die Deckkraft bei; das spart die Hälfte an Grafikspeicher und Download. Die gemalten Kulissen der Filme liegen als `plates/` daneben, mit den Zahlen ihrer Kamera in `atlas.json`.
+Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jedes Bild ist auf seinen Inhalt zugeschnitten, und große Bögen liegen als JPEG mit einem grauen Bild für die Deckkraft bei; Jeder Bogen hat dazu zwei kleinere Fassungen, damit klein gezeichnete Bilder ruhig aussehen. Zusammen brauchen die Bögen so rund 40 % weniger Grafikspeicher als in 5.3; nur der Drache braucht mehr, weil er mehr als doppelt so hoch aufgelöst ist. Die gemalten Kulissen der Filme liegen als `plates/` daneben, mit den Zahlen ihrer Kamera in `atlas.json`.
 
 ## Befehle
 
