@@ -778,16 +778,16 @@ final class PhoenixRebirth implements HudAnimation {
 			float size = risenSize();
 			float x = middleX;
 			float y = birdY();
+			// Dark smoke behind it as the fire cools: its feathers are the brightest thing in the picture.
+			Shapes.shadow(graphics, x, y, size * 0.80F, size * 0.70F, 0.70F * seen * open);
 			for (int i = 0; plain && i < 13; i++) {
 				float fan = i / 6.0F - 1.0F;
 				float angle = fan * 1.35F + 0.06F * (float) Math.sin(t * 1.3F + i);
 				float tall = size * (0.52F - 0.16F * fan * fan) * (0.55F + 0.45F * open) * (0.92F + 0.08F * (float) Math.sin(t * 5.0F + i * 1.9F));
 				float reach = size * 0.05F + tall * 0.44F;
 				Paint.sprite(graphics, FLAME.loop(t * 1.4F + i * 0.37F), x + (float) Math.sin(angle) * reach, y + size * 0.05F - (float) Math.cos(angle) * reach, tall * 0.62F,
-						tall, angle, FxMath.argb(0.42F * seen, 0xFFFFFF), false);
+						tall, angle, FxMath.argb(0.62F * seen, 0xFF9A48), false);
 			}
-			// Dark smoke behind it as the fire cools: its feathers are the brightest thing in the picture.
-			Shapes.shadow(graphics, x, y, size * 0.80F, size * 0.70F, 0.70F * seen * open);
 			Shapes.light(graphics, x, y, size * 0.85F, FxMath.argb(0.20F * seen, FIRE[4]));
 		}
 

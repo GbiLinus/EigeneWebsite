@@ -206,13 +206,14 @@ vec3 follow(vec2 towards) {
             float thick = 0.10 + 0.022 * high;
             float line = dot(q.xz, q.xz) / (size * size * thick * thick);
             if (line < 9.0) {
-                float knots = 0.75 + 1.6 * noise(vec3(q.xz / size * 5.0, high * 1.6 - time * 14.0)) * noise(vec3(q.xz / size * 14.0, high * 4.0 - time * 23.0)) * 1.6;
+                // Long threads that rush outwards, not clouds.
+                float knots = 0.80 + 1.5 * noise(vec3(q.xz / size * 11.0, high * 0.7 - time * 9.0)) * (0.5 + noise(vec3(q.xz / size * 26.0, high * 1.5 - time * 15.0)));
                 beams += clear * exp(-line) * stride / size / thick * knots * exp(-high * 0.075) * smoothstep(0.7, 1.5, high) * 0.19;
             }
         }
         p = q;
     }
-    return light + beams * power.b * mix(vec3(1.0, 0.62, 0.26), vec3(1.0, 0.95, 0.86), min(beams * 0.9, 1.0)) * 2.4;
+    return light + beams * power.b * mix(vec3(1.0, 0.36, 0.06), vec3(1.0, 0.86, 0.55), smoothstep(0.15, 1.1, beams)) * 2.4;
 }
 
 void main() {
