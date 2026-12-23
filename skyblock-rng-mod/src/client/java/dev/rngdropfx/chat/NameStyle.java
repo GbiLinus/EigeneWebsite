@@ -165,31 +165,38 @@ public final class NameStyle {
 		if (ranges.isEmpty()) {
 			return line;
 		}
+		return recolor(line, ranges, (at, range) -> {
+			float t = range[1] - range[0] <= 1 ? 0.0F : (at - range[0]) / (float) (range[1] - range[0] - 1);
+			return colorAt(stops, t);
+		}, bold);
+	}
+
+	/** The colour of the letter {@code at} (counted from the line's start) in a range {start, end}. */
+	public interface LetterColor {
+		int at(int at, int[] range);
+	}
+
+	/** The line with the letters of these ranges in new colours; text, hover and click actions stay as they are. */
+	public static Component recolor(Component line, List<int[]> ranges, LetterColor color, boolean bold) {
 		MutableComponent out = Component.empty();
 		int[] position = {0};
 		line.visit((style, text) -> {
 			int start = position[0];
-			StringBuilder plainRun = new StringBuilder();
-			for (int i = 0; i < text.length(); i++) {
-				int at = start + i;
-				int[] range = rangeAt(ranges, at);
-				if (range == null) {
-					plainRun.append(text.charAt(i));
-					continue;
+			StringBuilder run = new StringBuilder();
+			// Letters of one colour stay one piece of text.
+			int runColor = -1;
+			for (int i = 0; i <= text.length(); i++) {
+				int[] range = i < text.length() ? rangeAt(ranges, start + i) : null;
+				int next = range == null ? -1 : color.at(start + i, range) & 0xFFFFFF;
+				if (!run.isEmpty() && (i == text.length() || next != runColor)) {
+					Style styled = runColor < 0 ? style : style.withColor(TextColor.fromRgb(runColor));
+					out.append(Component.literal(run.toString()).withStyle(runColor >= 0 && bold ? styled.withBold(true) : styled));
+					run.setLength(0);
 				}
-				if (plainRun.length() > 0) {
-					out.append(Component.literal(plainRun.toString()).withStyle(style));
-					plainRun.setLength(0);
+				if (i < text.length()) {
+					run.append(text.charAt(i));
+					runColor = next;
 				}
-				float t = range[1] - range[0] <= 1 ? 0.0F : (at - range[0]) / (float) (range[1] - range[0] - 1);
-				Style colored = style.withColor(TextColor.fromRgb(colorAt(stops, t)));
-				if (bold) {
-					colored = colored.withBold(true);
-				}
-				out.append(Component.literal(String.valueOf(text.charAt(i))).withStyle(colored));
-			}
-			if (plainRun.length() > 0) {
-				out.append(Component.literal(plainRun.toString()).withStyle(style));
 			}
 			position[0] = start + text.length();
 			return Optional.empty();

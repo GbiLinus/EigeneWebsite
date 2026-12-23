@@ -34,6 +34,8 @@ public final class SkyblockItemIndex {
 	}
 
 	private static volatile Map<String, SkyblockItem> byName = Map.of();
+	/** Every item by its SkyBlock ID; several items can share a name, never an ID. */
+	private static volatile Map<String, SkyblockItem> byId = Map.of();
 	private static volatile State state = State.NOT_LOADED;
 	private static volatile int version;
 
@@ -64,14 +66,16 @@ public final class SkyblockItemIndex {
 		boolean fresh = false;
 		try {
 			if (Files.isRegularFile(file)) {
-				Map<String, SkyblockItem> cached = parseCache(Files.readString(file, StandardCharsets.UTF_8));
+				Map<String, SkyblockItem> ids = new HashMap<>();
+				Map<String, SkyblockItem> cached = parseCache(Files.readString(file, StandardCharsets.UTF_8), ids);
 				if (!cached.isEmpty()) {
-					publish(cached);
+					publish(cached, ids);
 					haveCache = true;
 					FileTime modified = Files.getLastModifiedTime(file);
 					fresh = System.currentTimeMillis() - modified.toMillis() < MAX_AGE.toMillis();
-					// Lists cached before categories were kept are loaded again.
+					// Lists cached before categories and upgrades were kept are loaded again.
 					fresh &= cached.values().stream().anyMatch(item -> !item.category().isEmpty());
+					fresh &= cached.values().stream().anyMatch(item -> item.upgrades() != ItemUpgrades.NONE);
 				}
 			}
 		} catch (IOException | RuntimeException e) {
@@ -90,18 +94,20 @@ public final class SkyblockItemIndex {
 				throw new IOException("The item list answered without items");
 			}
 			Map<String, SkyblockItem> items = new HashMap<>();
+			Map<String, SkyblockItem> ids = new HashMap<>();
 			JsonArray compact = new JsonArray();
 			for (JsonElement element : root.getAsJsonArray("items")) {
 				SkyblockItem item = fromApi(element.getAsJsonObject());
 				if (item != null) {
 					add(items, item);
+					ids.put(item.id(), item);
 					compact.add(toJson(item));
 				}
 			}
 			if (items.isEmpty()) {
 				throw new IOException("The item list was empty");
 			}
-			publish(items);
+			publish(items, ids);
 			writeCache(file, compact.toString());
 			state = State.READY;
 			RngDropFxClient.LOGGER.info("SkyBlock item list loaded: {} names", items.size());
@@ -118,8 +124,9 @@ public final class SkyblockItemIndex {
 		Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
 	}
 
-	private static void publish(Map<String, SkyblockItem> items) {
+	private static void publish(Map<String, SkyblockItem> items, Map<String, SkyblockItem> ids) {
 		byName = Map.copyOf(items);
+		byId = Map.copyOf(ids);
 		version++;
 	}
 
@@ -164,7 +171,7 @@ public final class SkyblockItemIndex {
 		}
 		return new SkyblockItem(id, ItemNames.clean(name), string(json, "material"), integer(json, "durability"),
 				string(json, "item_model"), skin, signature, json.has("glowing") && bool(json, "glowing"), color, string(json, "category"),
-				string(json, "tier"));
+				string(json, "tier"), ItemUpgrades.fromApi(json));
 	}
 
 	private static JsonObject toJson(SkyblockItem item) {
@@ -196,10 +203,14 @@ public final class SkyblockItemIndex {
 		if (!item.tier().isEmpty()) {
 			json.addProperty("tier", item.tier());
 		}
+		String upgrades = item.upgrades().pack();
+		if (!upgrades.isEmpty()) {
+			json.addProperty("upgrades", upgrades);
+		}
 		return json;
 	}
 
-	private static Map<String, SkyblockItem> parseCache(String text) {
+	private static Map<String, SkyblockItem> parseCache(String text, Map<String, SkyblockItem> ids) {
 		Map<String, SkyblockItem> items = new HashMap<>();
 		try {
 			for (JsonElement element : JsonParser.parseString(text).getAsJsonArray()) {
@@ -207,9 +218,11 @@ public final class SkyblockItemIndex {
 				int color = json.has("color") ? json.get("color").getAsInt() : -1;
 				SkyblockItem item = new SkyblockItem(string(json, "id"), string(json, "name"), string(json, "material"),
 						integer(json, "durability"), string(json, "item_model"), string(json, "skin"), string(json, "signature"),
-						json.has("glowing") && bool(json, "glowing"), color, string(json, "category"), string(json, "tier"));
+						json.has("glowing") && bool(json, "glowing"), color, string(json, "category"), string(json, "tier"),
+						ItemUpgrades.unpack(string(json, "upgrades")));
 				if (!item.id().isEmpty()) {
 					add(items, item);
+					ids.put(item.id(), item);
 				}
 			}
 		} catch (JsonParseException | IllegalStateException | UnsupportedOperationException | ClassCastException e) {
@@ -309,6 +322,23 @@ public final class SkyblockItemIndex {
 			}
 		}
 		return item;
+	}
+
+	/** The item with this SkyBlock ID ("DIVAN_DRILL"), or {@code null}. */
+	public static SkyblockItem byId(String id) {
+		return id == null ? null : byId.get(id);
+	}
+
+	/** Takes over a list as if it had been downloaded; for tests. */
+	public static void useForTest(java.util.Collection<SkyblockItem> list) {
+		Map<String, SkyblockItem> items = new HashMap<>();
+		Map<String, SkyblockItem> ids = new HashMap<>();
+		for (SkyblockItem item : list) {
+			add(items, item);
+			ids.put(item.id(), item);
+		}
+		publish(items, ids);
+		state = State.READY;
 	}
 
 	public static State state() {

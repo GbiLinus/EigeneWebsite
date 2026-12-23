@@ -247,6 +247,16 @@ public final class RngConfig {
 	/** The two colours of the CUSTOM gradient. */
 	public String nameStyleFrom = "#2B5BD7";
 	public String nameStyleTo = "#FFFFFF";
+	/** Enchantments at their highest level in item tooltips: OFF, RAINBOW, COLOR or SHINE (your colour with a light running over it). */
+	public String maxEnchants = "RAINBOW";
+	/** The colour for COLOR and SHINE. */
+	public String maxEnchantsColor = "#FFC83D";
+	/** How fast the rainbow or the light moves; 0 stands still. */
+	public float maxEnchantsSpeed = 1.0F;
+	/** Maxed enchantments in bold letters. */
+	public boolean maxEnchantsBold = false;
+	/** Ultimate enchantments at their highest level too. */
+	public boolean maxEnchantsUltimate = true;
 
 	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
 	public boolean showGoodCatch = false;

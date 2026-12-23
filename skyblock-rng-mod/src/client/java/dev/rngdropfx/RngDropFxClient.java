@@ -98,6 +98,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.STATS, dev.rngdropfx.hud.StatsHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "profit"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PROFIT, dev.rngdropfx.hud.ProfitHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "plan"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PLAN, dev.rngdropfx.hud.PlanHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.ANIMATIONS, AnimationManager.INSTANCE::render));
 		MovieHud.install();
@@ -106,6 +108,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Outermost: moves the hotbar and the bars above it where the HUD editor put them.
 		dev.rngdropfx.hud.HudLayout.install();
 		dev.rngdropfx.hud.SidebarHud.install();
+		dev.rngdropfx.tools.MaxEnchants.install();
 
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -326,6 +329,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			}
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
 			dev.rngdropfx.tools.CommandKeys.tick(minecraft);
+			dev.rngdropfx.tools.ItemPlans.tick(minecraft);
 			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
 			RngConfig settings = RngConfig.get();
 			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.showStatsHud() && settings.statsPing);

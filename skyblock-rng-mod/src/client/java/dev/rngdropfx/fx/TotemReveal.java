@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>The motion is a pure function of time, so a scene can draw it several times per frame.
  */
-final class TotemReveal {
+public final class TotemReveal {
 	/** Seconds from the start until the drop has settled. */
 	static final float FLIGHT = 1.0F;
 	/** Seconds after the start when text under the drop may appear: the drop has (almost) settled. */
@@ -112,7 +112,7 @@ final class TotemReveal {
 	}
 
 	/** The drop as a solid body, turned as given: a head or a block as a cube, anything else as thick as Minecraft's items. */
-	static void body(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float cx, float cy, float size, float spin, float tilt,
+	public static void body(GuiGraphicsExtractor graphics, String itemName, ItemStack fallback, float cx, float cy, float size, float spin, float tilt,
 			float alpha, int bounce) {
 		ItemImages.Cube cube = ItemImages.cube(itemName);
 		if (cube != null) {

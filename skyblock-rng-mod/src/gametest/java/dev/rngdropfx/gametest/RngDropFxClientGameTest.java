@@ -42,8 +42,8 @@ import org.lwjgl.glfw.GLFW;
 public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!System.getProperty("rngdropfx.bench", "").isBlank()) {
-			// Measuring instead of testing; see AnimationBench.
+		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()) {
+			// Measuring or only looking at a page instead of testing; see AnimationBench and MenuShots.
 			return;
 		}
 		// The animations play by the game's ticks here and not by the clock on the wall: a computer that is busy
@@ -1379,23 +1379,18 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.setScreen(null));
 		context.waitTicks(3);
 
-		// Checklists and the enchantment lookup on the tools page.
+		// Checklists on the tools page, and the item planner.
 		context.runOnClient(client -> dev.rngdropfx.tools.Checklists.create(dev.rngdropfx.tools.Checklists.Template.NUCLEUS,
 				key -> Component.translatable(key).getString()));
 		context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 		context.waitTicks(10);
 		context.runOnClient(client -> menu(client).openTab("tools"));
 		context.waitTicks(8);
-		int enchantCount = context.computeOnClient(client -> menu(client).lookUpEnchants("Hyperion"));
-		System.out.println("RNG Drop FX test: Hyperion enchantments " + enchantCount);
-		check(enchantCount > 20, "the enchantment lookup found too little for the Hyperion: " + enchantCount);
 		context.getInput().setCursorPos(760, 420);
 		context.getInput().scroll(-16);
 		context.waitTicks(14);
 		context.takeScreenshot("rngdropfx-88-tools-checklist");
-		context.getInput().scroll(-40);
-		context.waitTicks(14);
-		context.takeScreenshot("rngdropfx-89-tools-enchants");
+		MenuShots.planner(context, "rngdropfx-89-planner");
 		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(3);
 

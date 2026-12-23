@@ -1,0 +1,167 @@
+package dev.rngdropfx.gametest;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.gui.RngMenuScreen;
+import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.tools.ItemPlans;
+import dev.rngdropfx.tools.MaxEnchants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
+
+/**
+ * Pictures of single menu pages without the whole client test, to look at while building them:
+ * {@code -Drngdropfx.menushots=planner} (several with commas). The full test takes the same steps.
+ */
+public final class MenuShots implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		String wanted = System.getProperty("rngdropfx.menushots", "");
+		if (wanted.isBlank()) {
+			return;
+		}
+		context.runOnClient(client -> {
+			RngConfig.get().onlyOnHypixel = false;
+			client.options.guiScale().set(2);
+		});
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksRender();
+			context.getInput().resizeWindow(1280, 720);
+			for (int i = 0; i < 60 && context.computeOnClient(client -> SkyblockItemIndex.state() == SkyblockItemIndex.State.LOADING); i++) {
+				context.waitTicks(10);
+			}
+			for (String name : wanted.split(",")) {
+				if (name.equals("tooltip")) {
+					tooltip(context, "menu-tooltip");
+					continue;
+				}
+				context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+				context.waitTicks(10);
+				switch (name) {
+					case "planner" -> planner(context, "menu-planner");
+					default -> {
+						context.runOnClient(client -> menu(client).openTab(name));
+						context.waitTicks(12);
+						context.takeScreenshot("menu-" + name);
+					}
+				}
+				context.runOnClient(client -> client.gui.screen().onClose());
+				context.waitTicks(3);
+			}
+		}
+	}
+
+	private static RngMenuScreen menu(Minecraft client) {
+		if (client.gui.screen() instanceof RngMenuScreen menu) {
+			return menu;
+		}
+		throw new AssertionError("the menu is not open");
+	}
+
+	/** A half finished Hyperion as Hypixel would hand it out. */
+	private static ItemStack hyperion() {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("id", "HYPERION");
+		tag.putString("uuid", "00000000-0000-0000-0000-000000000001");
+		tag.putInt("hot_potato_count", 12);
+		tag.putInt("rarity_upgrades", 1);
+		tag.putInt("upgrade_level", 5);
+		tag.putString("modifier", "heroic");
+		CompoundTag enchants = new CompoundTag();
+		for (String id : List.of("smite", "cleave", "cubism", "ender_slayer", "giant_killer", "impaling", "life_steal", "thunderlord", "vampirism")) {
+			enchants.putInt(id, 5);
+		}
+		for (String id : List.of("critical", "sharpness", "ultimate_wise", "looting_new", "experience", "scavenger")) {
+			enchants.putInt(id, id.equals("critical") || id.equals("sharpness") ? 6 : 4);
+		}
+		enchants.putInt("first_strike", 5);
+		enchants.putInt("champion", 10);
+		tag.put("enchantments", enchants);
+		CompoundTag gems = new CompoundTag();
+		gems.putString("SAPPHIRE_0", "PERFECT");
+		tag.put("gems", gems);
+		ItemStack stack = new ItemStack(Items.IRON_SWORD);
+		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal("Heroic Hyperion ").withStyle(ChatFormatting.LIGHT_PURPLE));
+		List<Component> lore = new ArrayList<>();
+		lore.add(Component.literal("Damage: ").withStyle(ChatFormatting.GRAY).append(Component.literal("+345").withStyle(ChatFormatting.RED)));
+		lore.add(Component.empty());
+		lore.add(Component.literal("Ultimate Wise V").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
+				.append(Component.literal(", Champion X, Cleave V").withStyle(style -> style.withColor(ChatFormatting.BLUE).withBold(false))));
+		lore.add(Component.literal("Critical VII, Cubism V, Ender Slayer VII").withStyle(ChatFormatting.BLUE));
+		lore.add(Component.literal("First Strike V, Giant Killer VII, Looting IV").withStyle(ChatFormatting.BLUE));
+		lore.add(Component.literal("Sharpness VII, Smite VII, Vampirism VI").withStyle(ChatFormatting.BLUE));
+		stack.set(DataComponents.LORE, new ItemLore(lore));
+		return stack;
+	}
+
+	/** The tooltip of a real item in the inventory, with its maxed enchantments in every look. */
+	static void tooltip(ClientGameTestContext context, String name) {
+		context.runOnClient(client -> {
+			client.player.getInventory().setItem(9, hyperion());
+			client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player));
+		});
+		context.waitTicks(4);
+		// The first slot of the inventory's upper row.
+		context.getInput().setCursorPos(640 - 176 + 32, 360 - 166 + 184);
+		for (MaxEnchants.Mode mode : List.of(MaxEnchants.Mode.RAINBOW, MaxEnchants.Mode.SHINE)) {
+			context.runOnClient(client -> RngConfig.get().maxEnchants = mode.name());
+			context.waitTicks(3);
+			context.takeScreenshot(name + "-" + mode.name().toLowerCase(java.util.Locale.ROOT));
+		}
+		context.runOnClient(client -> {
+			RngConfig.get().maxEnchants = MaxEnchants.Mode.RAINBOW.name();
+			client.player.getInventory().setItem(9, ItemStack.EMPTY);
+			client.gui.setScreen(null);
+		});
+		context.waitTicks(2);
+	}
+
+	/** The item planner with the menu open: an item looked up, one read from the hand, its options and the price order. */
+	static void planner(ClientGameTestContext context, String name) {
+		context.runOnClient(client -> menu(client).openTab("planner"));
+		context.waitTicks(10);
+		context.takeScreenshot(name + "-empty");
+		int steps = context.computeOnClient(client -> menu(client).planItem("Divan's Drill"));
+		System.out.println("RNG Drop FX test: Divan's Drill steps " + steps);
+		if (context.computeOnClient(client -> SkyblockItemIndex.state() == SkyblockItemIndex.State.READY)) {
+			if (steps < 18) {
+				throw new AssertionError("the planner found too little for Divan's Drill: " + steps);
+			}
+			if (!context.computeOnClient(client -> ItemPlans.all().isEmpty() && ItemPlans.isDraft(ItemPlans.selected()))) {
+				throw new AssertionError("an item that was only looked up was kept");
+			}
+			context.waitTicks(60);
+			context.takeScreenshot(name + "-drill");
+			ItemPlans.Read read = context.computeOnClient(client -> ItemPlans.read(hyperion()));
+			if (read != ItemPlans.Read.DONE) {
+				throw new AssertionError("the Hyperion was not read: " + read);
+			}
+		}
+		context.waitTicks(60);
+		context.takeScreenshot(name + "-held");
+		context.runOnClient(client -> menu(client).openPlanOptions("ultimate"));
+		context.getInput().setCursorPos(700, 420);
+		context.getInput().scroll(-8);
+		context.waitTicks(14);
+		context.takeScreenshot(name + "-steps");
+		context.getInput().scroll(-9);
+		context.waitTicks(14);
+		context.takeScreenshot(name + "-options");
+		context.getInput().scroll(-40);
+		context.waitTicks(14);
+		context.takeScreenshot(name + "-enchants");
+	}
+}

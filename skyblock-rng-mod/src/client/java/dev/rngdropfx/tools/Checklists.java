@@ -20,8 +20,8 @@ import dev.rngdropfx.RngDropFxClient;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Upgrade checklists: lists of steps for an item or a run, e.g. a drill's parts or the five crystals of a
- * Nucleus run, each step ticked off by hand. Made from a template or empty, and stored as
+ * Checklists: lists of steps for a run or anything else, e.g. the five crystals of a Nucleus run, each step
+ * ticked off by hand. Made from a template or empty, and stored as
  * {@code config/rngdropfx-checklists.json}.
  */
 public final class Checklists {
@@ -44,7 +44,7 @@ public final class Checklists {
 	public static final class Checklist {
 		public String id;
 		public String title;
-		/** The template it was made from, for its icon: drill, nucleus, weapon, armor or empty. */
+		/** The template it was made from, for its icon: nucleus or empty; in older lists also drill, weapon or armor. */
 		public String template;
 		public boolean collapsed;
 		public List<Step> steps = new ArrayList<>();
@@ -60,9 +60,12 @@ public final class Checklists {
 		}
 	}
 
-	/** The templates, with how many steps each has; the step texts come from the language file. */
+	/**
+	 * The templates, with how many steps each has; the step texts come from the language file. Lists for a drill, a
+	 * weapon or armour made before the item planner took over are kept.
+	 */
 	public enum Template {
-		DRILL(11), NUCLEUS(6), WEAPON(10), ARMOR(9), EMPTY(0);
+		NUCLEUS(6), EMPTY(0);
 
 		private final int steps;
 

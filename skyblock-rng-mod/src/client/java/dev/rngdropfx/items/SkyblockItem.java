@@ -14,9 +14,10 @@ package dev.rngdropfx.items;
  * @param color       leather armour colour as RGB, or -1
  * @param category    Hypixel's item category, e.g. {@code SWORD}, {@code DRILL}, or empty
  * @param tier        the item's rarity, e.g. {@code LEGENDARY}, or empty
+ * @param upgrades    its gemstone slots, stars and other upgrades from the item list
  */
 public record SkyblockItem(String id, String name, String material, int durability, String itemModel, String skin,
-		String signature, boolean glowing, int color, String category, String tier) {
+		String signature, boolean glowing, int color, String category, String tier, ItemUpgrades upgrades) {
 
 	public SkyblockItem {
 		id = id == null ? "" : id;
@@ -27,5 +28,12 @@ public record SkyblockItem(String id, String name, String material, int durabili
 		signature = signature == null ? "" : signature;
 		category = category == null ? "" : category;
 		tier = tier == null ? "" : tier;
+		upgrades = upgrades == null ? ItemUpgrades.NONE : upgrades;
+	}
+
+	/** An item without upgrade data. */
+	public SkyblockItem(String id, String name, String material, int durability, String itemModel, String skin, String signature, boolean glowing,
+			int color, String category, String tier) {
+		this(id, name, material, durability, itemModel, skin, signature, glowing, color, category, tier, ItemUpgrades.NONE);
 	}
 }

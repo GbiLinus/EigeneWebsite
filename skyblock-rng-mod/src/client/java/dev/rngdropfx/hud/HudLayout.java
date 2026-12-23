@@ -231,6 +231,7 @@ public final class HudLayout {
 		return switch (part) {
 			case HOTBAR -> hotbarHome(screenWidth, screenHeight);
 			case STATS -> new float[] {MARGIN, MARGIN};
+			case PLAN -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.62F, 0.0F, screenHeight - height - MARGIN))};
 			case PROFIT -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.22F, 0.0F, screenHeight - height))};
 			case DON_TIMER -> new float[] {screenWidth - width - 6, 6};
 			case SIDEBAR -> sidebarHome(config, screenWidth, screenHeight, width, height);
@@ -294,6 +295,7 @@ public final class HudLayout {
 			case BANNER -> BANNER_WIDTH;
 			case SIDEBAR -> SidebarHud.width(minecraft);
 			case PROFIT -> ProfitHud.WIDTH;
+			case PLAN -> PlanHud.WIDTH;
 		};
 	}
 
@@ -306,6 +308,7 @@ public final class HudLayout {
 			case BANNER -> BANNER_HEIGHT;
 			case SIDEBAR -> SidebarHud.height(Minecraft.getInstance());
 			case PROFIT -> ProfitHud.height();
+			case PLAN -> PlanHud.height();
 		};
 	}
 

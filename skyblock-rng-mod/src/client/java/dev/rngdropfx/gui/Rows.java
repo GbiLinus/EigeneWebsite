@@ -1313,6 +1313,72 @@ final class Rows {
 		}
 	}
 
+	/** An item's tooltip as Hypixel sends it, with the maxed enchantments in the chosen colours. */
+	static final class EnchantPreview extends Row {
+		private static final int BLUE = 0x5555FF;
+		/** Name and level, line by line; the first line holds the ultimate enchantment. */
+		private static final String[][] LINES = {{"Ultimate Wise V", "Cleave VI", "Critical VII"}, {"Cubism V", "Ender Slayer VII", "Giant Killer VII"},
+				{"Life Steal V", "Looting IV", "Sharpness VII"}, {"Smite VI", "Thunderlord VII", "Vampirism VI"}};
+
+		EnchantPreview(String title) {
+			super(title, "");
+		}
+
+		@Override
+		boolean highlights() {
+			return false;
+		}
+
+		private static Component line(int index) {
+			net.minecraft.network.chat.MutableComponent line = Component.empty();
+			for (int i = 0; i < LINES[index].length; i++) {
+				boolean ultimate = index == 0 && i == 0;
+				net.minecraft.network.chat.MutableComponent part = Component.literal(LINES[index][i]).withColor(ultimate ? 0xFF55FF : BLUE);
+				line.append(ultimate ? part.withStyle(net.minecraft.ChatFormatting.BOLD) : part);
+				if (i < LINES[index].length - 1) {
+					line.append(Component.literal(", ").withColor(BLUE));
+				}
+			}
+			return line;
+		}
+
+		@Override
+		int height(RngMenuScreen ui, int width) {
+			return PAD_Y * 2 + 76;
+		}
+
+		@Override
+		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
+			Font font = ui.font();
+			dev.rngdropfx.config.RngConfig config = dev.rngdropfx.config.RngConfig.get();
+			int width = 0;
+			List<Component> lines = new ArrayList<>();
+			for (int i = 0; i < LINES.length; i++) {
+				Component line = line(i);
+				if (dev.rngdropfx.tools.MaxEnchants.Mode.parse(config.maxEnchants) != dev.rngdropfx.tools.MaxEnchants.Mode.OFF) {
+					line = dev.rngdropfx.tools.MaxEnchants.color(line, "SWORD", i + 3, dev.rngdropfx.tools.MaxEnchants.seconds(), config);
+				}
+				lines.add(line);
+				width = Math.max(width, font.width(line));
+			}
+			width = Math.min(w - PAD_X * 2, width + 14);
+			int left = x + (w - width) / 2;
+			int top = y + PAD_Y;
+			// The game's own tooltip: near black with a violet frame.
+			UiDraw.roundRect(graphics, left, top, left + width, top + 76, 2, 0xF0100010);
+			UiDraw.roundBorder(graphics, left + 1, top + 1, left + width - 1, top + 75, 2, 0x905000FF);
+			graphics.enableScissor(left, top, left + width - 3, top + 76);
+			graphics.text(font, Component.literal("Heroic Hyperion ").withColor(0xFF55FF).append(Component.literal("✪✪✪✪✪").withColor(0xFFAA00)), left + 7, top + 6,
+					0xFFFFFFFF, true);
+			graphics.text(font, Component.literal("Damage: ").withColor(0xAAAAAA).append(Component.literal("+345").withColor(0xFF5555)), left + 7, top + 17,
+					0xFFFFFFFF, true);
+			for (int i = 0; i < lines.size(); i++) {
+				graphics.text(font, lines.get(i), left + 7, top + 31 + i * 10, 0xFFFFFFFF, true);
+			}
+			graphics.disableScissor();
+		}
+	}
+
 	/** A small live mock-up of the banner and the controls in the current colours. */
 	static final class ThemePreview extends Row {
 		ThemePreview(String title) {

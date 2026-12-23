@@ -128,7 +128,9 @@ public final class RngMenuScreen extends Screen {
 		PROFIT_AREAS(Category.PROFIT, Items.FILLED_MAP, 0x79D65A),
 		PROFIT_SAVED(Category.PROFIT, Items.WRITABLE_BOOK, 0x6C8CFF),
 		HUD(Category.DISPLAY, Items.CLOCK, 0x4FA8FF),
+		ENCHANTS(Category.DISPLAY, Items.ENCHANTED_BOOK, 0xB76BFF),
 		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
+		PLANNER(Category.TOOLS, Items.SMITHING_TABLE, 0xF5C542),
 		TOOLS(Category.TOOLS, Items.SPYGLASS, 0x3FD9A0),
 		COMMANDS(Category.TOOLS, Items.COMMAND_BLOCK, 0xFF8A3D),
 		PERFORMANCE(Category.TOOLS, Items.REDSTONE, 0xA3E635),
@@ -398,6 +400,11 @@ public final class RngMenuScreen extends Screen {
 		return time;
 	}
 
+	/** Whether something between these heights is inside the page's window. */
+	boolean visible(int top, int bottom) {
+		return top < contentBottom && bottom > contentTop;
+	}
+
 	void changed() {
 		dirty = true;
 	}
@@ -552,6 +559,7 @@ public final class RngMenuScreen extends Screen {
 		pages.put(Tab.SOUNDS, soundPage(c));
 		pages.put(Tab.TROPHIES, List.of(new Section(section("cabinet"), List.of(trophyAlbum))));
 		pages.put(Tab.CLIPS, clipPage(c));
+		pages.put(Tab.PLANNER, List.of(new Section(section("planner"), List.of(itemPlanner))));
 		pages.put(Tab.TOOLS, toolsPage(c));
 		pages.put(Tab.HUD, hudPage(c));
 		pages.put(Tab.SHARDS, shardPage(c));
@@ -816,6 +824,7 @@ public final class RngMenuScreen extends Screen {
 								v -> tr(v.translationKey()), v -> v.color()))),
 				new Section(section("area_cutscenes"), areaCutsceneRows(c))));
 
+		pages.put(Tab.ENCHANTS, enchantsPage(c));
 		pages.put(Tab.DESIGN, List.of(
 				new Section(section("accent"), List.of(new Rows.Swatches(section("accent")))),
 				new Section(section("custom"), List.of(
@@ -851,6 +860,37 @@ public final class RngMenuScreen extends Screen {
 									c.menuBlur = true;
 									setAccent(Theme.DEFAULT_ACCENT, true);
 								})))))));
+	}
+
+	/** Maxed enchantments in item tooltips: rainbow or a colour, with a live tooltip. */
+	private List<Section> enchantsPage(RngConfig c) {
+		List<Button> colors = new ArrayList<>();
+		for (String[] color : new String[][] {{"gold", "#FFC83D"}, {"red", "#FF5C5C"}, {"pink", "#FF6BD5"}, {"aqua", "#4FE3FF"}, {"green", "#6DE34A"}}) {
+			colors.add(new Button(tr("rngdropfx.max_enchants.color." + color[0]), false, () -> {
+				c.maxEnchantsColor = color[1];
+				if (dev.rngdropfx.tools.MaxEnchants.Mode.parse(c.maxEnchants).ordinal() < dev.rngdropfx.tools.MaxEnchants.Mode.COLOR.ordinal()) {
+					c.maxEnchants = dev.rngdropfx.tools.MaxEnchants.Mode.COLOR.name();
+				}
+				changed();
+			}));
+		}
+		return List.of(new Section(section("max_enchants"), List.of(
+				new Rows.EnchantPreview(section("max_enchants")),
+				new Rows.Choice<>(tr("rngdropfx.menu.option.max_enchants"), tr("rngdropfx.menu.option.max_enchants.tip"),
+						Arrays.asList(dev.rngdropfx.tools.MaxEnchants.Mode.values()), () -> dev.rngdropfx.tools.MaxEnchants.Mode.parse(c.maxEnchants),
+						v -> c.maxEnchants = v.name(), v -> tr(v.translationKey()), v -> switch (v) {
+							case OFF -> Theme.TEXT_MUTED;
+							case RAINBOW -> Theme.hsv(time * 0.2F % 1.0F, 0.6F, 1.0F);
+							default -> Theme.parseHex(c.maxEnchantsColor).orElse(0xFFC83D);
+						}),
+				new Rows.ColorInput(tr("rngdropfx.menu.option.max_enchants_color"), tr("rngdropfx.menu.option.max_enchants_color.tip"),
+						() -> c.maxEnchantsColor, v -> c.maxEnchantsColor = v, this),
+				new Rows.Buttons(tr("rngdropfx.menu.option.max_enchants_quick"), "", colors),
+				slider("max_enchants_speed", 0.0, 3.0, 0.1, () -> c.maxEnchantsSpeed, v -> c.maxEnchantsSpeed = (float) v,
+						v -> v < 0.05 ? tr("rngdropfx.max_enchants.still") : String.format(Locale.ROOT, "%.1fx", v)),
+				toggle("max_enchants_ultimate", () -> c.maxEnchantsUltimate, v -> c.maxEnchantsUltimate = v),
+				toggle("max_enchants_bold", () -> c.maxEnchantsBold, v -> c.maxEnchantsBold = v),
+				new Rows.Note(tr("rngdropfx.max_enchants.note")))));
 	}
 
 	private static dev.rngdropfx.chat.NameStyle.Preset nameStylePreset(RngConfig c) {
@@ -1067,7 +1107,7 @@ public final class RngMenuScreen extends Screen {
 				AnimationManager.INSTANCE.triggerTiki(RngCommands.tikiSample(level), DropStats.total() + 1)));
 	}
 
-	/** Useful things that are no animations: Don Expresso, the Bazaar guard, upgrade checklists, enchantments. */
+	/** Useful things that are no animations: Don Expresso, the Bazaar guard and checklists. */
 	private List<Section> toolsPage(RngConfig c) {
 		java.util.function.DoubleFunction<String> seconds = v -> {
 			int whole = (int) Math.round(v);
@@ -1089,8 +1129,7 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("bazaar"), List.of(
 						toggle("bazaar_sacks", () -> c.bazaarConfirmSacks, v -> c.bazaarConfirmSacks = v),
 						toggle("bazaar_inventory", () -> c.bazaarConfirmInventory, v -> c.bazaarConfirmInventory = v))),
-				new Section(section("checklists"), List.of(checklists)),
-				new Section(section("enchants"), List.of(enchantLookup)));
+				new Section(section("checklists"), List.of(checklists)));
 	}
 
 	/** The HUD editor, inventory on screen, the stats bar and the own hotbar. */
@@ -1283,24 +1322,20 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	private final ChecklistBoard checklists = new ChecklistBoard(section("checklists"));
-	private final EnchantLookup enchantLookup = new EnchantLookup(section("enchants"));
+	private final ItemPlanner itemPlanner = new ItemPlanner(section("planner"));
 
 	/**
-	 * Looks an item up in the enchantment lookup of the tools page.
+	 * Looks an item up in the planner.
 	 *
-	 * @return how many enchantments are shown; used by the automated client test
+	 * @return how many steps its plan has; used by the automated client test
 	 */
-	public int lookUpEnchants(String itemName) {
-		enchantLookup.lookUp(itemName);
-		dev.rngdropfx.tools.Enchants.Sheet sheet = enchantLookup.sheet();
-		if (sheet == null) {
-			return 0;
-		}
-		int count = sheet.single().size() + sheet.ultimates().size();
-		for (List<dev.rngdropfx.tools.Enchants.Enchant> choice : sheet.choices()) {
-			count += choice.size();
-		}
-		return count;
+	public int planItem(String itemName) {
+		return itemPlanner.lookUp(itemName);
+	}
+
+	/** Opens the options of a step of the shown plan, e.g. "ultimate"; used by the automated client test. */
+	public void openPlanOptions(String step) {
+		itemPlanner.openOptions(step);
 	}
 
 	/** The trophy cabinet: the shelves, then how clips are recorded, the microphone and the MP4 export. */

@@ -15,7 +15,9 @@ public enum HudPart {
 	/** The SkyBlock sidebar (scoreboard) in the menu's look. */
 	SIDEBAR("sidebar"),
 	/** The profit tracker: your own, or the one of the area you are in. */
-	PROFIT("profit");
+	PROFIT("profit"),
+	/** The item plan pinned in the item planner. */
+	PLAN("plan");
 
 	private final String id;
 
@@ -33,6 +35,7 @@ public enum HudPart {
 			case BANNER -> 0xFFC23D;
 			case SIDEBAR -> 0xC77DFF;
 			case PROFIT -> 0xF5C542;
+			case PLAN -> 0xFF6BB5;
 		};
 	}
 
@@ -55,6 +58,7 @@ public enum HudPart {
 			case BANNER -> config.banner;
 			case SIDEBAR -> config.showSidebarHud();
 			case PROFIT -> config.customHud && config.profitHud && config.profitTracker;
+			case PLAN -> config.customHud && dev.rngdropfx.tools.ItemPlans.pinned() && dev.rngdropfx.tools.ItemPlans.kept() != null;
 		};
 	}
 }

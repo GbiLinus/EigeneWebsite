@@ -15,8 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The upgrade checklists: buttons to start a list from a template (drill, Nucleus run, weapon, armour or
- * empty), then each list as a card with its progress, its steps to tick off and a line to add a step.
+ * The checklists: buttons to start a list from a template (Nucleus run or empty), then each list as a card with its progress, its steps to tick off and a line to add a step.
  * Clicking the title renames a list; the arrow folds it.
  */
 final class ChecklistBoard extends Rows.Row {

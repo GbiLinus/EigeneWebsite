@@ -28,17 +28,17 @@ class ToolsTest {
 	@Test
 	void checklistsFromTemplatesAndByHand() {
 		Checklists.useFile(dir.resolve("lists.json"));
-		Checklists.Checklist drill = Checklists.create(Checklists.Template.DRILL, key -> "<" + key + ">");
-		assertNotNull(drill);
-		assertEquals("<rngdropfx.checklist.template.drill>", drill.title);
-		assertEquals(11, drill.steps.size());
-		assertEquals("<rngdropfx.checklist.drill.1>", drill.steps.get(0).text);
-		Checklists.toggle(drill.id, 0);
-		Checklists.toggle(drill.id, 3);
-		assertTrue(Checklists.addStep(drill.id, "  Polarvoid Book  "));
-		assertFalse(Checklists.addStep(drill.id, "   "));
-		Checklists.removeStep(drill.id, 1);
-		Checklists.rename(drill.id, "Divan's Drill");
+		Checklists.Checklist run = Checklists.create(Checklists.Template.NUCLEUS, key -> "<" + key + ">");
+		assertNotNull(run);
+		assertEquals("<rngdropfx.checklist.template.nucleus>", run.title);
+		assertEquals(6, run.steps.size());
+		assertEquals("<rngdropfx.checklist.nucleus.1>", run.steps.get(0).text);
+		Checklists.toggle(run.id, 0);
+		Checklists.toggle(run.id, 3);
+		assertTrue(Checklists.addStep(run.id, "  Quick Claw  "));
+		assertFalse(Checklists.addStep(run.id, "   "));
+		Checklists.removeStep(run.id, 1);
+		Checklists.rename(run.id, "My run");
 		Checklists.Checklist empty = Checklists.create(Checklists.Template.EMPTY, key -> key);
 		assertEquals(0, empty.steps.size());
 
@@ -47,9 +47,9 @@ class ToolsTest {
 		List<Checklists.Checklist> lists = Checklists.all();
 		assertEquals(2, lists.size());
 		Checklists.Checklist read = lists.get(1);
-		assertEquals("Divan's Drill", read.title);
-		assertEquals(11, read.steps.size());
-		assertEquals("Polarvoid Book", read.steps.get(10).text);
+		assertEquals("My run", read.title);
+		assertEquals(6, read.steps.size());
+		assertEquals("Quick Claw", read.steps.get(5).text);
 		assertEquals(2, read.doneCount());
 		Checklists.reset(read.id);
 		assertEquals(0, Checklists.all().get(1).doneCount());
@@ -80,9 +80,28 @@ class ToolsTest {
 		assertEquals("Ultimate Wise", wise.name());
 		assertEquals(5, wise.max());
 		assertTrue(wise.ultimate());
-		// Syphon, Life Steal and Mana Steal exclude each other.
-		assertTrue(sword.choices().stream().anyMatch(choice -> choice.stream().anyMatch(e -> e.id().equals("syphon"))));
-		assertNull(findOrNull(sword.single(), "syphon"));
+		// Life Steal and Drain fit together; Mana Steal fits with neither.
+		assertNotNull(findOrNull(sword.single(), "syphon"));
+		assertNotNull(findOrNull(sword.single(), "life_steal"));
+		assertEquals(List.of("life_steal", "syphon"), Enchants.conflictsOf("mana_steal"));
+		assertEquals(List.of(), Enchants.conflictsOf("syphon"));
+		assertEquals(List.of("mana_steal"), Enchants.excludes("syphon"));
+		assertTrue(sword.choices().stream().anyMatch(choice -> choice.stream().anyMatch(e -> e.id().equals("thunderlord"))));
+		assertNull(findOrNull(sword.single(), "thunderlord"));
+	}
+
+	@Test
+	void highestLevelByShownName() {
+		assertEquals(7, Enchants.maxLevel("Sharpness", null));
+		assertEquals(7, Enchants.maxLevel("sharpness", "SWORD"));
+		assertEquals(10, Enchants.maxLevel("Efficiency", "DRILL"));
+		assertEquals(5, Enchants.maxLevel("Efficiency", "AXE"));
+		assertEquals(5, Enchants.maxLevel("Drain", "SWORD"));
+		// Enchantments nobody can get any more keep their old maximum.
+		assertEquals(1, Enchants.maxLevel("Telekinesis", null));
+		assertEquals(0, Enchants.maxLevel("Not An Enchantment", null));
+		assertEquals(9, Enchants.level("IX"));
+		assertEquals(10, Enchants.level("X"));
 	}
 
 	@Test
