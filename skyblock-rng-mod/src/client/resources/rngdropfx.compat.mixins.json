@@ -2,6 +2,7 @@
 	"required": false,
 	"minVersion": "0.8",
 	"package": "dev.rngdropfx.mixin.compat",
+	"plugin": "dev.rngdropfx.mixin.compat.CompatMixinPlugin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"IconographicBookMixin",
