@@ -19,6 +19,7 @@ import java.util.Set;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import dev.rngdropfx.detect.CheckReport;
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.BackgroundWriter;
@@ -490,6 +491,7 @@ public final class ProfitTrackers {
 			}
 			return java.util.Optional.empty();
 		}, Style.EMPTY);
+		CheckReport.sacks(text, tooltips);
 		long now = System.currentTimeMillis();
 		for (String tooltip : tooltips) {
 			for (SackMessage.Added added : SackMessage.parseTooltip(tooltip)) {

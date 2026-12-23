@@ -7,6 +7,7 @@ import java.util.Map;
 
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.ChatLog;
+import dev.rngdropfx.detect.CheckReport;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.PhoenixPet;
@@ -46,35 +47,28 @@ public final class DropPipeline {
 			return;
 		}
 		StyledText styled = StyledText.of(message);
-		boolean log = config.chatLog;
 		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
-			if (log) {
-				ChatLog.record(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
-			}
+			heard(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
 			return;
 		}
 		DropEvent phoenix = PhoenixPet.found(styled, playerName());
 		if (phoenix != null) {
 			boolean accepted = DropDetector.accepts(phoenix);
-			if (log) {
-				ChatLog.record(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, message, styled.text(), phoenix);
-			}
+			heard(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, message, styled.text(), phoenix);
 			if (accepted) {
 				play(phoenix);
 			}
 			return;
 		}
 		if ((config.plinko || config.profitTracker) && NucleusLoot.onMessage(styled)) {
-			if (log) {
-				ChatLog.record(ChatLog.Outcome.NUCLEUS, message, styled.text(), null);
-			}
+			heard(ChatLog.Outcome.NUCLEUS, message, styled.text(), null);
 			return;
 		}
 		DropEvent event = DropDetector.detect(styled);
-		if (log) {
+		if (event != null || config.chatLog || ChatLog.isCandidate(styled.text())) {
 			DropEvent seen = event != null ? event : DropDetector.detectUnfiltered(styled);
 			ChatLog.Outcome outcome = event != null ? ChatLog.Outcome.DETECTED : seen != null ? ChatLog.Outcome.FILTERED : ChatLog.Outcome.NOT_DETECTED;
-			ChatLog.record(outcome, message, styled.text(), seen);
+			heard(outcome, message, styled.text(), seen);
 		}
 		if (event == null) {
 			return;
@@ -90,6 +84,14 @@ public final class DropPipeline {
 		lastText = styled.text();
 		lastNanos = now;
 		play(event);
+	}
+
+	/** Notes what became of a line: for the report, and in the chat log if that is on. */
+	private static void heard(ChatLog.Outcome outcome, Component message, String text, DropEvent event) {
+		CheckReport.heard(outcome, message, text, event);
+		if (RngConfig.get().chatLog) {
+			ChatLog.record(outcome, message, text, event);
+		}
 	}
 
 	/** Called every client tick: hands a finished Crystal Nucleus loot bundle to the Plinko board. */

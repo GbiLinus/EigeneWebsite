@@ -1,5 +1,5 @@
 """Things that turn, roll and pay out: confetti and coins that tumble, the ball and pegs of the plinko board, the slot
-machine with its lever, crystals, and the cone of a spotlight."""
+machine with its lever, and the cone of a spotlight."""
 import numpy as np
 
 from studio import *
@@ -213,35 +213,6 @@ def slots(width, samples):
     save("slots", 0, solid(render()))
 
 
-def crystal(count, size, samples):
-    """A cut gem, turning slowly; white, to be tinted."""
-    scene = fresh(size, size, samples)
-    background(0.16)
-    light((-4, -5, 6), 420, size=1.5)
-    light((5, -4, -1), 110, size=1.5)
-    light((0, 6, 3), 200, size=2.0)
-    n = 6
-    ring = lambda r, z, o=0.0: [(r * np.cos(TAU * (k + o) / n), r * np.sin(TAU * (k + o) / n), z) for k in range(n)]
-    points = [(0, 0, 0.98)] + ring(0.36, 0.52) + ring(0.46, 0.05, 0.5) + ring(0.30, -0.52) + [(0, 0, -0.98)]
-    faces = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
-    for k in range(n):
-        a, b = 1 + k, 1 + (k + 1) % n
-        c, d = 7 + k, 7 + (k - 1) % n
-        faces += [(a, c, b), (a, d, c)]
-        e, f = 13 + k, 13 + (k + 1) % n
-        faces += [(c, e, f), (c, f, 7 + (k + 1) % n)] if False else [(7 + k, 13 + k, 13 + (k + 1) % n), (7 + k, 13 + (k + 1) % n, 7 + (k + 1) % n)]
-        faces.append((e, 19, f))
-    mat = material("Gem", Base_Color=(0.75, 0.75, 0.75), Roughness=0.08, Coat_Weight=1.0, Transmission_Weight=0.0, Specular_IOR_Level=1.0)
-    obj = mesh("Gem", points, faces, mat, smooth=False)
-    clean("gem")
-    for i in range(count):
-        # A sixth of a turn brings it back to where it was.
-        obj.rotation_euler = (0.18, 0.10, TAU / n * i / count)
-        picture = solid(render())
-        tone = np.clip(0.10 + 0.95 * picture[..., :3] ** 1.5, 0, 1) * picture[..., 3:4]
-        save("gem", i, np.concatenate([tone, picture[..., 3:4]], axis=2))
-
-
 def cone(width):
     """The beam of a spotlight that shines down from the top middle; only light."""
     height = width * 2
@@ -272,7 +243,6 @@ def bake(quick, only=None):
         "bulb": lambda: bulb(32, n),
         "lever": lambda: lever(4 if quick else 12, 64 if quick else 96, n),
         "slots": lambda: slots(320 if quick else 812, 16 if quick else 96),
-        "gem": lambda: crystal(4 if quick else 12, 64 if quick else 96, n),
         "cone": lambda: cone(128),
     }
     for name, job in jobs.items():

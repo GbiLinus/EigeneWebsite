@@ -58,6 +58,9 @@ final class VoidgloomCinema extends VoidgloomDuel {
 	private static final int TRAIL = 0x7A6CFF;
 	private static final int BLOOD = 0xFF2A3C;
 	private static final int SMOKE = 0x4A3A66;
+	/** A great drop appears a moment after the cut to black. */
+	private static final float GREAT_DELAY = 0.3F;
+	private static final int[] EMBERS = {0xFFD8FF, 0xC77CFF, 0x8A6CFF};
 
 	VoidgloomCinema(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
 		super(event, dropNumber, durationMultiplier, preview, SHORT_LENGTHS, BIG_LENGTHS);
@@ -96,10 +99,12 @@ final class VoidgloomCinema extends VoidgloomDuel {
 	private final class Shot extends Moment implements CinemaStage.Scene {
 		/** Drawn straight onto the screen, without the stage's shaders. */
 		private final boolean plain;
+		private final FilmDrop drop;
 
 		Shot(Font font, Confetti confetti, SceneFrame frame, int screenWidth, float t, boolean plain) {
 			super(font, confetti, frame, screenWidth, t, 0.0F);
 			this.plain = plain;
+			this.drop = new FilmDrop(event, dropNumber, fallback, font, clock, t, great, great ? GREAT_DELAY : 0.0F, VOID_LIGHT, "VOIDGLOOM SERAPH", 0xD8C6FF);
 			this.camera.daylight = part == BLAST || part >= reveal ? 0xA68CC8 : 0x8E80B8;
 		}
 
@@ -264,7 +269,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					look.shaftSpot = 0.0F;
 					look.shaftClear = 0.0F;
 					look.shaftX = frame.screenX(160.0F);
-					look.shaftY = frame.screenY(dropY());
+					look.shaftY = frame.screenY(drop.y());
 					float since = clock.sinceReveal(t);
 					if (dark()) {
 						look.shafts = part < reveal ? 0.0F : 0.8F * FxMath.clamp01((since - 0.3F) / 0.25F) * clock.revealVisibility(t);
@@ -312,12 +317,6 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			}
 			// They open for the drop and its name.
 			return FilmRig.lerp(BARS, 11.0F, FilmRig.smooth(clock.sinceReveal(t) / 0.6F));
-		}
-
-		private float dropY() {
-			float since = clock.sinceReveal(t) - (great ? 0.3F : 0.0F);
-			float bob = since >= TotemReveal.FLIGHT ? (float) Math.sin(t * 2.2F) * 1.3F : 0.0F;
-			return (great ? 70.0F : 67.0F) + bob;
 		}
 
 		// ----- The set -----
@@ -374,23 +373,9 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			} else if (part == BLAST) {
 				fire(graphics, 1.0F);
 			} else if (part >= reveal) {
-				float visible = clock.revealVisibility(t);
-				int color = dropColor();
-				float y = dropY();
-				Shapes.light(graphics, 160.0F, y, great ? 48.0F : 38.0F, FxMath.argb(visible, color));
-				Shapes.light(graphics, 160.0F, y, great ? 34.0F : 26.0F, FxMath.argb(visible, FxMath.mix(color, 0xFFFFFF, 0.6F)));
-				if (RngConfig.get().lightRays) {
-					// Two fans of beams that turn against each other: where they meet, a beam flares up.
-					float far = great ? 150.0F : 100.0F;
-					Shapes.rays(graphics, 160.0F, y, far, t * 0.10F, FxMath.argb(0.75F * visible, color));
-					Shapes.rays(graphics, 160.0F, y, far * 0.8F, 1.3F - t * 0.07F, FxMath.argb(0.75F * visible, FxMath.mix(color, 0xFFFFFF, 0.4F)));
-				}
+				drop.shine(graphics);
 			}
 			frame.pop(graphics);
-		}
-
-		private int dropColor() {
-			return event.itemColor() == 0 ? VOID_LIGHT : FxMath.mix(event.itemColor(), 0xFFFFFF, 0.15F);
 		}
 
 		// ----- Between the set and the actors -----
@@ -414,7 +399,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 					fire(graphics, 1.0F);
 				}
 				if (part >= reveal) {
-					behindDrop(graphics);
+					drop.behind(graphics, plain);
 				}
 			}
 			off(graphics);
@@ -505,26 +490,13 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			}
 		}
 
-		private void behindDrop(GuiGraphicsExtractor graphics) {
-			float since = clock.sinceReveal(t);
-			float visible = clock.revealVisibility(t) * FxMath.clamp01(since / 0.35F);
-			int color = dropColor();
-			Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.42F * visible, 0x05020C));
-			Shapes.light(graphics, 160.0F, dropY(), 96.0F, FxMath.argb(0.30F * visible, color));
-			Shapes.light(graphics, 160.0F, dropY(), 40.0F, FxMath.argb(0.38F * visible, FxMath.mix(color, 0xFFFFFF, 0.4F)));
-			ignition(graphics);
-			if (plain && RngConfig.get().lightRays) {
-				Shapes.rays(graphics, 160.0F, dropY(), 130.0F, t * 0.12F, FxMath.argb(0.30F * visible, color));
-			}
-		}
-
 		/** Black. A point of light ignites, flares across the lens, and smoke drifts through its glow. */
 		private void behindGreatDrop(GuiGraphicsExtractor graphics) {
 			float since = clock.sinceReveal(t);
 			float visible = clock.revealVisibility(t);
-			int color = dropColor();
+			int color = drop.color();
 			float x = 160.0F;
-			float y = dropY();
+			float y = drop.y();
 			float haze = FxMath.clamp01((since - 0.3F) / 0.7F) * visible;
 			for (int i = 0; i < 12; i++) {
 				float drift = Shapes.hash(i * 5 + 80) + t * (0.02F + 0.03F * Shapes.hash(i * 5 + 81));
@@ -533,7 +505,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				float near = 1.0F - FxMath.clamp01((float) Math.hypot(px - x, py - y) / 170.0F);
 				Shapes.light(graphics, px, py, 58.0F + 40.0F * Shapes.hash(i * 5 + 83), FxMath.argb(0.13F * haze * (0.3F + near), FxMath.mix(color, 0x7A3CFF, 0.5F)));
 			}
-			ignition(graphics);
+			drop.ignition(graphics);
 			float ignite = FxMath.clamp01(since / 0.3F);
 			float after = FxMath.clamp01((since - 0.3F) / 0.6F);
 			Shapes.light(graphics, x, y, 4.0F + 30.0F * ignite * ignite + 80.0F * FxMath.easeOutCubic(after), FxMath.argb(visible * (0.9F - 0.60F * after), color));
@@ -688,9 +660,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 
 		private void drawDrop(GuiGraphicsExtractor graphics) {
 			on(graphics);
-			float since = clock.sinceReveal(t) - (great ? 0.3F : 0.0F);
-			TotemReveal.draw(graphics, SceneReveal.imageName(event), fallback, 160.0F, dropY(), great ? 50.0F : 38.0F, since, TotemReveal.FLIGHT,
-					clock.revealVisibility(t), false);
+			drop.draw(graphics);
 			off(graphics);
 		}
 
@@ -703,14 +673,14 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				if (!great) {
 					debris(graphics);
 				}
-				embers(graphics, great ? 26 : 34, clock.revealVisibility(t) * (great ? FxMath.clamp01((clock.sinceReveal(t) - 0.5F) / 0.6F) : 1.0F));
+				FilmDrop.embers(graphics, EMBERS, t, great ? 26 : 34, clock.revealVisibility(t) * (great ? FxMath.clamp01((clock.sinceReveal(t) - 0.5F) / 0.6F) : 1.0F));
 			} else if (!dark()) {
 				switch (part) {
 					case IN, STARE -> {
 						if (close() == 1) {
 							eyes(graphics);
 						}
-						embers(graphics, close() == 0 ? 30 : 12, 1.0F);
+						FilmDrop.embers(graphics, EMBERS, t, close() == 0 ? 30 : 12, 1.0F);
 					}
 					case DASH -> dust(graphics);
 					case CLASH -> strokes(graphics);
@@ -735,58 +705,6 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				float unit = camera.zoom * p[2];
 				Shapes.light(graphics, p[0], p[1], unit * 0.34F, FxMath.argb(0.50F * glow, 0xB030FF));
 				Shapes.light(graphics, p[0], p[1], unit * 0.13F, FxMath.argb(0.38F * glow, 0xFF9CFF));
-			}
-		}
-
-		/** Sparks that the drop throws off when it lights up, as from a welder's torch. */
-		private void ignition(GuiGraphicsExtractor graphics) {
-			float since = clock.sinceReveal(t) - (great ? 0.3F : 0.0F);
-			if (since < 0.0F || since > 1.6F) {
-				return;
-			}
-			int color = dropColor();
-			int count = !RngConfig.get().confetti ? 0 : great ? 150 : 80;
-			for (int i = 0; i < count; i++) {
-				float own = 0.45F + 1.1F * Shapes.hash(i * 7 + 9000);
-				if (since >= own) {
-					continue;
-				}
-				double angle = Math.PI * 2.0 * Shapes.hash(i * 7 + 9001);
-				float force = (great ? 520.0F : 420.0F) * (0.2F + 0.8F * Shapes.hash(i * 7 + 9002));
-				float vx = (float) Math.cos(angle) * force;
-				float vy = (float) Math.sin(angle) * force * 0.8F - 35.0F;
-				float x = spark(vx, 0.0F, since);
-				float y = spark(vy, 70.0F, since);
-				float before = Math.max(0.0F, since - 0.03F);
-				float heat = 1.0F - since / own;
-				int tint = FxMath.mix(color, 0xFFFFFF, FxMath.clamp01(heat * 1.5F - 0.5F));
-				Sprites.bar(graphics, 160.0F + spark(vx, 0.0F, before), dropY() + spark(vy, 70.0F, before), 160.0F + x, dropY() + y, 0.35F + 0.75F * heat,
-						FxMath.argb(FxMath.clamp01(heat * 1.8F), tint));
-				Shapes.light(graphics, 160.0F + x, dropY() + y, 2.0F * heat, FxMath.argb(0.8F * heat, tint));
-			}
-		}
-
-		/** Where a spark is after a while: slowed by the air, pulled down by its weight. */
-		private static float spark(float speed, float weight, float since) {
-			return speed * (1.0F - (float) Math.exp(-3.0F * since)) / 3.0F + weight * since * since;
-		}
-
-		/** Glowing ash in the air: tiny where it is sharp, big pale discs right in front of the lens. */
-		private void embers(GuiGraphicsExtractor graphics, int count, float alpha) {
-			for (int i = 0; i < count; i++) {
-				float near = Shapes.hash(i * 5 + 5);
-				float run = Shapes.hash(i * 5 + 1) + t * (0.03F + 0.09F * near);
-				float u = run - (float) Math.floor(run);
-				float x = W * (1.1F - 1.2F * u);
-				float y = H * Shapes.hash(i * 5 + 3) - 14.0F * u + 5.0F * (float) Math.sin(t * 1.3F + i);
-				float fade = alpha * (float) Math.sin(Math.PI * u) * (0.75F + 0.25F * (float) Math.sin(t * 7.0F + i * 2.0F));
-				int color = i % 3 == 0 ? 0xFFD8FF : i % 3 == 1 ? 0xC77CFF : 0x8A6CFF;
-				if (near > 0.86F) {
-					Shapes.disc(graphics, x, y, 3.0F + 14.0F * (near - 0.86F) * 7.0F * 0.5F, FxMath.argb(0.085F * fade, color));
-				} else {
-					Shapes.light(graphics, x, y, 0.7F + 1.3F * near, FxMath.argb(fade, 0xFFFFFF));
-					Shapes.light(graphics, x, y, 2.2F + 3.0F * near, FxMath.argb(0.6F * fade, color));
-				}
 			}
 		}
 
@@ -981,7 +899,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		private void vanish(GuiGraphicsExtractor graphics) {
 			if (leaping()) {
 				float in = s - LEAP;
-				embers(graphics, 30, 1.0F);
+				FilmDrop.embers(graphics, EMBERS, t, 30, 1.0F);
 				float glint = (float) Math.sin(Math.PI * FxMath.clamp01((in - 0.16F) / 0.26F));
 				if (glint > 0.02F) {
 					// The moon runs along the blade.
@@ -1017,7 +935,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		}
 
 		private void cut(GuiGraphicsExtractor graphics) {
-			embers(graphics, 26, 1.0F);
+			FilmDrop.embers(graphics, EMBERS, t, 26, 1.0F);
 			if (plain && s < CLOSED) {
 				// Without the shaders the picture is not cut; the line runs across it and fades.
 				float glow = s < LINE ? 1.0F : FxMath.clamp01(1.3F - (s - LINE) / 0.45F);
@@ -1101,83 +1019,16 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				float since = s - 0.12F;
 				float out = FxMath.clamp01((ITS_EYES - s) / 0.12F);
 				Paint.fillGradient(graphics, 0, 104, (int) W, 160, 0x00000000, FxMath.argb(0.55F * out * FxMath.clamp01(since / 0.2F), 0x000000));
-				credit(graphics, "VOIDGLOOM SERAPH", 88.0F, 126.0F, 1.0F, 3.0F, since, 0xF4ECFF, out);
+				FilmDrop.credit(graphics, font, "VOIDGLOOM SERAPH", 88.0F, 126.0F, 1.0F, 3.0F, since, 0xF4ECFF, out);
 				float line = FxMath.easeOutCubic(FxMath.clamp01((since - 0.12F) / 0.5F));
 				Paint.fillAcross(graphics, 88.0F - 66.0F * line, 138.4F, 88.0F, 138.9F, FxMath.argb(0.0F, MOONSHINE), FxMath.argb(0.8F * out, MOONSHINE));
 				Paint.fillAcross(graphics, 88.0F, 138.4F, 88.0F + 66.0F * line, 138.9F, FxMath.argb(0.8F * out, MOONSHINE), FxMath.argb(0.0F, MOONSHINE));
-				credit(graphics, Component.translatable("rngdropfx.voidgloom.title_sub").getString(), 88.0F, 143.0F, 0.5F, 1.5F, since - 0.2F, 0xC8B4F0, 0.9F * out);
+				FilmDrop.credit(graphics, font, Component.translatable("rngdropfx.voidgloom.title_sub").getString(), 88.0F, 143.0F, 0.5F, 1.5F, since - 0.2F, 0xC8B4F0, 0.9F * out);
 			} else if (part >= reveal) {
-				dropTitles(graphics);
+				drop.titles(graphics);
 			}
 			on.unclip(graphics);
 			on.pop(graphics);
-		}
-
-		private void dropTitles(GuiGraphicsExtractor graphics) {
-			float visible = clock.revealVisibility(t);
-			float since = clock.sinceReveal(t) - (great ? 0.3F : 0.0F) - TotemReveal.TEXT;
-			if (since < 0.0F) {
-				return;
-			}
-			int color = event.itemColor() == 0 ? 0xFFFFFF : event.itemColor();
-			float light = (0.3F * (color >> 16 & 255) + 0.59F * (color >> 8 & 255) + 0.11F * (color & 255)) / 255.0F;
-			color = FxMath.mix(color, 0xFFFFFF, 0.5F * FxMath.clamp01((0.5F - light) / 0.4F));
-			String tier = Component.translatable(event.tier().translationKey()).getString();
-			float y = great ? 104.0F : 98.0F;
-			if (great) {
-				String headline = event.headline().isEmpty() ? tier.toUpperCase(Locale.ROOT) + "!" : event.headline();
-				credit(graphics, headline, 160.0F, y, 0.8F, 2.5F, since, event.tier().color(), visible);
-				y += 10.0F;
-			}
-			credit(graphics, event.itemName(), 160.0F, y, great ? 1.9F : 1.6F, 1.0F, since - (great ? 0.12F : 0.0F), color, visible);
-			y += great ? 20.0F : 17.0F;
-			float line = 90.0F * FxMath.easeOutCubic(FxMath.clamp01((since - 0.2F) / 0.6F));
-			Paint.fillAcross(graphics, 160.0F - line, y, 160.0F, y + 0.5F, FxMath.argb(0.0F, color), FxMath.argb(0.8F * visible, color));
-			Paint.fillAcross(graphics, 160.0F, y, 160.0F + line, y + 0.5F, FxMath.argb(0.8F * visible, color), FxMath.argb(0.0F, color));
-			String place = great ? "VOIDGLOOM SERAPH" : tier.toUpperCase(Locale.ROOT) + "  ·  VOIDGLOOM SERAPH";
-			credit(graphics, place, 160.0F, y + 4.0F, 0.6F, 2.0F, since - 0.35F, great ? 0xD8C6FF : event.tier().color(), 0.95F * visible);
-			PriceTag.draw(graphics, font, event, 160.0F, y + 13.0F, 0.75F, visible * FxMath.clamp01((since - 0.6F) / 0.4F), 0.0F, W);
-			String footer = Component.translatable("rngdropfx.hud.footer", tier, dropNumber).getString();
-			if (!event.bonus().isEmpty()) {
-				footer = footer + "  ·  " + event.bonus();
-			}
-			SceneReveal.fitted(graphics, font, footer, 160.0F, y + 22.5F, 0.5F, FxMath.argb(0.7F * visible * FxMath.clamp01((since - 0.75F) / 0.4F), 0xD4CCE4),
-					false);
-		}
-
-		/**
-		 * A line of a film's titles: widely set letters that fade in one after the other and drift apart a little.
-		 *
-		 * @param wide units between two letters, in the line's own scale
-		 */
-		private void credit(GuiGraphicsExtractor graphics, String text, float x, float y, float scale, float wide, float since, int color, float alpha) {
-			if (since < 0.0F || alpha <= 0.02F || text.isEmpty()) {
-				return;
-			}
-			int[] letters = text.codePoints().toArray();
-			float space = wide * (0.72F + 0.28F * FxMath.easeOutCubic(FxMath.clamp01(since / 1.6F)));
-			float width = 0.0F;
-			for (int letter : letters) {
-				width += font.width(Character.toString(letter)) + space;
-			}
-			width -= space;
-			float fit = Math.min(scale, 296.0F / Math.max(1.0F, width));
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(x, y);
-			graphics.pose().scale(fit, fit);
-			float at = -width / 2.0F;
-			for (int i = 0; i < letters.length; i++) {
-				String letter = Character.toString(letters[i]);
-				float seen = FxMath.clamp01((since - 0.35F * i / letters.length) / 0.22F);
-				if (seen > 0.02F) {
-					graphics.pose().pushMatrix();
-					graphics.pose().translate(at, 0.0F);
-					graphics.text(font, letter, 0, 0, FxMath.argb(alpha * seen, FxMath.mix(0xFFFFFF, color, FxMath.clamp01(since * 2.5F - 0.5F))), true);
-					graphics.pose().popMatrix();
-				}
-				at += font.width(letter) + space;
-			}
-			graphics.pose().popMatrix();
 		}
 	}
 }

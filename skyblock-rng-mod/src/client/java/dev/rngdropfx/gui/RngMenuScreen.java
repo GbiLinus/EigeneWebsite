@@ -554,7 +554,10 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.chat_log_file"), tr("rngdropfx.menu.chat_log_file.tip"), List.of(
 								new Button(tr("rngdropfx.menu.clip_folder"), false, RngMenuScreen::openChatLogFolder),
 								new Button(tr("rngdropfx.menu.chat_log_clear"), false, dev.rngdropfx.detect.ChatLog::clear))),
-						new Rows.Note(tr("rngdropfx.menu.chat_log.note"))))));
+						new Rows.Note(tr("rngdropfx.menu.chat_log.note")),
+						new Rows.Buttons(tr("rngdropfx.menu.report"), tr("rngdropfx.menu.report.tip"), List.of(
+								new Button(tr("rngdropfx.menu.report_make"), true, RngMenuScreen::makeReport))),
+						new Rows.StatusList(tr("rngdropfx.menu.report_status"), RngMenuScreen::reportStatus)))));
 
 		pages.put(Tab.SOUNDS, soundPage(c));
 		pages.put(Tab.TROPHIES, List.of(new Section(section("cabinet"), List.of(trophyAlbum))));
@@ -1497,6 +1500,24 @@ public final class RngMenuScreen extends Screen {
 		} catch (java.io.IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.warn("Could not open the chat log folder", e);
 		}
+	}
+
+	private static String reportState = "off";
+
+	private static void makeReport() {
+		try {
+			dev.rngdropfx.detect.CheckReport.make(net.minecraft.client.Minecraft.getInstance());
+			reportState = "done";
+		} catch (java.io.IOException e) {
+			RngDropFxClient.LOGGER.warn("Could not write the report", e);
+			reportState = "failed";
+		}
+	}
+
+	private static List<Status> reportStatus() {
+		Status state = new Status(reportState.equals("done") ? Theme.SUCCESS : reportState.equals("failed") ? Theme.DANGER : Theme.TEXT_FAINT,
+				tr("rngdropfx.menu.report_status." + reportState));
+		return reportState.equals("done") ? List.of(state, new Status(Theme.INFO, dev.rngdropfx.detect.CheckReport.file().toString())) : List.of(state);
 	}
 
 	private static List<Status> ffmpegStatus() {

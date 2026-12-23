@@ -151,7 +151,7 @@ public final class AreaDetector {
 		return null;
 	}
 
-	private static List<String> sidebarLines(Minecraft minecraft) {
+	static List<String> sidebarLines(Minecraft minecraft) {
 		List<String> lines = new ArrayList<>();
 		if (minecraft.level == null) {
 			return lines;
@@ -173,7 +173,7 @@ public final class AreaDetector {
 		return lines;
 	}
 
-	private static List<String> tabLines(Minecraft minecraft) {
+	static List<String> tabLines(Minecraft minecraft) {
 		List<String> lines = new ArrayList<>();
 		ClientPacketListener connection = minecraft.getConnection();
 		if (connection == null) {

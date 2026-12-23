@@ -16,18 +16,30 @@ SHEETS = {
     "dragon": ["dragon", "dragon_rim"],
     "phoenix": ["phoenix", "wings"],
     "casino": ["ball", "peg", "bulb", "coin", "lever", "slots"],
-    "cave": ["gem"],
     "anime": ["cloud_far", "cloud_near", "moon", "blast", "slash", "aura"],
-    "cinema": ["smoke", "moon_real", "nebula", "sea"],
+    "cinema": ["moon_real", "nebula", "sea"],
+    "smoke": ["smoke", "mist"],
+    "revenant": ["blade"],
+    "scatha": ["bullet"],
     "voidfire": ["voidfire"],
 }
 # Sheets of paint: red is how light falls on it, green its gloss. The game's shader adds the colour.
 WET = {"paint", "slosh"}
-SCRIPTS = ["light", "paint", "fire", "creatures", "casino", "anime", "cinema"]
+# Sheets kept as JPEG with a grey picture of what they cover: a third of the size, and nobody sees it in motion.
+PHOTOS = {"dragon", "voidfire", "phoenix", "anime", "fire", "cinema", "smoke", "scatha", "revenant"}
+SCRIPTS = ["light", "paint", "fire", "dragon", "creatures", "casino", "anime", "cinema", "guillotine", "graveyard", "bullet", "cavern"]
+
+
+def shots():
+    """The painted sets, by film and camera."""
+    import cavern
+    import graveyard
+    return {"revenant": graveyard.SHOTS, "scatha": cavern.SHOTS}
+
 
 if __name__ == "__main__":
     wanted = [a for a in sys.argv[1:] if not a.startswith("--")] or SCRIPTS
     for script in wanted:
         importlib.import_module(script).bake("--quick" in sys.argv)
     import pack
-    pack.pack(SHEETS, WET)
+    pack.pack(SHEETS, WET, shots(), PHOTOS)

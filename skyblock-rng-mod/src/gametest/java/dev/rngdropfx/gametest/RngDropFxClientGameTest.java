@@ -1326,6 +1326,26 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			AnimationManager.INSTANCE.clear();
 		});
 
+		// 31b. The report: what came in and what the mod reads from it, without the names of players.
+		String report = context.computeOnClient(client -> {
+			net.minecraft.world.entity.player.Inventory inventory = client.player.getInventory();
+			net.minecraft.world.item.ItemStack before = inventory.getSelectedItem();
+			inventory.setItem(inventory.getSelectedSlot(), MenuShots.hyperion());
+			try {
+				return dev.rngdropfx.detect.CheckReport.make(client);
+			} catch (java.io.IOException e) {
+				throw new AssertionError("the report was not written", e);
+			} finally {
+				inventory.setItem(inventory.getSelectedSlot(), before);
+			}
+		});
+		System.out.println("RNG Drop FX test: report\n" + report);
+		check(report.contains("Known as: HYPERION") && report.contains("Planner reads: {"), "the item in the hand is not in the report");
+		check(report.contains("<- max: "), "the report does not name the maxed enchantments");
+		check(report.contains("You found a Mystery Widget in the chest!"), "the missed line is not in the report");
+		check(!report.contains(context.computeOnClient(client -> client.getUser().getName())), "the report has the player's name");
+		check(java.nio.file.Files.isRegularFile(dev.rngdropfx.detect.CheckReport.file()), "the report has no file");
+
 		// 32. Tools. Don Expresso: the event's chat lines drive the countdown and the warnings.
 		world.getServer().runCommand("tellraw @a {\"text\":\"MITHRIL GOURMAND STARTED!\",\"color\":\"gold\",\"bold\":true}");
 		world.getConnection().waitForClientboundPackets();

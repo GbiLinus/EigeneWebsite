@@ -137,6 +137,11 @@ public final class MaxEnchants {
 		}
 	}
 
+	/** The maxed enchantments a line shows, with their levels; {@code type} may be null. */
+	public static List<String> maxed(String text, String type) {
+		return ranges(text, type, true).stream().map(range -> text.substring(range[0], range[1])).toList();
+	}
+
 	/** Where maxed enchantments stand in this text, each as {start of the name, end of the level}. */
 	static List<int[]> ranges(String text, String type, boolean ultimates) {
 		List<int[]> ranges = new ArrayList<>();

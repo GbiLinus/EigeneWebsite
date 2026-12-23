@@ -5,8 +5,10 @@ import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * The dragon in flight, seen from the side: a film of one wing beat, modelled and lit in Blender. It faces right, with
- * its chest at the origin of the current pose; it is about 50 units long. Scale and turn the pose to place it.
+ * The dragon in flight, seen from the side: a film of one wing beat. It is built from boxes with pixel textures of its
+ * own, see {@code blender/dragon.py}, and drawn at the size it has on a full screen, so every one of its pixels is a
+ * clean square. It faces right, with its chest at the origin of the current pose; it is about 68 units long. Scale and
+ * turn the pose to place it.
  *
  * <p>A second film holds only the light on its edges. It is laid over the first in any colour, so the dark dragon
  * stays readable on a dark sky and takes on the colour of what lights it.
@@ -15,9 +17,9 @@ final class DragonSprite {
 	private static final int HURT = 0xFF5A48;
 	private static final int EYE = 0xE07BFF;
 	/** How wide and high the picture is, and where in it the dragon's chest is. */
-	private static final float SIDE = 70.0F;
-	private static final float LEFT = -0.538F * SIDE;
-	private static final float TOP = -0.5625F * SIDE;
+	private static final float SIDE = 76.0F;
+	private static final float LEFT = -0.577F * SIDE;
+	private static final float TOP = -0.556F * SIDE;
 
 	private static final Atlas.Flipbook BODY = Atlas.book("dragon");
 	private static final Atlas.Flipbook RIM = Atlas.book("dragon_rim");
@@ -39,11 +41,12 @@ final class DragonSprite {
 			return;
 		}
 		int tint = hurt <= 0.0F ? 0xFFFFFF : FxMath.mix(0xFFFFFF, HURT, Math.min(1.0F, hurt));
-		Paint.film(graphics, BODY, beats, LEFT, TOP, LEFT + SIDE, TOP + SIDE, FxMath.argb(alpha, tint));
+		// Never two pictures over each other: that would smear the pixels.
+		Paint.sprite(graphics, BODY.loop(beats), LEFT, TOP, LEFT + SIDE, TOP + SIDE, FxMath.argb(alpha, tint));
 		Paint.light(graphics, RIM.loop(beats), LEFT, TOP, LEFT + SIDE, TOP + SIDE, FxMath.argb(alpha * FxMath.clamp01(rimAlpha), rim));
 		float glow = FxMath.clamp01(eyes) * alpha;
 		if (glow > 0.01F) {
-			Shapes.light(graphics, 0.207F * SIDE, -0.08F * SIDE, 6.0F, FxMath.argb(glow * 0.75F, EYE));
+			Shapes.light(graphics, 0.281F * SIDE, -0.048F * SIDE, 5.0F, FxMath.argb(glow * 0.75F, EYE));
 		}
 	}
 }

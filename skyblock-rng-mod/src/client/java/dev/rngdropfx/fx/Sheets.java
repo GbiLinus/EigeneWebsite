@@ -16,17 +16,24 @@ final class Sheets {
 			case CRASH -> Atlas.prepare("dragon", "fire");
 			case PHOENIX -> Atlas.prepare("phoenix", "fire");
 			case PLINKO, SLOTS -> Atlas.prepare("casino");
-			case SCATHA -> Atlas.prepare("cave", "fire");
+			case SCATHA -> {
+				Atlas.prepare("scatha", "smoke");
+				ScathaAnimation.prepare();
+			}
 			case VOIDGLOOM -> {
 				// The puffs of dust are on the sheet of the fire.
 				switch (RngConfig.get().voidgloomStyleValue()) {
 					case ANIME -> Atlas.prepare("anime", "fire");
-					case CINEMA -> Atlas.prepare("cinema", "voidfire");
+					case CINEMA -> Atlas.prepare("cinema", "smoke", "voidfire");
 					case CLASSIC -> {
 					}
 				}
 			}
-			case REVENANT, TIKI -> Atlas.prepare("fire");
+			case REVENANT -> {
+				Atlas.prepare("revenant", "paint", "smoke");
+				RevenantAnimation.prepare();
+			}
+			case TIKI -> Atlas.prepare("fire");
 			default -> {
 			}
 		}

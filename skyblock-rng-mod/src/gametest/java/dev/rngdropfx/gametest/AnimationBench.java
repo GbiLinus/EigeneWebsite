@@ -90,6 +90,15 @@ public class AnimationBench implements FabricClientGameTest {
 			manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1);
 		});
 		map.put("revenant", () -> manager.triggerRevenant(RngCommands.revenantSample(true), 1, true));
+		map.put("revenant_window", () -> {
+			config.setFullscreen(dev.rngdropfx.config.AnimationKind.REVENANT, false);
+			manager.triggerRevenant(RngCommands.revenantSample(true), 1, true);
+		});
+		map.put("revenant_plain", () -> {
+			config.filmLook = false;
+			manager.triggerRevenant(RngCommands.revenantSample(true), 1, true);
+		});
+		map.put("revenant_poor", () -> manager.triggerRevenant(RngCommands.revenantSample(false), 1, false));
 		map.put("scatha", () -> manager.triggerScatha(RngCommands.scathaSample(), 1));
 		map.put("tiki", () -> manager.triggerTiki(RngCommands.tikiSample(4), 1));
 		return map;
@@ -137,6 +146,11 @@ public class AnimationBench implements FabricClientGameTest {
 			animations().get(name).run();
 		});
 		context.waitTicks(3);
+		// The painted sets of a film are read in the background.
+		for (int i = 0; i < 100 && context.computeOnClient(client -> dev.rngdropfx.ui.Atlas.busy()); i++) {
+			context.waitTicks(1);
+		}
+		context.waitTicks(1);
 		for (String time : times) {
 			now.set(1_000_000_000L + (long) (Float.parseFloat(time.trim()) * 1.0E9F));
 			context.waitTicks(1);

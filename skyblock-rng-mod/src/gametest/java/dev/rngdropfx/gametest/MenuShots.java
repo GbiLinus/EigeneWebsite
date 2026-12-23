@@ -71,7 +71,7 @@ public final class MenuShots implements FabricClientGameTest {
 	}
 
 	/** A half finished Hyperion as Hypixel would hand it out. */
-	private static ItemStack hyperion() {
+	static ItemStack hyperion() {
 		CompoundTag tag = new CompoundTag();
 		tag.putString("id", "HYPERION");
 		tag.putString("uuid", "00000000-0000-0000-0000-000000000001");

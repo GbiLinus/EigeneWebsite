@@ -39,6 +39,50 @@ final class Camera3D {
 	final float distance;
 	/** The colour of the light the blocks of the scene stand in: white by day, darker and bluer at night. */
 	int daylight = 0xFFFFFF;
+	/** Lamps in the scene. With them every corner of a block is lit by where it is and which way it faces; null: one even light. */
+	Lamp[] lamps;
+	/** The light that comes from everywhere, for {@link #lamps}: red, green and blue. */
+	float[] ambient = {0.2F, 0.2F, 0.2F};
+
+	/**
+	 * A lamp of the scene.
+	 *
+	 * @param far true for the sun or the moon: ({@code x}, {@code y}, {@code z}) is the way to it, a vector of length 1
+	 * @param power how bright a surface is that faces it: at one block's distance, or anywhere if it is far
+	 */
+	record Lamp(float x, float y, float z, boolean far, int color, float power) {
+	}
+
+	/** The tint of a surface at a point of the scene with this outward normal in the light of the {@link #lamps}. */
+	int lit(int tint, float x, float y, float z, float nx, float ny, float nz, float alpha) {
+		// From below comes less than from the sky.
+		float open = 0.72F + 0.28F * ny;
+		float r = ambient[0] * open;
+		float g = ambient[1] * open;
+		float b = ambient[2] * open;
+		for (Lamp lamp : lamps) {
+			float dx = lamp.far ? lamp.x : lamp.x - x;
+			float dy = lamp.far ? lamp.y : lamp.y - y;
+			float dz = lamp.far ? lamp.z : lamp.z - z;
+			float square = dx * dx + dy * dy + dz * dz;
+			float facing = (dx * nx + dy * ny + dz * nz) / (float) Math.sqrt(Math.max(1.0E-4F, square));
+			// A flame is not a point: its light reaches a little around the edge.
+			facing = (facing + 0.12F) / 1.12F;
+			if (facing <= 0.0F) {
+				continue;
+			}
+			float light = lamp.power * facing * (lamp.far ? 1.0F : 1.15F / (0.15F + square));
+			r += light * (lamp.color >> 16 & 255) / 255.0F;
+			g += light * (lamp.color >> 8 & 255) / 255.0F;
+			b += light * (lamp.color & 255) / 255.0F;
+		}
+		return FxMath.argb(alpha, shoulder((tint >> 16 & 255) * r) << 16 | shoulder((tint >> 8 & 255) * g) << 8 | shoulder((tint & 255) * b));
+	}
+
+	/** Bright light fades into white instead of breaking off. */
+	private static int shoulder(float value) {
+		return Math.round(value < 180.0F ? value : 255.0F - 75.0F * (float) Math.exp((180.0F - value) / 75.0F));
+	}
 	private final float cosYaw;
 	private final float sinYaw;
 	private final float cosPitch;

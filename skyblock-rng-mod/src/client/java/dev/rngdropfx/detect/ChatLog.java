@@ -72,7 +72,7 @@ public final class ChatLog {
 	 * colon before the message ("[MVP+] Steve: RARE DROP!", "Party > Steve: ..."), drop lines have none before
 	 * their first drop word.
 	 */
-	static boolean isCandidate(String text) {
+	public static boolean isCandidate(String text) {
 		if (text == null || text.isBlank() || text.length() > 300) {
 			return false;
 		}

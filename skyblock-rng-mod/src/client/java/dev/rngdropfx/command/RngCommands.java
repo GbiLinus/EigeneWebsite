@@ -88,6 +88,7 @@ public final class RngCommands {
 						.then(literal("off").executes(context -> customUi(context.getSource(), false))))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
+				.then(literal("report").executes(context -> report(context.getSource())))
 				.then(profitCommand())
 				.then(literal("profile")
 						.executes(context -> profileExport(context.getSource()))
@@ -203,7 +204,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "profit", "hud", "clip", "chatlog", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "hud", "clip", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -486,6 +487,18 @@ public final class RngCommands {
 		send(source, tr(config.chatLog ? "rngdropfx.cmd.chatlog.on" : "rngdropfx.cmd.chatlog.off",
 				dev.rngdropfx.detect.ChatLog.file().toString()));
 		return 1;
+	}
+
+	private static int report(FabricClientCommandSource source) {
+		try {
+			dev.rngdropfx.detect.CheckReport.make(net.minecraft.client.Minecraft.getInstance());
+			send(source, tr("rngdropfx.cmd.report.done", dev.rngdropfx.detect.CheckReport.file().toString()));
+			return 1;
+		} catch (java.io.IOException e) {
+			RngDropFxClient.LOGGER.warn("Could not write the report", e);
+			source.sendError(prefix().append(tr("rngdropfx.cmd.report.failed")));
+			return 0;
+		}
 	}
 
 	private static int clip(FabricClientCommandSource source) {

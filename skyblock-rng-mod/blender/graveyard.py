@@ -1,10 +1,7 @@
 """The set of the Revenant film: a scaffold with a guillotine on an old graveyard, a ruined chapel with light in its
 windows, dead trees, a moon behind drifting clouds and mist on the ground. One picture for every camera of the film.
 """
-import json
 import sys
-
-from PIL import Image
 
 from blocks import *
 
@@ -279,9 +276,9 @@ def chapel(m):
         lamp((ox + 4.5, 3.2, z), 320, (1.0, 0.56, 0.2), 0.4)
     lamp((ox + 4.5, 1.7, front + 0.6), 90, (1.0, 0.56, 0.2), 0.5)
     lamp((tx + 2.5, 4.8, tz + 2.5), 60, (1.0, 0.56, 0.2), 0.3)
-    LAMPS.append(((ox + 4.5, 5.0, front + 0.2), 0.10, (1.0, 0.42, 0.13), 1.6))
-    LAMPS.append(((ox + 4.5, 1.8, front + 0.8), 0.06, (1.0, 0.42, 0.13), 1.0))
-    LAMPS.append(((tx + 2.5, 5.0, front - 0.6), 0.03, (1.0, 0.42, 0.13), 0.8))
+    LAMPS.append(((ox + 4.5, 5.0, front + 0.2), 0.045, (1.0, 0.42, 0.13), 1.6))
+    LAMPS.append(((ox + 4.5, 1.8, front + 0.8), 0.030, (1.0, 0.42, 0.13), 1.0))
+    LAMPS.append(((tx + 2.5, 5.0, front - 0.6), 0.015, (1.0, 0.42, 0.13), 0.8))
 
 
 def scaffold(m):
@@ -468,46 +465,35 @@ def sky(shot, rays):
     return out
 
 
-def develop(x):
-    """Film stock: a soft shoulder, so lamps do not burn out flat."""
-    x = np.maximum(x, 0) * 1.0
-    y = np.clip((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0, 1)
-    return y
+# How much of the lens's softness the sky gets: all of it would leave no moon in the wide shot.
+SKY = {"wide": 0.12, "up": 0.25, "cut": 1.0, "low": 0.55}
 
 
-def shoot(name, width, samples):
-    """Renders the set for one camera and keeps the light, the distances and the cut-out as they are."""
-    shot = SHOTS[name]
-    shot.install(width)
-    bpy.context.scene.cycles.samples = samples
-    picture = render()
-    away, mask, _ = measure()
-    os.makedirs(os.path.join(OUT, "plates"), exist_ok=True)
-    np.savez(os.path.join(OUT, "plates", name + ".npz"), picture=picture.astype(np.float16), away=np.minimum(away, 6e4).astype(np.float16), mask=mask.astype(np.float16))
+def air(shot, rays, away):
+    """What the mist on the way to every pixel swallows, and the light it sends instead: of the moon and of the lamps."""
+    mist = fbm((shot.eye + rays * np.minimum(away, 16)[..., None]) * np.array([0.35, 0.9, 0.35]), 3, 4)
+    low = haze(shot.eye, rays, away, 0.055, 0.9) * (0.35 + 0.95 * mist)
+    high = haze(shot.eye, rays, away, 0.0075, 14.0)
+    toward = np.clip(rays @ MOON, 0, 1) ** 8
+    veil = np.clip(1 - (1 - low) * (1 - high), 0, 1)[..., None]
+    light = np.array([0.028, 0.047, 0.066]) * (0.65 + 2.0 * toward)[..., None] * veil
+    for position, strength, tint, reach in LAMPS:
+        light = light + np.array(tint) * (halo(shot.eye, rays, away, position, reach) * strength)[..., None]
+    return veil, light
 
 
 def finish(name):
     """Sky, mist and the glow of the lamps in it, then the film stock: a matter of seconds, to be tried often."""
     shot = SHOTS[name]
-    with np.load(os.path.join(OUT, "plates", name + ".npz")) as kept:
-        picture, away, mask = (kept[k].astype(np.float32) for k in ("picture", "away", "mask"))
+    picture, away, mask = kept("revenant", name)
     h, w = away.shape
     rays = shot.rays(h, w).astype(np.float32)
     covered = np.clip(picture[..., 3:4], 0, 1)
-    out = picture[..., :3] + sky(shot, rays) * (1 - covered)
-    air = np.minimum(away, 70.0)
-    mist = fbm((shot.eye + rays * np.minimum(air, 16)[..., None]) * np.array([0.35, 0.9, 0.35]), 3, 4)
-    low = haze(shot.eye, rays, air, 0.055, 0.9) * (0.35 + 0.95 * mist)
-    high = haze(shot.eye, rays, air, 0.0075, 14.0)
-    toward = np.clip(rays @ MOON, 0, 1) ** 8
-    veil = np.clip(1 - (1 - low) * (1 - high), 0, 1)[..., None]
-    out = out * (1 - veil) + np.array([0.028, 0.047, 0.066]) * (0.65 + 2.0 * toward)[..., None] * veil
-    for position, strength, tint, reach in LAMPS:
-        out = out + np.array(tint) * (halo(shot.eye, rays, air, position, reach) * strength)[..., None]
-    out = srgb(develop(out * 1.5))
-    folder = os.path.join(OUT, "plates")
-    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(folder, "revenant_%s.png" % name))
-    Image.fromarray((np.clip(mask, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(folder, "revenant_%s_mask.png" % name))
+    # The quick look at the distances is grainy where the lens is not sharp.
+    near = soften(1 / np.clip(away, 0.5, 70), w / 900)
+    front, back = (air(shot, rays, v) for v in (1 / near, np.full_like(away, 70.0)))
+    out = picture[..., :3] * (1 - front[0]) + front[1] * covered + (defocus(sky(shot, rays), shot.softness() * SKY[name] * w / (STAGE[0] * REACH)) * (1 - back[0]) + back[1]) * (1 - covered)
+    keep("revenant", name, srgb(develop(out * 1.5)), mask)
 
 
 def bake(quick=False, names=None, width=None, samples=None):
@@ -516,7 +502,7 @@ def bake(quick=False, names=None, width=None, samples=None):
     build()
     for name in names or SHOTS:
         with timed("plate " + name):
-            shoot(name, width or (640 if quick else 2048), samples or (24 if quick else 160))
+            shoot("revenant", name, SHOTS[name], width or (640 if quick else 2048), samples or (24 if quick else 160))
             finish(name)
 
 

@@ -201,7 +201,7 @@ Ender-Drachen-Loot spielt das Glücksspiel **Crash**: Ein Ender-Drache fliegt ei
 
 1. **Summoning Eyes**: Der Altar mit acht End-Portal-Rahmen erscheint, deine eigenen Augen leuchten nacheinander auf, jedes mit einem Klang. Von jedem Auge fließt ein Lichtstrahl in das Portal in der Mitte, das sich mit jedem Auge weiter öffnet. Darunter stehen die Zahl („3/8“) und die Loot-Qualität, die sie bringen (+100 pro Auge). Freie Punkte stehen für die Augen der anderen. Dauert je nach Zahl 1 bis 4 Sekunden.
 2. **Einsatz**: Countdown mit Piepen (2,4 s).
-3. **Flug**: Der Multiplikator wächst wie im echten Crash exponentiell und für jeden Loot gleich schnell (er verdoppelt sich etwa alle 1,9 s), damit man das Ergebnis nicht vorher sieht. Die Kurve leuchtet und wechselt fließend die Farbe, von Weiß über Türkis, Grün, Blau, Lila und Pink bis Gold und am Ende Regenbogen. Hinter ihr liegt ein End-Himmel, dessen Sterne umso schneller vorbeiziehen, je höher es geht. Der Drache schlägt mit den Flügeln, umso schneller, je höher es geht, sein Schwanz pendelt, seine Augen glühen lila, und er neigt sich in die Steigung. Hinter ihm ziehen Flammen, Funken und Geschwindigkeitsstreifen her. Vor dem Start schwebt er am Nullpunkt. Die Achsen zoomen mit, das Ticken wird schneller. Bei 2x, 5x, 10x, 25x, 50x, 75x und 100x gibt es einen Ton, eine Markierung und einen kleinen Sprung der großen Zahl.
+3. **Flug**: Der Multiplikator wächst wie im echten Crash exponentiell und für jeden Loot gleich schnell (er verdoppelt sich etwa alle 1,9 s), damit man das Ergebnis nicht vorher sieht. Die Kurve leuchtet und wechselt fließend die Farbe, von Weiß über Türkis, Grün, Blau, Lila und Pink bis Gold und am Ende Regenbogen. Hinter ihr liegt ein End-Himmel, dessen Sterne umso schneller vorbeiziehen, je höher es geht; darunter ziehen End-Inseln mit Obsidiantürmen und ihren Kristallen vorbei und versinken, je höher er steigt. Der Drache ist aus Blöcken gebaut wie ein Wesen aus dem Spiel, mit groben Pixeln und scharfen Kanten. Er schlägt mit den Flügeln, umso schneller, je höher es geht, sein Schwanz pendelt, seine Augen glühen lila, und er neigt sich in die Steigung. Hinter ihm ziehen Flammen, Funken und Geschwindigkeitsstreifen her. Vor dem Start schwebt er am Nullpunkt. Die Achsen zoomen mit, das Ticken wird schneller. Bei 2x, 5x, 10x, 25x, 50x, 75x und 100x gibt es einen Ton, eine Markierung und einen kleinen Sprung der großen Zahl.
 4. **Crash**: Blitz, zwei Schockwellen, Risse, Rauch und Trümmer; der Drache wird rot getroffen, faltet die Flügel, seine Augen erlöschen, und er überschlägt sich im Absturz, die Zahl zerfällt kurz in ihre Farbkanäle, ein „GECRASHT!“-Stempel knallt aufs Bild, Drachenbrüllen.
 5. **Enthüllung**: drehende Lichtstrahlen, ein Rahmen in der Farbe des Loots, der Crash-Punkt als Plakette, Item-Bild (beim Ender Dragon das Pet-Bild), Name in Seltenheitsfarbe, Konfetti; ab 50x die Jackpot-Fanfare, ab 75x Regenbogen und Konfettiregen.
 
@@ -584,7 +584,7 @@ Abschalten: Menü → Bilder → **Preise anzeigen**. Mit „Downloads: AUS“ g
 
 ## Revenant Horror
 
-Bei Revenant-Drops (ab VERY RARE) spielt ein kurzer **Film** nachts auf einem Friedhof, gefilmt wie der [Voidgloom-Film](#film-look) mit Handkamera, Tiefenunschärfe und Glühen. Der Revenant Horror liegt in Diamantrüstung auf der Bank einer **Guillotine**, den Kopf im Halsbrett, und starrt mit roten Augen in die Kamera. Ein kurzer Trommelwirbel, die Klinge zittert, und nach einer halben Sekunde reißt das Seil von selbst: Die Klinge saust herunter, mit Bewegungsunschärfe. Niemand muss dafür etwas tun.
+Bei Revenant-Drops (ab VERY RARE) spielt ein kurzer **Film** nachts auf einem Friedhof, gefilmt wie der [Voidgloom-Film](#film-look) mit Handkamera, Tiefenunschärfe und Glühen. Der Friedhof ist für jede der vier Kameras eigens in Blender gebaut und gemalt: Kapelle, Grabsteine, Laternen, tote Bäume und Nebel unter dem Vollmond. Was sich bewegt, kommt aus dem Spiel dazu und wird vom Licht der Laternen getroffen. Der Revenant Horror liegt in Diamantrüstung auf der Bank einer **Guillotine**, den Kopf im Halsbrett, und starrt mit roten Augen in die Kamera. Ein kurzer Trommelwirbel, die Klinge zittert, und nach einer halben Sekunde reißt das Seil von selbst: Die Klinge saust herunter, mit Bewegungsunschärfe. Niemand muss dafür etwas tun.
 
 - **Guter Drop** (ab PRAY RNGESUS, z. B. **Warden Heart**, **Shard of the Shredded**, **Beheaded Horror**): Der Kopf fällt ab, prallt auf, rollt vom Gerüst auf die Kamera zu, und dein Drop rollt aus ihm heraus. Danach die große Enthüllung mit Lichtstrahlen und Konfetti.
 - **Kleiner Drop** (darunter, z. B. **Undead Catalyst** oder **Revenant Catalyst**): Die Klinge bleibt mit einem Klong im Hals stecken, „Steckt fest!“. Der Kopf bleibt dran, stattdessen läuft grüne Zombie-Soße die Guillotine herunter, und dein Drop rutscht mit ihr heraus. Die Enthüllung ist kleiner.
@@ -593,7 +593,7 @@ Die Szene dauert knapp 6 Sekunden (grüne Soße: 5,5) und läuft standardmäßig
 
 ## Scatha
 
-Findest du ein **Scatha-Pet** (`PET DROP! Scatha`), snipest du den Scatha in einem Tunnel der Crystal Hollows, gefilmt wie der [Voidgloom-Film](#film-look) mit Tiefenunschärfe, Bewegungsunschärfe und Glühen. Der Scatha sieht aus wie im Spiel: eine Kette aus Köpfen mit der Haut des Scatha-Pets. Hier hat er fünf Teile.
+Findest du ein **Scatha-Pet** (`PET DROP! Scatha`), snipest du den Scatha in einer Kristallhöhle der Crystal Hollows, gefilmt wie der [Voidgloom-Film](#film-look) mit Tiefenunschärfe, Bewegungsunschärfe und Glühen. Die Höhle mit ihren leuchtenden Gemstones, Pfützen und Laternen ist für jede der vier Kameras eigens in Blender gebaut und gemalt. Der Scatha sieht aus wie im Spiel: eine Kette aus Köpfen mit der Haut des Scatha-Pets. Hier hat er fünf Teile, und auf seinem Rücken wachsen Kristalle in den Farben des Loots, der in jedem Teil steckt.
 
 1. **Annäherung**: „Du hörst, wie sich etwas nähert …“, dreimal das Schmatzen, und der Scatha kriecht aus dem Dunkel auf die Kamera zu.
 2. **Zielfernrohr**: Du legst an. Im Zielfernrohr siehst du Fadenkreuz und Entfernung, links die fünf Teile des Scatha, rechts den Loot.
@@ -602,8 +602,8 @@ Findest du ein **Scatha-Pet** (`PET DROP! Scatha`), snipest du den Scatha in ein
    - Rumpf: je 32 Flawed Amethyst und Flawed Sapphire
    - Rumpf: je 32 Flawed Jade und Flawed Amber
    - Hals: 32 Flawed Topaz, in einem von zehn Kämpfen dazu die Dwarven O's Block Bran
-4. **Headshot**, als eigene Szene: Du hältst den Atem an (der Herzschlag ist zu hören, das Fadenkreuz wird rot), dann fliegt die Kamera hinter der Kugel her in Zeitlupe durch den Tunnel. Der Kopf hält kurz still und platzt, „HEADSHOT!“, und aus der Wolke steigt das Scatha-Pet.
-5. **Enthüllung**: das Pet mit Lichtstrahlen, „Crystal Hollows • Headshot“ und sein Preis.
+4. **Headshot**, als eigene Szene: Du hältst den Atem an (der Herzschlag ist zu hören, das Fadenkreuz wird rot), dann fliegt die Kamera neben der Kugel in Zeitlupe durch die Höhle: Kupfer mit Zügen vom Lauf und einer Spitze aus Amethyst. Der Kopf hält kurz still und platzt, „HEADSHOT!“, und aus der Wolke steigt das Scatha-Pet.
+5. **Enthüllung**: das Pet mit Lichtstrahlen, sein Name und sein Preis.
 
 Seit SkyBlock 0.28 (Dezember 2026) droppt der Scatha das Pet nur noch in **Common**; Rare, Epic und Legendary entstehen erst durch Upgrades. Deshalb gibt es für jedes Scatha-Pet denselben Headshot. Die Haut lädt die Mod einmal von Mojangs Textur-Server (`textures.minecraft.net`, wie das Spiel bei Köpfen) und speichert sie bei den Item-Bildern; ohne Internet sind die Köpfe aus poliertem Schwarzstein. Die Szene dauert etwa 12 Sekunden und läuft standardmäßig als Vollbild. Steht der Bereich Pets oder Mining auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation scatha`.
 
@@ -719,7 +719,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 
 ### Bilder aus Blender
 
-Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, Ender-Drache, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, Edelsteine, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
+Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, der Ender-Drache aus Blöcken mit eigenen Pixel-Texturen, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms, der Friedhof und die Klinge des Revenant-Films, die Kristallhöhle und die Kugel des Scatha-Films. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
 
 ```bash
 pip install bpy numpy scipy pillow     # Blender als Python-Paket
@@ -728,7 +728,7 @@ python bake.py                         # alles neu rendern und auf die Bögen pa
 python bake.py --quick fire            # nur ein Skript, klein und körnig zum Ausprobieren
 ```
 
-Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Ein Resource Pack kann sie ersetzen.
+Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jedes Bild ist auf seinen Inhalt zugeschnitten, und große Bögen liegen als JPEG mit einem grauen Bild für die Deckkraft bei; das spart die Hälfte an Grafikspeicher und Download. Die gemalten Kulissen der Filme liegen als `plates/` daneben, mit den Zahlen ihrer Kamera in `atlas.json`.
 
 ## Befehle
 
@@ -740,6 +740,7 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Ein 
 | `/rngfx ui` (`on`, `off`) | eigene UI als Ganzes umschalten, an- oder ausschalten |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
+| `/rngfx report` | Prüfbericht: was Hypixel schickt und was die Mod daraus liest, in die Zwischenablage und nach `rngdropfx/report.txt` |
 | `/rngfx profit` | Profit-Seite öffnen; `start [Name]`, `pause`, `resume`, `finish [Name]`, `discard` steuern den eigenen Tracker |
 | `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
@@ -914,6 +915,10 @@ Verpasst die Mod einen Drop, hilft der **Chat-Mitschnitt** (Menü → Allgemein 
 - Geschrieben werden nur Zeilen mit Wörtern wie DROP, CATCH, REWARD, LOOT, SPAWN oder „found a“. Spieler-Chat (mit Doppelpunkt vor dem Text) wird nie geschrieben.
 - Die Datei bleibt auf deinem Computer. Ab 512 KB wird sie zu `chat-log.old.txt` und eine neue beginnt.
 
+### Prüfbericht
+
+Erkennt die Mod etwas anderes falsch, etwa dein Item im Planer, den Bereich, die Purse, die Sacks oder eine Max-Verzauberung, nimm das Item in die Hand und tippe `/rngfx report` (oder Menü → Allgemein → Fehlersuche → Prüfbericht). Der Bericht stellt nebeneinander, was Hypixel schickt und was die Mod daraus liest: Tab-Liste und Scoreboard, Bereich, Slayer, Purse, das Item mit Text und Daten, die letzte Sacks-Zeile mit Tooltip und die letzten 30 Zeilen, die nach Drops aussehen. Er liegt danach in der Zwischenablage und in `.minecraft/rngdropfx/report.txt`. Namen von Spielern und die Nummer des Items werden entfernt, und nichts wird von selbst verschickt.
+
 ## Wie die Erkennung arbeitet
 
 Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier Wörtern plus `DROP!`, `REWARD!`, `CATCH!` oder `CROP!`. Spielerchat beginnt immer mit Name, Rang oder Kanal. Er löst darum nie aus. Doppelt gesendete Zeilen innerhalb von 0,4 Sekunden zählen einmal.
@@ -921,7 +926,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 357 Unit-Tests: Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
+./gradlew test                 # 364 Unit-Tests: Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Bereiche, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 

@@ -54,7 +54,8 @@ final class CrashAnimation implements HudAnimation {
 	/** Size of the Ender Dragon that flies the line: about 44 pixels from tail to snout. */
 	private static final Atlas.Flipbook FIREBALL = Atlas.book("fireball");
 	/** How far the flame trail starts behind the dragon's chest, so it burns behind the tail and not under the body. */
-	private static final float TRAIL_OFFSET = 25.0F;
+	private static final float TRAIL_OFFSET = 30.0F;
+	private static final float DRAGON_SIZE = 1.25F;
 
 	/** Crash points of this session, newest last. */
 	private static final Deque<Float> HISTORY = new ArrayDeque<>();
@@ -663,6 +664,7 @@ final class CrashAnimation implements HudAnimation {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(headX - 1.0F, headY + bob - 3.0F);
 			graphics.pose().rotate(tilt);
+			graphics.pose().scale(DRAGON_SIZE);
 			DragonSprite.draw(graphics, beat / (float) (Math.PI * 2.0), visible, 0.0F, 0.6F + 0.4F * heat, color, 0.7F + 0.3F * heat);
 			graphics.pose().popMatrix();
 		}
@@ -713,37 +715,99 @@ final class CrashAnimation implements HudAnimation {
 			int length = 1 + round(rush * 8.0F * depth);
 			Paint.fill(graphics, round(x), round(y), round(x) + length, round(y) + 1, FxMath.argb(alpha, color));
 		}
+		// The land lies far below the higher the dragon is.
+		float high = FxMath.clamp01((float) Math.log(Math.max(1.0F, multiplier)) / (float) Math.log(30.0));
+		if (high < 1.0F) {
+			drawLand(graphics, visible, drift * 0.45F, high * 46.0F, 0.55F, 17.0F, 0x2B2046, 0x4A3B72, 0);
+			drawLand(graphics, visible, drift * 1.1F, high * 74.0F, 1.0F, 7.0F, 0x1B1230, 0x57496F, 400);
+		}
 		graphics.disableScissor();
+	}
+
+	/** End stone hills with towers of obsidian and their crystals, passing by below. */
+	private static void drawLand(GuiGraphicsExtractor graphics, float visible, float passed, float sunk, float near, float level, int color, int edge,
+			int seed) {
+		float cell = 7.0F * near;
+		int first = (int) Math.floor(passed / cell);
+		int cells = (int) Math.ceil((GRAPH_RIGHT - GRAPH_LEFT) / cell) + 1;
+		float ground = GRAPH_BOTTOM - level + sunk;
+		// One further to the left: a tower is wider than its cell.
+		for (int k = -1; k <= cells; k++) {
+			int at = first + k;
+			float x = GRAPH_LEFT + at * cell - passed;
+			// Hills of steps, a slow wave with some blocks more or less.
+			float top = ground - near * (5.0F * (float) Math.sin(at * 0.37F + seed) + 3.0F * (float) Math.round(2.0F * Shapes.hash(at + seed)));
+			if (Shapes.hash(at * 5 + seed + 3) > 0.9F) {
+				float height = near * (26.0F + 34.0F * Shapes.hash(at * 7 + seed));
+				float width = 9.0F * near;
+				Paint.rect(graphics, x, top - height, x + width, GRAPH_BOTTOM, FxMath.argb(visible, FxMath.mix(color, 0x000000, 0.35F)));
+				Paint.rect(graphics, x, top - height, x + 1.2F * near, GRAPH_BOTTOM, FxMath.argb(0.5F * visible, edge));
+				Shapes.light(graphics, x + width / 2.0F, top - height - 2.5F * near, 9.0F * near, FxMath.argb(0.5F * visible, 0xE070FF));
+				Paint.rect(graphics, x + width / 2.0F - 1.2F * near, top - height - 3.7F * near, x + width / 2.0F + 1.2F * near, top - height - 1.3F * near,
+						FxMath.argb(visible, 0xFFD8FF));
+			}
+			Paint.rect(graphics, x, top, x + cell, GRAPH_BOTTOM, FxMath.argb(visible, color));
+			Paint.rect(graphics, x, top, x + cell, top + 1.2F * near, FxMath.argb(0.8F * visible, edge));
+		}
 	}
 
 	/** The line with a soft glow, a bright core and a fading area under it; its colour follows the multiplier. */
 	private void drawLine(GuiGraphicsExtractor graphics, float visible, float t, float flown, float axisTop, float axisSeconds, float graphWidth,
 			float sinceCrash) {
 		float crashMix = sinceCrash >= 0.0F ? FxMath.clamp01(sinceCrash / 0.25F) : 0.0F;
-		int sub = 2;
-		int columns = round(graphWidth * sub * FxMath.clamp01(flown / axisSeconds));
-		int left = round(GRAPH_LEFT * sub);
-		int bottom = round(GRAPH_BOTTOM * sub);
-		graphics.pose().pushMatrix();
-		graphics.pose().scale(1.0F / sub, 1.0F / sub);
-		float previousY = GRAPH_BOTTOM * sub;
-		for (int column = 0; column <= columns; column++) {
-			float seconds = column / (graphWidth * sub) * axisSeconds;
-			float value = Math.min(timeline.target(), CrashTimeline.multiplierAfter(seconds));
-			float y = lineY(value, axisTop) * sub;
-			int x = left + column;
-			int color = FxMath.mix(smoothColor(value, t), CRASH_RED, crashMix);
-			int lineTop = round(y);
-			Paint.fillGradient(graphics, x, lineTop, x + 1, bottom, FxMath.argb(0.24F * visible, color), FxMath.argb(0.0F, color));
-			Paint.fillGradient(graphics, x, lineTop, x + 1, Math.min(bottom, lineTop + 16), FxMath.argb(0.2F * visible, color), FxMath.argb(0.0F, color));
-			int y1 = round(Math.min(previousY, y));
-			int y2 = round(Math.max(previousY, y));
-			Paint.fill(graphics, x, y1 - 6, x + 1, y2 + 6, FxMath.argb(0.1F * visible, color));
-			Paint.fill(graphics, x, y1 - 2, x + 1, y2 + 2, FxMath.argb(visible, color));
-			Paint.fill(graphics, x, y1 - 1, x + 1, y2 + 1, FxMath.argb(0.7F * visible, FxMath.mix(color, 0xFFFFFF, 0.7F)));
-			previousY = y;
+		float length = graphWidth * FxMath.clamp01(flown / axisSeconds);
+		int pieces = (int) Math.ceil(length / 2.0F);
+		if (pieces == 0) {
+			return;
 		}
-		graphics.pose().popMatrix();
+		// The first point, then piece by piece: where the line is, which way is across it, and its colour.
+		float x0 = GRAPH_LEFT;
+		float y0 = lineY(1.0F, axisTop);
+		float nx0 = 0.0F;
+		float ny0 = -1.0F;
+		int c0 = FxMath.mix(smoothColor(1.0F, t), CRASH_RED, crashMix);
+		for (int i = 1; i <= pieces; i++) {
+			float x = GRAPH_LEFT + length * i / pieces;
+			float value = Math.min(timeline.target(), CrashTimeline.multiplierAfter((x - GRAPH_LEFT) / graphWidth * axisSeconds));
+			float y = lineY(value, axisTop);
+			float span = (float) Math.hypot(x - x0, y - y0);
+			float nx = (y - y0) / span;
+			float ny = (x0 - x) / span;
+			int c = FxMath.mix(smoothColor(value, t), CRASH_RED, crashMix);
+			// The area fades out towards the dragon, or it would end in a wall.
+			float lit0 = visible * FxMath.clamp01((GRAPH_LEFT + length - x0) / 14.0F);
+			float lit = visible * FxMath.clamp01((GRAPH_LEFT + length - x) / 14.0F);
+			Paint.quad(graphics, x0, y0, x, y, x, GRAPH_BOTTOM, x0, GRAPH_BOTTOM, FxMath.argb(0.26F * lit0, c0), FxMath.argb(0.26F * lit, c),
+					FxMath.argb(0.0F, c), FxMath.argb(0.0F, c0));
+			Paint.quad(graphics, x0, y0, x, y, x, Math.min(GRAPH_BOTTOM, y + 9.0F), x0, Math.min(GRAPH_BOTTOM, y0 + 9.0F), FxMath.argb(0.22F * lit0, c0),
+					FxMath.argb(0.22F * lit, c), FxMath.argb(0.0F, c), FxMath.argb(0.0F, c0));
+			along(graphics, x0, y0, nx0, ny0, x, y, nx, ny, 0.8F, 4.2F, FxMath.argb(0.3F * visible, c0), FxMath.argb(0.3F * visible, c), false);
+			along(graphics, x0, y0, nx0, ny0, x, y, nx, ny, 0.85F, 1.15F, FxMath.argb(visible, c0), FxMath.argb(visible, c), true);
+			along(graphics, x0, y0, nx0, ny0, x, y, nx, ny, 0.25F, 0.6F, FxMath.argb(0.75F * visible, FxMath.mix(c0, 0xFFFFFF, 0.75F)),
+					FxMath.argb(0.75F * visible, FxMath.mix(c, 0xFFFFFF, 0.75F)), true);
+			x0 = x;
+			y0 = y;
+			nx0 = nx;
+			ny0 = ny;
+			c0 = c;
+		}
+	}
+
+	/** A piece of a line with soft edges: full up to {@code inner} from its middle, gone at {@code outer}. */
+	private static void along(GuiGraphicsExtractor graphics, float x0, float y0, float nx0, float ny0, float x1, float y1, float nx1, float ny1, float inner,
+			float outer, int c0, int c1, boolean filled) {
+		int none0 = c0 & 0xFFFFFF;
+		int none1 = c1 & 0xFFFFFF;
+		for (int side = -1; side <= 1; side += 2) {
+			float in = inner * side;
+			float out = outer * side;
+			Paint.quad(graphics, x0 + nx0 * in, y0 + ny0 * in, x1 + nx1 * in, y1 + ny1 * in, x1 + nx1 * out, y1 + ny1 * out, x0 + nx0 * out, y0 + ny0 * out,
+					c0, c1, none1, none0);
+		}
+		if (filled) {
+			Paint.quad(graphics, x0 + nx0 * inner, y0 + ny0 * inner, x1 + nx1 * inner, y1 + ny1 * inner, x1 - nx1 * inner, y1 - ny1 * inner, x0 - nx0 * inner,
+					y0 - ny0 * inner, c0, c1, c1, c0);
+		}
 	}
 
 	/** Your stake: the eight frames of the altar, your Summoning Eyes light up one by one and open the portal. */
@@ -950,6 +1014,7 @@ final class CrashAnimation implements HudAnimation {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(fx, fy);
 			graphics.pose().rotate(since * 4.2F);
+			graphics.pose().scale(DRAGON_SIZE);
 			DragonSprite.draw(graphics, beats, visible, hurt, 1.0F - FxMath.clamp01(since / 0.4F), CRASH_RED, 1.0F - FxMath.clamp01(since / 1.2F));
 			graphics.pose().popMatrix();
 		}

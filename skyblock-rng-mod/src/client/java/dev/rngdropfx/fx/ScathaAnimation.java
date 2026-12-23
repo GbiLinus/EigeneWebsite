@@ -24,23 +24,20 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A Scatha pet drop as a sniper film in a tunnel of the Crystal Hollows. The Scatha slithers out of
- * the dark: a chain of five heads with the Scatha pet's own skin, as it looks in the game. Through a
- * scope you shoot it off part by part, tail first, and every part drops its share of the Scatha's
- * loot: the Worm Membranes from the tail, the Flawed Gemstones from the body, sometimes the Dwarven
- * O's Block Bran from the neck. The last shot is a headshot with a film of its own: the breath is
- * held, the bullet flies in slow motion with the camera behind it, the head bursts, and out of it
- * comes the Scatha pet, which drops at Common rarity only.
+ * The Scatha pet as a sniper film in the Crystal Hollows. The Scatha crawls out of the dark into a hall full of glowing
+ * crystals; you lie at the end of an old mine tunnel with a rifle and take it apart through the scope, tail first. A
+ * Scatha is a chain of heads, and each of its five parts carries crystals of what it drops: the Worm Membranes from the
+ * tail, the Flawed Gemstones from the body, sometimes the Dwarven O's Block Bran from the neck. The last shot is a
+ * headshot with a film of its own: the breath is held, the camera flies beside the bullet in slow motion, the head
+ * bursts, and out of it comes the Scatha pet, which drops at Common rarity only.
  *
- * <p>Filmed on the {@link FilmStage}: depth of field, motion blur on the recoil and the bullet, glow
- * on the gems. The scope, the loot list and the titles lie sharp over the film.
+ * <p>Shot on painted sets, see {@link PlateShot} and {@code blender/cavern.py}, and filmed on the {@link CinemaStage}.
+ * The scope, the loot list and the titles lie sharp over the film.
  */
 final class ScathaAnimation implements HudAnimation {
-	private static final Atlas.Flipbook GEM = Atlas.book("gem");
 	private static final String[] PARTS = {"IN", "INTRO", "SCOPE", "SHOT1", "SHOT2", "SHOT3", "SHOT4", "AIM", "BULLET", "HEADSHOT", "REVEAL", "OUTRO"};
-	private static final float[] LENGTHS = {0.35F, 1.45F, 0.8F, 0.8F, 0.8F, 0.8F, 0.8F, 0.85F, 1.1F, 1.0F, 2.6F, 0.5F};
+	private static final float[] LENGTHS = {0.35F, 1.35F, 0.8F, 0.74F, 0.74F, 0.74F, 0.74F, 0.85F, 1.2F, 1.0F, 2.6F, 0.5F};
 	/** The scene fades in during IN; INTRO is the Scatha crawling out of the dark. */
-	private static final int IN = 0;
 	private static final int INTRO = 1;
 	private static final int SCOPE = 2;
 	private static final int SHOT1 = 3;
@@ -49,49 +46,39 @@ final class ScathaAnimation implements HudAnimation {
 	private static final int BULLET = 8;
 	private static final int HEADSHOT = 9;
 	private static final int REVEAL = 10;
-	/** In a shot: the trigger is pulled after this many seconds, and the bullet takes {@link #FLIGHT} to arrive. */
-	private static final float FIRE = 0.3F;
-	private static final float FLIGHT = 0.06F;
+	/** In a shot: the trigger is pulled after this many seconds, and the bullet takes {@link #FLIGHT_TIME} to arrive. */
+	private static final float FIRE = 0.27F;
+	private static final float FLIGHT_TIME = 0.05F;
+	/** The camera flies beside the last bullet for so long, then it waits at the Scatha's head. */
+	private static final float BESIDE = 0.66F;
 	/** The head holds still for a moment when the bullet hits it. */
-	private static final float HOLD = 0.14F;
+	private static final float HOLD = 0.12F;
+	private static final float W = SceneFrame.WIDTH;
+	private static final float H = SceneFrame.HEIGHT;
+	private static final float BARS = 13.0F;
 
-	// ----- Textures -----
+	/** The painted sets: the hall from the ground, through the scope, beside the bullet, before the head. */
+	private static final String LAIR = "scatha_lair";
+	private static final String SCOPED = "scatha_scope";
+	private static final String FLIGHT = "scatha_flight";
+	private static final String FACE = "scatha_head";
+	private static final String[] SETS = {LAIR, SCOPED, FLIGHT, FACE};
 
 	/** The Scatha's heads have the Scatha pet's skin; it is on Mojang's texture server under this hash. */
 	static final String SKIN_HASH = "df03ad96092f3f789902436709cdf69de6b727c121b3c2daef9ffa1ccaed186c";
 	/** Until the skin is there (or without the internet): dark heads of polished blackstone. */
-	private static final Skin FALLBACK = block("polished_blackstone");
-	private static final Skin STONE = block("stone");
-	private static final Skin ANDESITE = block("andesite");
-	private static final Skin TUFF = block("tuff");
-	private static final Skin COBBLE = block("cobblestone");
-	private static final Skin GRAVEL = block("gravel");
-	private static final Skin DEEPSLATE = block("deepslate");
+	private static final Skin FALLBACK = new Skin(Identifier.withDefaultNamespace("textures/block/polished_blackstone.png"), 16, 16);
+	private static final Atlas.Flipbook BALL = Atlas.book("bullet");
+	private static final Atlas.Flipbook SMOKE = Atlas.book("smoke");
+	private static final Atlas.Sprite STREAK = Atlas.sprite("streak");
 
-	/** A gemstone vein in the tunnel: a block of stained glass in a wall or the roof, and its glow. */
-	private record Vein(float x, float y, float z, int side, int color, Skin glass) {
-	}
+	// ----- The hall and the worm, in blocks; the same numbers as in blender/cavern.py -----
 
-	/** Walls are side 0 (left, x = -2.5) and 1 (right, x = 2.5); 2 is the roof. */
-	private static final Vein[] VEINS = {
-			new Vein(-2.5F, 2.0F, -3.0F, 0, 0xB65CFF, glass("purple")), new Vein(2.5F, 1.0F, -6.0F, 1, 0x6CFF4A, glass("lime")),
-			new Vein(-2.5F, 1.0F, -9.0F, 0, 0x4FB8FF, glass("light_blue")), new Vein(0.5F, 4.0F, -7.0F, 2, 0xFFA531, glass("orange")),
-			new Vein(2.5F, 3.0F, -1.0F, 1, 0xFFEE4A, glass("yellow")), new Vein(-2.5F, 3.0F, 2.0F, 0, 0xFF4A4A, glass("red")),
-			new Vein(2.5F, 2.0F, -12.0F, 1, 0xB65CFF, glass("purple")), new Vein(-1.5F, 4.0F, -13.0F, 2, 0xFF5CD6, glass("magenta")),
-			new Vein(-2.5F, 2.0F, -16.0F, 0, 0x6CFF4A, glass("lime")), new Vein(2.5F, 1.0F, 5.0F, 1, 0x4FB8FF, glass("light_blue")),
-			new Vein(1.5F, 4.0F, 0.0F, 2, 0xB65CFF, glass("purple"))};
-
-	// ----- The tunnel and the worm, in blocks -----
-
-	private static final float HALF_WIDTH = 2.5F;
-	private static final float ROOF = 4.0F;
-	private static final int FAR = -26;
-	private static final int NEAR = 18;
 	/** Where you lie with the rifle, and where its muzzle is. */
 	private static final float[] EYE = {0.35F, 1.62F, 15.0F};
 	private static final float[] MUZZLE = {0.35F, 1.48F, 14.3F};
-	/** The head's place along the tunnel at the start, and how fast the Scatha crawls. */
-	private static final float START = -18.0F;
+	/** Where along the hall the head is when the last bullet hits it, and how fast the Scatha crawls. */
+	private static final float HIT_Z = -5.7F;
 	private static final float CRAWL = 1.55F;
 	/** Distance between the parts, and the size of one head. */
 	private static final float GAP = 0.8F;
@@ -99,15 +86,34 @@ final class ScathaAnimation implements HudAnimation {
 	/** A head is 8 texture pixels wide; this many sixteenths of a block per pixel make it {@link #HEAD} wide. */
 	private static final float SCALE = HEAD / 0.5F;
 	private static final float GRAVITY = 14.0F;
-	/** Cool light of the hollows, multiplied into every block. */
-	private static final int CAVE = 0xA9A4C8;
+	private static final int VIOLET = 0xA468FF;
+	private static final int MAGENTA = 0xFF5CC8;
+	private static final int CYAN = 0x4FC8FF;
+	private static final int JADE = 0x5CFF90;
+	private static final int AMBER = 0xFFB050;
+	/** The crystals that light the hall: place, how big they are, colour. */
+	private static final float[][] CRYSTALS = {{-4.0F, 1.7F, -8.7F, 3.0F, VIOLET}, {-3.7F, 3.0F, -12.6F, 2.1F, VIOLET}, {4.2F, 1.6F, -11.1F, 2.7F, CYAN},
+			{4.1F, 2.9F, -8.0F, 1.7F, CYAN}, {-3.0F, 4.9F, -10.4F, 1.9F, MAGENTA}, {3.2F, 1.2F, -16.6F, 2.0F, MAGENTA}, {-3.2F, 1.3F, -17.2F, 2.2F, CYAN},
+			{-1.4F, 1.6F, -23.9F, 2.6F, MAGENTA}, {-2.5F, 0.4F, -6.2F, 1.0F, JADE}, {2.4F, 0.4F, -14.2F, 0.9F, AMBER}};
+
+	/** The sets are painted for the eye; the film's own contrast comes on top of them. */
+	private static final int SET = 0xFFCDCED6;
 	private static final int ACCENT = 0xC9B8FF;
 	private static final int RED = 0xFF4040;
-	private static final float LETTERBOX = 14.0F;
+	private static final int FIRELIGHT = 0xFFB45A;
+	private static final int HAZE = 0x9A8CD8;
+	private static final int[] MOTES = {0xC8A0FF, 0x90D8FF, 0xFFA8E0};
 	/** The scope: centre and radius on the stage. */
 	private static final float SCOPE_X = 160.0F;
 	private static final float SCOPE_Y = 90.0F;
 	private static final float SCOPE_R = 78.0F;
+	/** The length of the rifle scope's lens in stage units: as it is raised, at every shot, while the breath is held. */
+	private static final float LENS_RAISED = 1160.0F;
+	private static final float LENS_SHOT = 1300.0F;
+	private static final float LENS_HELD = 1680.0F;
+	/** Where the icons of the loot list are, and how long an item flies until it is there. */
+	private static final float FEED_X = 250.0F;
+	private static final float ARRIVES = 0.52F;
 
 	/** A piece of a head flying off: where it starts, how fast, how it spins and which bit of the skin it shows. */
 	private record Chunk(float x, float y, float z, float vx, float vy, float vz, float[] axis, float spin, int u, int v, float size) {
@@ -122,9 +128,12 @@ final class ScathaAnimation implements HudAnimation {
 	private final SceneClock clock;
 	/** The Scatha slows down with the bullet. */
 	private final TimeWarp crawl;
+	/** The head's place along the hall at the start. */
+	private final float start;
 	/** What each part drops, head (0) to tail (4). */
 	private final List<List<ScathaPet.Loot>> loot = new ArrayList<>();
 	private final List<List<Chunk>> chunks = new ArrayList<>();
+	private long askedNanos;
 	private long startNanos = -1L;
 	private ItemStack fallback;
 
@@ -136,8 +145,6 @@ final class ScathaAnimation implements HudAnimation {
 	private boolean bulletSound;
 	private boolean headshot;
 	private boolean revealed;
-	private boolean headConfetti;
-	private boolean revealConfetti;
 
 	ScathaAnimation(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
 		this.event = event;
@@ -149,6 +156,12 @@ final class ScathaAnimation implements HudAnimation {
 		this.clock = new SceneClock(PARTS, LENGTHS, REVEAL, 2.0F);
 		float bullet = clock.start(BULLET);
 		this.crawl = new TimeWarp(List.of(new TimeWarp.Segment(bullet, bullet + 20.0F, 0.08F, 0.3F, 0.0F)), clock.duration() + 1.0F);
+		float at = impact(ScathaPet.HEAD);
+		float lurches = 0.0F;
+		for (int part = ScathaPet.TAIL; part > ScathaPet.HEAD; part--) {
+			lurches += lurch(at - impact(part));
+		}
+		this.start = HIT_Z - CRAWL * crawl.story(at) - lurches;
 		int seed = dropNumber * 7919 + event.itemName().hashCode();
 		for (int part = 0; part < ScathaPet.PARTS; part++) {
 			loot.add(ScathaPet.loot(part, seed));
@@ -158,12 +171,9 @@ final class ScathaAnimation implements HudAnimation {
 		IconTextures.skin(SKIN_HASH, RngConfig.get().internetAccess);
 	}
 
-	private static Skin block(String name) {
-		return new Skin(Identifier.withDefaultNamespace("textures/block/" + name + ".png"), 16, 16);
-	}
-
-	private static Skin glass(String color) {
-		return block(color + "_stained_glass");
+	/** Reads the sets of the film in the background. */
+	static void prepare() {
+		PlateShot.prepare(AnimationKind.SCATHA, SETS);
 	}
 
 	@Override
@@ -177,8 +187,18 @@ final class ScathaAnimation implements HudAnimation {
 
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
-		this.startNanos = SceneTime.nanos();
+		this.askedNanos = SceneTime.nanos();
 		this.fallback = event.category().icon().copy();
+		prepare();
+		roll(minecraft);
+	}
+
+	/** The camera rolls once the sets are there. */
+	private void roll(Minecraft minecraft) {
+		if (startNanos >= 0L || !PlateShot.ready(askedNanos, SETS)) {
+			return;
+		}
+		startNanos = SceneTime.nanos();
 		if (RngConfig.get().sounds) {
 			SoundScheduler.playNow(minecraft, SoundEvents.AMBIENT_CAVE.value(), 0.8F, 0.5F);
 		}
@@ -202,7 +222,7 @@ final class ScathaAnimation implements HudAnimation {
 
 	@Override
 	public String phase() {
-		return clock.phaseAt(time());
+		return startNanos < 0L ? "" : clock.phaseAt(time());
 	}
 
 	@Override
@@ -210,12 +230,44 @@ final class ScathaAnimation implements HudAnimation {
 		return clock.progress(time());
 	}
 
+	@Override
+	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
+		float t = time();
+		if (startNanos < 0L || clock.isDone(t)) {
+			return;
+		}
+		float cover = clock.cover(t);
+		if (cover <= 0.01F) {
+			return;
+		}
+		// Asks for the skin of a head early, so it is there when the drop appears.
+		ItemImages.cube(SceneReveal.imageName(event));
+		SceneFrame frame = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), fullscreen);
+		frame.drawBackdrop(graphics, cover, ACCENT);
+		Skin skin = skin();
+		Shot shown = PlateShot.show(graphics, frame, fullscreen, preview, (on, plain) -> new Shot(font, on, t, plain, skin));
+		shown.titles(graphics, frame, 1.0F - cover);
+		if (!preview && clock.partAt(t) <= REVEAL) {
+			SceneReveal.skipHint(graphics, font, cover);
+		}
+	}
+
+	/** The Scatha's skin once it is loaded, or null for the stand-in heads. */
+	private static Skin skin() {
+		IconTextures.Icon icon = IconTextures.skin(SKIN_HASH, RngConfig.get().internetAccess);
+		if (icon.state() != IconTextures.State.READY || icon.width() != 64 || icon.height() != 64) {
+			return null;
+		}
+		return new Skin(icon.texture(), 64, 64);
+	}
+
 	// ----- Sound -----
 
 	@Override
 	public void tick(Minecraft minecraft) {
+		roll(minecraft);
 		float t = time();
-		if (!RngConfig.get().sounds || clock.partAt(t) > REVEAL) {
+		if (startNanos < 0L || !RngConfig.get().sounds || clock.partAt(t) > REVEAL) {
 			return;
 		}
 		// "You hear the sound of something approaching…": the Scatha's squelch, three times.
@@ -266,6 +318,7 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		if (!headshot && clock.partAt(t) >= HEADSHOT) {
 			headshot = true;
+			SoundScheduler.playNow(minecraft, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8F, 1.0F);
 			SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_ATTACK_CRIT, 0.9F, 1.0F);
 			SoundScheduler.playNow(minecraft, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2F, 0.8F);
 			SoundScheduler.playNow(minecraft, SoundEvents.SILVERFISH_DEATH, 0.5F, 1.0F);
@@ -289,30 +342,24 @@ final class ScathaAnimation implements HudAnimation {
 		if (part == ScathaPet.HEAD) {
 			return clock.start(HEADSHOT);
 		}
-		return fireTime(ScathaPet.TAIL - part) + FLIGHT;
-	}
-
-	/** Seconds since a part was hit, negative before. The head holds still for a moment first. */
-	private float sinceHit(int part, float t) {
-		float since = t - impact(part);
-		if (part == ScathaPet.HEAD && since >= 0.0F) {
-			return Math.max(0.0F, since - HOLD);
-		}
-		return since;
+		return fireTime(ScathaPet.TAIL - part) + FLIGHT_TIME;
 	}
 
 	// ----- Where the Scatha is -----
 
 	/** How far the head has crawled at film time {@code t}: its z. Every hit makes the rest of it lurch forwards. */
 	private float headZ(float t) {
-		float z = START + CRAWL * crawl.story(t);
+		float z = start + CRAWL * crawl.story(t);
 		for (int part = ScathaPet.TAIL; part > ScathaPet.HEAD; part--) {
 			float since = t - impact(part);
-			if (since > 0.0F) {
-				z += 0.45F * (1.0F - (float) Math.exp(-4.0F * since));
-			}
+			z += lurch(since);
 		}
 		return z;
+	}
+
+	/** How far a hit made the rest of it jump forwards, so many seconds later. */
+	private static float lurch(float since) {
+		return since > 0.0F ? 0.45F * (1.0F - (float) Math.exp(-4.0F * since)) : 0.0F;
 	}
 
 	private static float pathX(float z) {
@@ -398,28 +445,7 @@ final class ScathaAnimation implements HudAnimation {
 		return new float[] {c.x() + c.vx() * (land + slide), floor, c.z() + c.vz() * (land + slide), land + 0.3F * (s - land)};
 	}
 
-	// ----- The cameras -----
-
-	/** A camera at the eye ({@code ex}, {@code ey}, {@code ez}) looking at the target, {@code zoom} stage units per block there. */
-	private static Camera3D lookAt(float ex, float ey, float ez, float tx, float ty, float tz, float zoom, float roll) {
-		float dx = ex - tx;
-		float dy = ey - ty;
-		float dz = ez - tz;
-		float distance = Math.max(1.6F, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
-		float yaw = (float) Math.atan2(dx, dz);
-		float pitch = (float) Math.asin(Math.max(-1.0F, Math.min(1.0F, dy / distance)));
-		return new Camera3D(tx, ty, tz, yaw, pitch, roll, zoom, SceneFrame.WIDTH / 2.0F, SceneFrame.HEIGHT / 2.0F, distance);
-	}
-
-	/** Like {@link #lookAt}, with a lens of this half angle across the stage's width. */
-	private static Camera3D lens(float ex, float ey, float ez, float tx, float ty, float tz, float halfDegrees, float roll) {
-		float dx = ex - tx;
-		float dy = ey - ty;
-		float dz = ez - tz;
-		float distance = Math.max(1.6F, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
-		float zoom = SceneFrame.WIDTH / 2.0F / ((float) Math.tan(Math.toRadians(halfDegrees)) * distance);
-		return lookAt(ex, ey, ez, tx, ty, tz, zoom, roll);
-	}
+	// ----- The rifle -----
 
 	/** Where the scope points: at the part to be shot, moving on from the last one. */
 	private float[] aim(float t, int stage) {
@@ -467,457 +493,6 @@ final class ScathaAnimation implements HudAnimation {
 		return new float[] {3.2F * amount * FilmRig.noise(t * 0.8F, 11), 2.6F * amount * FilmRig.noise(t * 0.7F, 21)};
 	}
 
-	private float scopeZoom(float t, int stage) {
-		if (stage == SCOPE) {
-			return 30.0F + 10.0F * FilmRig.smooth(clock.local(SCOPE, t));
-		}
-		if (stage == AIM) {
-			return 40.0F + 24.0F * FilmRig.smooth(clock.since(AIM, t) / 0.6F);
-		}
-		return 40.0F;
-	}
-
-	/** Where the headshot's bullet is after {@code u} of its flight, from the muzzle to the head's face. */
-	private float[] bullet(float u, float[] head) {
-		return new float[] {FilmRig.lerp(MUZZLE[0], head[0], u), FilmRig.lerp(MUZZLE[1], head[1], u), FilmRig.lerp(MUZZLE[2], head[2], u)};
-	}
-
-	private Camera3D camera(float t, int stage) {
-		float[] head = part(ScathaPet.HEAD, impact(ScathaPet.HEAD));
-		float[] headFace = face(ScathaPet.HEAD, impact(ScathaPet.HEAD));
-		switch (stage) {
-			case IN, INTRO -> {
-				// Low on the floor, backing away from the Scatha as it crawls out of the dark.
-				float u = FilmRig.smooth(t / (clock.start(SCOPE)));
-				float[] p = part(ScathaPet.HEAD, t);
-				float[] hand = FilmRig.handheld(t, 1.6F);
-				Camera3D camera = lens(-1.5F + 0.4F * u, 0.38F + 0.12F * u, p[2] + 6.2F + 0.4F * u, p[0] * 0.5F, 0.55F, p[2] - 1.2F, 31.0F, hand[2]);
-				return camera.shaken(hand[0] * 900.0F, hand[1] * 900.0F);
-			}
-			case BULLET -> {
-				float u = clock.local(BULLET, t);
-				float[] b = bullet(u, headFace);
-				float turn = 2.2F * u;
-				float back = 2.0F - 1.2F * FilmRig.smooth((u - 0.7F) / 0.3F);
-				float ex = b[0] + 0.3F * (float) Math.cos(turn);
-				float ey = b[1] + 0.22F + 0.3F * (float) Math.sin(turn);
-				float ez = b[2] + back;
-				return lens(ex, ey, ez, headFace[0], headFace[1], headFace[2], 32.0F, 0.25F * (float) Math.sin(turn));
-			}
-			case HEADSHOT -> {
-				float s = clock.since(HEADSHOT, t);
-				float[] shake = FilmRig.shake(t, FilmRig.trauma(s - HOLD, 1.0F, 0.7F));
-				// The head low in the picture, so the pet rises into the middle under the title.
-				Camera3D camera = lens(head[0] + 2.4F - 0.4F * FilmRig.settle(s), head[1] + 0.75F, head[2] + 1.9F, head[0], head[1] + 0.45F, head[2], 29.0F,
-						shake[2]);
-				return camera.shaken(shake[0], shake[1]);
-			}
-			case REVEAL, REVEAL + 1, REVEAL + 2 -> {
-				float drift = FilmRig.smooth(clock.sinceReveal(t) / 3.0F);
-				return lens(head[0] - 1.2F + 0.4F * drift, head[1] + 0.9F, head[2] + 6.0F - 0.6F * drift, head[0], head[1] + 0.3F, head[2], 30.0F, 0.0F);
-			}
-			default -> {
-				// Through the scope: from where you lie, at the part being aimed at.
-				float[] target = aim(t, stage);
-				float[] sway = sway(t, stage);
-				Camera3D camera = lookAt(EYE[0], EYE[1], EYE[2], target[0], target[1], target[2], scopeZoom(t, stage), 0.004F * FilmRig.noise(t, 31));
-				return camera.shaken(sway[0], sway[1] + recoil(t));
-			}
-		}
-	}
-
-	/** How the film stage treats each shot. */
-	private FilmStage.Look look(float t) {
-		int stage = clock.partAt(t);
-		return switch (stage) {
-			case IN, INTRO -> new FilmStage.Look(0.4F, 0.7F, 1.0F / 48.0F, 1, false);
-			case BULLET -> new FilmStage.Look(0.3F, 0.95F, 1.0F / 20.0F, 8, false);
-			case HEADSHOT -> {
-				float since = sinceHit(ScathaPet.HEAD, t);
-				yield new FilmStage.Look(0.5F, 1.0F, 1.0F / 40.0F, since > 0.0F && since < 0.35F ? 4 : 1, false);
-			}
-			case SCOPE, SHOT1, SHOT1 + 1, SHOT1 + 2, SHOT1 + 3, AIM -> {
-				// The recoil smears for a moment.
-				boolean kick = false;
-				for (int shot = 0; shot < SHOTS; shot++) {
-					float since = t - fireTime(shot);
-					kick |= since >= 0.0F && since < 0.12F;
-				}
-				yield new FilmStage.Look(0.6F, 0.8F, kick ? 1.0F / 30.0F : 0.0F, kick ? 4 : 1, false);
-			}
-			default -> new FilmStage.Look(0.95F * FilmRig.smooth(clock.sinceReveal(t) / 0.45F), 0.9F, 0.0F, 1, false);
-		};
-	}
-
-	// ----- Rendering -----
-
-	@Override
-	public void render(GuiGraphicsExtractor graphics, Font font, Confetti confetti) {
-		float t = time();
-		if (startNanos < 0L || clock.isDone(t)) {
-			return;
-		}
-		float cover = clock.cover(t);
-		if (cover <= 0.01F) {
-			return;
-		}
-		int width = graphics.guiWidth();
-		int height = graphics.guiHeight();
-		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		frame.drawBackdrop(graphics, cover, ACCENT);
-		Skin skin = skin();
-		FilmStage.Scene scene = new FilmStage.Scene() {
-			@Override
-			public void draw(GuiGraphicsExtractor stage, float time, FilmStage.Layer layer) {
-				drawLayer(stage, font, time == t ? confetti : null, time, frame, width, layer, skin);
-			}
-
-			@Override
-			public FilmStage.Look look(float time) {
-				return ScathaAnimation.this.look(time);
-			}
-		};
-		int x0 = fullscreen ? 0 : Math.round(frame.left);
-		int y0 = fullscreen ? 0 : Math.round(frame.top);
-		int x1 = fullscreen ? width : Math.round(frame.left + SceneFrame.WIDTH * frame.scale);
-		int y1 = fullscreen ? height : Math.round(frame.top + SceneFrame.HEIGHT * frame.scale);
-		if (preview || !RngConfig.get().filmLook || !FilmStage.INSTANCE.render(graphics, scene, t, x0, y0, x1, y1)) {
-			for (FilmStage.Layer layer : FilmStage.Layer.values()) {
-				drawLayer(graphics, font, confetti, t, frame, width, layer, skin);
-			}
-		}
-
-		// Over the film, sharp: the scope, the loot, the titles, the bars and the fades.
-		frame.push(graphics);
-		frame.clip(graphics);
-		int stage = clock.partAt(t);
-		if (stage >= SCOPE && stage <= AIM) {
-			drawScope(graphics, font, t, stage, cover);
-		}
-		drawLetterbox(graphics, t, stage, cover);
-		drawApproach(graphics, font, t, cover);
-		drawHeadshot(graphics, font, t, cover);
-		float fade = 1.0F - cover;
-		if (fade > 0.01F) {
-			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(fade, 0x000000));
-		}
-		frame.unclip(graphics);
-		frame.pop(graphics);
-		if (!preview && stage < PARTS.length - 1) {
-			SceneReveal.skipHint(graphics, font, cover);
-		}
-	}
-
-	/** The Scatha's skin once it is loaded, or null for the stand-in heads. */
-	private static Skin skin() {
-		IconTextures.Icon icon = IconTextures.skin(SKIN_HASH, RngConfig.get().internetAccess);
-		if (icon.state() != IconTextures.State.READY || icon.width() != 64 || icon.height() != 64) {
-			return null;
-		}
-		return new Skin(icon.texture(), 64, 64);
-	}
-
-	private void drawLayer(GuiGraphicsExtractor graphics, Font font, Confetti confetti, float t, SceneFrame frame, int width, FilmStage.Layer layer,
-			Skin skin) {
-		int stage = Math.min(clock.partAt(t), PARTS.length - 1);
-		Camera3D camera = camera(t, stage);
-		frame.push(graphics);
-		frame.clip(graphics);
-		switch (layer) {
-			case BACKGROUND -> drawTunnel(graphics, camera, t);
-			case SCENE -> {
-				drawActors(graphics, camera, t, stage, skin);
-				drawShots(graphics, camera, t, stage);
-				drawBullet(graphics, camera, t, stage);
-				drawLootPops(graphics, font, camera, t, stage);
-				drawBurst(graphics, camera, t, stage, confetti, frame, width);
-				if (stage >= REVEAL) {
-					drawReveal(graphics, font, camera, t, confetti, frame, width);
-				}
-			}
-			case FOREGROUND -> drawDust(graphics, camera, t);
-		}
-		frame.unclip(graphics);
-		frame.pop(graphics);
-	}
-
-	// ----- The tunnel -----
-
-	/** How much light reaches a point: the middle of the tunnel is lit by the gems, both ends fall into the dark. */
-	private static float light(float x, float y, float z) {
-		float d = z + 6.0F;
-		float light = 0.2F + 0.9F * (float) Math.exp(-d * d / 230.0F);
-		return light * FxMath.clamp01((z - FAR) / 5.0F);
-	}
-
-	/** The colour a block texture is multiplied with: the cave light, tinted by the gems nearby. */
-	private static int shade(float x, float y, float z, float face) {
-		int color = FxMath.mix(0x000000, CAVE, FxMath.clamp01(light(x, y, z) * face));
-		for (Vein vein : VEINS) {
-			float dx = x - vein.x();
-			float dy = y - vein.y();
-			float dz = z - vein.z();
-			float glow = 0.4F * (float) Math.exp(-(dx * dx + dy * dy + dz * dz) / 3.0F);
-			if (glow > 0.01F) {
-				color = FxMath.mix(color, FxMath.mix(vein.color(), 0x000000, 0.35F), glow);
-			}
-		}
-		return color;
-	}
-
-	private static Skin rock(int a, int b, int salt) {
-		float pick = Shapes.hash(a * 31 + b * 17 + salt);
-		return pick < 0.55F ? STONE : pick < 0.7F ? ANDESITE : pick < 0.83F ? TUFF : pick < 0.93F ? COBBLE : DEEPSLATE;
-	}
-
-	/**
-	 * One block-sized tile of the tunnel, if the camera sees its face and it is wholly in front of the
-	 * lens (a camera inside the tunnel would bend tiles beside it). Seen from its front, {@code u} runs
-	 * to the right and {@code v} down. A tile is drawn as a flat parallelogram, which is not quite right
-	 * in a strong perspective; close to the lens it is cut into smaller pieces, so no gaps open between
-	 * the tiles.
-	 */
-	private static void tile(GuiGraphicsExtractor graphics, Camera3D camera, float ox, float oy, float oz, float ux, float uy, float uz, float vx,
-			float vy, float vz, Skin skin, int tint, float nx, float ny, float nz) {
-		float cx = ox + (ux + vx) / 2.0F;
-		float cy = oy + (uy + vy) / 2.0F;
-		float cz = oz + (uz + vz) / 2.0F;
-		if (!camera.sees(cx, cy, cz, nx, ny, nz)) {
-			return;
-		}
-		float near = camera.distance - 0.7F;
-		float closest = Math.max(Math.max(camera.depth(ox, oy, oz), camera.depth(ox + ux, oy + uy, oz + uz)),
-				Math.max(camera.depth(ox + vx, oy + vy, oz + vz), camera.depth(ox + ux + vx, oy + uy + vy, oz + uz + vz)));
-		if (closest > near) {
-			return;
-		}
-		float away = camera.distance - closest;
-		int pieces = away < 5.0F ? 4 : away < 11.0F ? 2 : 1;
-		int argb = Camera3D.shaded(tint, Camera3D.light(nx, ny, nz), 1.0F);
-		int texels = 16 / pieces;
-		float[] a = new float[3];
-		float[] b = new float[3];
-		float[] c = new float[3];
-		for (int i = 0; i < pieces; i++) {
-			float s0 = i / (float) pieces;
-			float s1 = (i + 1) / (float) pieces;
-			for (int j = 0; j < pieces; j++) {
-				float t0 = j / (float) pieces;
-				float t1 = (j + 1) / (float) pieces;
-				camera.project(ox + ux * s0 + vx * t0, oy + uy * s0 + vy * t0, oz + uz * s0 + vz * t0, a);
-				camera.project(ox + ux * s1 + vx * t0, oy + uy * s1 + vy * t0, oz + uz * s1 + vz * t0, b);
-				camera.project(ox + ux * s0 + vx * t1, oy + uy * s0 + vy * t1, oz + uz * s0 + vz * t1, c);
-				float dx = b[0] + c[0] - a[0];
-				float dy = b[1] + c[1] - a[1];
-				float minX = Math.min(Math.min(a[0], b[0]), Math.min(c[0], dx));
-				float maxX = Math.max(Math.max(a[0], b[0]), Math.max(c[0], dx));
-				float minY = Math.min(Math.min(a[1], b[1]), Math.min(c[1], dy));
-				float maxY = Math.max(Math.max(a[1], b[1]), Math.max(c[1], dy));
-				if (maxX < -4.0F || minX > SceneFrame.WIDTH + 4.0F || maxY < -4.0F || minY > SceneFrame.HEIGHT + 4.0F) {
-					continue;
-				}
-				Boxes3D.texture(graphics, a[0], a[1], b[0], b[1], c[0], c[1], skin, i * texels, j * texels, texels, texels, argb, null);
-			}
-		}
-	}
-
-	private void drawTunnel(GuiGraphicsExtractor graphics, Camera3D camera, float t) {
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
-		Paint.fill(graphics, 0, 0, w, h, 0xFF050409);
-		for (int z = FAR; z < NEAR; z++) {
-			float z0 = z;
-			float z1 = z + 1.0F;
-			for (int row = 0; row < (int) ROOF; row++) {
-				float y1 = row + 1.0F;
-				tile(graphics, camera, -HALF_WIDTH, y1, z1, 0.0F, 0.0F, -1.0F, 0.0F, -1.0F, 0.0F, rock(z, row, 10),
-						shade(-HALF_WIDTH, row + 0.5F, z + 0.5F, 1.15F), 1.0F, 0.0F, 0.0F);
-				tile(graphics, camera, HALF_WIDTH, y1, z0, 0.0F, 0.0F, 1.0F, 0.0F, -1.0F, 0.0F, rock(z, row, 20),
-						shade(HALF_WIDTH, row + 0.5F, z + 0.5F, 1.05F), -1.0F, 0.0F, 0.0F);
-			}
-			for (int column = 0; column < (int) (HALF_WIDTH * 2.0F); column++) {
-				float x0 = column - HALF_WIDTH;
-				float pick = Shapes.hash(z * 13 + column * 29 + 700);
-				Skin floor = pick < 0.55F ? STONE : pick < 0.72F ? GRAVEL : pick < 0.86F ? ANDESITE : TUFF;
-				tile(graphics, camera, x0, 0.0F, z0, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, floor, shade(x0 + 0.5F, 0.0F, z + 0.5F, 1.0F), 0.0F, 1.0F, 0.0F);
-				tile(graphics, camera, x0, ROOF, z1, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.0F, rock(z, column, 30), shade(x0 + 0.5F, ROOF, z + 0.5F, 0.8F),
-						0.0F, -1.0F, 0.0F);
-			}
-		}
-		drawVeins(graphics, camera, t);
-	}
-
-	/** The gemstone veins: stained glass in the rock, glowing in their colour. */
-	private static void drawVeins(GuiGraphicsExtractor graphics, Camera3D camera, float t) {
-		float[] p = new float[3];
-		for (int i = 0; i < VEINS.length; i++) {
-			Vein vein = VEINS[i];
-			int bright = FxMath.mix(vein.color(), 0xFFFFFF, 0.35F);
-			switch (vein.side()) {
-				case 0 -> tile(graphics, camera, vein.x() + 0.01F, vein.y() + 1.0F, vein.z() + 1.0F, 0.0F, 0.0F, -1.0F, 0.0F, -1.0F, 0.0F, vein.glass(), bright,
-						1.0F, 0.0F, 0.0F);
-				case 1 -> tile(graphics, camera, vein.x() - 0.01F, vein.y() + 1.0F, vein.z(), 0.0F, 0.0F, 1.0F, 0.0F, -1.0F, 0.0F, vein.glass(), bright, -1.0F,
-						0.0F, 0.0F);
-				default -> tile(graphics, camera, vein.x(), vein.y() - 0.01F, vein.z() + 1.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.0F, vein.glass(), bright,
-						0.0F, -1.0F, 0.0F);
-			}
-			float cx = vein.side() == 2 ? vein.x() + 0.5F : vein.x();
-			float cy = vein.side() == 2 ? vein.y() : vein.y() + 0.5F;
-			float cz = vein.z() + 0.5F;
-			if (camera.depth(cx, cy, cz) > camera.distance - 1.0F) {
-				continue;
-			}
-			camera.project(cx, cy, cz, p);
-			float size = camera.zoom * p[2];
-			float pulse = 0.75F + 0.25F * (float) Math.sin(t * 2.0F + i * 1.3F);
-			drawCrystals(graphics, i, vein, p[0], p[1], size, bright);
-			Shapes.light(graphics, p[0], p[1], size * 1.3F, FxMath.argb(0.22F * pulse, vein.color()));
-			Shapes.spark(graphics, p[0] + size * 0.14F, p[1] - size * 0.2F, size * 0.8F * pulse * pulse, 0.0F,
-					FxMath.argb(0.55F * (float) Math.pow(0.5 + 0.5 * Math.sin(t * 1.7F + i * 2.6F), 6.0), 0xFFFFFF));
-		}
-	}
-
-	/** Crystals growing out of a vein: three in different sizes, leaning apart, in the gemstone's colour. */
-	private static void drawCrystals(GuiGraphicsExtractor graphics, int index, Vein vein, float x, float y, float size, int color) {
-		// They stand on the side walls and hang from the ceiling.
-		float out = vein.side() == 2 ? (float) Math.PI : vein.side() == 0 ? 0.5F : -0.5F;
-		for (int i = 0; i < 3; i++) {
-			float lean = (i - 1) * 0.55F + (Shapes.hash(index * 5 + i + 810) - 0.5F) * 0.3F;
-			float tall = size * (i == 1 ? 0.95F : 0.62F) * (0.85F + 0.3F * Shapes.hash(index * 5 + i + 820));
-			float angle = out + lean;
-			float cx = x + (float) Math.sin(angle) * tall * 0.32F;
-			float cy = y - (float) Math.cos(angle) * tall * 0.32F;
-			Atlas.Sprite picture = GEM.at((Shapes.hash(index * 5 + i + 830) * 0.97F));
-			Paint.sprite(graphics, picture, cx, cy, tall, tall, angle, FxMath.argb(1.0F, i == 1 ? color : FxMath.mix(color, 0x000000, 0.22F)), false);
-		}
-	}
-
-	// ----- The Scatha -----
-
-	private void drawActors(GuiGraphicsExtractor graphics, Camera3D camera, float t, int stage, Skin skin) {
-		List<Piece> pieces = new ArrayList<>();
-		for (int part = 0; part < ScathaPet.PARTS; part++) {
-			if (t < impact(part)) {
-				float[] p = part(part, t);
-				if (camera.depth(p[0], p[1], p[2]) > camera.distance - 1.2F) {
-					continue;
-				}
-				int index = part;
-				// A slow twist along the chain, so it does not look like a row of boxes.
-				float roll = 0.12F * (float) Math.sin(t * 2.4F + part * 0.9F);
-				pieces.add(new Piece(camera.depth(p[0], p[1], p[2]), () -> drawPart(graphics, camera, skin, index, p, roll)));
-			}
-			float since = sinceHit(part, t);
-			if (since >= 0.0F && since < 3.0F) {
-				float fade = 1.0F - FxMath.clamp01((since - 2.2F) / 0.8F);
-				for (Chunk chunk : chunks.get(part)) {
-					float[] c = chunkAt(chunk, since);
-					if (camera.depth(c[0], c[1], c[2]) > camera.distance - 1.0F) {
-						continue;
-					}
-					pieces.add(new Piece(camera.depth(c[0], c[1], c[2]), () -> drawChunk(graphics, camera, skin, chunk, c, fade)));
-				}
-			}
-		}
-		pieces.sort((a, b) -> Float.compare(a.depth(), b.depth()));
-		for (Piece piece : pieces) {
-			piece.draw().run();
-		}
-	}
-
-	/** One part of the Scatha: a head with the pet's skin and its layer of teeth, and glowing eyes on the real head. */
-	private void drawPart(GuiGraphicsExtractor graphics, Camera3D camera, Skin skin, int part, float[] p, float roll) {
-		Basis basis = headBasis(p[0], p[1], p[2], p[3], roll);
-		int tint = shade(p[0], p[1], p[2], 1.25F);
-		if (skin != null) {
-			Boxes3D.box(graphics, camera, basis, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.0F, skin, 0, 0, false, tint, 1.0F, null);
-			Boxes3D.box(graphics, camera, basis, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.5F, skin, 32, 0, false, tint, 1.0F, null);
-		} else {
-			Boxes3D.cube(graphics, camera, basis, 8.0F, FALLBACK, FxMath.mix(tint, 0x5A4A8A, 0.3F), 1.0F);
-		}
-		if (part == ScathaPet.HEAD) {
-			// The eyes, red in the dark.
-			float[] eye = new float[3];
-			float[] q = new float[3];
-			for (int side = -1; side <= 1; side += 2) {
-				basis.point(side * 2.0F, -1.0F, -4.3F, eye);
-				if (camera.depth(eye[0], eye[1], eye[2]) < camera.depth(p[0], p[1], p[2])) {
-					continue;
-				}
-				camera.project(eye[0], eye[1], eye[2], q);
-				float size = camera.zoom * q[2] * HEAD;
-				Shapes.halo(graphics, q[0], q[1], size * 0.07F, FxMath.argb(0.3F, RED));
-				Shapes.disc(graphics, q[0], q[1], Math.max(0.5F, size * 0.02F), FxMath.argb(0.85F, 0xFF8080));
-			}
-		}
-	}
-
-	private void drawChunk(GuiGraphicsExtractor graphics, Camera3D camera, Skin skin, Chunk chunk, float[] c, float alpha) {
-		Basis basis = Basis.upright(c[0], c[1], c[2]).scaled(SCALE * chunk.size() / 2.0F).turned(chunk.axis()[0], chunk.axis()[1], chunk.axis()[2],
-				chunk.spin() * c[3]);
-		int tint = shade(c[0], c[1], c[2], 1.25F);
-		if (skin != null) {
-			Boxes3D.box(graphics, camera, basis, -1.0F, -1.0F, -1.0F, 2, 2, 2, 0.0F, skin, chunk.u(), chunk.v(), false, tint, alpha, null);
-		} else {
-			Boxes3D.cube(graphics, camera, basis, 2.0F, FALLBACK, tint, alpha);
-		}
-	}
-
-	// ----- Shots -----
-
-	/** The body shots: a flash in the scope, the tracer to the part and the hit on it. */
-	private void drawShots(GuiGraphicsExtractor graphics, Camera3D camera, float t, int stage) {
-		float[] p = new float[3];
-		for (int shot = 0; shot < SHOTS; shot++) {
-			int part = ScathaPet.TAIL - shot;
-			float since = t - fireTime(shot);
-			if (since < 0.0F || since > 0.6F) {
-				continue;
-			}
-			// The muzzle flash lights the scope for a moment.
-			float flash = 1.0F - FxMath.clamp01(since / 0.08F);
-			if (flash > 0.0F) {
-				Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.22F * flash, 0xFFC070));
-			}
-			float[] target = face(part, impact(part));
-			camera.project(target[0], target[1], target[2], p);
-			float tx = p[0];
-			float ty = p[1];
-			float scale = p[2];
-			// The tracer comes from below the scope and shrinks into the distance.
-			float flight = FxMath.clamp01(since / FLIGHT);
-			if (since < FLIGHT + 0.08F) {
-				float head = flight;
-				float tail = Math.max(0.0F, flight - 0.45F);
-				float sx = SceneFrame.WIDTH / 2.0F + 6.0F;
-				float sy = SceneFrame.HEIGHT + 10.0F;
-				float hx = FilmRig.lerp(sx, tx, head);
-				float hy = FilmRig.lerp(sy, ty, head);
-				float bx = FilmRig.lerp(sx, tx, tail);
-				float by = FilmRig.lerp(sy, ty, tail);
-				float fade = since < FLIGHT ? 1.0F : 1.0F - (since - FLIGHT) / 0.08F;
-				Sprites.bar(graphics, bx, by, hx, hy, 4.0F * (1.0F - 0.6F * head), FxMath.argb(0.25F * fade, 0xFFB050));
-				Sprites.bar(graphics, bx, by, hx, hy, 1.4F * (1.0F - 0.5F * head), FxMath.argb(0.95F * fade, 0xFFF4D0));
-			}
-			// The hit: a white flash, a ring in the colour of what comes out, and the smoke of the part.
-			float hitSince = t - impact(part);
-			if (hitSince >= 0.0F) {
-				float size = camera.zoom * scale * HEAD;
-				int color = lootColor(part);
-				float f = FxMath.clamp01(hitSince / 0.45F);
-				Shapes.light(graphics, tx, ty, size * (0.9F + 1.2F * f), FxMath.argb(0.5F * (1.0F - f), color));
-				float cloud = FxMath.clamp01(hitSince / 0.6F);
-				Flames.puff(graphics, tx, ty, size * (1.5F + 1.1F * cloud), shot * 2.1F, cloud, FxMath.argb(0.62F, FxMath.mix(0x8A8494, color, 0.25F)));
-				Shapes.ring(graphics, tx, ty, size * (0.25F + 1.1F * FxMath.easeOutCubic(f)), 1.4F * (1.0F - f) + 0.3F, FxMath.argb(0.75F * (1.0F - f), color));
-				float white = 1.0F - FxMath.clamp01(hitSince / 0.1F);
-				if (white > 0.0F) {
-					Shapes.light(graphics, tx, ty, size * 0.9F * white, FxMath.argb(white, 0xFFFFFF));
-					Shapes.spark(graphics, tx, ty, size * 2.4F * white, 0.4F, FxMath.argb(white, 0xFFFFFF));
-				}
-			}
-		}
-	}
-
 	/** The colour of a part's loot: its first gem, the membrane's green, white for the head. */
 	private int lootColor(int part) {
 		for (ScathaPet.Loot item : loot.get(part)) {
@@ -928,318 +503,1058 @@ final class ScathaAnimation implements HudAnimation {
 		return part == ScathaPet.HEAD ? 0xFFFFFF : 0x7CFF6A;
 	}
 
-	/** The headshot's bullet, seen from behind it in slow motion, with the rings it leaves in the air. */
-	private void drawBullet(GuiGraphicsExtractor graphics, Camera3D camera, float t, int stage) {
-		if (stage != BULLET) {
-			return;
-		}
-		float u = clock.local(BULLET, t);
-		float[] head = face(ScathaPet.HEAD, impact(ScathaPet.HEAD));
-		float[] p = new float[3];
-		// Rings of pushed air, left behind every few steps.
-		for (int i = 0; i < 8; i++) {
-			float born = 0.06F + i * 0.11F;
-			float age = u - born;
-			if (age < 0.0F || age > 0.45F) {
-				continue;
-			}
-			float[] at = bullet(born, head);
-			if (camera.depth(at[0], at[1], at[2]) > camera.distance - 0.8F) {
-				continue;
-			}
-			camera.project(at[0], at[1], at[2], p);
-			float f = age / 0.45F;
-			float radius = camera.zoom * p[2] * (0.12F + 0.5F * FxMath.easeOutCubic(f));
-			Shapes.ring(graphics, p[0], p[1], radius, 1.2F, FxMath.argb(0.45F * (1.0F - f), 0xE8E0FF));
-		}
-		float[] b = bullet(u, head);
-		if (camera.depth(b[0], b[1], b[2]) > camera.distance - 0.5F) {
-			return;
-		}
-		camera.project(b[0], b[1], b[2], p);
-		float bx = p[0];
-		float by = p[1];
-		float size = camera.zoom * p[2];
-		float[] trail = bullet(Math.max(0.0F, u - 0.05F), head);
-		if (camera.depth(trail[0], trail[1], trail[2]) < camera.distance - 0.5F) {
-			camera.project(trail[0], trail[1], trail[2], p);
-			Sprites.bar(graphics, p[0], p[1], bx, by, Math.min(3.0F, Math.max(1.2F, size * 0.06F)), FxMath.argb(0.35F, 0xFFB050));
-		}
-		Shapes.light(graphics, bx, by, Math.min(20.0F, Math.max(8.0F, size * 0.5F)), FxMath.argb(0.6F, 0xFFB45A));
-		Shapes.disc(graphics, bx, by, Math.min(2.4F, Math.max(1.2F, size * 0.05F)), 0xFFFFF4E0);
-	}
-
-	/** The head bursting: a flash, a ring and the pet rising out of the cloud. */
-	private void drawBurst(GuiGraphicsExtractor graphics, Camera3D camera, float t, int stage, Confetti confetti, SceneFrame frame, int width) {
-		if (stage != HEADSHOT) {
-			return;
-		}
-		float s = clock.since(HEADSHOT, t);
-		float[] head = part(ScathaPet.HEAD, impact(ScathaPet.HEAD));
-		float[] p = new float[3];
-		camera.project(head[0], head[1], head[2], p);
-		float size = camera.zoom * p[2] * HEAD;
-		float flash = 1.0F - FxMath.clamp01(s / 0.2F);
-		if (flash > 0.0F) {
-			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.45F * flash, 0xFFFFFF));
-		}
-		float since = sinceHit(ScathaPet.HEAD, t);
-		if (since > 0.0F) {
-			float f = FxMath.clamp01(since / 0.6F);
-			Shapes.light(graphics, p[0], p[1], size * (1.0F + 1.0F * f), FxMath.argb(0.5F * (1.0F - f), ACCENT));
-			// The bang itself, then the dust it leaves, spreading to three sides.
-			float cloud = FxMath.clamp01(since / 1.1F);
-			for (int i = 0; i < 3; i++) {
-				double side = Math.PI * 2.0 * i / 3.0 + 0.5;
-				float out = size * 0.45F * FxMath.easeOutCubic(cloud);
-				Flames.puff(graphics, p[0] + (float) Math.cos(side) * out, p[1] + (float) Math.sin(side) * out * 0.6F, size * (1.3F + 0.9F * cloud), (float) side,
-						cloud, FxMath.argb(0.6F, 0x6E6684));
-			}
-			Flames.fireball(graphics, p[0], p[1], size * 2.5F, 0.0F, since / 0.8F, 1.0F);
-			Shapes.ring(graphics, p[0], p[1], size * (0.3F + 0.9F * FxMath.easeOutCubic(f)), 2.0F * (1.0F - f) + 0.4F, FxMath.argb(0.85F * (1.0F - f), 0xFFFFFF));
-		}
-		if (since > 0.0F && !headConfetti && confetti != null && RngConfig.get().confetti) {
-			headConfetti = true;
-			confetti.burst(frame.screenX(p[0]), frame.screenY(p[1]), 70, new int[] {0x2A2438, 0x5A4A8A, 0xFFFFFF, RED, ACCENT}, 1.1F);
-		}
-		// The pet comes out of the cloud.
-		float rise = FilmRig.smooth((s - 0.35F) / 0.6F);
-		if (rise > 0.0F) {
-			camera.project(head[0], head[1] + 0.5F * rise, head[2], p);
-			float itemSize = Math.min(34.0F, camera.zoom * p[2] * 0.6F) * FxMath.easeOutBack(FxMath.clamp01((s - 0.35F) / 0.45F));
-			Shapes.light(graphics, p[0], p[1], itemSize * 1.7F, FxMath.argb(0.45F * rise, FxMath.mix(ACCENT, 0xFFFFFF, 0.5F)));
-			if (itemSize > 0.5F) {
-				ItemImages.draw(graphics, SceneReveal.imageName(event), fallback, p[0], p[1], itemSize);
-			}
-		}
-	}
-
-	// ----- Loot -----
-
-	/** "+32 Flawed Jade": what a part drops, rising out of the hit and fading. */
-	private void drawLootPops(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, int stage) {
-		if (stage > AIM) {
-			return;
-		}
-		float[] p = new float[3];
-		for (int part = ScathaPet.TAIL; part > ScathaPet.HEAD; part--) {
-			float since = t - impact(part);
-			if (since < 0.0F || since > 1.0F) {
-				continue;
-			}
-			float[] at = part(part, impact(part));
-			camera.project(at[0], at[1], at[2], p);
-			List<ScathaPet.Loot> items = loot.get(part);
-			for (int i = 0; i < items.size(); i++) {
-				ScathaPet.Loot item = items.get(i);
-				float s = since - 0.08F * i;
-				if (s < 0.0F) {
-					continue;
-				}
-				float rise = FxMath.easeOutCubic(FxMath.clamp01(s / 0.5F));
-				float fade = FxMath.clamp01(s / 0.12F) * (1.0F - FxMath.clamp01((s - 0.55F) / 0.25F));
-				float x = p[0] + (i - (items.size() - 1) / 2.0F) * 34.0F * rise;
-				float y = p[1] - 14.0F - 20.0F * rise - 9.0F * i;
-				int color = item.gem() >= 0 ? FxMath.mix(item.gem(), 0xFFFFFF, 0.2F) : item.color();
-				String text = "+" + item.count() + " " + shortName(item.name());
-				float textWidth = font.width(text) * 0.6F;
-				ItemImages.draw(graphics, item.name(), fallback, x - textWidth / 2.0F - 6.0F, y + 2.5F, 9.0F * Math.min(1.0F, fade + 0.3F));
-				SceneReveal.centered(graphics, font, text, x + 2.0F, y, 0.6F, FxMath.argb(fade, color), true);
-			}
-		}
-	}
-
 	/** "Flawed Jade Gemstone" is "Flawed Jade" in the small labels. */
 	private static String shortName(String name) {
 		return name.endsWith(" Gemstone") ? name.substring(0, name.length() - " Gemstone".length()) : name;
 	}
 
-	/** Dust drifting in the light right in front of the lens. */
-	private static void drawDust(GuiGraphicsExtractor graphics, Camera3D camera, float t) {
-		for (int i = 0; i < 26; i++) {
-			float x = (Shapes.hash(i * 3 + 400) * SceneFrame.WIDTH + t * (4.0F + 6.0F * Shapes.hash(i + 410))) % SceneFrame.WIDTH;
-			float y = (Shapes.hash(i * 3 + 401) * SceneFrame.HEIGHT + 3.0F * (float) Math.sin(t * 0.7F + i)) % SceneFrame.HEIGHT;
-			float twinkle = 0.3F + 0.7F * (0.5F + 0.5F * (float) Math.sin(t * 1.9F + i * 2.3F));
-			Shapes.disc(graphics, x, y, 0.6F + 0.6F * Shapes.hash(i + 420), FxMath.argb(0.12F * twinkle, 0xD8D0F0));
-		}
+	/** Where the last bullet is: {@code u} of the way from the muzzle to the head's face. */
+	private float[] bullet(float u) {
+		float[] face = face(ScathaPet.HEAD, impact(ScathaPet.HEAD));
+		return new float[] {FilmRig.lerp(MUZZLE[0], face[0], u), FilmRig.lerp(MUZZLE[1], face[1], u), FilmRig.lerp(MUZZLE[2], face[2], u)};
 	}
 
-	// ----- Over the film -----
+	/** One moment of the film. */
+	private final class Shot extends PlateShot {
+		private final Skin skin;
+		private final int part;
+		/** Seconds into the part, how far through it, and seconds since the head burst (negative before). */
+		private final float s;
+		private final float u;
+		private final float burst;
+		private final String set;
+		private final FilmDrop prize;
 
-	/** The scope: black around a round view, a fine reticle, the range and, beside it, the Scatha's parts and the loot so far. */
-	private void drawScope(GuiGraphicsExtractor graphics, Font font, float t, int stage, float alpha) {
-		// Raising the scope to the eye: the view closes in.
-		float raise = stage == SCOPE ? FxMath.easeOutCubic(FxMath.clamp01(clock.since(SCOPE, t) / 0.25F)) : 1.0F;
-		float kick = 0.3F * recoil(t);
-		float cx = SCOPE_X;
-		float cy = SCOPE_Y - kick;
-		float r = FilmRig.lerp(230.0F, SCOPE_R, raise);
-		float outer = 260.0F;
-		Shapes.ring(graphics, cx, cy, (r + outer) / 2.0F, outer - r, FxMath.argb(0.97F * alpha, 0x000000));
-		for (int i = 0; i < 6; i++) {
-			Shapes.ring(graphics, cx, cy, r - 1.5F - 3.0F * i, 3.0F, FxMath.argb(0.32F * (1.0F - i / 6.0F) * alpha, 0x000000));
+		Shot(Font font, SceneFrame frame, float t, boolean plain, Skin skin) {
+			super(font, frame, t, plain);
+			this.skin = skin;
+			this.part = Math.min(clock.partAt(t), REVEAL + 1);
+			this.s = clock.since(part, t);
+			this.u = clock.local(part, t);
+			this.burst = t - impact(ScathaPet.HEAD) - HOLD;
+			this.set = part <= INTRO ? LAIR : part <= AIM ? SCOPED : part == BULLET && s < BESIDE ? FLIGHT : FACE;
+			film(set);
+			light();
+			this.prize = new FilmDrop(event, dropNumber, fallback, font, clock, t, true, 0.0F, ACCENT, "SCATHA", 0xE4D8FF);
+			cameraman();
 		}
-		Shapes.ring(graphics, cx, cy, r + 0.6F, 1.2F, FxMath.argb(0.8F * alpha, 0x2A2834));
-		if (raise < 0.5F) {
-			return;
-		}
-		boolean held = stage == AIM;
-		int ink = FxMath.argb(0.85F * alpha, 0x080808);
-		float inner = r * 0.36F;
-		// Thick posts from the edge, a thin cross in the middle, mil dots on it.
-		Sprites.bar(graphics, cx - r, cy, cx - inner, cy, 2.2F, ink);
-		Sprites.bar(graphics, cx + inner, cy, cx + r, cy, 2.2F, ink);
-		Sprites.bar(graphics, cx, cy + inner, cx, cy + r, 2.2F, ink);
-		Sprites.bar(graphics, cx - inner, cy, cx + inner, cy, 0.6F, ink);
-		Sprites.bar(graphics, cx, cy - r, cx, cy + inner, 0.6F, ink);
-		for (int i = -4; i <= 4; i++) {
-			if (i != 0) {
-				Shapes.disc(graphics, cx + i * inner / 4.5F, cy, 0.9F, ink);
-				Shapes.disc(graphics, cx, cy + i * inner / 4.5F, 0.9F, ink);
-			}
-		}
-		int dot = held ? FxMath.argb(alpha * (0.75F + 0.25F * (float) Math.sin(t * 9.0F)), RED) : ink;
-		Shapes.disc(graphics, cx, cy, held ? 1.6F : 1.0F, dot);
-		// The range to the target, under the cross.
-		float[] target = aim(t, stage);
-		float dx = target[0] - EYE[0];
-		float dy = target[1] - EYE[1];
-		float dz = target[2] - EYE[2];
-		int metres = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz));
-		String range = metres + " m  ·  ×" + Math.round(scopeZoom(t, stage) / 5.0F);
-		SceneReveal.centered(graphics, font, range, cx + inner * 0.8F, cy + 6.0F, 0.5F, FxMath.argb(0.7F * alpha, 0xE8E8F0), false);
-		drawWormStatus(graphics, font, t, alpha);
-		drawLootFeed(graphics, font, t, alpha);
-	}
 
-	/** Left of the scope: the Scatha's five parts, the ones shot off crossed out, and what each gives. */
-	private void drawWormStatus(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
-		float x = 8.0F;
-		float y = 26.0F;
-		SceneReveal.centered(graphics, font, "Scatha", x + 26.0F, y, 0.7F, FxMath.argb(alpha, 0xFF5555), true);
-		SceneReveal.centered(graphics, font, "[Lv181]", x + 26.0F, y + 7.5F, 0.45F, FxMath.argb(0.7F * alpha, 0xAAAAAA), false);
-		y += 20.0F;
-		for (int part = 0; part < ScathaPet.PARTS; part++) {
-			float since = t - impact(part);
-			boolean gone = since >= 0.0F;
-			float bx = x + 4.0F + part * 9.0F;
-			float by = y + 2.0F * (float) Math.sin(t * 3.0F + part);
-			int fill = gone ? FxMath.argb(0.3F * alpha, 0x3A3448) : FxMath.argb(alpha, part == ScathaPet.HEAD ? 0x6A5A9A : 0x4A4060);
-			Paint.fill(graphics, Math.round(bx), Math.round(by), Math.round(bx) + 7, Math.round(by) + 7, fill);
-			if (part == ScathaPet.HEAD && !gone) {
-				Paint.fill(graphics, Math.round(bx) + 1, Math.round(by) + 2, Math.round(bx) + 2, Math.round(by) + 3, FxMath.argb(alpha, RED));
+		/** The crystals shine on the Scatha as they do on the painted set. */
+		private void light() {
+			float gain = plain ? 0.9F : 1.1F;
+			camera.ambient = new float[] {0.17F * gain, 0.15F * gain, 0.27F * gain};
+			camera.lamps = new Camera3D.Lamp[CRYSTALS.length + 3];
+			for (int i = 0; i < CRYSTALS.length; i++) {
+				float[] crystal = CRYSTALS[i];
+				camera.lamps[i] = new Camera3D.Lamp(crystal[0], crystal[1], crystal[2], false, (int) crystal[4], 1.15F * crystal[3] * crystal[3] * gain);
 			}
-			if (gone) {
-				float f = FxMath.clamp01(since / 0.15F);
-				Sprites.bar(graphics, bx, by, bx + 7.0F * f, by + 7.0F * f, 1.0F, FxMath.argb(alpha, RED));
-				Sprites.bar(graphics, bx + 7.0F, by, bx + 7.0F - 7.0F * f, by + 7.0F * f, 1.0F, FxMath.argb(alpha, RED));
+			// The shaft of daylight, the lens' own soft light, and the fire of the rifle.
+			camera.lamps[CRYSTALS.length] = new Camera3D.Lamp(1.4F, 6.0F, -13.4F, false, 0xC8E4FF, 20.0F * gain);
+			float cos = (float) Math.cos(camera.pitch);
+			camera.lamps[CRYSTALS.length + 1] = new Camera3D.Lamp((float) Math.sin(camera.yaw) * cos * 0.85F, 0.52F, (float) Math.cos(camera.yaw) * cos * 0.85F, true,
+					0xBCC8FF, (FACE.equals(set) ? 0.42F : 0.36F) * gain);
+			camera.lamps[CRYSTALS.length + 2] = new Camera3D.Lamp(0.0F, 0.35F, 0.94F, true, FIRELIGHT, 1.3F * muzzle());
+		}
+
+		/** How bright the rifle's muzzle burns, 0 to 1. */
+		private float muzzle() {
+			float flash = 0.0F;
+			for (int shot = 0; shot < SHOTS; shot++) {
+				float since = t - fireTime(shot);
+				if (since >= 0.0F) {
+					flash = Math.max(flash, 1.0F - FxMath.clamp01(since / 0.09F));
+				}
+			}
+			return flash;
+		}
+
+		// ----- The camera -----
+
+		/** The cameraman: how much closer he goes, where he swings and how a hit shakes him. */
+		private void cameraman() {
+			float[] hand = FilmRig.handheld(t, 1.6F);
+			float far = plate.zoom * plate.distance;
+			if (SCOPED.equals(set)) {
+				float[] aim = aim(t, part);
+				camera.project(aim[0], aim[1], aim[2], p);
+				float zoom = lens() / far;
+				float[] sway = sway(t, part);
+				float roll = 0.004F * FilmRig.noise(t, 31) + 0.0010F * recoil(t);
+				move(zoom, (W / 2.0F - p[0]) * zoom + sway[0], (H / 2.0F - p[1]) * zoom + sway[1] + recoil(t), roll, SCOPE_R, SCOPE_R);
+				return;
+			}
+			float x = hand[0] * far;
+			float y = hand[1] * far;
+			float zoom;
+			float trauma = 0.0F;
+			if (LAIR.equals(set)) {
+				float f = t / clock.start(SCOPE);
+				zoom = FilmRig.lerp(1.02F, 1.17F, FilmRig.smooth(f));
+				x += FilmRig.lerp(8.0F, -3.0F, f);
+				y += FilmRig.lerp(-4.0F, -21.0F, FilmRig.smooth(f));
+				// The ground trembles under it.
+				trauma = 0.13F * f;
+			} else if (FLIGHT.equals(set)) {
+				float f = s / BESIDE;
+				zoom = FilmRig.lerp(1.10F, 1.24F, f);
+				x = FilmRig.lerp(28.0F, -26.0F, f);
+				y += FilmRig.lerp(-3.0F, 4.0F, f);
+				trauma = 0.45F * (1.0F - FxMath.clamp01(s / 0.35F)) + 0.10F;
+			} else if (part == BULLET) {
+				float f = (s - BESIDE) / (clock.length(BULLET) - BESIDE);
+				zoom = FilmRig.lerp(1.04F, 1.12F, f);
+			} else if (part == HEADSHOT) {
+				zoom = 1.12F + 0.10F * (float) Math.exp(-Math.max(0.0F, burst) * 7.0F) + 0.02F * u;
+				trauma = burst < 0.0F ? 0.55F * (1.0F - s / HOLD) : FilmRig.trauma(burst, 1.0F, 0.6F);
+			} else {
+				zoom = FilmRig.lerp(1.14F, 1.05F, FilmRig.settle(clock.sinceReveal(t) / 2.6F));
+				trauma = FilmRig.trauma(clock.sinceReveal(t), 0.4F, 0.3F);
+			}
+			float[] shake = FilmRig.shake(t, trauma);
+			move(zoom, x + shake[0], y + shake[1], hand[2] + shake[2] * 0.6F);
+		}
+
+		/** The length of the lens the scope is set to. */
+		private float lens() {
+			if (part == SCOPE) {
+				return FilmRig.lerp(LENS_RAISED, LENS_SHOT, FilmRig.smooth(u));
+			}
+			if (part == AIM) {
+				// The breath is held; only the heart still moves the rifle.
+				float beat = (s % 0.36F) / 0.36F;
+				return FilmRig.lerp(LENS_SHOT, LENS_HELD, FilmRig.smooth(s / 0.6F)) * (1.0F + 0.012F * (float) Math.exp(-beat * 6.0F));
+			}
+			return LENS_SHOT;
+		}
+
+		@Override
+		public CinemaStage.Look look() {
+			CinemaStage.Look look = new CinemaStage.Look();
+			boolean flash = RngConfig.get().screenFlash;
+			look.violet = 0.45F;
+			look.colour = 1.0F;
+			look.bars = frame.top + bars() * frame.scale;
+			look.bloom = 0.28F;
+			look.flare = 0.14F;
+			if (LAIR.equals(set)) {
+				camera.project(-0.6F, 1.7F, -24.2F, p);
+				look.shaftX = screenX(p[0]);
+				look.shaftY = screenY(p[1]);
+				look.shaftSpot = 24.0F * frame.scale;
+				look.shafts = RngConfig.get().lightRays ? 0.30F : 0.0F;
+			} else if (SCOPED.equals(set)) {
+				look.exposure = flash ? 0.7F * muzzle() : 0.0F;
+				look.panY = 0.9F * (recoil(t) - recoil(t - 0.016F)) * frame.scale;
+				look.colour = part == AIM ? 1.0F - 0.25F * FilmRig.smooth(s / 0.5F) : 1.0F;
+				for (int body = ScathaPet.TAIL; body > ScathaPet.HEAD; body--) {
+					float since = t - impact(body);
+					if (since >= 0.0F && since < 0.3F) {
+						float[] at = face(body, impact(body));
+						camera.project(at[0], at[1], at[2], p);
+						look.shockX = screenX(p[0]);
+						look.shockY = screenY(p[1]);
+						look.shockRadius = (5.0F + 64.0F * FxMath.easeOutCubic(since / 0.3F)) * frame.scale;
+						look.shock = 0.42F * (1.0F - since / 0.3F);
+						look.flare = 0.14F + 0.4F * (1.0F - since / 0.3F);
+					}
+				}
+			} else if (FLIGHT.equals(set)) {
+				look.panX = 15.0F * frame.scale;
+				look.flare = 0.30F;
+				look.exposure = flash ? 0.9F * (1.0F - FxMath.clamp01(s / 0.12F)) : 0.0F;
+				// The air bends around it, again and again.
+				float wave = s * 4.0F % 1.0F;
+				look.shockX = frame.screenX(ballX() + 46.0F);
+				look.shockY = frame.screenY(ballY() - 3.0F);
+				look.shockRadius = (10.0F + 120.0F * wave) * frame.scale;
+				look.shock = 0.26F * (1.0F - wave) * FxMath.clamp01(wave * 6.0F);
+			} else if (part == HEADSHOT) {
+				float[] face = face(ScathaPet.HEAD, t);
+				camera.project(face[0], face[1], face[2], p);
+				look.shockX = screenX(p[0]);
+				look.shockY = screenY(p[1]);
+				if (burst < 0.0F) {
+					look.exposure = flash ? 1.3F * (1.0F - FxMath.clamp01(s / 0.06F)) : 0.0F;
+					look.colour = 0.35F;
+				} else {
+					look.shockRadius = (12.0F + 230.0F * FxMath.easeOutCubic(burst / 0.42F)) * frame.scale;
+					look.shock = 0.7F * (1.0F - FxMath.clamp01(burst / 0.42F));
+					look.exposure = flash ? 1.1F * (1.0F - FxMath.clamp01(burst / 0.2F)) : 0.0F;
+					look.flare = 0.16F + 0.6F * (1.0F - FxMath.clamp01(burst / 0.4F));
+				}
+			} else if (part >= REVEAL) {
+				float gone = clock.sinceReveal(t);
+				look.blur = 0.62F * FilmRig.smooth(gone / 0.5F);
+				look.colour = 0.9F;
+				look.shaftX = frame.screenX(W / 2.0F);
+				look.shaftY = frame.screenY(prize.y());
+				look.shafts = RngConfig.get().lightRays ? 0.55F * FxMath.clamp01(gone / 0.3F) * clock.revealVisibility(t) : 0.0F;
+				look.flare = 0.3F;
+				look.exposure = flash ? 1.2F * (1.0F - FxMath.clamp01(gone / 0.18F)) : 0.0F;
+			}
+			return look;
+		}
+
+		private float bars() {
+			return SCOPED.equals(set) ? 0.0F : part < REVEAL ? BARS : FilmRig.lerp(BARS, 9.0F, FilmRig.smooth(clock.sinceReveal(t) / 0.6F));
+		}
+
+		// ----- The set -----
+
+		@Override
+		public void scenery(GuiGraphicsExtractor graphics) {
+			onStage(graphics);
+			Paint.fill(graphics, 0, 0, (int) W, (int) H, 0xFF040308);
+			off(graphics);
+			on(graphics);
+			if (plate.ready()) {
+				plate.draw(graphics, plain ? 0xFFFFFFFF : SET);
+			} else {
+				Paint.fillGradient(graphics, -20, -12, 340, 110, 0xFF120C22, 0xFF3A2358);
+				Paint.fillGradient(graphics, -20, 110, 340, 192, 0xFF1C1630, 0xFF07050C);
+			}
+			if (!FLIGHT.equals(set)) {
+				glints(graphics);
+				bank(graphics, LAIR.equals(set) ? 88.0F : 70.0F, 66.0F, 6.0F, 0.13F, 0.0F, HAZE);
+			}
+			if (part >= REVEAL) {
+				// All of it goes out of focus together.
+				worm(graphics);
+			}
+			off(graphics);
+		}
+
+		/** Light plays on the crystals: here and there a face catches it. */
+		private void glints(GuiGraphicsExtractor graphics) {
+			for (int i = 0; i < CRYSTALS.length * 3; i++) {
+				float[] crystal = CRYSTALS[i % CRYSTALS.length];
+				float reach = 0.42F * crystal[3];
+				float x = crystal[0] + reach * (Shapes.hash(i * 4 + 300) - 0.5F);
+				float y = crystal[1] + reach * (Shapes.hash(i * 4 + 301) - 0.3F);
+				if (camera.depth(x, y, crystal[2]) > camera.distance - 1.5F) {
+					continue;
+				}
+				camera.project(x, y, crystal[2], p);
+				float beat = (float) Math.pow(0.5 + 0.5 * Math.sin(t * (1.6F + Shapes.hash(i * 4 + 302)) + i * 2.1F), 14.0);
+				float size = Math.min(9.0F, 0.30F * camera.zoom * p[2] * (0.5F + 0.5F * Shapes.hash(i * 4 + 303)));
+				Shapes.spark(graphics, p[0], p[1], size * (0.6F + 0.4F * beat), 0.0F, FxMath.argb(0.8F * beat, FxMath.mix((int) crystal[4], 0xFFFFFF, 0.7F)));
 			}
 		}
-		String hint = Component.translatable("rngdropfx.scatha.parts").getString();
-		SceneReveal.centered(graphics, font, hint, x + 26.0F, y + 12.0F, 0.42F, FxMath.argb(0.6F * alpha, 0xB8B0C8), false);
-	}
 
-	/** Right of the scope: every item so far, as it comes out of the parts. */
-	private void drawLootFeed(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
-		float x = 254.0F;
-		float y = 26.0F;
-		SceneReveal.centered(graphics, font, Component.translatable("rngdropfx.scatha.loot").getString(), x + 28.0F, y, 0.6F,
-				FxMath.argb(0.8F * alpha, 0xD8D0F0), false);
-		y += 11.0F;
-		for (int part = ScathaPet.TAIL; part > ScathaPet.HEAD; part--) {
-			float since = t - impact(part) - 0.25F;
-			if (since < 0.0F) {
-				continue;
+		// ----- Between the set and the actors -----
+
+		@Override
+		public void shine(GuiGraphicsExtractor graphics) {
+			if (part < REVEAL) {
+				return;
 			}
-			for (ScathaPet.Loot item : loot.get(part)) {
-				float in = FxMath.easeOutCubic(FxMath.clamp01(since / 0.25F));
-				float slide = (1.0F - in) * 10.0F;
-				ItemImages.draw(graphics, item.name(), fallback, x + 4.0F + slide, y + 3.0F, 8.0F);
-				int color = item.gem() >= 0 ? FxMath.mix(item.gem(), 0xFFFFFF, 0.2F) : item.color();
-				String text = item.count() + "× " + shortName(item.name());
-				float scale = Math.min(0.5F, 52.0F / Math.max(1.0F, font.width(text)));
+			// Not clipped: the picture of what shines is smaller than the screen.
+			frame.push(graphics);
+			prize.shine(graphics);
+			frame.pop(graphics);
+		}
+
+		@Override
+		public void behind(GuiGraphicsExtractor graphics) {
+			if (part >= REVEAL) {
+				onStage(graphics);
+				prize.behind(graphics, plain);
+				off(graphics);
+				return;
+			}
+			if (FLIGHT.equals(set)) {
+				onStage(graphics);
+				wake(graphics);
+				off(graphics);
+				return;
+			}
+			on(graphics);
+			for (int body = 0; body < ScathaPet.PARTS; body++) {
+				if (t >= gone(body)) {
+					continue;
+				}
+				float[] at = part(body, t);
+				if (camera.depth(at[0], at[1], at[2]) < camera.distance - 1.2F) {
+					shadow(graphics, at[0], 0.015F, at[2], 0.56F, 0.50F, 0.80F);
+				}
+			}
+			dust(graphics);
+			off(graphics);
+		}
+
+		/** Film time at which a part flies apart: the head holds still for a moment first. */
+		private float gone(int body) {
+			return impact(body) + (body == ScathaPet.HEAD ? HOLD : 0.0F);
+		}
+
+		/** What it stirs up as it crawls. */
+		private void dust(GuiGraphicsExtractor graphics) {
+			for (int i = 0; i < 12; i++) {
+				float own = 1.1F;
+				float age = (t + i * own / 12.0F) % own;
+				float born = t - age;
+				int body = i % ScathaPet.PARTS;
+				if (born < 0.0F || born >= gone(body)) {
+					continue;
+				}
+				float[] at = part(body, born);
+				float f = age / own;
+				float side = i % 2 == 0 ? -1.0F : 1.0F;
+				float x = at[0] + side * (0.38F + 0.35F * f);
+				if (camera.depth(x, 0.2F, at[2]) > camera.distance - 1.2F) {
+					continue;
+				}
+				camera.project(x, 0.10F + 0.22F * f, at[2] - 0.1F, p);
+				float size = (0.5F + 0.9F * f) * camera.zoom * p[2];
+				Paint.sprite(graphics, SMOKE.at(0.1F + 0.8F * f), p[0], p[1], size, size, i * 1.7F, FxMath.argb(0.22F * FxMath.clamp01(f * 6.0F) * (1.0F - f), 0x9C90B8),
+						false);
+			}
+		}
+
+		// ----- The actors -----
+
+		@Override
+		public List<CinemaStage.Actor> actors() {
+			if (part >= REVEAL) {
+				return List.of();
+			}
+			if (FLIGHT.equals(set)) {
+				return List.of(CinemaStage.Actor.plain(this::ball));
+			}
+			// The game's lamps light it; the stage adds a thin edge of light from above.
+			int edge = CinemaStage.lamp(LAIR.equals(set) ? 1.1F : 2.0F, 0.34F, 0.0F, CinemaStage.MOON);
+			return List.of(new CinemaStage.Actor(this::wormActor, edge, 0.0F, null, 0.0F, null, 0.0F));
+		}
+
+		private void wormActor(GuiGraphicsExtractor graphics) {
+			on(graphics);
+			worm(graphics);
+			off(graphics);
+		}
+
+		/** What is left of the Scatha, and what flew off it. */
+		private void worm(GuiGraphicsExtractor graphics) {
+			List<Piece> pieces = new ArrayList<>();
+			for (int body = 0; body < ScathaPet.PARTS; body++) {
+				if (t < gone(body)) {
+					float[] at = part(body, t);
+					if (camera.depth(at[0], at[1], at[2]) > camera.distance - 1.2F) {
+						continue;
+					}
+					int index = body;
+					// A slow twist along the chain, so it does not look like a row of boxes.
+					float roll = 0.12F * (float) Math.sin(t * 2.4F + body * 0.9F);
+					pieces.add(new Piece(camera.depth(at[0], at[1], at[2]), () -> segment(graphics, index, at, roll)));
+				}
+				float since = t - gone(body);
+				if (since >= 0.0F && (since < 3.0F || part >= REVEAL)) {
+					float seen = part >= REVEAL ? 1.0F : 1.0F - FxMath.clamp01((since - 2.2F) / 0.8F);
+					for (Chunk chunk : chunks.get(body)) {
+						float[] at = chunkAt(chunk, since);
+						if (camera.depth(at[0], at[1], at[2]) < camera.distance - 1.0F) {
+							pieces.add(new Piece(camera.depth(at[0], at[1], at[2]), () -> chunk(graphics, chunk, at, seen)));
+						}
+					}
+				}
+			}
+			pieces.sort((a, b) -> Float.compare(a.depth(), b.depth()));
+			for (Piece piece : pieces) {
+				piece.draw().run();
+			}
+		}
+
+		/** One part of the Scatha: a head with the pet's skin and its layer of teeth, and the crystals that grow on it. */
+		private void segment(GuiGraphicsExtractor graphics, int body, float[] at, float roll) {
+			Basis basis = headBasis(at[0], at[1], at[2], at[3], roll);
+			if (skin != null) {
+				Boxes3D.box(graphics, camera, basis, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.0F, skin, 0, 0, false, 0xFFFFFF, 1.0F, null);
+				Boxes3D.box(graphics, camera, basis, -4.0F, -4.0F, -4.0F, 8, 8, 8, 0.5F, skin, 32, 0, false, 0xFFFFFF, 1.0F, null);
+			} else {
+				Boxes3D.cube(graphics, camera, basis, 8.0F, FALLBACK, 0xD8CCF4, 1.0F);
+			}
+			if (body == ScathaPet.HEAD) {
+				return;
+			}
+			List<ScathaPet.Loot> items = loot.get(body);
+			for (int i = 0; i < 3; i++) {
+				ScathaPet.Loot item = items.get(i % items.size());
+				int color = item.gem() >= 0 ? item.gem() : lootColor(body);
+				int n = body * 40 + i * 5;
+				float x = -2.3F + 4.6F * (i / 2.0F) + 0.8F * (Shapes.hash(n + 500) - 0.5F);
+				float z = 3.6F * (Shapes.hash(n + 501) - 0.5F);
+				crystal(graphics, basis, x, z, 0.28F * x + 1.4F * (Shapes.hash(n + 502) - 0.5F), 1.2F * (Shapes.hash(n + 503) - 0.2F),
+						2.6F + 2.4F * Shapes.hash(n + 504), color);
+			}
+		}
+
+		/** A crystal on a head's back, in the head's pixels: four sides that taper to a point, each in its own light. */
+		private void crystal(GuiGraphicsExtractor graphics, Basis basis, float x, float z, float leanX, float leanZ, float length, int color) {
+			float half = 0.26F * length;
+			float[] tip = new float[3];
+			basis.point(x + leanX, -4.3F - length, z + leanZ, tip);
+			camera.project(tip[0], tip[1], tip[2], q);
+			float tipX = q[0];
+			float tipY = q[1];
+			float[][] foot = new float[4][3];
+			float[][] waist = new float[4][3];
+			for (int i = 0; i < 4; i++) {
+				float cx = i == 0 || i == 3 ? -half : half;
+				float cz = i < 2 ? -half : half;
+				basis.point(x + cx * 0.8F, -4.0F, z + cz * 0.8F, p);
+				camera.project(p[0], p[1], p[2], foot[i]);
+				basis.point(x + cx + leanX * 0.6F, -4.0F - length * 0.62F, z + cz + leanZ * 0.6F, p);
+				camera.project(p[0], p[1], p[2], waist[i]);
+			}
+			for (int i = 0; i < 4; i++) {
+				int j = (i + 1) % 4;
+				float[] a = foot[i];
+				float[] b = foot[j];
+				float[] c = waist[j];
+				float[] d = waist[i];
+				// Only the sides towards the camera.
+				if ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0.0F) {
+					continue;
+				}
+				float face = i % 2 == 0 ? 0.40F : 0.72F;
+				int low = 0xFF000000 | FxMath.mix(0x120A20, color, face * 0.75F);
+				int high = 0xFF000000 | FxMath.mix(FxMath.mix(0x120A20, color, Math.min(1.0F, face + 0.25F)), 0xFFFFFF, i % 2 == 0 ? 0.0F : 0.14F);
+				Paint.quad(graphics, a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], low, low, high, high);
+				Paint.triangle(graphics, d[0], d[1], c[0], c[1], tipX, tipY, 0xFF000000 | (i % 2 == 0 ? FxMath.mix(0x120A20, color, 0.66F) : FxMath.mix(color, 0xFFFFFF, 0.28F)));
+			}
+			Shapes.light(graphics, (tipX + foot[0][0]) / 2.0F, (tipY + foot[0][1]) / 2.0F, 0.075F * length * camera.zoom * q[2], FxMath.argb(0.18F, color));
+		}
+
+		private void chunk(GuiGraphicsExtractor graphics, Chunk chunk, float[] at, float alpha) {
+			Basis basis = Basis.upright(at[0], at[1], at[2]).scaled(SCALE * chunk.size() / 2.0F).turned(chunk.axis()[0], chunk.axis()[1], chunk.axis()[2],
+					chunk.spin() * at[3]);
+			if (skin != null) {
+				Boxes3D.box(graphics, camera, basis, -1.0F, -1.0F, -1.0F, 2, 2, 2, 0.0F, skin, chunk.u(), chunk.v(), false, 0xFFFFFF, alpha, null);
+			} else {
+				Boxes3D.cube(graphics, camera, basis, 2.0F, FALLBACK, 0xD8CCF4, alpha);
+			}
+		}
+
+		// ----- The bullet -----
+
+		private float ballX() {
+			return FilmRig.lerp(146.0F, 168.0F, FilmRig.smooth(s / BESIDE)) + 1.2F * FilmRig.noise(t * 7.0F, 51);
+		}
+
+		private float ballY() {
+			return 92.0F + 1.0F * FilmRig.noise(t * 6.0F, 52);
+		}
+
+		/** The bullet beside the camera; it turns as the barrel taught it. */
+		private void ball(GuiGraphicsExtractor graphics) {
+			onStage(graphics);
+			float wide = FilmRig.lerp(236.0F, 214.0F, FilmRig.smooth(s / BESIDE));
+			Paint.sprite(graphics, BALL.loop(s * 9.0F), ballX(), ballY(), wide, wide / 2.0F, 0.0F, 0xFFFFFFFF, false);
+			off(graphics);
+		}
+
+		/** What it drags behind it: hot gas, smoke and a thread of light back to the rifle. */
+		private void wake(GuiGraphicsExtractor graphics) {
+			float x = ballX() - 84.0F;
+			float y = ballY() + 5.0F;
+			for (int i = 0; i < 16; i++) {
+				float f = ((i + s * 11.0F) % 16.0F) / 16.0F;
+				float size = 26.0F + 70.0F * f;
+				float px = x + 6.0F - 150.0F * f;
+				float py = y + 9.0F * f + 5.0F * f * (float) Math.sin(i * 2.3F);
+				Paint.sprite(graphics, SMOKE.at(0.1F + 0.6F * f), px, py, size * 1.5F, size, i * 0.9F,
+						FxMath.argb(0.20F * (1.0F - f), FxMath.mix(0xFFC88A, 0x9088B8, FxMath.clamp01(f * 2.0F))), false);
+			}
+			float fire = 1.0F - FxMath.clamp01(s / 0.5F);
+			Shapes.light(graphics, x + 4.0F, y, 34.0F + 60.0F * fire, FxMath.argb(0.55F + 0.35F * fire, FIRELIGHT));
+			Paint.sprite(graphics, STREAK, x - 70.0F, y + 5.0F, 190.0F, 9.0F, 0.07F, FxMath.argb(0.75F, FIRELIGHT), true);
+			Paint.sprite(graphics, STREAK, x - 70.0F, y + 5.0F, 170.0F, 3.0F, 0.07F, FxMath.argb(0.9F, 0xFFF4DC), true);
+			// The muzzle still burns far behind it.
+			Shapes.light(graphics, -10.0F, y + 14.0F, 130.0F, FxMath.argb(0.8F * fire * fire, 0xFF9A40));
+		}
+
+		/** The air it pushes aside: rings around its path, dust that shoots past. */
+		private void rush(GuiGraphicsExtractor graphics) {
+			float x = ballX();
+			float y = ballY();
+			for (int i = 0; i < 4; i++) {
+				float f = (s * 2.6F + i / 4.0F) % 1.0F;
+				float radius = 8.0F + 58.0F * FxMath.easeOutCubic(f);
+				float cx = x + 78.0F - 200.0F * f;
 				graphics.pose().pushMatrix();
-				graphics.pose().translate(x + 10.0F + slide, y + 0.5F);
-				graphics.pose().scale(scale, scale);
-				graphics.text(font, text, 0, 0, FxMath.argb(in * alpha, color), true);
+				graphics.pose().translate(cx, y - 3.0F + 8.0F * f);
+				graphics.pose().scale(0.42F, 1.0F);
+				Shapes.ring(graphics, 0.0F, 0.0F, radius, 1.3F * (1.0F - f) + 0.3F, FxMath.argb(0.22F * (1.0F - f) * FxMath.clamp01(f * 5.0F), 0xD8E4FF));
 				graphics.pose().popMatrix();
-				y += 9.0F;
+			}
+			for (int i = 0; i < 34; i++) {
+				float near = Shapes.hash(i * 3 + 600);
+				float run = Shapes.hash(i * 3 + 601) + s * (1.4F + 3.6F * near);
+				float px = W + 40.0F - (run - (float) Math.floor(run)) * (W + 120.0F);
+				float py = H * Shapes.hash(i * 3 + 602 + 7 * (int) Math.floor(run));
+				float length = 8.0F + 46.0F * near;
+				int color = MOTES[i % MOTES.length];
+				Paint.sprite(graphics, STREAK, px, py, length, 0.7F + 2.2F * near, 0.0F, FxMath.argb(0.22F + 0.25F * (1.0F - near), color), true);
 			}
 		}
-	}
 
-	/** "You hear the sound of something approaching…", as the game says it, while the Scatha comes out of the dark. */
-	private void drawApproach(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
-		if (clock.partAt(t) > INTRO) {
-			return;
+		/** The bullet comes from beside the lens and shrinks towards the head: nearly still in the air. */
+		private void arrival(GuiGraphicsExtractor graphics) {
+			float f = (s - BESIDE) / (clock.length(BULLET) - BESIDE);
+			float way = FilmRig.lerp(0.878F, 0.995F, f * (0.6F + 0.4F * f));
+			float[] at = bullet(way);
+			camera.project(at[0], at[1], at[2], p);
+			float x = p[0];
+			float y = p[1];
+			float size = 0.62F * camera.zoom * p[2];
+			// The thread it leaves in the air.
+			float lastX = x;
+			float lastY = y;
+			for (int i = 1; i <= 14; i++) {
+				float[] back = bullet(way - i * 0.012F);
+				if (camera.depth(back[0], back[1], back[2]) > camera.distance - 0.6F) {
+					break;
+				}
+				camera.project(back[0], back[1], back[2], q);
+				float fade = 1.0F - i / 15.0F;
+				Sprites.bar(graphics, lastX, lastY, q[0], q[1], (0.8F + 2.2F * (1.0F - fade)) * fade, FxMath.argb(0.55F * fade, FxMath.mix(0xB8C4FF, FIRELIGHT, fade)));
+				if (i % 3 == 0) {
+					float grow = (0.10F + 0.35F * (1.0F - fade)) * camera.zoom * q[2];
+					graphics.pose().pushMatrix();
+					graphics.pose().translate(q[0], q[1]);
+					graphics.pose().scale(0.45F, 1.0F);
+					Shapes.ring(graphics, 0.0F, 0.0F, grow, 0.8F, FxMath.argb(0.24F * fade, 0xDCE6FF));
+					graphics.pose().popMatrix();
+				}
+				lastX = q[0];
+				lastY = q[1];
+			}
+			camera.project(at[0], at[1], at[2] + 0.25F, q);
+			float angle = (float) Math.atan2(y - q[1], x - q[0]);
+			Shapes.light(graphics, x, y, 0.55F * size, FxMath.argb(0.55F, FIRELIGHT));
+			Paint.sprite(graphics, BALL.loop(s * 9.0F), x, y, size, size / 2.0F, angle + 0.06F, 0xFFFFFFFF, false);
 		}
-		String text = Component.translatable("rngdropfx.scatha.approach").getString();
-		int shown = Math.min(text.length(), Math.max(0, (int) ((t - 0.15F) * 40.0F)));
-		float fade = 1.0F - FxMath.clamp01((t - clock.start(SCOPE) + 0.25F) / 0.25F);
-		if (shown > 0) {
-			SceneReveal.fitted(graphics, font, text.substring(0, shown), 160.0F, LETTERBOX + 7.0F, 0.8F, FxMath.argb(alpha * fade, 0xFF5555), true);
-		}
-	}
 
-	/** "HEADSHOT!" slammed over the burst. */
-	private void drawHeadshot(GuiGraphicsExtractor graphics, Font font, float t, float alpha) {
-		if (clock.partAt(t) != HEADSHOT) {
-			return;
-		}
-		float since = sinceHit(ScathaPet.HEAD, t);
-		if (since <= 0.0F) {
-			return;
-		}
-		String text = Component.translatable("rngdropfx.scatha.headshot").getString();
-		float pop = since < 0.12F ? 3.6F - 1.0F * (since / 0.12F) : 2.6F;
-		float fade = alpha * (1.0F - FxMath.clamp01((since - 0.65F) / 0.2F));
-		float textWidth = DropAnimation.textWidth(font, text, true) * pop;
-		float[] shake = FilmRig.shake(t, FilmRig.trauma(since, 0.8F, 0.4F));
-		float x = 160.0F - textWidth / 2.0F + shake[0];
-		float y = 26.0F + shake[1];
-		DropAnimation.drawChars(graphics, font, text, x, y, pop, true, fade, 0.6F, t,
-				(index, charCenter) -> FxMath.mix(0xFFD040, RED, FxMath.clamp01(index / Math.max(1.0F, text.length() - 1.0F))));
-		String line = ScathaPet.NAME + "  ·  " + rarity.label();
-		SceneReveal.centered(graphics, font, line.toUpperCase(Locale.ROOT), 160.0F, y + 9.0F * pop + 3.0F, 0.6F, FxMath.argb(fade, 0xFFFFFF), true);
-	}
+		// ----- In front of the actors -----
 
-	/** Bars over and under the picture outside the scope; they slide away for the reveal. */
-	private void drawLetterbox(GuiGraphicsExtractor graphics, float t, int stage, float alpha) {
-		float open = clock.sinceReveal(t) >= 0.0F ? FxMath.easeOutCubic(FxMath.clamp01(clock.sinceReveal(t) / 0.45F)) : 0.0F;
-		if (stage >= SCOPE && stage <= AIM) {
-			return;
+		@Override
+		public void front(GuiGraphicsExtractor graphics) {
+			if (FLIGHT.equals(set)) {
+				onStage(graphics);
+				rush(graphics);
+				off(graphics);
+				return;
+			}
+			on(graphics);
+			if (part < REVEAL) {
+				if (t < gone(ScathaPet.HEAD)) {
+					gaze(graphics);
+				}
+				if (SCOPED.equals(set)) {
+					hits(graphics);
+				}
+				if (part == BULLET) {
+					arrival(graphics);
+				} else if (part == HEADSHOT) {
+					headBurst(graphics);
+				}
+			}
+			bank(graphics, SCOPED.equals(set) ? 96.0F : 124.0F, 78.0F, 15.0F, SCOPED.equals(set) ? 0.12F : 0.22F, 170.0F, HAZE);
+			off(graphics);
+			onStage(graphics);
+			if (SCOPED.equals(set)) {
+				tracers(graphics);
+			} else {
+				FilmDrop.embers(graphics, MOTES, t, part >= REVEAL ? 24 : 18, part >= REVEAL ? clock.revealVisibility(t) : 0.75F);
+			}
+			if (part >= REVEAL) {
+				prize.draw(graphics);
+			}
+			off(graphics);
 		}
-		int bar = Math.round(LETTERBOX * (1.0F - open));
-		if (bar <= 0) {
-			return;
-		}
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
-		Paint.fill(graphics, 0, 0, w, bar, FxMath.argb(alpha, 0x000000));
-		Paint.fill(graphics, 0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
-	}
 
-	// ----- The reveal -----
-
-	private void drawReveal(GuiGraphicsExtractor graphics, Font font, Camera3D camera, float t, Confetti confetti, SceneFrame frame, int width) {
-		float sinceReveal = clock.sinceReveal(t);
-		float alpha = clock.revealVisibility(t);
-		Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.45F * FxMath.clamp01(sinceReveal / 0.5F) * alpha,
-				0x05040A));
-		if (!revealConfetti && confetti != null && RngConfig.get().confetti) {
-			revealConfetti = true;
-			int[] palette = {0xFFFFFF, ACCENT, 0x6CFF4A, 0xB65CFF, 0x4FB8FF, 0xFFA531, 0xFFEE4A};
-			confetti.burst(frame.screenX(160.0F), frame.screenY(58.0F), 110, palette, 1.2F);
-			confetti.rain(width, 50, palette);
+		/** Its eyes, red in the dark. */
+		private void gaze(GuiGraphicsExtractor graphics) {
+			float[] at = part(ScathaPet.HEAD, t);
+			Basis basis = headBasis(at[0], at[1], at[2], at[3], 0.12F * (float) Math.sin(t * 2.4F));
+			float glow = 0.8F + 0.2F * (float) Math.sin(t * 6.0F);
+			if (part >= AIM) {
+				// It has seen you.
+				glow = 1.25F;
+			}
+			for (int side = -1; side <= 1; side += 2) {
+				basis.point(side * 2.0F, -1.0F, -4.6F, p);
+				if (camera.depth(p[0], p[1], p[2]) < camera.depth(at[0], at[1], at[2]) || camera.depth(p[0], p[1], p[2]) > camera.distance - 1.0F) {
+					continue;
+				}
+				camera.project(p[0], p[1], p[2], q);
+				float size = camera.zoom * q[2] * HEAD;
+				Shapes.light(graphics, q[0], q[1], 0.10F * size, FxMath.argb(FxMath.clamp01(0.85F * glow), 0xFF5048));
+				Shapes.light(graphics, q[0], q[1], 0.30F * size, FxMath.argb(0.30F * glow, 0xFF2018));
+				Shapes.disc(graphics, q[0], q[1], Math.max(0.5F, 0.028F * size), FxMath.argb(FxMath.clamp01(glow), 0xFFD0C0));
+			}
 		}
-		float[] head = part(ScathaPet.HEAD, impact(ScathaPet.HEAD));
-		float[] p = new float[3];
-		camera.project(head[0], head[1] + 0.7F, head[2], p);
-		float rise = FxMath.easeOutCubic(FxMath.clamp01(sinceReveal / 0.7F));
-		float itemX = FilmRig.lerp(p[0], 160.0F, rise);
-		float itemY = FilmRig.lerp(p[1], 58.0F, rise);
-		String subtitle = Component.translatable("rngdropfx.scatha.subtitle").getString();
-		SceneReveal.draw(graphics, font, event, dropNumber, fallback, t, sinceReveal, itemX, itemY, 40.0F, 160.0F, 88.0F, alpha, ACCENT, subtitle,
-				true, RngConfig.get().lightRays);
+
+		/** Splinters of crystal thrown from a point: they tumble, flash in the light and stay lying on the ground. */
+		private void splinters(GuiGraphicsExtractor graphics, int seed, int count, float x, float y, float z, int body, float since, float power, float size) {
+			List<ScathaPet.Loot> items = loot.get(body);
+			for (int i = 0; i < count; i++) {
+				int n = seed + i * 7;
+				double around = Math.PI * 2.0 * Shapes.hash(n);
+				float force = power * (0.25F + 0.75F * Shapes.hash(n + 1));
+				float vx = (float) Math.cos(around) * force;
+				float vz = (float) Math.sin(around) * force * 0.8F - 0.25F * power;
+				float vy = power * (0.35F + 0.95F * Shapes.hash(n + 2));
+				float lands = (vy + (float) Math.sqrt(vy * vy + 19.6F * Math.max(0.0F, y - 0.03F))) / 9.8F;
+				float age = Math.min(since, lands);
+				float px = x + vx * age;
+				float py = y + vy * age - 4.9F * age * age;
+				float pz = z + vz * age;
+				if (camera.depth(px, py, pz) > camera.distance - 0.6F) {
+					continue;
+				}
+				float fade = 1.0F - FxMath.clamp01((since - 0.9F - 0.5F * Shapes.hash(n + 3)) / 0.4F);
+				if (fade <= 0.0F) {
+					continue;
+				}
+				camera.project(px, py, pz, p);
+				float length = size * (0.35F + 0.9F * Shapes.hash(n + 4) * Shapes.hash(n + 5)) * camera.zoom * p[2];
+				boolean down = since >= lands;
+				float spin = (float) (around + age * (6.0F + 14.0F * Shapes.hash(n + 6)));
+				float flat = down ? 0.35F : Math.abs((float) Math.cos(age * 11.0F + i)) * 0.38F + 0.08F;
+				ScathaPet.Loot item = items.get(i % items.size());
+				int color = body == ScathaPet.HEAD ? i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xB490FF : 0x5C4A90 : item.gem() >= 0 ? item.gem() : lootColor(body);
+				float cos = (float) Math.cos(spin);
+				float sin = down ? 0.25F * (float) Math.sin(spin) : (float) Math.sin(spin);
+				float ax = p[0] + cos * length;
+				float ay = p[1] + sin * length;
+				float bx = p[0] - cos * length;
+				float by = p[1] - sin * length;
+				float sx = -sin * length * flat;
+				float sy = cos * length * flat * (down ? 0.5F : 1.0F);
+				float glint = down ? 0.0F : (float) Math.pow(Math.abs(Math.sin(age * 9.0F + i * 1.3F)), 8.0);
+				Paint.triangle(graphics, ax, ay, bx, by, p[0] + sx, p[1] + sy, FxMath.argb(fade, FxMath.mix(FxMath.mix(color, 0xFFFFFF, 0.35F), 0xFFFFFF, glint)));
+				Paint.triangle(graphics, ax, ay, bx, by, p[0] - sx, p[1] - sy, FxMath.argb(fade, FxMath.mix(color, 0x0C0618, 0.45F)));
+				if (glint > 0.3F || i % 4 == 0) {
+					Shapes.light(graphics, p[0], p[1], length * (0.9F + 1.4F * glint), FxMath.argb(fade * (0.25F + 0.5F * glint), color));
+				}
+			}
+		}
+
+		/** The body shots: the part bursts into splinters of its crystals, smoke and sparks. */
+		private void hits(GuiGraphicsExtractor graphics) {
+			for (int shot = 0; shot < SHOTS; shot++) {
+				int body = ScathaPet.TAIL - shot;
+				float since = t - impact(body);
+				if (since < 0.0F || since > 1.9F) {
+					continue;
+				}
+				float[] at = part(body, impact(body));
+				int color = lootColor(body);
+				camera.project(at[0], at[1], at[2], p);
+				float x = p[0];
+				float y = p[1];
+				float size = HEAD * camera.zoom * p[2];
+				puffs(graphics, body * 50, 6, at[0], at[1], at[2], since, 0.9F, 0.8F, FxMath.mix(color, 0xFFFFFF, 0.25F), 0x8C82AC);
+				splinters(graphics, 4000 + body * 400, 34, at[0], at[1], at[2], body, since, 3.4F, 0.20F);
+				for (int i = 0; i < 26; i++) {
+					int n = 6000 + body * 200 + i * 5;
+					float own = 0.18F + 0.32F * Shapes.hash(n);
+					if (since < own) {
+						double around = Math.PI * 2.0 * Shapes.hash(n + 1);
+						float force = 2.0F + 5.0F * Shapes.hash(n + 2);
+						spark(graphics, at[0], at[1], at[2] + 0.4F, (float) Math.cos(around) * force, (float) Math.sin(around) * force + 1.0F, 1.5F * Shapes.hash(n + 3), since,
+								own, 0xFFFFFF, color);
+					}
+				}
+				float flash = 1.0F - FxMath.clamp01(since / 0.14F);
+				if (flash > 0.0F) {
+					Shapes.light(graphics, x, y, size * 1.7F * flash, FxMath.argb(flash, FxMath.mix(color, 0xFFFFFF, 0.5F)));
+					Shapes.light(graphics, x, y, size * 0.7F * flash, FxMath.argb(flash, 0xFFFFFF));
+					Paint.sprite(graphics, STREAK, x, y, size * 6.0F * flash, size * 0.22F, 0.0F, FxMath.argb(flash, FxMath.mix(color, 0xFFFFFF, 0.6F)), true);
+				}
+				float after = FxMath.clamp01(since / 0.7F);
+				Shapes.light(graphics, x, y, size * (0.8F + 0.8F * after), FxMath.argb(0.45F * (1.0F - after), color));
+			}
+		}
+
+		/** Smoke that a burst leaves, lit in its colour at first. */
+		private void puffs(GuiGraphicsExtractor graphics, int seed, int count, float x, float y, float z, float since, float own, float spread, int color, int cooled) {
+			for (int i = 0; i < count; i++) {
+				float life = own * (0.8F + 0.6F * Shapes.hash(seed + i * 4));
+				float f = since / life;
+				if (f >= 1.0F) {
+					continue;
+				}
+				float out = FxMath.easeOutCubic(f) * spread;
+				double around = Math.PI * 2.0 * (i + Shapes.hash(seed + i * 4 + 1)) / count;
+				camera.project(x + (float) Math.cos(around) * out * 0.7F, y + (float) Math.sin(around) * out * 0.45F + 0.25F * f, z, p);
+				float size = (0.7F + 1.5F * FxMath.easeOutCubic(f)) * spread * camera.zoom * p[2];
+				Paint.sprite(graphics, SMOKE.at(0.05F + 0.9F * f), p[0], p[1], size, size, i * 1.9F + seed,
+						FxMath.argb(0.34F * (1.0F - f) * FxMath.clamp01(f * 12.0F), FxMath.mix(color, cooled, FxMath.clamp01(f * 2.5F))), false);
+			}
+		}
+
+		/** The bullets of the body shots, a stroke of light from under the scope to the part, and the rifle's smoke. */
+		private void tracers(GuiGraphicsExtractor graphics) {
+			for (int shot = 0; shot < SHOTS; shot++) {
+				int body = ScathaPet.TAIL - shot;
+				float since = t - fireTime(shot);
+				if (since < 0.0F || since > 1.0F) {
+					continue;
+				}
+				if (since < FLIGHT_TIME + 0.09F) {
+					float[] target = face(body, impact(body));
+					camera.project(target[0], target[1], target[2], p);
+					float tx = stageX(p[0]);
+					float ty = stageY(p[1]);
+					float head = FxMath.clamp01(since / FLIGHT_TIME);
+					float tail = Math.max(0.0F, head - 0.6F);
+					float fade = since < FLIGHT_TIME ? 1.0F : 1.0F - (since - FLIGHT_TIME) / 0.09F;
+					float hx = FilmRig.lerp(168.0F, tx, head);
+					float hy = FilmRig.lerp(176.0F, ty, head);
+					float bx = FilmRig.lerp(168.0F, tx, tail);
+					float by = FilmRig.lerp(176.0F, ty, tail);
+					Sprites.bar(graphics, bx, by, hx, hy, 5.0F * (1.0F - 0.6F * head), FxMath.argb(0.30F * fade, FIRELIGHT));
+					Sprites.bar(graphics, bx, by, hx, hy, 1.6F * (1.0F - 0.5F * head), FxMath.argb(0.95F * fade, 0xFFF6DC));
+				}
+				// The flash under the scope and the smoke that drifts across it.
+				float flash = 1.0F - FxMath.clamp01(since / 0.09F);
+				Shapes.light(graphics, 164.0F, 178.0F, 90.0F, FxMath.argb(0.9F * flash, FIRELIGHT));
+				for (int i = 0; i < 4; i++) {
+					float f = since / (0.7F + 0.1F * i);
+					if (f < 1.0F) {
+						float size = 34.0F + 80.0F * f;
+						Paint.sprite(graphics, SMOKE.at(0.1F + 0.8F * f), 140.0F + 18.0F * i + 16.0F * f, 172.0F - 46.0F * FxMath.easeOutCubic(f), size, size, i * 1.4F + shot,
+								FxMath.argb(0.13F * (1.0F - f), 0xC8C0E0), false);
+					}
+				}
+			}
+		}
+
+		/** The head: hit, still for a moment, then it bursts, and what was in it rises as a bright point. */
+		private void headBurst(GuiGraphicsExtractor graphics) {
+			float[] face = face(ScathaPet.HEAD, t);
+			camera.project(face[0], face[1], face[2], p);
+			float size = HEAD * camera.zoom * p[2];
+			if (burst < 0.0F) {
+				float f = s / HOLD;
+				Shapes.light(graphics, p[0], p[1], size * 0.8F * (1.0F - 0.4F * f), FxMath.argb(1.0F, 0xFFF0D8));
+				Shapes.ring(graphics, p[0], p[1], size * (0.15F + 0.9F * FxMath.easeOutCubic(f)), 2.2F * (1.0F - f) + 0.4F, FxMath.argb(0.9F * (1.0F - f), 0xFFFFFF));
+				Paint.sprite(graphics, STREAK, p[0], p[1], size * 7.0F, size * 0.16F, 0.0F, FxMath.argb(1.0F - 0.5F * f, 0xFFE0B0), true);
+				return;
+			}
+			float[] at = part(ScathaPet.HEAD, t);
+			puffs(graphics, 700, 9, at[0], at[1], at[2], burst, 1.0F, 1.15F, 0x8A70CC, 0x3A3158);
+			splinters(graphics, 8000, 90, at[0], at[1], at[2], ScathaPet.HEAD, burst, 4.2F, 0.20F);
+			for (int i = 0; i < 110; i++) {
+				int n = 9000 + i * 5;
+				float own = 0.25F + 0.6F * Shapes.hash(n);
+				if (burst < own) {
+					double around = Math.PI * 2.0 * Shapes.hash(n + 1);
+					float force = 1.5F + 7.0F * Shapes.hash(n + 2);
+					spark(graphics, at[0], at[1], at[2], (float) Math.cos(around) * force, (float) Math.sin(around) * force + 1.2F, 3.0F * (Shapes.hash(n + 3) - 0.4F), burst, own,
+							0xFFFFFF, i % 3 == 0 ? FIRELIGHT : 0xB080FF);
+				}
+			}
+			camera.project(at[0], at[1], at[2], p);
+			float x = p[0];
+			float y = p[1];
+			float flash = 1.0F - FxMath.clamp01(burst / 0.22F);
+			Shapes.light(graphics, x, y, size * 2.1F * flash, FxMath.argb(0.8F * flash, 0xC8A8FF));
+			Shapes.light(graphics, x, y, size * 0.9F * flash, FxMath.argb(flash, 0xFFFFFF));
+			comet(graphics, x, y);
+		}
+
+		/** The pet shoots out of the cloud as a point of light and climbs to the middle of the picture. */
+		private void comet(GuiGraphicsExtractor graphics, float fromX, float fromY) {
+			int color = prize.color();
+			float glow = FxMath.clamp01((burst - 0.15F) / 0.2F);
+			Shapes.light(graphics, fromX, fromY, 26.0F * glow * (1.0F - 0.7F * u), FxMath.argb(0.7F * glow, color));
+			float fly = (burst - 0.34F) / (clock.length(HEADSHOT) - HOLD - 0.34F);
+			if (fly <= 0.0F) {
+				return;
+			}
+			float toX = pictureX(W / 2.0F);
+			float toY = pictureY(prize.y());
+			for (int i = 14; i >= 0; i--) {
+				float f = fly - i * 0.022F;
+				if (f <= 0.0F) {
+					continue;
+				}
+				float e = 1.0F - (1.0F - f) * (1.0F - f);
+				float x = FilmRig.lerp(fromX, toX, f) + 30.0F * (float) Math.sin(Math.PI * f);
+				float y = FilmRig.lerp(fromY, toY, e) - 12.0F * (float) Math.sin(Math.PI * f);
+				float head = 1.0F - i / 15.0F;
+				Shapes.light(graphics, x, y, (3.0F + 9.0F * head) * (0.7F + 0.6F * f), FxMath.argb(0.55F * head, color));
+				if (i == 0) {
+					Shapes.light(graphics, x, y, 6.5F + 5.0F * f, 0xFFFFFFFF);
+					Paint.sprite(graphics, STREAK, x, y, 90.0F * f + 20.0F, 3.0F, 0.0F, FxMath.argb(0.7F * f, color), true);
+				}
+			}
+		}
+
+		// ----- Over the film -----
+
+		/** Sharp over the picture: the scope with its lists, the bars, the titles, the fades. */
+		void titles(GuiGraphicsExtractor graphics, SceneFrame on, float fade) {
+			on.push(graphics);
+			on.clip(graphics);
+			if (SCOPED.equals(set)) {
+				scope(graphics);
+				pops(graphics);
+			}
+			bars(graphics, bars());
+			if (part >= REVEAL) {
+				prize.titles(graphics);
+			} else if (part <= INTRO) {
+				float out = 1.0F - FxMath.clamp01((t - clock.start(SCOPE) + 0.22F) / 0.2F);
+				SceneReveal.fitted(graphics, font, Component.translatable("rngdropfx.scatha.approach").getString(), 160.0F, H - 9.5F, 0.72F,
+						FxMath.argb(out * FxMath.clamp01((t - 0.3F) / 0.3F), 0xE8E0F4), true);
+				FilmDrop.credit(graphics, font, "SCATHA", 160.0F, BARS + 6.0F, 0.9F, 4.0F, t - 0.45F, 0xFF9A90, out);
+			} else if (part == HEADSHOT) {
+				headshotTitle(graphics);
+			}
+			if (fade > 0.01F) {
+				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(fade, 0x000000));
+			}
+			on.unclip(graphics);
+			on.pop(graphics);
+		}
+
+		/** "HEADSHOT!", slammed over the burst. */
+		private void headshotTitle(GuiGraphicsExtractor graphics) {
+			if (burst < 0.0F) {
+				return;
+			}
+			String text = Component.translatable("rngdropfx.scatha.headshot").getString();
+			float slam = 1.0F - FxMath.clamp01(burst / 0.11F);
+			float pop = 2.7F + 1.6F * slam * slam + 0.10F * burst;
+			float seen = 1.0F - FxMath.clamp01((burst - 0.62F) / 0.2F);
+			float textWidth = DropAnimation.textWidth(font, text, true) * pop;
+			float[] shake = FilmRig.shake(t, FilmRig.trauma(burst, 0.7F, 0.35F));
+			float x = 160.0F - textWidth / 2.0F + shake[0];
+			float y = 27.0F - 4.0F * slam + shake[1];
+			// Red and cyan slip apart as it hits, then they fall into place.
+			float slip = 5.0F * (float) Math.exp(-burst * 11.0F);
+			if (slip > 0.15F) {
+				DropAnimation.drawChars(graphics, font, text, x - slip, y, pop, true, 0.55F * seen, 0.0F, t, (i, center) -> 0xFF2A3C, false);
+				DropAnimation.drawChars(graphics, font, text, x + slip, y, pop, true, 0.55F * seen, 0.0F, t, (i, center) -> 0x28D8FF, false);
+			}
+			DropAnimation.drawChars(graphics, font, text, x, y, pop, true, seen, 0.0F, t, (i, center) -> FxMath.mix(0xFFFFFF, 0xFF5048, FxMath.clamp01(burst * 2.4F)));
+			float line = FxMath.easeOutCubic(FxMath.clamp01((burst - 0.06F) / 0.2F));
+			Paint.sprite(graphics, STREAK, 160.0F, y + 9.0F * pop + 2.0F, textWidth * 1.25F * line, 2.4F, 0.0F, FxMath.argb(seen, 0xFF8A70), true);
+			String kind = (ScathaPet.NAME + "  ·  " + rarity.label()).toUpperCase(Locale.ROOT);
+			FilmDrop.credit(graphics, font, kind, 160.0F, y + 9.0F * pop + 6.0F, 0.55F, 2.5F, burst - 0.12F, 0xF0E8FF, seen);
+		}
+
+		/** The scope: darkness around a round view with the glass' own reflections, a fine reticle, the lists beside it. */
+		private void scope(GuiGraphicsExtractor graphics) {
+			// Raising it to the eye: the view opens out of the dark.
+			float raise = part == SCOPE ? FxMath.easeOutCubic(FxMath.clamp01(s / 0.28F)) : 1.0F;
+			float kick = recoil(t);
+			float cx = SCOPE_X + 0.10F * kick * FilmRig.noise(t * 3.0F, 41);
+			float cy = SCOPE_Y - 0.22F * kick;
+			float r = SCOPE_R * FilmRig.lerp(1.55F, 1.0F, raise) * (1.0F - 0.0022F * kick);
+			float outer = 262.0F;
+			Shapes.ring(graphics, cx, cy, (r + outer) / 2.0F, outer - r, 0xFF050409);
+			// The tube: turned metal that catches the hall's colours.
+			Shapes.ring(graphics, cx, cy, r + 7.0F, 7.0F, 0xFF0D0B14);
+			Shapes.ring(graphics, cx, cy, r + 3.6F, 0.8F, 0xFF262233);
+			Shapes.ring(graphics, cx, cy, r + 10.6F, 0.6F, 0xFF1C1928);
+			arc(graphics, cx, cy, r + 6.8F, 4.4F, -2.5F, 1.1F, VIOLET, 0.34F);
+			arc(graphics, cx, cy, r + 6.8F, 4.4F, 0.5F, 0.9F, CYAN, 0.26F);
+			float fire = muzzle();
+			if (fire > 0.0F) {
+				arc(graphics, cx, cy, r + 6.8F, 5.4F, 1.6F, 1.3F, FIRELIGHT, 0.9F * fire);
+			}
+			// The eye's own shadow at the rim, and the coloured fringe of the glass.
+			band(graphics, cx, cy, r - 9.0F, r, 0x33020104, 0xC8020104);
+			band(graphics, cx, cy, r - 26.0F, r - 9.0F, 0x00020104, 0x33020104);
+			Shapes.ring(graphics, cx, cy, r - 0.4F, 0.8F, FxMath.argb(0.35F, 0x6A7CFF));
+			arc(graphics, cx, cy, r - 6.0F, 2.2F, -2.2F, 0.7F, 0xDCE8FF, 0.16F);
+			arc(graphics, cx, cy, r - 10.0F, 1.2F, -2.1F, 0.45F, 0xDCE8FF, 0.12F);
+			if (raise < 0.6F) {
+				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(1.0F - raise / 0.6F, 0x000000));
+				return;
+			}
+			reticle(graphics, cx, cy, r);
+			float in = FxMath.clamp01((raise - 0.6F) / 0.4F);
+			status(graphics, in);
+			feed(graphics, in);
+		}
+
+		/** A ring whose colour changes from its inner to its outer edge. */
+		private static void band(GuiGraphicsExtractor graphics, float cx, float cy, float in, float out, int inner, int outer) {
+			int steps = 96;
+			float c0 = 1.0F;
+			float s0 = 0.0F;
+			for (int i = 1; i <= steps; i++) {
+				double angle = Math.PI * 2.0 * i / steps;
+				float c1 = (float) Math.cos(angle);
+				float s1 = (float) Math.sin(angle);
+				Paint.quad(graphics, cx + c0 * in, cy + s0 * in, cx + c1 * in, cy + s1 * in, cx + c1 * out, cy + s1 * out, cx + c0 * out, cy + s0 * out, inner, inner, outer,
+						outer);
+				c0 = c1;
+				s0 = s1;
+			}
+		}
+
+		/** A band of light on a ring, fading out to both ends. */
+		private static void arc(GuiGraphicsExtractor graphics, float cx, float cy, float radius, float width, float middle, float half, int color, float alpha) {
+			int steps = 18;
+			for (int i = 0; i < steps; i++) {
+				float a = middle - half + 2.0F * half * i / steps;
+				float b = middle - half + 2.0F * half * (i + 1) / steps;
+				int from = FxMath.argb(alpha * (float) Math.pow(Math.cos((a - middle) / half * Math.PI / 2.0), 2.0), color);
+				int to = FxMath.argb(alpha * (float) Math.pow(Math.cos((b - middle) / half * Math.PI / 2.0), 2.0), color);
+				float in = radius - width / 2.0F;
+				float out = radius + width / 2.0F;
+				Paint.quad(graphics, cx + in * (float) Math.cos(a), cy + in * (float) Math.sin(a), cx + in * (float) Math.cos(b), cy + in * (float) Math.sin(b),
+						cx + out * (float) Math.cos(b), cy + out * (float) Math.sin(b), cx + out * (float) Math.cos(a), cy + out * (float) Math.sin(a), from, to,
+						to & 0xFFFFFF, from & 0xFFFFFF);
+			}
+		}
+
+		private void reticle(GuiGraphicsExtractor graphics, float cx, float cy, float r) {
+			int ink = 0xE6060509;
+			float inner = r * 0.40F;
+			// Thick posts from the edge, a thin cross in the middle with a scale on it.
+			Sprites.bar(graphics, cx - r, cy, cx - inner, cy, 1.8F, ink);
+			Sprites.bar(graphics, cx + inner, cy, cx + r, cy, 1.8F, ink);
+			Sprites.bar(graphics, cx, cy + inner, cx, cy + r, 1.8F, ink);
+			Sprites.bar(graphics, cx - inner, cy, cx - 2.6F, cy, 0.45F, ink);
+			Sprites.bar(graphics, cx + 2.6F, cy, cx + inner, cy, 0.45F, ink);
+			Sprites.bar(graphics, cx, cy - r, cx, cy - 2.6F, 0.45F, ink);
+			Sprites.bar(graphics, cx, cy + 2.6F, cx, cy + inner, 0.45F, ink);
+			for (int i = 1; i <= 8; i++) {
+				float at = i * inner / 8.5F;
+				float tick = i % 2 == 0 ? 2.0F : 1.1F;
+				Sprites.bar(graphics, cx - at, cy - tick, cx - at, cy + tick, 0.4F, ink);
+				Sprites.bar(graphics, cx + at, cy - tick, cx + at, cy + tick, 0.4F, ink);
+				Sprites.bar(graphics, cx - tick, cy + at, cx + tick, cy + at, 0.4F, ink);
+			}
+			boolean held = part == AIM;
+			float beat = held ? (float) Math.exp(-(s % 0.36F) / 0.36F * 4.0F) : 0.3F;
+			Shapes.light(graphics, cx, cy, held ? 5.0F + 3.0F * beat : 3.0F, FxMath.argb(held ? 0.7F : 0.35F, 0xFF3028));
+			Shapes.disc(graphics, cx, cy, held ? 0.95F : 0.7F, 0xFFFF5A4A);
+			if (held) {
+				// The corners close in on the head.
+				float close = FilmRig.smooth(s / 0.45F);
+				float half = FilmRig.lerp(44.0F, 26.0F, close);
+				int color = FxMath.argb(0.9F * close, 0xFF5A4A);
+				for (int i = 0; i < 4; i++) {
+					float sx = i % 2 == 0 ? -1.0F : 1.0F;
+					float sy = i < 2 ? -1.0F : 1.0F;
+					Sprites.bar(graphics, cx + sx * half, cy + sy * half, cx + sx * (half - 7.0F), cy + sy * half, 0.8F, color);
+					Sprites.bar(graphics, cx + sx * half, cy + sy * half, cx + sx * half, cy + sy * (half - 7.0F), 0.8F, color);
+				}
+			}
+		}
+
+		/** Left of the scope: its name, the five parts with the ones shot off, how far it is. */
+		private void status(GuiGraphicsExtractor graphics, float alpha) {
+			float x = 37.0F;
+			FilmDrop.credit(graphics, font, "SCATHA", x, 24.0F, 0.7F, 2.6F, t - clock.start(SCOPE) - 0.15F, 0xFF9A90, alpha);
+			SceneReveal.centered(graphics, font, "Lv181", x, 33.5F, 0.42F, FxMath.argb(0.6F * alpha, 0xB8B0C8), false);
+			for (int body = 0; body < ScathaPet.PARTS; body++) {
+				float since = t - impact(body);
+				boolean lost = since >= 0.0F;
+				float left = x - 27.0F + body * 11.0F;
+				float top = 41.0F + (lost ? 0.0F : 1.2F * (float) Math.sin(t * 3.0F + body));
+				int color = body == ScathaPet.HEAD ? 0xFF7A6A : lootColor(body);
+				float flash = lost ? 1.0F - FxMath.clamp01(since / 0.25F) : 0.0F;
+				int high = FxMath.mix(lost ? 0x1A1624 : FxMath.mix(0x4A4262, color, 0.35F), 0xFFFFFF, flash);
+				int low = FxMath.mix(lost ? 0x100D18 : 0x2A2440, 0xFFFFFF, flash);
+				Paint.quad(graphics, left, top, left + 9.0F, top, left + 9.0F, top + 9.0F, left, top + 9.0F, FxMath.argb(alpha, high), FxMath.argb(alpha, high),
+						FxMath.argb(alpha, low), FxMath.argb(alpha, low));
+				if (body == ScathaPet.HEAD) {
+					Paint.rect(graphics, left + 2.0F, top + 3.5F, left + 3.5F, top + 5.0F, FxMath.argb(alpha, RED));
+					Paint.rect(graphics, left + 5.5F, top + 3.5F, left + 7.0F, top + 5.0F, FxMath.argb(alpha, RED));
+				} else if (!lost) {
+					Paint.rect(graphics, left + 3.0F, top + 3.0F, left + 6.0F, top + 6.0F, FxMath.argb(alpha, color));
+				}
+				if (lost) {
+					float f = FxMath.clamp01(since / 0.15F);
+					Sprites.bar(graphics, left + 1.5F, top + 1.5F, left + 1.5F + 6.0F * f, top + 1.5F + 6.0F * f, 0.9F, FxMath.argb(alpha, RED));
+					Sprites.bar(graphics, left + 7.5F, top + 1.5F, left + 7.5F - 6.0F * f, top + 1.5F + 6.0F * f, 0.9F, FxMath.argb(alpha, RED));
+				}
+			}
+			float[] target = aim(t, part);
+			float dx = target[0] - EYE[0];
+			float dy = target[1] - EYE[1];
+			float dz = target[2] - EYE[2];
+			String range = String.format(Locale.ROOT, "%.1f m", Math.sqrt(dx * dx + dy * dy + dz * dz));
+			SceneReveal.centered(graphics, font, range, x, 142.0F, 0.75F, FxMath.argb(0.9F * alpha, 0xF0ECF8), false);
+			SceneReveal.centered(graphics, font, String.format(Locale.ROOT, "×%.1f", lens() / 130.0F), x, 151.0F, 0.5F, FxMath.argb(0.6F * alpha, 0xB8B0C8), false);
+		}
+
+		/** The place of a line in the loot list. */
+		private float slot(int body, int index) {
+			int line = index;
+			for (int before = ScathaPet.TAIL; before > body; before--) {
+				line += loot.get(before).size();
+			}
+			return 39.0F + 11.0F * line;
+		}
+
+		/** Right of the scope: every item so far, as it flies in from the parts. */
+		private void feed(GuiGraphicsExtractor graphics, float alpha) {
+			FilmDrop.credit(graphics, font, Component.translatable("rngdropfx.scatha.loot").getString(), 283.0F, 24.0F, 0.6F, 2.6F, t - clock.start(SCOPE) - 0.25F, 0xD8D0F0, alpha);
+			for (int body = ScathaPet.TAIL; body > ScathaPet.HEAD; body--) {
+				List<ScathaPet.Loot> items = loot.get(body);
+				for (int i = 0; i < items.size(); i++) {
+					float since = t - impact(body) - ARRIVES - 0.05F * i;
+					if (since < 0.0F) {
+						continue;
+					}
+					ScathaPet.Loot item = items.get(i);
+					float y = slot(body, i);
+					float bump = 1.0F + 0.35F * (1.0F - FxMath.clamp01(since / 0.16F));
+					ItemImages.draw(graphics, item.name(), fallback, FEED_X, y, 9.0F * bump);
+					int color = item.gem() >= 0 ? FxMath.mix(item.gem(), 0xFFFFFF, 0.25F) : FxMath.mix(item.color(), 0xFFFFFF, 0.15F);
+					String text = item.count() + "× " + shortName(item.name());
+					float scale = Math.min(0.5F, 55.0F / Math.max(1.0F, font.width(text)));
+					float in = FxMath.easeOutCubic(FxMath.clamp01(since / 0.2F));
+					graphics.pose().pushMatrix();
+					graphics.pose().translate(FEED_X + 7.0F + 6.0F * (1.0F - in), y - 4.0F * scale);
+					graphics.pose().scale(scale, scale);
+					graphics.text(font, text, 0, 0, FxMath.argb(in * alpha, color), true);
+					graphics.pose().popMatrix();
+				}
+			}
+		}
+
+		/** What a part drops jumps out of it, says how many it is and flies into the list. */
+		private void pops(GuiGraphicsExtractor graphics) {
+			for (int body = ScathaPet.TAIL; body > ScathaPet.HEAD; body--) {
+				float since = t - impact(body);
+				if (since < 0.0F || since > ARRIVES + 0.2F) {
+					continue;
+				}
+				float[] at = part(body, impact(body));
+				camera.project(at[0], at[1], at[2], p);
+				float x = stageX(p[0]);
+				float y = stageY(p[1]);
+				List<ScathaPet.Loot> items = loot.get(body);
+				for (int i = 0; i < items.size(); i++) {
+					ScathaPet.Loot item = items.get(i);
+					float own = since - 0.05F * i;
+					if (own < 0.0F || own >= ARRIVES) {
+						continue;
+					}
+					float out = FxMath.easeOutCubic(FxMath.clamp01(own / 0.22F));
+					float midX = x + (i - (items.size() - 1) / 2.0F) * 30.0F * out;
+					float midY = y - 30.0F * out;
+					float fly = FilmRig.smooth((own - 0.26F) / (ARRIVES - 0.26F));
+					float px = FilmRig.lerp(midX, FEED_X, fly);
+					float py = FilmRig.lerp(midY, slot(body, i), fly) - 14.0F * (float) Math.sin(Math.PI * fly);
+					int color = item.gem() >= 0 ? item.gem() : item.color();
+					Shapes.light(graphics, px, py, 13.0F, FxMath.argb(0.55F * out, color));
+					ItemImages.draw(graphics, item.name(), fallback, px, py, FilmRig.lerp(17.0F, 9.0F, fly) * out);
+					float text = out * (1.0F - FxMath.clamp01(fly * 4.0F));
+					SceneReveal.centered(graphics, font, "+" + item.count(), px, py + 9.0F, 0.7F, FxMath.argb(text, FxMath.mix(color, 0xFFFFFF, 0.4F)), true);
+				}
+			}
+		}
 	}
 }

@@ -1,9 +1,9 @@
 #version 330
 
-// The laboratory: exposure, the soft shoulder and deep toe of film stock, violet blue shadows against warm lights,
+// The laboratory: exposure, the soft shoulder and deep toe of film stock, cold shadows against warm lights,
 // halation around bright edges, a vignette, a trace of lens fringes and moving grain. Red: exposure, 0.5 as it was
 // shot, 1 four times as bright; green: how much colour is left, 1 for all; blue: height of the wide-screen bars,
-// 1 for a quarter of the picture.
+// 1 for a quarter of the picture; alpha: the film stock, 0.5 with the blue shadows of a night on earth, 1 with violet.
 
 #moj_import <minecraft:globals.glsl>
 
@@ -53,10 +53,11 @@ void main() {
     color = pow(color, vec3(1.0 / 2.2));
     float luma = dot(color, LUMA);
     color = mix(vec3(luma), color, vertexColor.g * 1.12);
-    vec3 cold = vec3(0.90, 0.92, 1.14);
-    vec3 warm = vec3(1.05, 0.995, 0.955);
+    float violet = clamp(vertexColor.a * 2.0 - 1.0, 0.0, 1.0);
+    vec3 cold = mix(vec3(0.90, 0.98, 1.08), vec3(0.90, 0.92, 1.14), violet);
+    vec3 warm = mix(vec3(1.05, 1.0, 0.93), vec3(1.05, 0.995, 0.955), violet);
     color *= mix(cold, warm, smoothstep(0.08, 0.80, luma));
-    color += vec3(0.006, 0.003, 0.018) * (1.0 - luma);
+    color += mix(vec3(0.001, 0.005, 0.010), vec3(0.006, 0.003, 0.018), violet) * (1.0 - luma);
 
     color *= 1.0 - 0.46 * smoothstep(0.26, 0.80, length(centred * vec2(1.0, 0.80)));
     float noise = hash(texCoord0 * size + vec2(GameTime * 7919.0, GameTime * 4241.0)) - 0.5;

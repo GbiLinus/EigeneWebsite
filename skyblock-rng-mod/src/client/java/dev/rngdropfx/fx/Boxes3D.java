@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.joml.Matrix3x2f;
 
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
@@ -245,8 +246,31 @@ final class Boxes3D {
 		if (mirror ? cross > -0.02F : cross < 0.02F) {
 			return;
 		}
+		if (camera.lamps != null) {
+			nx /= length;
+			ny /= length;
+			nz /= length;
+			lit(graphics, camera, pa, pb, pc, worldA, worldB, worldC, nx, ny, nz, skin, u, v, w, h, tint, alpha, decal);
+			return;
+		}
 		float light = Camera3D.light(nx / length, ny / length, nz / length);
 		texture(graphics, pa[0], pa[1], pb[0], pb[1], pc[0], pc[1], skin, u, v, w, h, Camera3D.shaded(camera.inDaylight(tint), light, alpha), decal);
+	}
+
+	/** A face in the light of the scene's lamps: brighter towards them. */
+	private static void lit(GuiGraphicsExtractor graphics, Camera3D camera, float[] pa, float[] pb, float[] pc, float[] a, float[] b, float[] c,
+			float nx, float ny, float nz, Skin skin, int u, int v, int w, int h, int tint, float alpha, Decal decal) {
+		int topLeft = camera.lit(tint, a[0], a[1], a[2], nx, ny, nz, alpha);
+		int topRight = camera.lit(tint, b[0], b[1], b[2], nx, ny, nz, alpha);
+		int bottomLeft = camera.lit(tint, c[0], c[1], c[2], nx, ny, nz, alpha);
+		int bottomRight = camera.lit(tint, b[0] + c[0] - a[0], b[1] + c[1] - a[1], b[2] + c[2] - a[2], nx, ny, nz, alpha);
+		graphics.pose().pushMatrix();
+		graphics.pose().mul(new Matrix3x2f((pb[0] - pa[0]) / w, (pb[1] - pa[1]) / w, (pc[0] - pa[0]) / h, (pc[1] - pa[1]) / h, pa[0], pa[1]));
+		Paint.texture(graphics, skin.texture(), skin.width(), skin.height(), u, v, w, h, 0.0F, 0.0F, topLeft, topRight, bottomRight, bottomLeft);
+		if (decal != null) {
+			decal.draw(graphics);
+		}
+		graphics.pose().popMatrix();
 	}
 
 	/** Draws a texture region onto a parallelogram on the stage: (0, 0) at A, (w, 0) at B, (0, h) at C. */

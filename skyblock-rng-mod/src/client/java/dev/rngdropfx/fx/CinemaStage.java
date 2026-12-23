@@ -42,6 +42,13 @@ final class CinemaStage {
 	private static final RenderPipeline SPLIT = FxPipelines.quads("cine_split", BlendFunction.TRANSLUCENT, "cine_split");
 	private static final RenderPipeline GRADE = FxPipelines.quads("cine_grade", BlendFunction.TRANSLUCENT, "cine_grade");
 
+	/** The colours of a {@link #lamp}; what lies between two neighbours is a mixture of them. */
+	static final float MOON = 0.0F;
+	static final float FIRE = 0.5F;
+	static final float BLOOD = 1.0F;
+	static final float FROST = 1.5F;
+	static final float LANTERN = 2.0F;
+
 	/** A lamp that is not switched on: the actor is shown as it was drawn. */
 	static final int UNLIT = 0;
 
@@ -92,6 +99,8 @@ final class CinemaStage {
 		/** Stops brighter (or darker) than it was shot, -2 to 2; how much colour is left; height of each bar (GUI units). */
 		float exposure;
 		float colour = 1.0F;
+		/** The film in the camera: 1 turns the shadows violet, 0 leaves them the cold blue of a night on earth. */
+		float violet = 1.0F;
 		float bars;
 	}
 
@@ -109,6 +118,10 @@ final class CinemaStage {
 		/** At most two, the one farther away first. */
 		List<Actor> actors();
 
+		/** What stands behind the second actor but in front of the first. */
+		default void between(GuiGraphicsExtractor graphics) {
+		}
+
 		/** Everything in front of the actors. */
 		void front(GuiGraphicsExtractor graphics);
 
@@ -124,11 +137,11 @@ final class CinemaStage {
 	 * @param angle    where it is around the actor as seen on the picture, in radians against the clock from the right
 	 * @param strength how bright the edge towards it is, 0 to 1
 	 * @param dark     how dark the side towards the camera is, 0 to 1
-	 * @param color    0 for moonlight, 0.5 for the void's fire, 1 for the red of Ferocity
+	 * @param color    {@link #MOON} to {@link #LANTERN}
 	 */
 	static int lamp(float angle, float strength, float dark, float color) {
 		float turn = angle / ((float) Math.PI * 2.0F);
-		return channels(turn - (float) Math.floor(turn), Math.max(0.004F, strength), dark, color);
+		return channels(turn - (float) Math.floor(turn), Math.max(0.004F, strength), dark, color / LANTERN);
 	}
 
 	/**
@@ -149,8 +162,15 @@ final class CinemaStage {
 	static void plain(GuiGraphicsExtractor graphics, Scene scene) {
 		scene.scenery(graphics);
 		scene.behind(graphics);
-		for (Actor actor : scene.actors()) {
-			actor.draw().accept(graphics);
+		List<Actor> actors = scene.actors();
+		for (int i = 0; i < actors.size(); i++) {
+			actors.get(i).draw().accept(graphics);
+			if (i == 0) {
+				scene.between(graphics);
+			}
+		}
+		if (actors.isEmpty()) {
+			scene.between(graphics);
 		}
 		scene.front(graphics);
 	}
@@ -234,6 +254,14 @@ final class CinemaStage {
 				int lamp = actors.get(i).lamp();
 				stage.blit(cast[i], lamp == UNLIT ? RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA : LIGHT, lamp == UNLIT ? 0xFFFFFFFF : lamp);
 				graphics.nextStratum();
+				if (i == 0) {
+					scene.between(graphics);
+					graphics.nextStratum();
+				}
+			}
+			if (cast.length == 0) {
+				scene.between(graphics);
+				graphics.nextStratum();
 			}
 			scene.front(graphics);
 		});
@@ -279,7 +307,7 @@ final class CinemaStage {
 			film = pass(stage, film, other, SPLIT, channels(look.splitAngle / 180.0F + 0.5F, look.split, look.cutGlow, Math.max(0.02F, look.cutRun)));
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		return pass(stage, film, other, GRADE, channels(look.exposure / 4.0F + 128.0F / 255.0F, look.colour, look.bars / height * 4.0F, 1.0F));
+		return pass(stage, film, other, GRADE, channels(look.exposure / 4.0F + 128.0F / 255.0F, look.colour, look.bars / height * 4.0F, 0.5F + 0.5F * look.violet));
 	}
 
 	private static RenderTarget pass(FilmStage stage, RenderTarget from, RenderTarget to, RenderPipeline pipeline, int color) {

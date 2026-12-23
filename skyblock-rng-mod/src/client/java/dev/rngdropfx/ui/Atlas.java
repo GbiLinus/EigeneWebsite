@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -36,9 +37,18 @@ public final class Atlas {
 	/** The usage flags of the game's own pictures: written to and drawn from. */
 	private static final int USAGE = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
 	private static final long KEEP_NANOS = 180_000_000_000L;
+	/** A painted set is as big as the screen: it goes soon after its film. */
+	private static final long KEEP_PLATE_NANOS = 45_000_000_000L;
+
+	/**
+	 * A sheet comes in its full size, half and a quarter of it: a picture shown small is drawn from a smaller one, which
+	 * is calmer to look at and less work.
+	 */
+	private static final int SIZES = 3;
 
 	private static final Map<String, Page> PAGES = new HashMap<>();
 	private static final Map<String, Flipbook> BOOKS = new HashMap<>();
+	private static final Map<String, Plate> PLATES = new HashMap<>();
 	private static final Page COMMON;
 	private static boolean warm;
 	private static final ExecutorService READER = Executors.newSingleThreadExecutor(runnable -> {
@@ -69,32 +79,64 @@ public final class Atlas {
 			JsonObject page = entry.getValue().getAsJsonObject();
 			int width = page.get("width").getAsInt();
 			int height = page.get("height").getAsInt();
-			PAGES.put(entry.getKey(), new Page(entry.getKey(), width, height, 2.0F / width, 2.0F / height, page.has("wet")));
+			Page sheet = new Page(entry.getKey(), width, height, 2.0F / width, 2.0F / height, page.has("wet"));
+			sheet.photo = page.has("photo");
+			sheet.within = !page.has("glows");
+			PAGES.put(entry.getKey(), sheet);
 		}
 		for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("pictures").entrySet()) {
 			JsonObject picture = entry.getValue().getAsJsonObject();
 			Page page = PAGES.get(picture.get("page").getAsString());
-			int frames = picture.has("frames") ? picture.get("frames").getAsInt() : 1;
-			int columns = picture.has("columns") ? picture.get("columns").getAsInt() : 1;
-			int x = picture.get("x").getAsInt();
-			int y = picture.get("y").getAsInt();
-			int w = picture.get("w").getAsInt();
-			int h = picture.get("h").getAsInt();
-			int step = picture.has("step") ? picture.get("step").getAsInt() : 0;
-			Sprite[] sprites = new Sprite[frames];
-			for (int i = 0; i < frames; i++) {
-				float left = x + (i % columns) * (w + step);
-				float top = y + (i / columns) * (h + step);
+			JsonArray size = picture.getAsJsonArray("size");
+			float w = size.get(0).getAsInt();
+			float h = size.get(1).getAsInt();
+			JsonArray frames = picture.getAsJsonArray("frames");
+			Sprite[] sprites = new Sprite[frames.size()];
+			for (int i = 0; i < sprites.length; i++) {
+				// Where it is on the sheet, how big, and where in the whole picture; the empty rest was cut away.
+				JsonArray frame = frames.get(i).getAsJsonArray();
+				int x = frame.get(0).getAsInt();
+				int y = frame.get(1).getAsInt();
+				int across = frame.get(2).getAsInt();
+				int down = frame.get(3).getAsInt();
+				int left = frame.get(4).getAsInt();
+				int top = frame.get(5).getAsInt();
 				// Half a texel inside, so the neighbour does not bleed in when the picture is stretched.
-				sprites[i] = new Sprite(page, (left + 0.5F) / page.width, (top + 0.5F) / page.height, (left + w - 0.5F) / page.width,
-						(top + h - 0.5F) / page.height);
+				sprites[i] = new Sprite(page, (x + 0.5F) / page.width, (y + 0.5F) / page.height, (x + across - 0.5F) / page.width,
+						(y + down - 0.5F) / page.height, (left + 0.5F) / w, (top + 0.5F) / h, (left + across - 0.5F) / w, (top + down - 0.5F) / h);
 			}
 			BOOKS.put(entry.getKey(), new Flipbook(sprites));
 		}
+		if (root.has("plates")) {
+			for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("plates").entrySet()) {
+				Plate plate = Plate.read(entry.getKey(), entry.getValue().getAsJsonObject());
+				PLATES.put(entry.getKey(), plate);
+				PAGES.put("plate " + entry.getKey(), plate.picture.page());
+				if (plate.cutout != null) {
+					PAGES.put("cutout " + entry.getKey(), plate.cutout.page());
+				}
+			}
+		}
 	}
 
-	/** One picture on a sheet. */
-	public record Sprite(Page page, float u0, float v0, float u1, float v1) {
+	/**
+	 * One picture on a sheet.
+	 *
+	 * @param left what part of the picture is on the sheet, 0 to 1, with {@code top}, {@code right} and {@code bottom}: around it
+	 *             the picture is empty
+	 */
+	public record Sprite(Page page, float u0, float v0, float u1, float v1, float left, float top, float right, float bottom) {
+		/** A part of the picture, its corners from 0 to 1. */
+		public Sprite piece(float fromX, float fromY, float toX, float toY) {
+			float x0 = Math.max(fromX, left);
+			float y0 = Math.max(fromY, top);
+			float x1 = Math.max(x0, Math.min(toX, right));
+			float y1 = Math.max(y0, Math.min(toY, bottom));
+			float across = (u1 - u0) / (right - left);
+			float down = (v1 - v0) / (bottom - top);
+			return new Sprite(page, u0 + (x0 - left) * across, v0 + (y0 - top) * down, u0 + (x1 - left) * across, v0 + (y1 - top) * down,
+					(x0 - fromX) / (toX - fromX), (y0 - fromY) / (toY - fromY), (x1 - fromX) / (toX - fromX), (y1 - fromY) / (toY - fromY));
+		}
 	}
 
 	/** The pictures of a short film, in order; a single picture is a film of one. */
@@ -163,6 +205,49 @@ public final class Atlas {
 		}
 	}
 
+	/** A painted set by its name, or null. */
+	public static Plate plate(String name) {
+		return PLATES.get(name);
+	}
+
+	/**
+	 * Reads painted sets in the background.
+	 *
+	 * @param pixels how wide the film is on the screen: for a small window half the size is enough, and looks cleaner
+	 */
+	public static void preparePlates(float pixels, String... names) {
+		for (String name : names) {
+			Plate plate = PLATES.get(name);
+			if (plate != null) {
+				plate.request(pixels * Plate.REACH < plate.picture.page().width * 0.55F);
+			}
+		}
+	}
+
+	/** Whether pictures are still being read. Used by the automated client test. */
+	public static boolean busy() {
+		for (Page page : PAGES.values()) {
+			if (page.reading || page.decoded != null) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	static byte[] bytes(String file) throws IOException {
+		try (InputStream in = Atlas.class.getResourceAsStream(FOLDER + file)) {
+			if (in == null) {
+				throw new IOException(file + " is missing");
+			}
+			return in.readAllBytes();
+		}
+	}
+
+	/** Reads on the background thread. */
+	static void read(Runnable job) {
+		READER.execute(job);
+	}
+
 	/** Hands sheets that were read to the graphics card (one per call) and takes back those not used for long. Render thread. */
 	public static void tick() {
 		if (!warm) {
@@ -176,7 +261,7 @@ public final class Atlas {
 			if (!uploaded && page.decoded != null) {
 				page.upload();
 				uploaded = true;
-			} else if (page != COMMON && page.setup != null && now - page.usedAt > KEEP_NANOS) {
+			} else if (page != COMMON && page.setup != null && now - page.usedAt > (page.plate == null ? KEEP_NANOS : KEEP_PLATE_NANOS)) {
 				page.close();
 			}
 		}
@@ -190,13 +275,27 @@ public final class Atlas {
 		private final float whiteU;
 		private final float whiteV;
 		private final boolean wet;
-		private volatile NativeImage decoded;
+		/** Kept as two JPEG pictures instead of a PNG: its colours and its cover. */
+		private boolean photo;
+		/** Whether no colour on it is brighter than its cover. */
+		private boolean within;
+		/** The painted set it belongs to, which reads it; null for a sheet. */
+		private Plate plate;
+		/** Whether it was read at half its size. */
+		private boolean halved;
+		/** The picture that was read, and after it the same picture at half and at a quarter of its size. */
+		private volatile NativeImage[] decoded;
 		private volatile boolean reading;
-		private boolean failed;
+		private volatile boolean failed;
 		private GpuTexture texture;
 		private GpuTextureView view;
 		private TextureSetup setup;
 		private long usedAt;
+
+		Page(String name, int width, int height, Plate plate) {
+			this(name, width, height, -1.0F, -1.0F, false);
+			this.plate = plate;
+		}
 
 		private Page(String name, int width, int height, float whiteU, float whiteV, boolean wet) {
 			this.name = name;
@@ -212,6 +311,19 @@ public final class Atlas {
 			return wet;
 		}
 
+		/** Whether plain shapes can be drawn from it: a painted set has no white spot. */
+		boolean white() {
+			return whiteU >= 0.0F;
+		}
+
+		int width() {
+			return width;
+		}
+
+		int height() {
+			return height;
+		}
+
 		float whiteU() {
 			return whiteU;
 		}
@@ -220,7 +332,32 @@ public final class Atlas {
 			return whiteV;
 		}
 
+		/** Whether it should be read now, at this size; if so, it counts as being read. */
+		boolean claim(boolean half) {
+			if (reading || failed || decoded != null || setup != null && (half || !halved)) {
+				return false;
+			}
+			if (setup != null) {
+				// It was read for a small window and is now shown big.
+				close();
+			}
+			halved = half;
+			reading = true;
+			return true;
+		}
+
+		/** What the background thread made of it; null if it could not. */
+		void deliver(NativeImage image) {
+			decoded = image == null ? null : new NativeImage[] {image};
+			failed = image == null;
+			reading = false;
+		}
+
 		private void request() {
+			if (plate != null) {
+				plate.request(halved);
+				return;
+			}
 			if (setup == null && decoded == null && !reading && !failed) {
 				reading = true;
 				READER.execute(() -> {
@@ -236,30 +373,32 @@ public final class Atlas {
 			}
 		}
 
-		private NativeImage decode() throws IOException {
-			try (InputStream in = Atlas.class.getResourceAsStream(FOLDER + name + ".png")) {
-				if (in == null) {
-					throw new IOException(name + ".png is missing");
-				}
-				return NativeImage.read(in);
+		private NativeImage[] decode() throws IOException {
+			NativeImage[] sizes = new NativeImage[SIZES];
+			sizes[0] = photo ? Pictures.sheet(bytes(name + ".jpg"), bytes(name + "_cover.jpg"), within) : NativeImage.read(bytes(name + ".png"));
+			for (int i = 1; i < SIZES; i++) {
+				sizes[i] = Pictures.halved(sizes[i - 1]);
 			}
+			return sizes;
 		}
 
 		private void upload() {
-			NativeImage image = decoded;
+			NativeImage[] sizes = decoded;
 			decoded = null;
-			if (image == null) {
+			if (sizes == null) {
 				return;
 			}
-			try (image) {
+			try {
 				if (setup != null) {
 					return;
 				}
 				var device = RenderSystem.getDevice();
-				texture = device.createTexture(() -> "RNG Drop FX " + name, USAGE, GpuFormat.RGBA8_UNORM, image.getWidth(), image.getHeight(), 1, 1);
+				texture = device.createTexture(() -> "RNG Drop FX " + name, USAGE, GpuFormat.RGBA8_UNORM, sizes[0].getWidth(), sizes[0].getHeight(), 1, sizes.length);
 				view = device.createTextureView(texture);
-				device.createCommandEncoder().writeToTexture(texture, image);
-				setup = TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+				for (int i = 0; i < sizes.length; i++) {
+					device.createCommandEncoder().writeToTexture(texture, sizes[i], i, 0, 0, 0);
+				}
+				setup = TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, sizes.length > 1));
 				usedAt = System.nanoTime();
 				if (wet) {
 					Paint.warmUpWet();
@@ -267,6 +406,10 @@ public final class Atlas {
 			} catch (RuntimeException e) {
 				failed = true;
 				RngDropFxClient.LOGGER.error("The baked picture sheet {} could not be used", name, e);
+			} finally {
+				for (NativeImage size : sizes) {
+					size.close();
+				}
 			}
 		}
 

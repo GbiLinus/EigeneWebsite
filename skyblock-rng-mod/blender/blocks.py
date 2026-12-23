@@ -5,6 +5,7 @@ that is worked out afterwards from how far everything is away.
 Places are given as in the film: x to the right, y up, z towards the camera. Blender's own axes are x, -z, y.
 """
 import numpy as np
+from PIL import Image
 
 from studio import *
 
@@ -245,8 +246,10 @@ FACES = {
 class Builder:
     """Collects boxes and single blocks and makes one object of them."""
 
-    def __init__(self, seed=1):
+    def __init__(self, seed=1, fine=1.0):
+        """Fine: how many blocks of texture lie on a block; at 0.5 its pixels are twice as big."""
         self.rng = RNG(seed)
+        self.fine = fine
         self.vertices, self.faces, self.uvs, self.shades, self.mats = [], [], [], [], []
         self.cells = {}
 
@@ -265,7 +268,7 @@ class Builder:
         for name in faces:
             _, corners, u, v = FACES[name]
             points = corners(a, b)
-            lu, lv = b[u] - a[u], b[v] - a[v]
+            lu, lv = (b[u] - a[u]) * self.fine, (b[v] - a[v]) * self.fine
             uv = [(su, sv), (su + lu, sv), (su + lu, sv + lv), (su, sv + lv)]
             if turn:
                 points = [turn(p) for p in points]
@@ -368,6 +371,13 @@ class Shot:
             # A block is a metre and the lens is wide: open it like a big film camera's.
             camera.data.dof.aperture_blades = 7
 
+    def softness(self):
+        """How big a point infinitely far away gets on the stage because the lens is not sharp there."""
+        if not self.stop:
+            return 0.0
+        opening = self.zoom * self.distance / (STAGE[0] * REACH / 36.0) / self.stop / 1000.0
+        return opening / float(np.dot(self.eye - np.array(self.sharp or self.target), self.back)) * self.zoom * self.distance
+
     def rays(self, h, w):
         """The direction every pixel of a plate looks in, in the film's axes."""
         u = ((np.arange(w) + 0.5) / w - 0.5) * STAGE[0] * REACH + STAGE[0] / 2 - self.center[0]
@@ -453,3 +463,67 @@ def fbm(points, seed, octaves=5):
         out += amp * np.sin(points @ waves.T + phase + 1.7 * np.sin(points @ waves[::-1].T * 0.6 + phase[::-1])).mean(axis=-1)
         total += amp
     return np.clip(0.5 + 1.35 * out / total, 0, 1)
+
+
+# ----- Plates: the set as one camera of the film sees it -----
+
+def develop(x):
+    """Film stock: a soft shoulder, so lamps do not burn out flat."""
+    x = np.maximum(x, 0) * 1.0
+    y = np.clip((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0, 1)
+    return y
+
+
+PLATES = os.path.join(OUT, "plates")
+
+
+def shoot(film, name, shot, width, samples):
+    """Renders the set for one camera and keeps the light, the distances and the cut-out as they are."""
+    shot.install(width)
+    bpy.context.scene.cycles.samples = samples
+    picture = render()
+    away, mask, _ = measure()
+    os.makedirs(PLATES, exist_ok=True)
+    np.savez(os.path.join(PLATES, "%s_%s.npz" % (film, name)), picture=picture.astype(np.float16), away=np.minimum(away, 6e4).astype(np.float16),
+             mask=mask.astype(np.float16))
+
+
+def kept(film, name):
+    """What shoot() kept: light, distances, cut-out."""
+    with np.load(os.path.join(PLATES, "%s_%s.npz" % (film, name))) as file:
+        return tuple(file[k].astype(np.float32) for k in ("picture", "away", "mask"))
+
+
+def keep(film, name, picture, mask=None):
+    """The developed plate, for pack.py: screen colours from 0 to 1."""
+    # A little grain, so soft skies do not fall into steps.
+    grain = RNG(1).triangular(-1, 0, 1, picture.shape[:2] + (1,))
+    path = os.path.join(PLATES, "%s_%s" % (film, name))
+    Image.fromarray(np.clip(np.clip(picture, 0, 1) * 255 + 0.5 + grain * 0.7, 0, 255).astype(np.uint8)).save(path + ".png")
+    if mask is not None:
+        Image.fromarray((np.clip(mask, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path + "_mask.png")
+
+
+def soften(x, radius):
+    """A small blur in both directions."""
+    n = int(math.ceil(radius * 2.5))
+    tap = np.exp(-0.5 * (np.arange(-n, n + 1) / max(radius, 0.3)) ** 2)
+    tap /= tap.sum()
+    for axis in (0, 1):
+        edge = np.pad(x, [(n, n) if a == axis else (0, 0) for a in (0, 1)], mode="edge")
+        x = sum(t * np.take(edge, np.arange(i, i + x.shape[axis]), axis=axis) for i, t in enumerate(tap))
+    return x
+
+
+def defocus(x, diameter):
+    """Every point becomes a disc, as behind the plane a lens is sharp at."""
+    if diameter < 1.5:
+        return x
+    n = int(math.ceil(diameter / 2)) + 1
+    y, z = np.mgrid[-n:n + 1, -n:n + 1]
+    disc = np.clip(diameter / 2 - np.hypot(y, z) + 0.5, 0, 1)
+    padded = np.pad(x, [(n, n), (n, n), (0, 0)], mode="edge")
+    size = padded.shape[:2]
+    lens = np.fft.rfft2(disc / disc.sum(), size)
+    out = np.stack([np.fft.irfft2(np.fft.rfft2(padded[..., i]) * lens, size) for i in range(3)], axis=2)
+    return out[2 * n:, 2 * n:].astype(np.float32)

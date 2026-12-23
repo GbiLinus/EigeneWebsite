@@ -290,8 +290,23 @@ public final class Paint {
 
 	private static void sprite(GuiGraphicsExtractor graphics, Atlas.Sprite sprite, float x1, float y1, float x2, float y2, float x3, float y3, float x4,
 			float y4, int left, int right) {
-		if (sprite == null || (left | right) == 0 || !place(graphics, x1, y1, x2, y2, x3, y3, x4, y4)) {
+		if (sprite == null || (left | right) == 0) {
 			return;
+		}
+		// Only the part of the picture that is not empty is drawn.
+		float l = sprite.left();
+		float t = sprite.top();
+		float r = sprite.right();
+		float b = sprite.bottom();
+		if (l >= r || t >= b || !place(graphics, inside(x1, x2, x3, x4, l, t), inside(y1, y2, y3, y4, l, t), inside(x1, x2, x3, x4, r, t),
+				inside(y1, y2, y3, y4, r, t), inside(x1, x2, x3, x4, r, b), inside(y1, y2, y3, y4, r, b), inside(x1, x2, x3, x4, l, b),
+				inside(y1, y2, y3, y4, l, b))) {
+			return;
+		}
+		if (left != right) {
+			int from = left;
+			left = between(from, right, l);
+			right = between(from, right, r);
 		}
 		TextureSetup page = sprite.page().texture();
 		if (page == null) {
@@ -305,6 +320,24 @@ public final class Paint {
 		}
 	}
 
+	/** A place within a four-cornered shape, {@code u} across and {@code v} down, from the values at its corners. */
+	private static float inside(float a, float b, float c, float d, float u, float v) {
+		float above = a + (b - a) * u;
+		float below = d + (c - d) * u;
+		return above + (below - above) * v;
+	}
+
+	/** A colour between two others, each channel by itself. */
+	static int between(int from, int to, float f) {
+		int out = 0;
+		for (int shift = 0; shift < 32; shift += 8) {
+			int a = from >>> shift & 0xFF;
+			int b = to >>> shift & 0xFF;
+			out |= Math.round(a + (b - a) * f) << shift;
+		}
+		return out;
+	}
+
 	// ----- Pieces of ordinary textures -----
 
 	/**
@@ -313,7 +346,13 @@ public final class Paint {
 	 */
 	public static void texture(GuiGraphicsExtractor graphics, Identifier texture, int textureWidth, int textureHeight, float u, float v, int w, int h,
 			float x, float y, int argb) {
-		if ((argb >>> 24) == 0 || !place(graphics, x, y, x + w, y, x + w, y + h, x, y + h)) {
+		texture(graphics, texture, textureWidth, textureHeight, u, v, w, h, x, y, argb, argb, argb, argb);
+	}
+
+	/** Like the other {@code texture}, with a colour for each corner: top left, top right, bottom right, bottom left. */
+	public static void texture(GuiGraphicsExtractor graphics, Identifier texture, int textureWidth, int textureHeight, float u, float v, int w, int h,
+			float x, float y, int c1, int c2, int c3, int c4) {
+		if (((c1 | c2 | c3 | c4) >>> 24) == 0 || !place(graphics, x, y, x + w, y, x + w, y + h, x, y + h)) {
 			return;
 		}
 		Region region = block(texture);
@@ -328,7 +367,7 @@ public final class Paint {
 				float u1 = u0 + w * du;
 				float v1 = v0 + h * dv;
 				batch.uv(k, u0, v0, u1, v0, u1, v1, u0, v1);
-				batch.colors(k, argb, argb, argb, argb);
+				batch.colors(k, c1, c2, c3, c4);
 			}
 			return;
 		}
@@ -341,7 +380,7 @@ public final class Paint {
 			float u1 = (u + w) / textureWidth;
 			float v1 = (v + h) / textureHeight;
 			batch.uv(k, u0, v0, u1, v0, u1, v1, u0, v1);
-			batch.colors(k, argb, argb, argb, argb);
+			batch.colors(k, c1, c2, c3, c4);
 		}
 	}
 
@@ -429,7 +468,7 @@ public final class Paint {
 	// ----- Colours -----
 
 	/** A colour multiplied with its own alpha, as the baked pictures are. */
-	static int premultiply(int argb) {
+	public static int premultiply(int argb) {
 		int a = argb >>> 24;
 		if (a == 255) {
 			return argb;
@@ -593,7 +632,7 @@ public final class Paint {
 
 		/** Plain shapes go into any page that is not paint: each has a white spot. */
 		boolean takes(Object other) {
-			return other == null ? pipeline == BAKED : other == source;
+			return other == null ? pipeline == BAKED && whiteU >= 0.0F : other == source;
 		}
 
 		int quad() {
