@@ -158,10 +158,10 @@ public final class DropPipeline {
 	/**
 	 * Plays a drop for a test or a preview (test buttons, {@code /rngfx test}, {@code demo}, {@code simulate},
 	 * the scene commands, the test boards of Plinko): only the animation. It is not counted, not put in the
-	 * album and not clipped; it shows the number the next real drop would get.
+	 * album and not clipped; it shows the number the next real drop of this item would get.
 	 */
 	public static void playTest(DropEvent event) {
-		AnimationManager.INSTANCE.trigger(event, DropStats.total() + 1);
+		AnimationManager.INSTANCE.trigger(event, DropStats.next(event));
 	}
 
 	/** A real drop: counts it, puts it in the album, clips it if wanted, and starts its animation. */

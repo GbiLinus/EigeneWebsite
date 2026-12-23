@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -18,6 +19,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.items.ItemNames;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -44,6 +46,8 @@ public final class DropStats {
 		Map<String, Integer> byCategory = new LinkedHashMap<>();
 		Map<String, Integer> byTier = new LinkedHashMap<>();
 		List<Entry> history = new ArrayList<>();
+		/** How often each item dropped, by {@link ItemNames#key}; null in files from before 6.0, see {@link #items()}. */
+		Map<String, Integer> byItem;
 	}
 
 	private static Data data = new Data();
@@ -90,9 +94,12 @@ public final class DropStats {
 	/**
 	 * Counts a drop.
 	 *
-	 * @return how many drops were counted in total (all sessions), including this one: the drop's number
+	 * @return how often this item has dropped (all sessions), including this one: the number its animation shows
 	 */
 	public static int record(DropEvent event) {
+		// Before the album gets this drop: a file from before 6.0 is counted from the album.
+		int number = next(event);
+		items().put(ItemNames.key(event.itemName()), number);
 		sessionTotal++;
 		SESSION_BY_CATEGORY.merge(event.category(), 1, Integer::sum);
 
@@ -111,11 +118,45 @@ public final class DropStats {
 			data.history.remove(data.history.size() - 1);
 		}
 		save();
-		return data.total;
+		return number;
+	}
+
+	/** The number the next drop of this item gets: 1 if it never dropped. */
+	public static int next(DropEvent event) {
+		return items().getOrDefault(ItemNames.key(event.itemName()), 0) + 1;
+	}
+
+	/** Finds that were taken out of the album no longer count for their item. */
+	static void forget(String key, int finds) {
+		if (data.byItem != null && data.byItem.containsKey(key)) {
+			data.byItem.computeIfPresent(key, (item, count) -> count > finds ? count - finds : null);
+			save();
+		}
+	}
+
+	/** The drops of each item. Files from before 6.0 only knew the sum: there the album says what dropped how often. */
+	private static Map<String, Integer> items() {
+		if (data.byItem == null) {
+			List<String> album = Trophies.all().stream().filter(trophy -> !trophy.manual).map(trophy -> trophy.item).toList();
+			data.byItem = countItems(album.isEmpty() ? data.history.stream().map(entry -> entry.item).toList() : album);
+		}
+		return data.byItem;
+	}
+
+	/** How often each item is in the list, by its key. */
+	static Map<String, Integer> countItems(List<String> names) {
+		Map<String, Integer> counts = new TreeMap<>();
+		for (String name : names) {
+			if (name != null) {
+				counts.merge(ItemNames.key(name), 1, Integer::sum);
+			}
+		}
+		return counts;
 	}
 
 	public static void reset() {
 		data = new Data();
+		data.byItem = new TreeMap<>();
 		sessionTotal = 0;
 		SESSION_BY_CATEGORY.clear();
 		save();

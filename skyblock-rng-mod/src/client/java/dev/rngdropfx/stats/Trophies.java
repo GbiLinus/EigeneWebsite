@@ -215,6 +215,7 @@ public final class Trophies {
 		}
 		if (removed > 0) {
 			save();
+			DropStats.forget(key, removed);
 		}
 		return removed;
 	}

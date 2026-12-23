@@ -640,7 +640,7 @@ final class MovieCutscene implements HudAnimation {
 		if (PriceTag.line(event) != null) {
 			list.add(new Credit(tr("rngdropfx.movie.credit.box_office"), "", PriceTag.GOLD, 1.2F, true, false, true));
 		}
-		list.add(new Credit(tr("rngdropfx.movie.credit.drop"), "#" + dropNumber, PAPER, 1.2F, true, false));
+		list.add(new Credit(tr("rngdropfx.movie.credit.drop"), dropNumber + "×", PAPER, 1.2F, true, false));
 		list.add(new Credit(tr("rngdropfx.movie.credit.produced"), PRODUCER, Theme.palette().text(), 1.0F, false, false));
 		list.add(new Credit("", tr("rngdropfx.movie.credit.disclaimer"), 0x8C8A84, 1.0F, false, false));
 		return List.copyOf(list);

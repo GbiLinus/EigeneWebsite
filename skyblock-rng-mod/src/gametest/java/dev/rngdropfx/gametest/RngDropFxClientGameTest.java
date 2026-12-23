@@ -149,6 +149,16 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(15);
 		context.takeScreenshot("rngdropfx-04-banner-rare");
 		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 2, "RARE DROP line was not detected");
+		// Every item has its own number: the second drop of all is the first Foul Flesh.
+		context.runOnClient(client -> {
+			int next = DropStats.next(RngCommands.voidgloomSample("core"));
+			check(next == 2, "the next Judgement Core would be number " + next + ", not 2");
+			next = DropStats.next(RngCommands.phoenixSample());
+			check(next == 1, "a Phoenix that never dropped would be number " + next);
+			// Taken out of the album, its finds do not count any more.
+			Trophies.removeItem("foulflesh");
+			check(Trophies.all().size() == 1, "the album did not lose the Foul Flesh");
+		});
 		check("DropAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no banner for a RARE drop");
 		context.waitTicks(80);
 
