@@ -689,6 +689,7 @@ final class ScathaAnimation implements HudAnimation {
 				look.colour = 0.9F;
 				look.shaftX = frame.screenX(W / 2.0F);
 				look.shaftY = frame.screenY(prize.y());
+				look.shaftClear = 0.0F;
 				look.shafts = RngConfig.get().lightRays ? 0.55F * FxMath.clamp01(gone / 0.3F) * clock.revealVisibility(t) : 0.0F;
 				look.flare = 0.3F;
 				look.exposure = flash ? 1.2F * (1.0F - FxMath.clamp01(gone / 0.18F)) : 0.0F;
@@ -817,7 +818,8 @@ final class ScathaAnimation implements HudAnimation {
 		@Override
 		public List<CinemaStage.Actor> actors() {
 			if (part >= REVEAL) {
-				return List.of();
+				// An actor and not a part of the front, so it stands before the beams of its own light.
+				return List.of(CinemaStage.Actor.plain(this::drawPrize));
 			}
 			if (FLIGHT.equals(set)) {
 				return List.of(CinemaStage.Actor.plain(this::ball));
@@ -825,6 +827,12 @@ final class ScathaAnimation implements HudAnimation {
 			// The game's lamps light it; the stage adds a thin edge of light from above.
 			int edge = CinemaStage.lamp(LAIR.equals(set) ? 1.1F : 2.0F, 0.34F, 0.0F, CinemaStage.MOON);
 			return List.of(new CinemaStage.Actor(this::wormActor, edge, 0.0F, null, 0.0F, null, 0.0F));
+		}
+
+		private void drawPrize(GuiGraphicsExtractor graphics) {
+			onStage(graphics);
+			prize.draw(graphics);
+			off(graphics);
 		}
 
 		private void wormActor(GuiGraphicsExtractor graphics) {
@@ -1066,9 +1074,6 @@ final class ScathaAnimation implements HudAnimation {
 				tracers(graphics);
 			} else {
 				FilmDrop.embers(graphics, MOTES, t, part >= REVEAL ? 24 : 18, part >= REVEAL ? clock.revealVisibility(t) : 0.75F);
-			}
-			if (part >= REVEAL) {
-				prize.draw(graphics);
 			}
 			off(graphics);
 		}

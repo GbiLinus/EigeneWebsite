@@ -585,6 +585,7 @@ final class RevenantAnimation implements HudAnimation {
 				look.shaftX = frame.screenX(W / 2.0F);
 				look.shaftY = frame.screenY(prize.y());
 				look.shaftSpot = 0.0F;
+				look.shaftClear = 0.0F;
 				look.shafts = RngConfig.get().lightRays ? 0.55F * FxMath.clamp01(gone / 0.3F) * clock.revealVisibility(t) : 0.0F;
 				look.flare = 0.3F;
 				look.exposure = flash ? 1.2F * (1.0F - FxMath.clamp01(gone / 0.18F)) : 0.0F;
@@ -734,13 +735,20 @@ final class RevenantAnimation implements HudAnimation {
 		@Override
 		public List<CinemaStage.Actor> actors() {
 			if (part >= reveal) {
-				return List.of();
+				// An actor and not a part of the front, so it stands before the beams of its own light.
+				return List.of(CinemaStage.Actor.plain(this::drawPrize));
 			}
 			boolean low = LOW.equals(set);
 			// The game's lamps light them; the stage adds the thin cold edge of the moon.
 			int moon = CinemaStage.lamp(2.36F, 0.30F, 0.0F, CinemaStage.FROST);
 			CinemaStage.Actor far = new CinemaStage.Actor(low ? this::drawFar : this::drawBody, moon, low ? 0.30F : 0.0F, null, 0.0F, null, 0.0F);
 			return List.of(far, new CinemaStage.Actor(this::drawHeadActor, moon, 0.0F, null, 0.0F, null, 0.0F));
+		}
+
+		private void drawPrize(GuiGraphicsExtractor graphics) {
+			onStage(graphics);
+			prize.draw(graphics);
+			off(graphics);
 		}
 
 		/** What stands on the scaffold when the camera lies before the steps. */
@@ -1126,9 +1134,6 @@ final class RevenantAnimation implements HudAnimation {
 			off(graphics);
 			onStage(graphics);
 			FilmDrop.embers(graphics, EMBERS, t, part >= reveal ? 24 : 14, part >= reveal ? clock.revealVisibility(t) : 0.7F);
-			if (part >= reveal) {
-				prize.draw(graphics);
-			}
 			off(graphics);
 		}
 
