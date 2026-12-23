@@ -1213,5 +1213,5 @@
   "rngdropfx.menu.option.max_enchants_ultimate.tip": "Färbt auch Ultimate-Verzauberungen auf dem höchsten Level.",
   "rngdropfx.menu.option.max_enchants_bold": "Fett",
   "rngdropfx.menu.option.max_enchants_bold.tip": "Schreibt Max-Verzauberungen fett.",
-  "rngdropfx.max_enchants.note": "Gilt für jedes Item mit Verzauberungen, auch in Truhen und im Auktionshaus. Nur du siehst das."
+  "rngdropfx.max_enchants.note": "Gilt für jedes Item mit Verzauberungen, auch in Truhen und im Auktionshaus. Nur du siehst das. Läuft auch zusammen mit der Mod Iconographic."
 }

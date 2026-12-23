@@ -43,7 +43,7 @@ public final class MenuShots implements FabricClientGameTest {
 				context.waitTicks(10);
 			}
 			for (String name : wanted.split(",")) {
-				if (name.equals("tooltip")) {
+				if (name.startsWith("tooltip")) {
 					tooltip(context, "menu-tooltip");
 					continue;
 				}
@@ -111,6 +111,22 @@ public final class MenuShots implements FabricClientGameTest {
 		return stack;
 	}
 
+	/** An enchanted book at its highest level. */
+	private static ItemStack book() {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("id", "ENCHANTED_BOOK");
+		CompoundTag enchants = new CompoundTag();
+		enchants.putInt("critical", 7);
+		tag.put("enchantments", enchants);
+		ItemStack stack = new ItemStack(Items.ENCHANTED_BOOK);
+		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal("Enchanted Book").withStyle(ChatFormatting.GOLD));
+		stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Critical VII").withStyle(ChatFormatting.BLUE),
+				Component.literal("Increases Critical Damage by 100%.").withStyle(ChatFormatting.GRAY), Component.empty(),
+				Component.literal("LEGENDARY").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))));
+		return stack;
+	}
+
 	/** The tooltip of a real item in the inventory, with its maxed enchantments in every look. */
 	static void tooltip(ClientGameTestContext context, String name) {
 		context.runOnClient(client -> {
@@ -124,6 +140,14 @@ public final class MenuShots implements FabricClientGameTest {
 			context.runOnClient(client -> RngConfig.get().maxEnchants = mode.name());
 			context.waitTicks(3);
 			context.takeScreenshot(name + "-" + mode.name().toLowerCase(java.util.Locale.ROOT));
+		}
+		if (System.getProperty("rngdropfx.menushots", "").contains("book")) {
+			context.runOnClient(client -> {
+				RngConfig.get().maxEnchants = MaxEnchants.Mode.RAINBOW.name();
+				client.player.getInventory().setItem(9, book());
+			});
+			context.waitTicks(3);
+			context.takeScreenshot(name + "-book");
 		}
 		context.runOnClient(client -> {
 			RngConfig.get().maxEnchants = MaxEnchants.Mode.RAINBOW.name();

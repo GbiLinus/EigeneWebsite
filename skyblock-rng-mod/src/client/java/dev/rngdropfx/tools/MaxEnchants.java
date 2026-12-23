@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.rngdropfx.chat.NameStyle;
+import dev.rngdropfx.compat.IconographicEnchants;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
@@ -69,6 +70,7 @@ public final class MaxEnchants {
 	}
 
 	private static void color(ItemStack stack, List<Component> lines) {
+		IconographicEnchants.begin();
 		RngConfig config = RngConfig.get();
 		if (Mode.parse(config.maxEnchants) == Mode.OFF || lines.size() < 2) {
 			return;
@@ -87,6 +89,12 @@ public final class MaxEnchants {
 		for (int i = 1; i < lines.size(); i++) {
 			lines.set(i, color(lines.get(i), type, i, time, config));
 		}
+	}
+
+	/** The enchantment of a book as a title, coloured if it is maxed and maxed ones are. */
+	public static Component colorTitle(Component title) {
+		RngConfig config = RngConfig.get();
+		return Mode.parse(config.maxEnchants) == Mode.OFF ? title : color(title, null, 0, seconds(), config);
 	}
 
 	/** One line of a tooltip with its maxed enchantments coloured; the same line if there are none. */

@@ -1213,5 +1213,5 @@
   "rngdropfx.menu.option.max_enchants_ultimate.tip": "Also colours ultimate enchantments at their highest level.",
   "rngdropfx.menu.option.max_enchants_bold": "Bold",
   "rngdropfx.menu.option.max_enchants_bold.tip": "Writes maxed enchantments in bold.",
-  "rngdropfx.max_enchants.note": "For every item with enchantments, in chests and the Auction House too. Only you see it."
+  "rngdropfx.max_enchants.note": "For every item with enchantments, in chests and the Auction House too. Only you see it. Works together with the mod Iconographic."
 }
