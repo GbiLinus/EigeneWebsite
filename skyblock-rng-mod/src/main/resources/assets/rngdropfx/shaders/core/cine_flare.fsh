@@ -1,7 +1,7 @@
 #version 330
 
 // The streak of an anamorphic lens: bright points draw a thin line of blue violet light across the picture. Red:
-// how strong.
+// how strong; green: 1 for the golden light of a warm lens.
 
 uniform sampler2D Sampler0;
 
@@ -19,5 +19,5 @@ void main() {
         float bright = min(tap.r, min(tap.g, tap.b));
         sum += tap * smoothstep(0.72, 1.0, bright) * (1.0 - abs(d));
     }
-    fragColor = vec4(sum / 14.0 * vec3(0.52, 0.42, 1.0) * vertexColor.r * 1.6, 1.0);
+    fragColor = vec4(sum / 14.0 * mix(vec3(0.52, 0.42, 1.0), vec3(1.0, 0.50, 0.16), vertexColor.g) * vertexColor.r * 1.6, 1.0);
 }

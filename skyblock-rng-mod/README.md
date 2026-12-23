@@ -261,14 +261,14 @@ Findest du ein **Phoenix Pet**, wird es Nacht, am unteren Rand glüht es wie von
 
 Der lange Film, rund 25 Sekunden im Kino-Format:
 
-1. **Flug:** Aus einem Licht zwischen den Sternen wird der Phönix. Er fliegt einmal durchs Bild und lässt seine Glut stehen.
+1. **Flug:** Das Bild ist schwarz. Aus einem Licht in der Ferne wird der Phönix, von Kopf bis Schweif in Flammen. Er fliegt einmal durchs Bild und lässt seine Glut stehen.
 2. **Stille:** Die Glut hält an und beginnt, um etwas zu kreisen, das man nicht sieht.
-3. **Geburt:** In der Mitte öffnet sich ein Schwarzes Loch. Es verbiegt das Licht der Sterne, und die Glut fällt in einen Feuerring um es herum.
+3. **Geburt:** In der Mitte öffnet sich die Singularität, und die Glut fällt in einen Feuerring um sie herum. Sonst ist nichts zu sehen, keine Sterne und keine Galaxie.
 4. **Hunger:** Die Kamera sinkt an die Kante des Rings, er wird weißglühend, Strahlen schießen aus den Polen.
 5. **Kollaps und Explosion:** Alles stürzt in einen Punkt, für einen Moment ist es still, dann explodiert er.
 6. **Wiedergeburt:** Aus der Feuerwolke steigt der Phönix, öffnet die Flügel und schreit; vor ihm erscheint das Pet mit Preis.
 
-Weltraum, Schwarzes Loch und Explosion berechnet ein eigener Shader bei jedem Bild neu, der die Lichtstrahlen wirklich um das Loch biegt; auf schwächeren Grafikkarten rechnet er mit weniger Schritten. Die Musik in drei Teilen stammt aus einem Skript der Mod (`music/phoenix_singularity.py`). Die Rücktaste beendet den Film früher.
+Singularität und Explosion berechnet ein eigener Shader bei jedem Bild neu, der die Lichtstrahlen wirklich um das Loch biegt, in der höchsten Filmqualität mit vier Strahlen für jeden Bildpunkt; auf schwächeren Grafikkarten rechnet er mit weniger. Ein zweiter Shader lässt die Flammen an den Federn entlangziehen. Der Phönix selbst ist in Blender Feder für Feder gebaut. Die Musik in drei Teilen stammt aus einem Skript der Mod (`music/phoenix_singularity.py`). Die Rücktaste beendet den Film früher.
 
 ### Regeln
 
@@ -783,7 +783,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -794,7 +794,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.1.jar`.
 
 ### Bilder aus Blender
 

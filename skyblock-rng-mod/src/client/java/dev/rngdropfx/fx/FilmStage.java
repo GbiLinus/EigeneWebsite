@@ -423,7 +423,7 @@ public final class FilmStage {
 		state.addGuiElement(new Piece(pipeline, texture(source), corners.clone(), guiWidth, guiHeight));
 	}
 
-	private static TextureSetup texture(RenderTarget source) {
+	static TextureSetup texture(RenderTarget source) {
 		return TextureSetup.singleTexture(source.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 	}
 

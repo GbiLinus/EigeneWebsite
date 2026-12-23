@@ -19,8 +19,8 @@ import org.joml.Matrix3x2f;
 import org.joml.Vector2f;
 
 /**
- * Deep space as one shader paints it ({@code shaders/core/cosmos.fsh}): stars and gas, a black hole that bends their
- * light, the ring of fire around it and the cloud of an explosion. Nothing of it is a picture, so it is sharp at every
+ * A singularity in black nothing as one shader paints it ({@code shaders/core/cosmos.fsh}): a black hole that bends the
+ * light around it, its ring of fire and the cloud of an explosion. Nothing of it is a picture, so it is sharp at every
  * size. The numbers of the scene travel with the corners of the rectangle.
  */
 final class Cosmos {
@@ -31,7 +31,12 @@ final class Cosmos {
 	/** Numbers that travel as whole ones are kept this fine. */
 	private static final float FINE = 2048.0F;
 
-	private static final VertexFormat FORMAT = VertexFormat.builder(0)
+	/** How much work goes into the picture: short ways through the bent space, one ray for each pixel, four of them. */
+	static final int CHEAP = 0;
+	static final int GOOD = 1;
+	static final int FINE_RAYS = 2;
+
+	static final VertexFormat FORMAT = VertexFormat.builder(0)
 			.addAttribute(DefaultVertexFormat.POSITION_SEMANTIC_NAME, com.mojang.blaze3d.GpuFormat.RGB32_FLOAT)
 			.addAttribute(DefaultVertexFormat.COLOR_SEMANTIC_NAME, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM)
 			.addAttribute(DefaultVertexFormat.UV0_SEMANTIC_NAME, com.mojang.blaze3d.GpuFormat.RG32_FLOAT)
@@ -78,9 +83,9 @@ final class Cosmos {
 	/**
 	 * Paints a rectangle of the screen.
 	 *
-	 * @param cheap with shorter ways through the bent space, for slow graphics cards
+	 * @param quality {@link #CHEAP}, {@link #GOOD} or {@link #FINE_RAYS}
 	 */
-	void draw(GuiGraphicsExtractor graphics, float x0, float y0, float x1, float y1, float t, boolean cheap) {
+	void draw(GuiGraphicsExtractor graphics, float x0, float y0, float x1, float y1, float t, int quality) {
 		float scale = VIEW / (half * zoom);
 		float cos = (float) Math.cos(tilt);
 		float sin = (float) Math.sin(tilt);
@@ -111,17 +116,16 @@ final class Cosmos {
 		int boundsX = (int) Math.floor(left);
 		int boundsY = (int) Math.floor(top);
 		ScreenRectangle bounds = new ScreenRectangle(boundsX, boundsY, (int) Math.ceil(right) - boundsX, (int) Math.ceil(bottom) - boundsY);
-		// A time below zero asks for the cheap picture.
-		float time = Math.max(0.01F, t);
+		float time = 1000.0F * quality + Math.max(0.0F, Math.min(999.0F, t));
 		Paint.element(graphics, scissor -> new Element(corners, rays, fine(size), fine(down), fine(FxMath.wrap(around)), fine(cloud), powers,
-				cheap ? -time : time, scissor, scissor == null ? bounds : bounds.intersection(scissor)));
+				time, scissor, scissor == null ? bounds : bounds.intersection(scissor)));
 	}
 
 	private static int byteOf(float share) {
 		return Math.round(255.0F * FxMath.clamp01(share));
 	}
 
-	private static int fine(float number) {
+	static int fine(float number) {
 		return Math.max(-32768, Math.min(32767, Math.round(number * FINE)));
 	}
 

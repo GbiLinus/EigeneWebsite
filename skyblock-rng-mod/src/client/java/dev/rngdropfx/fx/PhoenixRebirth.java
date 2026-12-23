@@ -13,6 +13,7 @@ import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -20,15 +21,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The Phoenix pet drop as a film in deep space, filmed by the {@link CinemaStage}; {@link PhoenixAnimation} is the
+ * The Phoenix pet drop as a film in black nothing, filmed by the {@link CinemaStage}; {@link PhoenixAnimation} is the
  * shorter flight that plays unless the player chose this one.
  *
  * <ol>
- *   <li><b>Flight.</b> A light far away becomes the phoenix; it sweeps past the lens and leaves its fire hanging in the
- *       dark.</li>
+ *   <li><b>Flight.</b> A light far away becomes the phoenix, wrapped in its own fire; it sweeps past the lens and leaves
+ *       embers hanging in the dark.</li>
  *   <li><b>Hush.</b> The embers stop, and begin to turn around something that is not there.</li>
- *   <li><b>Birth.</b> A singularity opens: the light of the stars bends around it, the fire of the phoenix falls into a
- *       ring that circles it.</li>
+ *   <li><b>Birth.</b> A singularity opens: the fire of the phoenix falls into a ring that circles it, and its light bends
+ *       around the hole.</li>
  *   <li><b>Feed.</b> The camera goes down to the edge of the ring. It turns white, beams shoot out along the axis.</li>
  *   <li><b>Collapse.</b> Everything falls into one point.</li>
  *   <li><b>Nova.</b> The point explodes.</li>
@@ -36,7 +37,8 @@ import net.minecraft.world.item.Items;
  *       pet.</li>
  * </ol>
  *
- * <p>Space, the singularity and the explosion are painted by {@link Cosmos}. Everything is a function of the film's
+ * <p>The singularity and the explosion are painted by {@link Cosmos}, the burning air around the phoenix by
+ * {@link FireAura}. Everything is a function of the film's
  * time.
  */
 final class PhoenixRebirth implements HudAnimation {
@@ -68,7 +70,7 @@ final class PhoenixRebirth implements HudAnimation {
 	private static final float BARS = 19.0F;
 	/** The pet hangs a little lower than in other scenes, so the phoenix looks over it. */
 	private static final float PET_LOWER = 8.0F;
-	private static final int EMBERS = 420;
+	private static final int EMBERS = 900;
 	private static final int[] FIRE = {0xFFF7D6, 0xFFE07A, 0xFFB238, 0xFF7A1A, 0xE8401C, 0xA81F2E};
 
 	/** The picture of the phoenix in flight: how wide it is for a phoenix of size 1 and where in it the breast is. */
@@ -262,7 +264,7 @@ final class PhoenixRebirth implements HudAnimation {
 	}
 
 	static float flightY(float p) {
-		return 58.0F + 52.0F * (float) Math.sin(Math.PI * 1.05 * p) * (1.0F - 0.35F * p) - 26.0F * p * p * p;
+		return 65.0F + 50.0F * (float) Math.sin(Math.PI * 1.05 * p) * (1.0F - 0.35F * p) - 26.0F * p * p * p;
 	}
 
 	/** Its size: half its wingspan, about. */
@@ -351,7 +353,7 @@ final class PhoenixRebirth implements HudAnimation {
 			} else {
 				float grown = 1.0F - (float) Math.exp(-2.6F * nova);
 				space.cloud = 0.3F + 8.6F * grown + 0.34F * nova;
-				space.light = nova < 0.25F ? 1.0F : 0.20F + 0.80F * (float) Math.exp(-(nova - 0.25F) * 0.62F);
+				space.light = nova < 0.25F ? 1.0F : 0.05F + 0.95F * (float) Math.exp(-(nova - 0.25F) * 0.72F);
 				space.zoom = 1.0F + 0.10F * (float) Math.exp(-3.0F * nova) + 0.006F * nova;
 			}
 		}
@@ -367,16 +369,17 @@ final class PhoenixRebirth implements HudAnimation {
 			float scale = frame.scale;
 			look.bars = frame.top + grownBars() * scale;
 			look.colour = 1.06F;
-			look.violet = 0.7F;
-			look.bloom = 0.46F;
-			look.flare = 0.30F;
+			look.violet = 0.0F;
+			look.bloom = 0.38F;
+			look.flare = 0.18F;
+			look.flareWarm = 1.0F;
 			look.shockX = space.x;
 			look.shockY = space.y;
 			look.shaftX = space.x;
 			look.shaftY = space.y;
 			look.shaftClear = 0.35F;
 			switch (part) {
-				case FLIGHT -> look.flare = 0.30F + 0.4F * FxMath.clamp01((s - 2.4F) / 0.8F);
+				case FLIGHT -> look.flare = 0.18F + 0.2F * FxMath.clamp01((s - 2.4F) / 0.8F);
 				case HUSH -> {
 					// The first sign: the picture bends around a point where nothing is to be seen.
 					float u = ease(s / LENGTHS[HUSH]);
@@ -390,7 +393,7 @@ final class PhoenixRebirth implements HudAnimation {
 				}
 				case FEED -> {
 					float u = FxMath.clamp01(s / LENGTHS[FEED]);
-					look.flare = 0.30F + 0.6F * u;
+					look.flare = 0.18F + 0.14F * u;
 					float shot = FxMath.clamp01((s - 1.45F) / 0.5F);
 					look.shockRadius = 260.0F * FxMath.easeOutCubic(shot) * scale;
 					look.shock = s < 1.45F ? 0.0F : 0.5F * (1.0F - shot);
@@ -398,13 +401,13 @@ final class PhoenixRebirth implements HudAnimation {
 				}
 				case COLLAPSE -> {
 					float u = FxMath.clamp01(s / LENGTHS[COLLAPSE]);
-					look.flare = 1.0F;
+					look.flare = 0.6F;
 					look.exposure = 0.14F - 0.75F * ease((u - 0.25F) / 0.6F);
 					look.shockRadius = 150.0F * (1.0F - u) * scale;
 					look.shock = 0.7F * u;
 				}
 				case NOVA -> {
-					look.flare = 1.0F - 0.5F * FxMath.clamp01(s / 1.2F);
+					look.flare = 0.6F - 0.4F * FxMath.clamp01(s / 1.2F);
 					look.exposure = flash ? 1.9F * (1.0F - FxMath.clamp01(s / 0.34F)) : 0.15F * (1.0F - FxMath.clamp01(s / 0.34F));
 					look.shockRadius = (6.0F + 330.0F * FxMath.easeOutCubic(FxMath.clamp01(s / 0.9F))) * scale;
 					look.shock = 1.0F - FxMath.clamp01(s / 0.9F);
@@ -416,7 +419,7 @@ final class PhoenixRebirth implements HudAnimation {
 				}
 				default -> {
 					if (part >= REVEAL) {
-						look.shafts = 0.5F * clock.revealVisibility(t);
+						look.shafts = 0.32F * clock.revealVisibility(t);
 						look.shaftY = frame.screenY(drop.y());
 						look.exposure = -0.10F * ease(clock.sinceReveal(t) / 0.5F);
 					}
@@ -441,8 +444,10 @@ final class PhoenixRebirth implements HudAnimation {
 
 		@Override
 		public void scenery(GuiGraphicsExtractor graphics) {
-			boolean cheap = plain ? !preview : RngConfig.get().filmQualityValue().fixedLevel() >= 2 || FilmStage.autoLevel() >= 2;
-			space.draw(graphics, area[0], area[1], area[2], area[3], t, cheap);
+			int fixed = RngConfig.get().filmQualityValue().fixedLevel();
+			int level = fixed >= 0 ? fixed : FilmStage.autoLevel();
+			int quality = plain ? preview ? Cosmos.GOOD : Cosmos.CHEAP : level >= 2 ? Cosmos.CHEAP : level == 1 ? Cosmos.GOOD : Cosmos.FINE_RAYS;
+			space.draw(graphics, area[0], area[1], area[2], area[3], t, quality);
 		}
 
 		@Override
@@ -462,7 +467,7 @@ final class PhoenixRebirth implements HudAnimation {
 			frame.pop(graphics);
 		}
 
-		// ----- What the game draws into space -----
+		// ----- What the game draws into the dark -----
 
 		@Override
 		public void behind(GuiGraphicsExtractor graphics) {
@@ -471,7 +476,7 @@ final class PhoenixRebirth implements HudAnimation {
 				embers(graphics);
 			}
 			if (part == FLIGHT) {
-				flight(graphics);
+				burningPath(graphics);
 			}
 			if (part == FEED || part == COLLAPSE) {
 				inrush(graphics);
@@ -482,8 +487,22 @@ final class PhoenixRebirth implements HudAnimation {
 			if (part >= NOVA) {
 				debris(graphics);
 			}
-			if (part >= REBIRTH || part == NOVA && s > LENGTHS[NOVA] - 0.45F) {
-				risen(graphics);
+			if (isRisen()) {
+				fireAround(graphics);
+			}
+			off(graphics);
+		}
+
+		private boolean isRisen() {
+			return part >= REBIRTH || part == NOVA && s > LENGTHS[NOVA] - 0.45F;
+		}
+
+		/** Between the phoenix and the pet. */
+		@Override
+		public void between(GuiGraphicsExtractor graphics) {
+			on(graphics);
+			if (isRisen()) {
+				wingSparks(graphics);
 			}
 			if (part >= REVEAL) {
 				float seen = clock.revealVisibility(t) * FxMath.clamp01(clock.sinceReveal(t) / 0.35F);
@@ -513,7 +532,7 @@ final class PhoenixRebirth implements HudAnimation {
 				float slowed = 1.0F - (float) Math.exp(-1.4F * age);
 				float x = flightX(p) + near * ((h1 - 0.5F) * 30.0F - 24.0F * slowed * h3);
 				float y = flightY(p) + near * ((h2 - 0.5F) * 26.0F + 14.0F * slowed * (h1 - 0.35F)) + 0.8F * (float) Math.sin(t * 1.7F + i);
-				float size = (0.7F + 1.9F * h2 * h2) * (0.45F + 0.9F * Math.min(1.4F, near));
+				float size = (0.42F + 1.25F * h2 * h2 * h2) * (0.45F + 0.9F * Math.min(1.4F, near));
 				float heat = 0.10F + 0.55F * h3 + 0.25F * FxMath.clamp01(age / 4.0F);
 				float bright = (0.75F + 0.25F * (float) Math.sin(t * (6.0F + 7.0F * h1) + i)) * FxMath.clamp01(age / 0.08F);
 				if (hush > 0.0F) {
@@ -525,7 +544,7 @@ final class PhoenixRebirth implements HudAnimation {
 		}
 
 		private void ember(GuiGraphicsExtractor graphics, float x, float y, float size, float heat, float bright) {
-			Shapes.light(graphics, x, y, size * 2.6F, FxMath.argb(0.55F * bright, fire(heat + 0.25F)));
+			Shapes.light(graphics, x, y, size * 2.4F, FxMath.argb(0.42F * bright, fire(heat + 0.25F)));
 			Shapes.light(graphics, x, y, size, FxMath.argb(bright, fire(heat * 0.6F)));
 		}
 
@@ -588,9 +607,14 @@ final class PhoenixRebirth implements HudAnimation {
 			return new float[] {middleX + cos * px - sin * py, middleY + sin * px + cos * py};
 		}
 
-		private void flight(GuiGraphicsExtractor graphics) {
+		/** The turn of the phoenix along its path, in radians with the clock. */
+		private static float heading(float p) {
+			return 0.7F * (float) Math.atan2(flightY(Math.min(1.0F, p + 0.01F)) - flightY(p - 0.01F), flightX(Math.min(1.0F, p + 0.01F)) - flightX(p - 0.01F));
+		}
+
+		/** The light it throws and the burning path behind it. */
+		private void burningPath(GuiGraphicsExtractor graphics) {
 			float p = FxMath.clamp01(s / LENGTHS[FLIGHT]);
-			// The burning path behind it.
 			for (int k = 70; k >= 1; k--) {
 				float u = k / 70.0F;
 				float q = p - 0.30F * u * (0.35F + 0.65F * u);
@@ -600,28 +624,62 @@ final class PhoenixRebirth implements HudAnimation {
 				float wide = flightSize(q);
 				float x = flightX(q) - 0.25F * wide;
 				float y = flightY(q) + 0.03F * wide * (float) Math.sin(t * 11.0F + k * 0.8F);
-				float radius = wide * 0.32F * (1.0F - 0.75F * u) * (0.85F + 0.15F * (float) Math.sin(t * 19.0F + k * 1.7F));
-				Shapes.light(graphics, x, y, radius, FxMath.argb(0.26F * (1.0F - u), fire(0.2F + 0.8F * u)));
+				float radius = wide * 0.24F * (1.0F - 0.75F * u) * (0.85F + 0.15F * (float) Math.sin(t * 19.0F + k * 1.7F));
+				Shapes.light(graphics, x, y, radius, FxMath.argb(0.20F * (1.0F - u), fire(0.3F + 0.7F * u)));
 			}
 			float x = flightX(p);
 			float y = flightY(p);
 			float size = flightSize(p);
-			float turn = 0.7F * (float) Math.atan2(flightY(Math.min(1.0F, p + 0.01F)) - flightY(p - 0.01F), flightX(Math.min(1.0F, p + 0.01F)) - flightX(p - 0.01F));
 			float flicker = 0.93F + 0.07F * (float) Math.sin(t * 21.0F);
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(x, y);
-			graphics.pose().rotate(turn);
-			Shapes.light(graphics, -size * 0.15F, 0.0F, size * 2.3F * flicker, FxMath.argb(0.38F, FIRE[4]));
-			Shapes.light(graphics, 0.0F, 0.0F, size * 1.2F, FxMath.argb(0.34F, FIRE[2]));
+			Shapes.light(graphics, x - size * 0.15F, y, size * 2.3F * flicker, FxMath.argb(0.30F, FIRE[4]));
+			Shapes.light(graphics, x, y, size * 1.2F, FxMath.argb(0.26F, FIRE[3]));
+		}
+
+		/** Like {@link Paint#film}, but each picture stands sharp for a while before it melts into the next. */
+		private static void beat(GuiGraphicsExtractor graphics, Atlas.Flipbook book, float cycles, float x0, float y0, float x1, float y1, int tint) {
+			float at = cycles * book.length();
+			float whole = (float) Math.floor(at);
+			float melting = ease((at - whole - 0.55F) / 0.45F);
+			Paint.film(graphics, book, (whole + 0.001F + 0.998F * melting) / book.length(), x0, y0, x1, y1, tint);
+		}
+
+		private void flyingBird(GuiGraphicsExtractor graphics) {
+			float p = FxMath.clamp01(s / LENGTHS[FLIGHT]);
+			float size = flightSize(p);
 			float width = PICTURE_WIDTH * size;
 			float height = PICTURE_HEIGHT * size;
-			Paint.film(graphics, FLYING, s * BEATS, -BREAST_X * width, -BREAST_Y * height, (1.0F - BREAST_X) * width, (1.0F - BREAST_Y) * height, 0xFFFFFFFF);
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(flightX(p), flightY(p));
+			graphics.pose().rotate(heading(p));
+			beat(graphics, FLYING, s * BEATS, -BREAST_X * width, -BREAST_Y * height, (1.0F - BREAST_X) * width, (1.0F - BREAST_Y) * height, 0xFFFFFFFF);
 			graphics.pose().popMatrix();
-			// Far away it is only a star that burns.
+		}
+
+		/** Far away it is only a star that burns. */
+		private void star(GuiGraphicsExtractor graphics) {
+			float p = FxMath.clamp01(s / LENGTHS[FLIGHT]);
 			float star = 1.0F - FxMath.clamp01((p - 0.12F) / 0.3F);
 			if (star > 0.0F) {
-				Shapes.spark(graphics, x, y, 16.0F * star, 0.0F, FxMath.argb(0.9F * star, FIRE[0]));
-				Shapes.light(graphics, x, y, 5.0F, FxMath.argb(star, FIRE[1]));
+				Shapes.spark(graphics, flightX(p), flightY(p), 16.0F * star, 0.0F, FxMath.argb(0.9F * star, FIRE[0]));
+				Shapes.light(graphics, flightX(p), flightY(p), 5.0F, FxMath.argb(star, FIRE[1]));
+			}
+		}
+
+		@Override
+		public void aura(GuiGraphicsExtractor graphics, int actor, TextureSetup picture, boolean over) {
+			if (actor != 0) {
+				return;
+			}
+			float scale = frame.scale;
+			if (part == FLIGHT) {
+				float p = FxMath.clamp01(s / LENGTHS[FLIGHT]);
+				float size = flightSize(p) * scale;
+				// Back along its way, and a little up as fire does.
+				new FireAura(frame.screenX(flightX(p)), frame.screenY(flightY(p)), size, size * 0.95F, (float) Math.PI - heading(p) - 0.30F, 1.0F, t).draw(graphics, picture, over);
+			} else if (isRisen()) {
+				float size = risenSize() * 0.5F * scale;
+				float open = FxMath.clamp01((clock.since(REBIRTH, t) - UNFOLD) / UNFOLDING);
+				new FireAura(frame.screenX(middleX), frame.screenY(birdY()), size, size * (0.70F + 0.25F * open), (float) Math.PI * 0.5F, risenSeen() * (0.25F + 0.75F * open), t).draw(graphics, picture, over);
 			}
 		}
 
@@ -639,7 +697,7 @@ final class PhoenixRebirth implements HudAnimation {
 				float[] now = fall(x, y, run, 0.0F);
 				float[] before = fall(x, y, Math.max(0.0F, run - 0.02F - 0.02F * run), 0.0F);
 				float seen = strength * FxMath.clamp01(run / 0.2F) * (1.0F - FxMath.clamp01((run - 0.85F) / 0.15F));
-				int color = i % 4 == 0 ? 0xBFD4FF : fire(0.75F - 0.7F * run);
+				int color = fire(0.75F - 0.7F * run);
 				trail(graphics, before[0], before[1], now[0], now[1], 0.4F + 0.5F * h, 0.8F * seen, color);
 				Shapes.light(graphics, now[0], now[1], 0.8F + 0.9F * h, FxMath.argb(0.8F * seen, color));
 			}
@@ -654,7 +712,7 @@ final class PhoenixRebirth implements HudAnimation {
 			float in = ease(u * 2.0F);
 			float tremble = 0.85F + 0.15F * (float) Math.sin(t * 90.0F);
 			float wide = (150.0F - 110.0F * u) * in * tremble;
-			Paint.sprite(graphics, STREAK, middleX, middleY, wide * 2.0F, 3.4F, 0.0F, FxMath.argb(0.9F * in, 0xCFE0FF), true);
+			Paint.sprite(graphics, STREAK, middleX, middleY, wide * 2.0F, 3.4F, 0.0F, FxMath.argb(0.9F * in, 0xFFE6C4), true);
 			Shapes.light(graphics, middleX, middleY, 20.0F * in * (1.0F - 0.5F * u), FxMath.argb(0.8F * in, 0xFFD9A8));
 			Shapes.spark(graphics, middleX, middleY, 26.0F * in * tremble, t * 0.6F, FxMath.argb(in, 0xFFFFFF));
 			Shapes.light(graphics, middleX, middleY, 5.0F * in, FxMath.argb(in, 0xFFFFFF));
@@ -683,7 +741,7 @@ final class PhoenixRebirth implements HudAnimation {
 			}
 			float ring = FxMath.clamp01(since / 1.0F);
 			if (ring < 1.0F) {
-				Shapes.ring(graphics, middleX, middleY, 8.0F + 300.0F * FxMath.easeOutCubic(ring), 1.0F + 5.0F * ring, FxMath.argb(0.55F * (1.0F - ring), 0xBFE0FF));
+				Shapes.ring(graphics, middleX, middleY, 8.0F + 300.0F * FxMath.easeOutCubic(ring), 1.0F + 5.0F * ring, FxMath.argb(0.55F * (1.0F - ring), 0xFFDDB0));
 			}
 			// Ash that rises for as long as the phoenix stays.
 			for (int i = 0; i < 80; i++) {
@@ -703,16 +761,24 @@ final class PhoenixRebirth implements HudAnimation {
 			return MIDDLE_Y + 22.0F * (1.0F - up) - 38.0F * ease(clock.sinceReveal(t) / 0.8F) + 2.4F * (float) Math.sin(t * HOVER * Math.PI * 2.0) * ease(since - 1.6F);
 		}
 
-		private void risen(GuiGraphicsExtractor graphics) {
+		private float risenSeen() {
+			return (part <= REVEAL ? 1.0F : clock.revealVisibility(t)) * FxMath.clamp01((clock.since(REBIRTH, t) + 0.45F) / 0.5F);
+		}
+
+		private float risenSize() {
 			float since = clock.since(REBIRTH, t);
-			float visible = part <= REVEAL ? 1.0F : clock.revealVisibility(t);
 			float open = FxMath.clamp01((since - UNFOLD) / UNFOLDING);
-			float seen = visible * FxMath.clamp01((since + 0.45F) / 0.5F);
-			float size = 70.0F + 60.0F * ease((since + 0.45F) / 1.1F) + 66.0F * FxMath.easeOutBack(open) - 46.0F * ease(clock.sinceReveal(t) / 0.8F);
+			return 70.0F + 60.0F * ease((since + 0.45F) / 1.1F) + 66.0F * FxMath.easeOutBack(open) - 46.0F * ease(clock.sinceReveal(t) / 0.8F);
+		}
+
+		/** The light and the dark behind it. Without the stage its fire is made of the baked flames. */
+		private void fireAround(GuiGraphicsExtractor graphics) {
+			float open = FxMath.clamp01((clock.since(REBIRTH, t) - UNFOLD) / UNFOLDING);
+			float seen = risenSeen();
+			float size = risenSize();
 			float x = middleX;
 			float y = birdY();
-			// The fire it stands in: flames that lick up around it, higher as its wings open.
-			for (int i = 0; i < 13; i++) {
+			for (int i = 0; plain && i < 13; i++) {
 				float fan = i / 6.0F - 1.0F;
 				float angle = fan * 1.35F + 0.06F * (float) Math.sin(t * 1.3F + i);
 				float tall = size * (0.52F - 0.16F * fan * fan) * (0.55F + 0.45F * open) * (0.92F + 0.08F * (float) Math.sin(t * 5.0F + i * 1.9F));
@@ -721,11 +787,18 @@ final class PhoenixRebirth implements HudAnimation {
 						tall, angle, FxMath.argb(0.42F * seen, 0xFFFFFF), false);
 			}
 			// Dark smoke behind it as the fire cools: its feathers are the brightest thing in the picture.
-			Shapes.shadow(graphics, x, y, size * 0.72F, size * 0.62F, 0.62F * seen * open);
-			Shapes.light(graphics, x, y, size * 0.80F, FxMath.argb(0.20F * seen, FIRE[4]));
-			// First only a shape of light in the fire, then its feathers.
+			Shapes.shadow(graphics, x, y, size * 0.80F, size * 0.70F, 0.70F * seen * open);
+			Shapes.light(graphics, x, y, size * 0.85F, FxMath.argb(0.20F * seen, FIRE[4]));
+		}
+
+		private void risenBird(GuiGraphicsExtractor graphics) {
+			float since = clock.since(REBIRTH, t);
+			float open = FxMath.clamp01((since - UNFOLD) / UNFOLDING);
+			float seen = risenSeen();
+			float size = risenSize();
+			float x = middleX;
 			float half = size / 2.0F;
-			float top = y - half + size * 0.04F;
+			float top = birdY() - half + size * 0.04F;
 			int tint = FxMath.argb(seen, 0xFFFFFF);
 			if (open < 1.0F) {
 				Paint.sprite(graphics, RISING.at(Math.min(0.999F, open)), x - half, top, x + half, top + size, tint);
@@ -735,15 +808,23 @@ final class PhoenixRebirth implements HudAnimation {
 					Paint.sprite(graphics, RISING.at((step + 1.0F) / RISING.length()), x - half, top, x + half, top + size, FxMath.argb(seen * next, 0xFFFFFF));
 				}
 			} else {
-				Paint.film(graphics, HOVERING, (since - UNFOLD - UNFOLDING) * HOVER, x - half, top, x + half, top + size, tint);
+				beat(graphics, HOVERING, (since - UNFOLD - UNFOLDING) * HOVER, x - half, top, x + half, top + size, tint);
 			}
+		}
+
+		/** First it is only a shape of light in the fire; later its wings throw off sparks. */
+		private void wingSparks(GuiGraphicsExtractor graphics) {
+			float since = clock.since(REBIRTH, t);
+			float visible = part <= REVEAL ? 1.0F : clock.revealVisibility(t);
+			float size = risenSize();
+			float x = middleX;
+			float y = birdY();
 			float glare = 1.0F - ease((since - 0.1F) / 0.95F);
 			Shapes.light(graphics, x, y, size * (0.25F + 0.35F * glare), FxMath.argb(0.9F * glare * visible, FIRE[0]));
-			// Sparks that its wings throw off.
-			for (int i = 0; i < 120; i++) {
+			for (int i = 0; i < 220; i++) {
 				float h = Shapes.hash(i * 5 + 5000);
 				float own = 0.7F + 0.8F * Shapes.hash(i * 5 + 5001);
-				float run = since - UNFOLD - 0.25F - i * 0.012F;
+				float run = since - UNFOLD - 0.25F - i * 0.007F;
 				if (run < 0.0F) {
 					continue;
 				}
@@ -754,7 +835,7 @@ final class PhoenixRebirth implements HudAnimation {
 				float side = i % 2 == 0 ? 1.0F : -1.0F;
 				float sx = x + side * size * (0.10F + 0.36F * h + 0.10F * age);
 				float sy = y - size * (0.30F * h - 0.02F) + 26.0F * age * age + 6.0F * age;
-				ember(graphics, sx, sy, 0.8F + 0.8F * Shapes.hash(i * 5 + 5002), 0.1F + 0.7F * age / own, visible * (1.0F - age / own));
+				ember(graphics, sx, sy, 0.4F + 0.6F * Shapes.hash(i * 5 + 5002), 0.1F + 0.7F * age / own, visible * (1.0F - age / own));
 			}
 		}
 
@@ -762,10 +843,26 @@ final class PhoenixRebirth implements HudAnimation {
 
 		@Override
 		public List<CinemaStage.Actor> actors() {
-			if (part < REVEAL) {
+			if (part == FLIGHT) {
+				return List.of(CinemaStage.Actor.plain(graphics -> {
+					on(graphics);
+					flyingBird(graphics);
+					star(graphics);
+					off(graphics);
+				}));
+			}
+			if (!isRisen()) {
 				return List.of();
 			}
-			return List.of(CinemaStage.Actor.plain(graphics -> {
+			CinemaStage.Actor phoenix = CinemaStage.Actor.plain(graphics -> {
+				on(graphics);
+				risenBird(graphics);
+				off(graphics);
+			});
+			if (part < REVEAL) {
+				return List.of(phoenix);
+			}
+			return List.of(phoenix, CinemaStage.Actor.plain(graphics -> {
 				on(graphics);
 				graphics.pose().translate(0.0F, PET_LOWER);
 				drop.draw(graphics);

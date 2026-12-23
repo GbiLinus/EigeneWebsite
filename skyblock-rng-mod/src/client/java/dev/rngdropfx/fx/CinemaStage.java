@@ -9,6 +9,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import dev.rngdropfx.ui.FxPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import org.joml.Matrix3x2f;
 
@@ -86,6 +87,8 @@ final class CinemaStage {
 		float shafts;
 		float bloom = 0.5F;
 		float flare;
+		/** The colour of the streak: 0 blue violet, 1 golden. */
+		float flareWarm;
 		/** The wave of pressure: its middle, its radius (GUI units) and its strength, 0 to 1. */
 		float shockX;
 		float shockY;
@@ -120,6 +123,15 @@ final class CinemaStage {
 
 		/** What stands behind the second actor but in front of the first. */
 		default void between(GuiGraphicsExtractor graphics) {
+		}
+
+		/**
+		 * What an actor's own outline gives off, such as {@link FireAura}. Not asked for in a plain picture.
+		 *
+		 * @param picture the actor alone on a clear picture
+		 * @param over    false before the actor is drawn, true after it
+		 */
+		default void aura(GuiGraphicsExtractor graphics, int actor, TextureSetup picture, boolean over) {
 		}
 
 		/** Everything in front of the actors. */
@@ -252,8 +264,15 @@ final class CinemaStage {
 			graphics.nextStratum();
 			for (int i = 0; i < cast.length; i++) {
 				int lamp = actors.get(i).lamp();
+				TextureSetup own = FilmStage.texture(cast[i]);
+				scene.aura(graphics, i, own, false);
+				graphics.nextStratum();
 				stage.blit(cast[i], lamp == UNLIT ? RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA : LIGHT, lamp == UNLIT ? 0xFFFFFFFF : lamp);
 				graphics.nextStratum();
+				if (level < 2) {
+					scene.aura(graphics, i, own, true);
+					graphics.nextStratum();
+				}
 				if (i == 0) {
 					scene.between(graphics);
 					graphics.nextStratum();
@@ -294,7 +313,7 @@ final class CinemaStage {
 			FilmStage.clear(stage.background);
 			stage.draw(stage.background, graphics -> stage.blit(stage.film, FxPipelines.COPY, 0xFFFFFFFF));
 			FilmStage.clear(stage.glow);
-			stage.draw(stage.glow, graphics -> stage.blit(stage.background, FLARE, channels(look.flare, 0.0F, 0.0F, 1.0F)));
+			stage.draw(stage.glow, graphics -> stage.blit(stage.background, FLARE, channels(look.flare, look.flareWarm, 0.0F, 1.0F)));
 			stage.draw(film, graphics -> stage.blit(stage.glow, FilmStage.ADD, 0xFFFFFFFF));
 		}
 

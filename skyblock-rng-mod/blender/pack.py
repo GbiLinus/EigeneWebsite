@@ -80,7 +80,7 @@ def arrange(sizes):
     """Places for rectangles on the smallest sheet: each goes as high up as it fits, the tallest first."""
     order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0]))
     best = None
-    for width in (256, 512, 1024, 1536, 2048):
+    for width in (256, 512, 1024, 1536, 2048, 3072, 4096):
         if width < max(w for w, _ in sizes) + GAP:
             continue
         # The skyline: how far down each column is taken. The first corner belongs to the white spot.
