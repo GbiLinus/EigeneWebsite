@@ -10,6 +10,7 @@
 		"ClientLanguageMixin",
 		"ClientPacketListenerMixin",
 		"GameRendererMixin",
+		"GuiGraphicsExtractorMixin",
 		"GuiRenderStateMixin",
 		"MinecraftMixin",
 		"PlayerTabOverlayMixin",

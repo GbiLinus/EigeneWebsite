@@ -2301,6 +2301,17 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> menu(client).openTab("general"));
 		context.waitTicks(8);
 		context.takeScreenshot("rngdropfx-33b-menu-language");
+		// The mod's own pointer is part of every screen's picture, and gone with its command.
+		context.getInput().setCursorPos(640, 300);
+		context.waitTicks(3);
+		check(context.computeOnClient(client -> dev.rngdropfx.ui.OwnCursor.isDrawn()), "the mod does not draw its mouse pointer");
+		context.takeScreenshot("rngdropfx-33d-own-cursor");
+		context.runOnClient(client -> client.player.connection.sendCommand("rngfx cursor off"));
+		context.waitTicks(3);
+		check(!context.computeOnClient(client -> dev.rngdropfx.ui.OwnCursor.isDrawn()), "the mouse pointer is still drawn after it was switched off");
+		context.runOnClient(client -> client.player.connection.sendCommand("rngfx cursor on"));
+		context.waitTicks(3);
+		check(context.computeOnClient(client -> dev.rngdropfx.ui.OwnCursor.isDrawn()), "the mouse pointer did not come back");
 		String[][] expected = {{"GERMAN", "Angeln"}, {"ENGLISH", "Fishing"}, {"GAME", "Fishing"}};
 		for (String[] language : expected) {
 			context.runOnClient(client -> {
@@ -2321,6 +2332,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("rngdropfx-33c-menu-area-planned");
 		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(3);
+		check(!context.computeOnClient(client -> dev.rngdropfx.ui.OwnCursor.isDrawn()), "the mouse pointer is drawn while playing");
 	}
 
 	private static String phoenixLine(String name) {

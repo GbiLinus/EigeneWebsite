@@ -588,7 +588,8 @@ public final class RngMenuScreen extends Screen {
 						toggle("enabled", () -> c.enabled, v -> c.enabled = v),
 						toggle("only_hypixel", () -> c.onlyOnHypixel, v -> c.onlyOnHypixel = v),
 						new Rows.Toggle(tr("rngdropfx.menu.option.menu_button"), tr("rngdropfx.menu.option.menu_button.tip", RngDropFxClient.menuKeyName()),
-								() -> c.menuButton, v -> c.menuButton = v))),
+								() -> c.menuButton, v -> c.menuButton = v),
+						toggle("own_cursor", () -> c.ownCursor, v -> c.ownCursor = v))),
 				new Section(section("tiers"), List.of(
 						tierChoice("min_tier", c::minTierValue, v -> c.minTier = v.name()),
 						tierChoice("totem_tier", c::totemMinTierValue, v -> c.totemMinTier = v.name()))),

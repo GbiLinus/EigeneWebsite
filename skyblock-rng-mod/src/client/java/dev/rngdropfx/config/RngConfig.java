@@ -305,6 +305,8 @@ public final class RngConfig {
 	/** Path to ffmpeg for the MP4 export; empty to look for it in the system PATH. */
 	public String ffmpegPath = "";
 
+	/** Draws the mouse pointer in the picture instead of leaving it to the system, where it can stay invisible. */
+	public boolean ownCursor = true;
 	/** A button at the top left of the pause menu and the options that opens this mod's menu. */
 	public boolean menuButton = true;
 	/** Tools: warns before Don Expresso leaves at the end of the Mithril Gourmand event. */

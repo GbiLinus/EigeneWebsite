@@ -86,6 +86,9 @@ public final class RngCommands {
 				.then(literal("ui").executes(context -> customUi(context.getSource(), null))
 						.then(literal("on").executes(context -> customUi(context.getSource(), true)))
 						.then(literal("off").executes(context -> customUi(context.getSource(), false))))
+				.then(literal("cursor").executes(context -> ownCursor(context.getSource(), !RngConfig.get().ownCursor))
+						.then(literal("on").executes(context -> ownCursor(context.getSource(), true)))
+						.then(literal("off").executes(context -> ownCursor(context.getSource(), false))))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
 				.then(literal("report").executes(context -> report(context.getSource())))
@@ -204,7 +207,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "profit", "hud", "clip", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "hud", "cursor", "clip", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -379,6 +382,14 @@ public final class RngCommands {
 
 	private static int hudEditor(FabricClientCommandSource source) {
 		RngDropFxClient.openHudEditorNextTick();
+		return 1;
+	}
+
+	/** The mod's own mouse pointer: a command, because without a pointer its switch is hard to hit. */
+	private static int ownCursor(FabricClientCommandSource source, boolean on) {
+		RngConfig.get().ownCursor = on;
+		RngConfig.save();
+		source.sendFeedback(Component.translatable(on ? "rngdropfx.cursor.on" : "rngdropfx.cursor.off"));
 		return 1;
 	}
 

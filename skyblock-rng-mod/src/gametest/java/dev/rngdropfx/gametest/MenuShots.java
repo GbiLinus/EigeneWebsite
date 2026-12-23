@@ -72,6 +72,15 @@ public final class MenuShots implements FabricClientGameTest {
 						context.takeScreenshot("menu-singularity-switch");
 						context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(null));
 					}
+					case "cursor" -> {
+						// Its two shapes: over the text field of the search, and over the page.
+						context.getInput().setCursorPos(980, 72);
+						context.waitTicks(3);
+						context.takeScreenshot("menu-cursor-text");
+						context.getInput().setCursorPos(700, 300);
+						context.waitTicks(3);
+						context.takeScreenshot("menu-cursor-arrow");
+					}
 					default -> {
 						if (name.startsWith("search:")) {
 							context.getInput().typeChars(name.substring(7));
