@@ -1,6 +1,7 @@
 package dev.rngdropfx.fx;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
@@ -30,6 +31,12 @@ record FilmWindow(SceneFrame frame, float cover, int accent, int x0, int y0, int
 		if (!frame.fullscreen) {
 			frame.drawBackdrop(graphics, cover, accent);
 		}
+	}
+
+	/** Nothing but black: a pause a film takes on purpose. */
+	void black(GuiGraphicsExtractor graphics) {
+		under(graphics);
+		Paint.fill(graphics, x0, y0, x1, y1, 0xFF000000);
 	}
 
 	/** Draws a scene without the stage, as far as the curtains are open. */

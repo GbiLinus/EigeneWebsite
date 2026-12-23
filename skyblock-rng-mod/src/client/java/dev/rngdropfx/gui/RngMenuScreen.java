@@ -25,6 +25,7 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.AnimationPreview;
+import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.gui.Rows.Button;
 import dev.rngdropfx.gui.Rows.Row;
 import dev.rngdropfx.gui.Rows.Section;
@@ -60,6 +61,7 @@ import org.lwjgl.glfw.GLFW;
  * Everything is drawn by the mod itself; changes are saved when the menu closes.
  */
 public final class RngMenuScreen extends Screen {
+	private static final java.util.Set<String> UNTRANSLATED = new java.util.TreeSet<>();
 	/** The top groups of the sidebar: the open page's group shows its pages, the others fold away. */
 	private enum Category {
 		ANIMATIONS(Items.NETHER_STAR, 0xFF6BB5),
@@ -471,7 +473,21 @@ public final class RngMenuScreen extends Screen {
 	// ----- Pages -----
 
 	private static String tr(String key, Object... args) {
-		return Component.translatable(key, args).getString();
+		String text = Component.translatable(key, args).getString();
+		if (text.equals(key) && UNTRANSLATED.add(key)) {
+			dev.rngdropfx.RngDropFxClient.LOGGER.warn("The menu has no text for {}", key);
+		}
+		return text;
+	}
+
+	/** The names of all pages, as {@link #openTab} takes them. */
+	public static List<String> tabNames() {
+		return Arrays.stream(Tab.values()).map(tab -> tab.name().toLowerCase(Locale.ROOT)).toList();
+	}
+
+	/** Texts of the menu that are missing in the language files, as far as they were asked for. Used by the automated client test. */
+	public static java.util.Set<String> untranslated() {
+		return UNTRANSLATED;
 	}
 
 	private static String movieSkipNote() {
@@ -765,6 +781,7 @@ public final class RngMenuScreen extends Screen {
 						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
 						toggle("tiki_song", () -> c.tikiSong, v -> c.tikiSong = v),
 						new Rows.Note(tr("rngdropfx.menu.tiki.note")),
+						new Rows.Note(tikiMusicNote(c)),
 						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
 						sceneDropGrid(c, AnimationKind.TIKI, DropCategory.FISHING.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_tiki"), tr("rngdropfx.menu.test_tiki.tip"), List.of(
@@ -1100,7 +1117,6 @@ public final class RngMenuScreen extends Screen {
 		});
 	}
 
-	/** A test button for the Scatha wall with a pet of this rarity, in the rarity's name. */
 	/**
 	 * The switches for each drop a scene knows, with its picture; a switch you have not flipped
 	 * follows the scene's tier rule.
@@ -1112,6 +1128,12 @@ public final class RngMenuScreen extends Screen {
 					() -> c.sceneDropOn(kind, drop), v -> c.setSceneDrop(kind, drop.key(), v)));
 		}
 		return new Rows.CategoryGrid(tr("rngdropfx.menu.scene_drops"), cells);
+	}
+
+	/** Whose music the Tiki tower plays now. */
+	private static String tikiMusicNote(RngConfig c) {
+		TikiSong.Source source = c.tikiSong ? TikiSong.source(net.minecraft.client.Minecraft.getInstance()) : TikiSong.Source.OWN;
+		return tr("rngdropfx.menu.tiki_music." + source.name().toLowerCase(Locale.ROOT));
 	}
 
 	/** A test button for the Tiki tower up to row {@code level}, named after the row's drop. */

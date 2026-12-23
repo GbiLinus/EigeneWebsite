@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import org.junit.jupiter.api.Test;
 
 class TikiTowerTest {
@@ -100,24 +105,38 @@ class TikiTowerTest {
 	}
 
 	@Test
-	void theBeatHasAnIntroThenDrops() {
-		for (int step = 0; step < TikiBeat.STEPS_PER_BAR; step++) {
-			assertFalse(TikiBeat.kick(step), "no kick in the intro");
+	void theDrumComesWithTheTowerAndThenKeepsTheClimbGoing() {
+		for (int step = -4; step < TikiBeat.CLIMB; step++) {
+			assertEquals(step == TikiBeat.RISE, TikiBeat.kick(step), "step " + step);
 		}
-		assertTrue(TikiBeat.kick(TikiBeat.STEPS_PER_BAR), "the drums drop with the second bar");
-		boolean snare = false;
-		boolean bass = false;
-		for (int step = TikiBeat.STEPS_PER_BAR; step < 4 * TikiBeat.STEPS_PER_BAR; step++) {
-			for (TikiBeat.Note note : TikiBeat.at(step)) {
-				snare |= note.voice() == TikiBeat.Voice.SNARE;
-				bass |= note.voice() == TikiBeat.Voice.BASS;
-				assertTrue(note.semitone() >= 0 && note.semitone() <= 24);
-			}
+		assertTrue(TikiBeat.kick(TikiBeat.CLIMB), "the drums begin with the first row");
+		for (int half = 0; half < 8; half++) {
+			assertTrue(TikiBeat.kick(TikiBeat.CLIMB + 8 * half) || half % 4 == 3, "no drum on half bar " + half);
 		}
-		assertTrue(snare && bass);
-		assertTrue(TikiBeat.at(-1).isEmpty());
+		assertEquals(1.2F, TikiBeat.RISE * TikiBeat.STEP, 1.0E-6F);
 		assertEquals(1.0F, TikiBeat.pitch(12), 1.0E-6F);
 		assertEquals(2.0F, TikiBeat.pitch(30), 1.0E-6F);
-		assertEquals(TikiBeat.STEPS_PER_BAR * TikiBeat.STEP, 1.2F, 1.0E-6F);
+	}
+
+	@Test
+	void theDrumOfTheMusicAndOfTheFilmAreTheSame() throws IOException {
+		String script = Files.readString(Path.of("music/tiki_lagoon.py"));
+		StringBuilder kicks = new StringBuilder();
+		for (int step = 0; step < 32; step++) {
+			if (TikiBeat.kick(TikiBeat.CLIMB + step)) {
+				kicks.append(kicks.isEmpty() ? "" : ", ").append(step);
+			}
+		}
+		assertTrue(script.contains("KICKS = [" + kicks + "]"), "the film pulses on " + kicks);
+	}
+
+	@Test
+	void theOwnMusicIsVorbisAndOtherFilesAreTold() throws IOException {
+		byte[] own = Files.readAllBytes(Path.of("src/main/resources/assets/rngdropfx/sounds/tiki_lagoon.ogg"));
+		assertTrue(TikiSong.isVorbis(own));
+		assertTrue(TikiSong.isVorbis(java.util.Arrays.copyOf(own, 64)));
+		assertFalse(TikiSong.isVorbis("ID3 an mp3 with another name".getBytes(StandardCharsets.ISO_8859_1)));
+		assertFalse(TikiSong.isVorbis("OggS\0\0\0\0OpusHead".getBytes(StandardCharsets.ISO_8859_1)));
+		assertFalse(TikiSong.isVorbis(new byte[0]));
 	}
 }

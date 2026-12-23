@@ -32,8 +32,8 @@ import org.joml.Matrix3x2f;
  * </ol>
  */
 final class VoidgloomCinema extends VoidgloomDuel {
-	private static final float[] SHORT_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, 2.4F, 0.45F};
-	private static final float[] BIG_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 1.0F, 3.6F, 0.55F};
+	private static final float[] SHORT_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, PAUSE, 2.4F, 0.45F};
+	private static final float[] BIG_LENGTHS = {0.2F, 1.95F, 0.65F, 1.5F, 0.9F, 1.1F, 0.9F, PAUSE, 3.6F, 0.55F};
 	/** When the stare cuts to the Seraph's eyes and when to yours. */
 	private static final float ITS_EYES = 0.98F;
 	private static final float YOUR_EYES = 1.48F;
@@ -386,7 +386,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			if (close() == 0 && !leaping()) {
 				groundFog(graphics);
 			}
-			if (part == BLAST || part >= reveal) {
+			if (part == BLAST) {
 				groundRing(graphics);
 				fire(graphics, 1.0F);
 			}
@@ -427,7 +427,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 
 		/** The void burns: a ball of violet fire that turns to smoke, with a smaller one inside it. */
 		private void fire(GuiGraphicsExtractor graphics, float alpha) {
-			float since = part == BLAST ? s : clock.length(BLAST) + clock.sinceReveal(t);
+			float since = clock.since(BLAST, t);
 			float life = 1.55F;
 			if (part < BLAST || since >= life) {
 				return;
@@ -463,7 +463,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 
 		/** Dust that the wave of pressure drives over the floor. */
 		private void groundRing(GuiGraphicsExtractor graphics) {
-			float since = part == BLAST ? s : clock.length(BLAST) + clock.sinceReveal(t);
+			float since = clock.since(BLAST, t);
 			float life = 1.1F;
 			if (since >= life) {
 				return;
@@ -948,7 +948,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 
 		/** Blocks of obsidian that the blast tears loose: they tumble, catch the fire's light and fall. */
 		private void debris(GuiGraphicsExtractor graphics) {
-			float since = part == BLAST ? s : clock.length(BLAST) + clock.sinceReveal(t);
+			float since = clock.since(BLAST, t);
 			float fade = 1.0F - FxMath.clamp01((since - 1.4F) / 0.6F);
 			if (fade <= 0.0F) {
 				return;

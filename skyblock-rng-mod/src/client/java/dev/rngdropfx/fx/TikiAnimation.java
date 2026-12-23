@@ -15,13 +15,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * A Wiki Tiki drop as a film in the bayou, cut to an original note-block phonk beat. The water of a lagoon boils, and with
+ * A Wiki Tiki drop as a film in the bayou, cut to an original piece of island music. The water of a lagoon boils, and with
  * the first kick of the drum the Wiki Tiki comes up: a tower of old wood with its head on top. In it stand four rows of four
  * blocks, one row per drop: Bobbin' Scriptures, Troubled Bubble, Tiki Mask and, at the top, the Aquamarine Dye. In every
  * row a light runs over the blocks and stops on one, which turns round and shows a carved mask. The first mask sets the eye
@@ -31,11 +30,11 @@ import net.minecraft.world.item.Items;
  *
  * <p>Shot on painted sets, see {@link PlateShot} and {@code blender/bayou.py}, and filmed on the {@link CinemaStage}. The
  * light of every row's fires is a picture of its own that goes on top of the set. A resource pack of the player's own can
- * replace the beat with the Tiki Tiki song, see {@link TikiSong}.
+ * replace the music with a song, see {@link TikiSong}.
  */
 final class TikiAnimation implements HudAnimation {
 	private static final float IN = 0.35F;
-	/** Two bars of the beat until the first row; the tower comes up with the second. */
+	/** One bar of the music until the first row; the tower comes up in the middle of it. */
 	private static final float FIRST_ROW = 2.4F;
 	private static final float RISE = 1.2F;
 	private static final float RISING = 0.62F;
@@ -57,7 +56,7 @@ final class TikiAnimation implements HudAnimation {
 	private static final float H = SceneFrame.HEIGHT;
 	private static final float BARS = 11.0F;
 	private static final int ACCENT = 0xFFB03A;
-	private static final int AQUAMARINE = 0x4FE6C8;
+	private static final int AQUAMARINE = 0x4FDFF2;
 	private static final int FIRELIGHT = 0xFFA04A;
 	private static final int MATCH = 0x7CFF8A;
 	private static final int MISS = 0xFF5A4A;
@@ -110,11 +109,9 @@ final class TikiAnimation implements HudAnimation {
 	private final String[][] faces = new String[TikiTower.ROWS][TikiTower.BOXES];
 	private long askedNanos;
 	private long startNanos = -1L;
-	private SoundScheduler sounds;
 	private ItemStack fallback;
 	private TikiSong.Clip song;
 
-	private int beatStep;
 	private boolean beatStopped;
 	private int bubbles;
 	private boolean risen;
@@ -224,7 +221,6 @@ final class TikiAnimation implements HudAnimation {
 
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
-		this.sounds = sounds;
 		this.askedNanos = SceneTime.nanos();
 		this.fallback = event.category().icon().copy();
 		PlateShot.prepare(AnimationKind.TIKI, sets);
@@ -237,9 +233,7 @@ final class TikiAnimation implements HudAnimation {
 			return;
 		}
 		startNanos = SceneTime.nanos();
-		RngConfig config = RngConfig.get();
-		if (config.sounds && config.tikiSong) {
-			// A resource pack brings the song: its intro replaces the note-block beat.
+		if (RngConfig.get().sounds) {
 			song = TikiSong.play(minecraft, 0.0F);
 		}
 	}
@@ -251,7 +245,11 @@ final class TikiAnimation implements HudAnimation {
 
 	private void stopSong() {
 		if (song != null) {
-			song.fadeOut();
+			if (missRow() >= 0 && song.own()) {
+				song.runDown();
+			} else {
+				song.fadeOut();
+			}
 			song = null;
 		}
 	}
@@ -268,14 +266,6 @@ final class TikiAnimation implements HudAnimation {
 			if (!beatStopped) {
 				beatStopped = true;
 				stopSong();
-			}
-		} else if (config.sounds && song == null) {
-			int step = (int) Math.floor(t / TikiBeat.STEP);
-			while (beatStep <= step) {
-				for (TikiBeat.Note note : TikiBeat.at(beatStep)) {
-					SoundScheduler.playNow(minecraft, voice(note.voice()), TikiBeat.pitch(note.semitone()), note.volume());
-				}
-				beatStep++;
 			}
 		}
 		if (!config.sounds || clock.partAt(t) > reveal) {
@@ -358,23 +348,6 @@ final class TikiAnimation implements HudAnimation {
 		SoundScheduler.playNow(minecraft, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), 0.5F, 0.8F);
 		SoundScheduler.playNow(minecraft, SoundEvents.FIRE_EXTINGUISH, 0.6F, 0.8F);
 		SoundScheduler.playNow(minecraft, SoundEvents.WITCH_CELEBRATE, 0.5F, 0.8F);
-		if (sounds != null) {
-			// The beat winds down like a stopped record.
-			SoundEvent bass = SoundEvents.NOTE_BLOCK_BASS.value();
-			sounds.schedule(0, bass, 0.8F, 0.8F);
-			sounds.schedule(2, bass, 0.65F, 0.7F);
-			sounds.schedule(4, bass, 0.5F, 0.6F);
-		}
-	}
-
-	private static SoundEvent voice(TikiBeat.Voice voice) {
-		return switch (voice) {
-			case KICK -> SoundEvents.NOTE_BLOCK_BASEDRUM.value();
-			case SNARE -> SoundEvents.NOTE_BLOCK_SNARE.value();
-			case HAT -> SoundEvents.NOTE_BLOCK_HAT.value();
-			case BASS -> SoundEvents.NOTE_BLOCK_BASS.value();
-			case COWBELL -> SoundEvents.NOTE_BLOCK_COW_BELL.value();
-		};
 	}
 
 	@Override
@@ -486,10 +459,12 @@ final class TikiAnimation implements HudAnimation {
 		if (!beatOn(t)) {
 			return 0.0F;
 		}
-		int step = (int) Math.floor(t / TikiBeat.STEP);
+		// The music keeps its own tempo, however fast the film runs.
+		float real = t / speed;
+		int step = (int) Math.floor(real / TikiBeat.STEP);
 		for (int back = 0; back < 4; back++) {
 			if (TikiBeat.kick(step - back)) {
-				return (float) Math.exp(-(t - (step - back) * TikiBeat.STEP) * 9.0F);
+				return (float) Math.exp(-(real - (step - back) * TikiBeat.STEP) * 9.0F);
 			}
 		}
 		return 0.0F;

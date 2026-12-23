@@ -23,7 +23,7 @@ abstract class PlateShot implements CinemaStage.Scene {
 	static final float W = SceneFrame.WIDTH;
 	static final float H = SceneFrame.HEIGHT;
 	/** The film waits this long for its sets, in seconds; then it starts without them. */
-	private static final float WAIT = 1.0F;
+	private static final float WAIT = 3.0F;
 	private static final Atlas.Sprite MIST = Atlas.sprite("mist");
 	private static final Atlas.Sprite SHADOW = Atlas.sprite("shadow");
 

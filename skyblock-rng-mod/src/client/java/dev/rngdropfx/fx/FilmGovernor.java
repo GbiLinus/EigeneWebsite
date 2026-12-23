@@ -4,7 +4,8 @@ package dev.rngdropfx.fx;
  * Keeps the filmed scenes between 45 and 60 frames per second. It watches how long the frames take
  * and steps the film's quality down when too many are slow, and back up after a long run of fast
  * frames. Each step back up that failed before has to wait longer, so the quality does not flicker
- * between two levels.
+ * between two levels. The plain look is so different from the filmed ones that it only ends between two
+ * scenes, never in the middle of one.
  *
  * <p>Levels: 0 is the full look; each higher level leaves out a costly part (see {@link FilmStage});
  * {@link #PLAIN} draws the scene without the film stage.
@@ -64,6 +65,10 @@ final class FilmGovernor {
 		boolean pause = gap && (!afterGap || ms > LONG_GAP_MS);
 		afterGap = gap;
 		if (ms <= 0.0F || pause) {
+			if (pause && level == PLAIN && mayFilm()) {
+				level--;
+				goodWindows = 0;
+			}
 			startWindow();
 			return level;
 		}
@@ -89,7 +94,7 @@ final class FilmGovernor {
 			goodWindows = 0;
 		} else if (fastFrames >= FAST_TO_COUNT) {
 			goodWindows++;
-			if (level > 0 && goodWindows >= GOOD_WINDOWS << Math.min(3, Math.max(0, failures[level - 1] - 1))) {
+			if (level > 0 && level < PLAIN && mayFilm()) {
 				level--;
 				goodWindows = 0;
 			}
@@ -98,6 +103,11 @@ final class FilmGovernor {
 		}
 		startWindow();
 		return level;
+	}
+
+	/** Whether the frames were fast for long enough to try the next better level. */
+	private boolean mayFilm() {
+		return goodWindows >= GOOD_WINDOWS << Math.min(3, Math.max(0, failures[level - 1] - 1));
 	}
 
 	private void startWindow() {

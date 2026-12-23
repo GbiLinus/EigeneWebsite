@@ -41,9 +41,9 @@ import net.minecraft.world.item.ItemStack;
  * Conqueror skin) get more: a light ignites before the blurred island, flares across the lens and becomes the drop.
  */
 final class VoidgloomAnimation implements HudAnimation {
-	private static final String[] PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"};
-	private static final float[] SHORT_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.9F, 2.4F, 0.45F};
-	private static final float[] BIG_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.95F, 3.7F, 0.55F};
+	private static final String[] PARTS = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
+	private static final float[] SHORT_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.9F, VoidgloomDuel.PAUSE, 2.4F, 0.45F};
+	private static final float[] BIG_LENGTHS = {0.25F, 1.2F, 0.7F, 1.4F, 0.55F, 1.2F, 0.9F, VoidgloomDuel.PAUSE, 3.7F, 0.55F};
 	private static final int IN = 0;
 	private static final int OTS = 1;
 	private static final int SPRINT = 2;
@@ -51,6 +51,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	private static final int TELEPORT = 4;
 	private static final int KILL = 5;
 	private static final int EXPLODE = 6;
+	private static final int BLACK = 7;
 
 	/** The drops that get the light. */
 	private static final String[] GREAT_DROPS = {"judgement core", "byzantium dye", "exceedingly rare ender artifact upgrade", "void conqueror"};
@@ -122,7 +123,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	private ItemStack fallback;
 	private int cuesPlayed;
 	private boolean jackpot;
-	private boolean explosionBurst;
+	private boolean silenced;
 	private boolean revealBurst;
 
 	VoidgloomAnimation(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
@@ -294,6 +295,10 @@ final class VoidgloomAnimation implements HudAnimation {
 			if (sound && t - cue.at() < 0.3F && clock.partAt(t) <= reveal) {
 				SoundScheduler.playNow(minecraft, cue.sound(), cue.pitch(), cue.volume());
 			}
+		}
+		if (!silenced && clock.partAt(t) == BLACK) {
+			silenced = true;
+			VoidgloomDuel.hush(minecraft);
 		}
 		if (!jackpot && clock.sinceReveal(t) >= (great ? 0.3F : 0.0F)) {
 			jackpot = true;
@@ -577,6 +582,10 @@ final class VoidgloomAnimation implements HudAnimation {
 		int height = graphics.guiHeight();
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
 		FilmWindow window = FilmWindow.of(graphics, frame, cover, VOID);
+		if (clock.partAt(t) == BLACK) {
+			window.black(graphics);
+			return;
+		}
 		FilmStage.Scene scene = new FilmStage.Scene() {
 			@Override
 			public void draw(GuiGraphicsExtractor stage, float time, FilmStage.Layer layer) {
@@ -801,11 +810,7 @@ final class VoidgloomAnimation implements HudAnimation {
 			drawCracks(graphics, camera, FxMath.clamp01((k - 0.22F) / 0.4F), bx);
 		}
 		if (part == EXPLODE) {
-			if (!explosionBurst && RngConfig.get().confetti && confetti != null) {
-				explosionBurst = true;
-				camera.project(bx, BOSS_PIVOT, 0.0F, p);
-				confetti.burst(frame.screenX(p[0]), frame.screenY(p[1]), 110, new int[] {VOID, VOID_LIGHT, 0xFFFFFF, 0x2BD4C4}, 1.2F);
-			}
+			// No confetti: it would fall into the black that follows.
 			drawExplosion(graphics, camera, clock.since(EXPLODE, t), bx);
 		}
 		if (part >= EXPLODE) {

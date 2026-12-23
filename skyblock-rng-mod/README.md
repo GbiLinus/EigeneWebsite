@@ -286,8 +286,9 @@ Die Handlung folgt dem klassischen Film, ist aber neu inszeniert:
 4. **Verschwinden**: Du springst in Blitzen um ihn herum und hängst dann als Silhouette mit erhobener Klinge vor dem Mond.
 5. **Der Schnitt**: Alles wird für einen Moment violett, eine einzige Linie zieht hindurch, und das ganze Bild rutscht an ihr auseinander. Du stehst schon hinter ihm und steckst die Klinge weg.
 6. **Explosion**: Er platzt in einer gezeichneten Wolke.
+7. **Schwarz**: Für 0,7 Sekunden ist nichts zu sehen und nichts zu hören.
 
-Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) wird das Bild dafür ein zweites Mal aufgeschnitten, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 9,5 Sekunden, bei großen Drops etwa 11.
+Danach der Drop vor drehenden Strahlen, mit dem Namen auf einem Band quer durchs Bild. Bei den vier großen Drops (siehe unten) wird das Bild dafür ein zweites Mal aufgeschnitten, und die Strahlen füllen das ganze Bild. Der Film dauert etwa 10 Sekunden, bei großen Drops etwa 11,5.
 
 Den Look machen sieben eigene Shader (`assets/rngdropfx/shaders/core/anime_*.fsh`):
 
@@ -315,8 +316,9 @@ Dieselbe Handlung wie im Anime, aber nichts daran ist gezeichnet: keine Tusche, 
 4. **Verschwinden**: Du löst dich in Rauch auf, tauchst hier und dort auf und hängst dann im Gegenlicht des Mondes.
 5. **Der Schnitt**: Ein haarfeiner Lichtstrich läuft durchs Bild, und der Raum rutscht an ihm auseinander. Danach bricht Licht aus dem Seraph.
 6. **Explosion**: Violettes Feuer hinter deinem Rücken, Brocken aus Obsidian fliegen, die Druckwelle verbiegt das Bild. Du siehst nicht hin.
+7. **Schwarz**: Für 0,7 Sekunden ist nichts zu sehen und nichts zu hören.
 
-Danach der Drop vor der unscharfen Insel. Bei den vier großen Drops (siehe unten) zündet vorher ein Licht im Rauch der Explosion und wird mit Funken und Lichtstrahlen zum Drop. Der Film dauert knapp 10 Sekunden, bei großen Drops etwa 11,5. Statt Konfetti sprühen hier Funken; der Schalter **Konfetti** gilt auch für sie.
+Danach der Drop vor der unscharfen Insel. Bei den vier großen Drops (siehe unten) zündet vorher ein Licht über der leeren Insel und wird mit Funken und Lichtstrahlen zum Drop. Der Film dauert gut 10 Sekunden, bei großen Drops etwa 12. Statt Konfetti sprühen hier Funken; der Schalter **Konfetti** gilt auch für sie.
 
 Den Look machen zehn eigene Shader (`assets/rngdropfx/shaders/core/cine_*.fsh`):
 
@@ -338,7 +340,7 @@ Mond, Nebel, Wolkenmeer, Rauch und Feuer sind in Blender gerendert oder als Gas 
 
 ### Klassisch
 
-Kein Film zeigt zwischendurch ein schwarzes Bild: Am Anfang und am Ende geht er weich ins Spiel über, und auch vor den großen Drops bleibt die Insel zu sehen. Dasselbe gilt für Revenant, Scatha und Tiki.
+In allen drei Fassungen wird es zwischen Kill und Drop 0,7 Sekunden lang ganz schwarz und still, bei jedem Drop. Das ist Absicht und die einzige Stelle: Am Anfang und am Ende gehen die Filme weich ins Spiel über, auch Revenant, Scatha und Tiki.
 
 Gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Ohne Item in der Hand kämpfst du in allen Fassungen mit einem Diamantschwert. Es gibt kein Namensschild und keine Lebensleiste.
 
@@ -392,7 +394,7 @@ Der Hintergrund einer Szene wird einmal pro Bild gezeichnet und in halber Größ
 
 ## Der Drop erscheint wie ein Totem
 
-In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems. Erst danach erscheinen Name und Preis.
+In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems; eine Dye sprüht in ihrer eigenen Farbe. Erst danach erscheinen Name und Preis.
 
 Wenn eine Dye landet, platzt hinter ihr ein Klecks ihrer Farbe, und sie bleibt als Kopf mit kreisenden Farbtropfen stehen (oder als Flasche, siehe [Dyes](#dyes)). Köpfe und Blöcke drehen sich als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Jedes andere Item ist ein fester Körper aus seinen Pixeln, mit Vorder-, Rückseite und jeder Kante dazwischen, ohne Lücken. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich so lange ein Würfel in seiner Farbe.
 
@@ -652,7 +654,7 @@ Findest du ein **Scatha-Pet** (`PET DROP! Scatha`), snipest du den Scatha in ein
    - Rumpf: je 32 Flawed Amethyst und Flawed Sapphire
    - Rumpf: je 32 Flawed Jade und Flawed Amber
    - Hals: 32 Flawed Topaz, in einem von zehn Kämpfen dazu die Dwarven O's Block Bran
-4. **Headshot**, als eigene Szene: Du hältst den Atem an (der Herzschlag ist zu hören, das Fadenkreuz wird rot), dann fliegt die Kamera neben der Kugel in Zeitlupe durch die Höhle: Kupfer mit Zügen vom Lauf und einer Spitze aus Amethyst. Der Kopf hält kurz still und platzt, „HEADSHOT!“, und aus der Wolke steigt das Scatha-Pet.
+4. **Headshot**, als eigene Szene: Du hältst den Atem an (der Herzschlag ist zu hören, das Fadenkreuz wird rot), dann fliegt die Kamera neben der Kugel in Zeitlupe durch die Höhle: Kupfer mit Zügen vom Lauf und einer Spitze aus Amethyst. Der Kopf hält kurz still und platzt in Stücke aus Amethyst, „HEADSHOT!“, und aus der Wolke steigt das Scatha-Pet.
 5. **Enthüllung**: das Pet mit Lichtstrahlen, sein Name und sein Preis.
 
 Seit SkyBlock 0.28 (Dezember 2026) droppt der Scatha das Pet nur noch in **Common**; Rare, Epic und Legendary entstehen erst durch Upgrades. Deshalb gibt es für jedes Scatha-Pet denselben Headshot. Die Haut lädt die Mod einmal von Mojangs Textur-Server (`textures.minecraft.net`, wie das Spiel bei Köpfen) und speichert sie bei den Item-Bildern; ohne Internet sind die Köpfe aus poliertem Schwarzstein. Die Szene dauert etwa 12 Sekunden und läuft standardmäßig als Vollbild. Steht der Bereich Pets oder Mining auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation scatha`.
@@ -672,14 +674,14 @@ In jeder Kiste steckt eine Tiki-Maske. Die erste Maske legt die Augenfarbe fest,
 
 Gedreht ist das als Film in einer nächtlichen Sumpflagune: Das Wasser brodelt, zwei Augen leuchten in der Tiefe, und mit dem ersten Schlag der Trommel bricht der Wiki Tiki durch, ein Turm aus altem Holz mit seinem Kopf obendrauf, der einen Ring aus Feuer sprüht. Die Kamera taucht zur untersten Reihe und wird mit jedem Treffer eine Reihe höher gerissen. Die gewählte Kiste springt heraus, dreht sich um und zeigt eine geschnitzte Maske; passen die Augen, schießt ein Strahl von Maske zu Maske und die Feuerschalen der Reihe gehen an. Links steht, welcher Drop auf welcher Reihe liegt. Passt es nicht, gehen die Feuer aus und die Maske, die gepasst hätte, blinkt. Bei der Dye läuft das Licht durch den ganzen Turm bis in den Kopf und als Säule in den Himmel. Masken, Turm und Lagune sind eigene Modelle (`blender/tiki.py`, `blender/bayou.py`).
 
-Dazu läuft ein eigener **Phonk-Beat** aus Notenblock-Klängen (Kuhglocke, Bass, Kick, Snare, Hi-Hat), der beim Scheitern abbricht und bei der Dye bis zur Enthüllung weiterläuft. Die Szene dauert 9 bis 13 Sekunden und läuft standardmäßig als Vollbild; nach dem Update auf 5.5 schaltet sich das einmal ein, danach gilt dein Schalter. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
+Dazu läuft ein eigenes **Musikstück** der Mod: Marimba, Bass, Holztrommeln, Congas, Muschelhorn und Bambusflöte. Es folgt dem Film: ruhig in der Lagune, das Muschelhorn, wenn der Turm auftaucht, Trommeln beim Klettern, und zur Dye setzt die Flöte mit dem Thema ein. Scheitert eine Reihe, läuft es aus wie ein Tonband ohne Strom. Geschrieben und gespielt wird es von einem Skript (`music/tiki_lagoon.py`), ohne fremde Aufnahmen. Die Szene dauert 9 bis 13 Sekunden und läuft standardmäßig als Vollbild; nach dem Update auf 5.5 schaltet sich das einmal ein, danach gilt dein Schalter. Steht der Bereich Angeln auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tiki [scriptures|bubble|mask|dye]`.
 
-### Der Tiki-Tiki-Song
+### Der eigene Song
 
-Die Mod bringt selbst keine Musik mit. Mit einem **eigenen Ressourcenpaket** spielt sie aber deinen Song (z. B. „Tiki Tiki"):
+Ein **eigenes Ressourcenpaket** ersetzt die Musik durch deinen Song (z. B. „Tiki Tiki"). Es reicht, wenn darin die Datei `assets/rngdropfx/sounds/tiki_tiki.ogg` liegt:
 
 - **Beim Fang**: Sobald du einen Wiki Tiki angelst (`… you have disturbed the Wiki Tiki! …`), läuft der Song 5 Sekunden im Hintergrund und blendet dann aus.
-- **Beim Turm**: Beginnt der Tiki-Tiki-Turm, läuft der Song wieder von vorn, also mit dem Intro, statt des Notenblock-Beats, und blendet aus, wenn die Kisten scheitern oder die Szene endet.
+- **Beim Turm**: Beginnt der Tiki-Tiki-Turm, läuft der Song wieder von vorn, also mit dem Intro, statt der Musik der Mod, und blendet aus, wenn die Kisten scheitern oder die Szene endet.
 
 **Schnell:** Die Vorlage von der Download-Seite entpacken und deine eigene Musikdatei (mp3, m4a, wav …) auf `PACK-BAUEN.bat` ziehen. Das Skript wandelt sie mit [ffmpeg](https://ffmpeg.org/download.html) in OGG Vorbis um, baut `RNG-Drop-FX-Tiki-Tiki.zip` und legt es in `.minecraft/resourcepacks`, falls es den Ordner gibt. Auf macOS und Linux: `sh pack-bauen.sh <datei>`. ffmpeg musst du selbst installieren (oder `ffmpeg.exe` neben das Skript legen). Die Skripte laden nichts herunter; die Musik kommt immer von dir.
 
@@ -692,13 +694,14 @@ So baust du das Paket von Hand:
 RNG-Drop-FX-Tiki-Tiki/
 ├── pack.mcmeta              {"pack": {"description": "Tiki Tiki", "min_format": 88, "max_format": 88}}
 └── assets/rngdropfx/
-    ├── sounds.json          {"tiki_tiki": {"sounds": [{"name": "rngdropfx:tiki_tiki", "stream": true}]}}
     └── sounds/tiki_tiki.ogg
 ```
 
 3. Den Ordner nach `.minecraft/resourcepacks/` legen und im Spiel unter Optionen → Ressourcenpakete aktivieren.
 
-Ohne Paket läuft beim Fang nichts, und der Turm spielt seinen Notenblock-Beat. Abschalten: Menü (Cutscenes → Tiki Tiki) → „Tiki-Tiki-Song".
+Eine `sounds.json` mit dem Sound `tiki_tiki`, wie in älteren Vorlagen, stört nicht und kann auch auf eine anders benannte Datei zeigen. Die Seite Tiki Tiki im Menü sagt, welche Musik gerade spielt, auch wenn die Datei kein OGG Vorbis ist (eine umbenannte mp3 spielt Minecraft nicht ab); dann läuft die Musik der Mod.
+
+Ohne Paket läuft beim Fang nichts. Immer die Musik der Mod: Menü (Szenen → Tiki Tiki) → „Eigener Song für Tiki Tiki" aus.
 
 
 ## Drops pro Szene
@@ -758,7 +761,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-5.7.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-5.8.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -769,7 +772,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.7.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-5.8.jar`.
 
 ### Bilder aus Blender
 
@@ -875,7 +878,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
 | `scatha` | `true` | Sniper-Schuss mit Headshot beim Scatha-Pet |
 | `tiki` | `true` | Tiki-Tiki-Turm für die Drops des Wiki Tiki |
-| `tikiSong` | `true` | Song aus dem eigenen Ressourcenpaket (`rngdropfx:tiki_tiki`): 5 Sekunden beim Fang eines Wiki Tiki, das Intro beim Turm |
+| `tikiSong` | `true` | Der Song eines eigenen Ressourcenpakets (`sounds/tiki_tiki.ogg`) ersetzt die Musik des Tiki-Turms und läuft 5 Sekunden beim Fang eines Wiki Tiki |
 | `sceneDrops` | leer | Schalter pro Szene und Drop, z. B. `"REVENANT:warden heart": false`; fehlt ein Eintrag, gilt die Regel der Szene |
 | `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `SCATHA`, `TIKI`): als Vollbild abspielen |
 | `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
@@ -982,8 +985,8 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 406 Unit-Tests: Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, Voidgloom-Drops mit Schnitt auf Schwarz, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und Beat, Drops pro Szene
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (großer Drop mit Schnitt auf Schwarz und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
+./gradlew test                 # 406 Unit-Tests: Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, jeder Menütext in beiden Sprachen
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund), Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.

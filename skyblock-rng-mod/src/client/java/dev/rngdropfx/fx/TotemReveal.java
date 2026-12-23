@@ -90,10 +90,10 @@ public final class TotemReveal {
 		if (sparks && rest > 0.01F) {
 			Shapes.light(graphics, cx, cy, drawn * 1.05F, FxMath.argb(0.4F * rest * alpha, 0xFFF0B8));
 		}
-		if (sparks) {
-			drawSparks(graphics, x, y, size, since, length, alpha);
-		}
 		Dyes.Dye dye = Dyes.find(itemName);
+		if (sparks) {
+			drawSparks(graphics, dye, x, y, size, since, length, alpha);
+		}
 		if (dye != null) {
 			// A dye lands with a splash of its paint behind it.
 			DyeArt.splash(graphics, dye, x, y + size * 0.22F, size * 0.6F, since - length * 0.82F, since, alpha);
@@ -194,8 +194,8 @@ public final class TotemReveal {
 		body(graphics, itemName, fallback, x, y, size, sway(rested), 0.0F, 1.0F, 0);
 	}
 
-	/** Green and yellow sparks bursting out of the drop and falling, like the totem's. */
-	private static void drawSparks(GuiGraphicsExtractor graphics, float x, float y, float size, float since, float length, float alpha) {
+	/** Green and yellow sparks bursting out of the drop and falling, like the totem's; a dye throws its own colour instead. */
+	private static void drawSparks(GuiGraphicsExtractor graphics, Dyes.Dye dye, float x, float y, float size, float since, float length, float alpha) {
 		for (int i = 0; i < SPARKS; i++) {
 			float born = length * (0.1F + 0.5F * Shapes.hash(i * 5 + 3100));
 			float age = since - born;
@@ -208,7 +208,7 @@ public final class TotemReveal {
 			float py = y + (float) Math.sin(angle) * speed * age * 0.8F + 0.5F * size * 3.0F * age * age;
 			float fade = 1.0F - age / 1.1F;
 			float bit = Math.max(1.0F, size * 0.045F * (0.6F + Shapes.hash(i * 5 + 3103))) * (0.5F + 0.5F * fade);
-			int color = SPARK_COLORS[i % SPARK_COLORS.length];
+			int color = dye == null ? SPARK_COLORS[i % SPARK_COLORS.length] : DyeArt.shade(DyeArt.color(dye, since, i * 0.1F), 0.3F * (i % 4));
 			// A little square that tumbles as it flies, with its own shine.
 			float turn = age * (4.0F + 5.0F * Shapes.hash(i * 5 + 3104)) * (i % 2 == 0 ? 1.0F : -1.0F);
 			float c = (float) Math.cos(turn) * bit;

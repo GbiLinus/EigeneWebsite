@@ -31,8 +31,11 @@ public final class Dyes {
 	/**
 	 * A dye: its name, its rarity as the wiki gives it ("Legendary"), and its colours (0xRRGGBB): one for a
 	 * plain dye, several for an animated one.
+	 *
+	 * @param paint the colour a plain dye is painted with: its own, unless that looks like another colour in the light of
+	 *              a scene
 	 */
-	public record Dye(String name, String rarity, int[] colors) {
+	public record Dye(String name, String rarity, int[] colors, int paint) {
 		public boolean animated() {
 			return colors.length > 1;
 		}
@@ -42,10 +45,10 @@ public final class Dyes {
 			return colors[0];
 		}
 
-		/** The colour at {@code seconds}: a plain dye's own; an animated dye runs through its colours, blending between them. */
+		/** The colour to paint with at {@code seconds}: a plain dye's {@link #paint}; an animated dye runs through its colours, blending between them. */
 		public int colorAt(float seconds) {
 			if (colors.length == 1) {
-				return colors[0];
+				return paint;
 			}
 			float position = (seconds / CYCLE_SECONDS) % 1.0F;
 			if (position < 0.0F) {
@@ -98,7 +101,8 @@ public final class Dyes {
 							continue;
 						}
 						String rarity = o.has("rarity") ? o.get("rarity").getAsString() : "";
-						keys.put(ItemNames.key(entry.getKey()), new Dye(entry.getKey(), rarity, colors));
+						keys.put(ItemNames.key(entry.getKey()), new Dye(entry.getKey(), rarity, colors,
+								o.has("paint") ? Integer.parseInt(o.get("paint").getAsString(), 16) : colors[0]));
 					}
 				}
 			}

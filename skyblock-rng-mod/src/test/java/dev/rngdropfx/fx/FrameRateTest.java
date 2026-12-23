@@ -104,6 +104,17 @@ class FrameRateTest {
 	}
 
 	@Test
+	void thePlainLookEndsBetweenTwoScenesOnly() {
+		FilmGovernor governor = new FilmGovernor();
+		long now = run(governor, 1L, 60, 120.0F, FilmGovernor.UNLIMITED);
+		assertEquals(FilmGovernor.PLAIN, governor.level());
+		now = run(governor, now, 2000, 10.0F, FilmGovernor.UNLIMITED);
+		assertEquals(FilmGovernor.PLAIN, governor.level(), "the look changed in the middle of a film");
+		run(governor, now, 1, 5000.0F, FilmGovernor.UNLIMITED);
+		assertEquals(FilmGovernor.PLAIN - 1, governor.level());
+	}
+
+	@Test
 	void aLowFrameRateLimitIsNotMistakenForSlowFrames() {
 		FilmGovernor governor = new FilmGovernor();
 		// The game is capped at 30 frames per second, e.g. while the player is away.

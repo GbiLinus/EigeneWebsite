@@ -31,10 +31,10 @@ import net.minecraft.world.item.ItemStack;
  *   <li><b>Blast.</b> The Seraph goes up while you do not look back.</li>
  * </ol>
  *
- * <p>Then the drop, bigger for the great ones.
+ * <p>Then black and silence for a moment, and out of it the drop, bigger for the great ones.
  */
 abstract class VoidgloomDuel implements HudAnimation {
-	static final String[] PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"};
+	static final String[] PARTS = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
 	static final int IN = 0;
 	static final int STARE = 1;
 	static final int DASH = 2;
@@ -42,6 +42,9 @@ abstract class VoidgloomDuel implements HudAnimation {
 	static final int VANISH = 4;
 	static final int CUT = 5;
 	static final int BLAST = 6;
+	/** Between the kill and the drop: nothing to see and nothing to hear. */
+	static final int BLACK = 7;
+	static final float PAUSE = 0.7F;
 
 	static final float W = SceneFrame.WIDTH;
 	static final float H = SceneFrame.HEIGHT;
@@ -98,6 +101,7 @@ abstract class VoidgloomDuel implements HudAnimation {
 	private long startNanos = -1L;
 	ItemStack fallback;
 	int cuesPlayed;
+	private boolean silenced;
 	boolean revealBurst;
 
 	/**
@@ -218,6 +222,17 @@ abstract class VoidgloomDuel implements HudAnimation {
 				SoundScheduler.playNow(minecraft, cue.sound(), cue.pitch(), cue.volume());
 			}
 		}
+		if (!silenced && clock.partAt(t) == BLACK) {
+			silenced = true;
+			hush(minecraft);
+		}
+	}
+
+	/** The blast breaks off with the picture. */
+	static void hush(Minecraft minecraft) {
+		minecraft.getSoundManager().stop(SoundEvents.GENERIC_EXPLODE.value().location(), null);
+		minecraft.getSoundManager().stop(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST.location(), null);
+		minecraft.getSoundManager().stop(SoundEvents.ENDERMAN_DEATH.location(), null);
 	}
 
 	@Override
@@ -575,7 +590,12 @@ abstract class VoidgloomDuel implements HudAnimation {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		show(graphics, font, confetti, FilmWindow.of(graphics, frame, cover, VOID), t);
+		FilmWindow window = FilmWindow.of(graphics, frame, cover, VOID);
+		if (clock.partAt(t) == BLACK) {
+			window.black(graphics);
+			return;
+		}
+		show(graphics, font, confetti, window, t);
 		if (!preview && clock.partAt(t) < PARTS.length - 1) {
 			SceneReveal.skipHint(graphics, font, cover);
 		}

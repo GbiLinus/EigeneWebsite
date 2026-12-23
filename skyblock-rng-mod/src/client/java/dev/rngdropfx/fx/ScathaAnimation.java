@@ -68,6 +68,8 @@ final class ScathaAnimation implements HudAnimation {
 	static final String SKIN_HASH = "df03ad96092f3f789902436709cdf69de6b727c121b3c2daef9ffa1ccaed186c";
 	/** Until the skin is there (or without the internet): dark heads of polished blackstone. */
 	private static final Skin FALLBACK = new Skin(Identifier.withDefaultNamespace("textures/block/polished_blackstone.png"), 16, 16);
+	/** What the head is made of inside: the crystal it ate. */
+	private static final Skin CRYSTAL = new Skin(Identifier.withDefaultNamespace("textures/block/amethyst_block.png"), 16, 16);
 	private static final Atlas.Flipbook BALL = Atlas.book("bullet");
 	private static final Atlas.Flipbook SMOKE = Atlas.book("smoke");
 	private static final Atlas.Sprite STREAK = Atlas.sprite("streak");
@@ -102,6 +104,8 @@ final class ScathaAnimation implements HudAnimation {
 	private static final int RED = 0xFF4040;
 	private static final int FIRELIGHT = 0xFFB45A;
 	private static final int HAZE = 0x9A8CD8;
+	/** What the pieces of the head are tinted with. */
+	private static final int[] GEMS = {0xFFFFFF, 0xFFD8F4, 0xE0E4FF, 0xFFFFFF, 0xF4D0FF};
 	private static final int[] MOTES = {0xC8A0FF, 0x90D8FF, 0xFFA8E0};
 	/** The scope: centre and radius on the stage. */
 	private static final float SCOPE_X = 160.0F;
@@ -116,7 +120,7 @@ final class ScathaAnimation implements HudAnimation {
 	private static final float ARRIVES = 0.52F;
 
 	/** A piece of a head flying off: where it starts, how fast, how it spins and which bit of the skin it shows. */
-	private record Chunk(float x, float y, float z, float vx, float vy, float vz, float[] axis, float spin, int u, int v, float size) {
+	private record Chunk(float x, float y, float z, float vx, float vy, float vz, float[] axis, float spin, int u, int v, float size, int gem) {
 	}
 
 	private final DropEvent event;
@@ -428,7 +432,7 @@ final class ScathaAnimation implements HudAnimation {
 			int v = (i / 5) % 2 == 0 ? 8 : 12;
 			float spread = HEAD * 0.35F;
 			list.add(new Chunk(c[0] + ox * spread * h3, c[1] + (h4 - 0.5F) * HEAD * 0.6F, c[2] + oz * spread * h2, ox * out, 2.0F + 3.5F * h3,
-					oz * out + push, axis, 6.0F + 10.0F * h4, u, v, part == ScathaPet.HEAD ? 1.6F + 0.8F * h1 : 1.6F + 0.6F * h1));
+					oz * out + push, axis, part == ScathaPet.HEAD ? 3.0F + 4.0F * h4 : 6.0F + 10.0F * h4, u, v, part == ScathaPet.HEAD ? 1.3F + 0.8F * h1 : 1.6F + 0.6F * h1, part == ScathaPet.HEAD ? GEMS[i % GEMS.length] : -1));
 		}
 		return list;
 	}
@@ -674,8 +678,8 @@ final class ScathaAnimation implements HudAnimation {
 				look.shockX = screenX(p[0]);
 				look.shockY = screenY(p[1]);
 				if (burst < 0.0F) {
-					look.exposure = flash ? 1.3F * (1.0F - FxMath.clamp01(s / 0.06F)) : 0.0F;
-					look.colour = 0.35F;
+					// One flash and no more: it comes when the head bursts.
+					look.exposure = 0.0F;
 				} else {
 					look.shockRadius = (12.0F + 230.0F * FxMath.easeOutCubic(burst / 0.42F)) * frame.scale;
 					look.shock = 0.7F * (1.0F - FxMath.clamp01(burst / 0.42F));
@@ -864,7 +868,8 @@ final class ScathaAnimation implements HudAnimation {
 					float seen = part >= REVEAL ? 1.0F : 1.0F - FxMath.clamp01((since - 2.2F) / 0.8F);
 					for (Chunk chunk : chunks.get(body)) {
 						float[] at = chunkAt(chunk, since);
-						if (camera.depth(at[0], at[1], at[2]) < camera.distance - 1.0F) {
+						// Pieces of the head end well before the lens: a big dark block that shoots past would flicker.
+						if (camera.depth(at[0], at[1], at[2]) < camera.distance - (chunk.gem() >= 0 ? 3.2F : 1.0F)) {
 							pieces.add(new Piece(camera.depth(at[0], at[1], at[2]), () -> chunk(graphics, chunk, at, seen)));
 						}
 					}
@@ -940,7 +945,11 @@ final class ScathaAnimation implements HudAnimation {
 		private void chunk(GuiGraphicsExtractor graphics, Chunk chunk, float[] at, float alpha) {
 			Basis basis = Basis.upright(at[0], at[1], at[2]).scaled(SCALE * chunk.size() / 2.0F).turned(chunk.axis()[0], chunk.axis()[1], chunk.axis()[2],
 					chunk.spin() * at[3]);
-			if (skin != null) {
+			if (chunk.gem() >= 0) {
+				Boxes3D.cube(graphics, camera, basis, 2.0F, CRYSTAL, chunk.gem(), alpha);
+				camera.project(at[0], at[1], at[2], p);
+				Shapes.light(graphics, p[0], p[1], 0.055F * chunk.size() * camera.zoom * p[2], FxMath.argb(0.45F * alpha, FxMath.mix(VIOLET, chunk.gem(), 0.35F)));
+			} else if (skin != null) {
 				Boxes3D.box(graphics, camera, basis, -1.0F, -1.0F, -1.0F, 2, 2, 2, 0.0F, skin, chunk.u(), chunk.v(), false, 0xFFFFFF, alpha, null);
 			} else {
 				Boxes3D.cube(graphics, camera, basis, 2.0F, FALLBACK, 0xD8CCF4, alpha);

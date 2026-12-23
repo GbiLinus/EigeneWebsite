@@ -301,8 +301,7 @@ final class DyeAnimation implements HudAnimation {
 		float cy = y - baseSize * 0.3F * (float) Math.sin(u * Math.PI) * rest;
 		float tilt = 0.35F * (float) Math.sin(u * Math.PI * 2.0) * rest;
 		Shapes.halo(graphics, cx, cy, baseSize * scale * 0.7F, FxMath.argb(0.2F * rest * cover, DyeArt.shade(paint, 0.4F)));
-		// Sparks: the dye's colours, the totem's green and yellow, and white.
-		int[] totemColors = {0x7CFC3B, 0xFFE94A, 0xFFFFFF};
+		// Sparks: the dye's colours and white; the totem's green would make every dye look green.
 		for (int i = 0; i < 40; i++) {
 			float born = 0.1F + 0.5F * Shapes.hash(seed + i * 5 + 3100);
 			float age = u * FLIGHT - born;
@@ -315,7 +314,7 @@ final class DyeAnimation implements HudAnimation {
 			float py = restY + (float) Math.sin(angle) * speed * age * 0.8F + baseSize * 1.5F * age * age;
 			float fade = 1.0F - age / 1.1F;
 			float bit = Math.max(0.8F, baseSize * 0.035F * (0.6F + Shapes.hash(seed + i * 5 + 3103)));
-			int color = i % 2 == 0 ? DyeArt.color(dye, time, i * 0.1F) : totemColors[i % 3];
+			int color = i % 3 == 0 ? 0xFFFFFF : DyeArt.shade(DyeArt.color(dye, time, i * 0.1F), i % 3 == 1 ? 0.0F : 0.35F);
 			Sprites.quad(graphics, px - bit, py - bit, px + bit, py - bit, px + bit, py + bit, px - bit, py + bit, FxMath.argb(cover * fade, color));
 		}
 		if (head) {

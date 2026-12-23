@@ -33,8 +33,8 @@ import net.minecraft.sounds.SoundEvents;
  * poses a second) like drawn ones, while the camera moves smoothly.
  */
 final class VoidgloomAnime extends VoidgloomDuel {
-	private static final float[] SHORT_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, 2.4F, 0.45F};
-	private static final float[] BIG_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.95F, 3.5F, 0.55F};
+	private static final float[] SHORT_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.85F, PAUSE, 2.4F, 0.45F};
+	private static final float[] BIG_LENGTHS = {0.2F, 1.5F, 0.65F, 1.5F, 0.9F, 1.1F, 0.9F, PAUSE, 3.5F, 0.55F};
 	/** Poses a second. */
 	private static final float POSES = 12.0F;
 	/** When the panels with the eyes cut in and when they are gone. */
@@ -738,13 +738,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 		private void behindDrop(GuiGraphicsExtractor graphics) {
 			float since = clock.sinceReveal(t);
 			float visible = clock.revealVisibility(t);
-			// What is left of the smoke, then the picture steps back behind the drop.
-			camera.project(BOSS_X, BOSS_PIVOT, 0.0F, p);
-			float size = camera.zoom * p[2] * 7.8F;
-			float smoke = clock.length(BLAST) + since;
-			if (smoke < 0.95F) {
-				Paint.sprite(graphics, TOON_BLAST.at(smoke / 0.95F), p[0] - size / 2.0F, p[1] - size * 0.55F, p[0] + size / 2.0F, p[1] + size * 0.45F, 0xFFFFFFFF);
-			}
+			// The smoke is gone when the black ends; the picture steps back behind the drop.
 			Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.40F * FxMath.clamp01(since / 0.3F), INK));
 			burst(graphics, 160.0F, 68.0F, since, visible, event.itemColor() == 0 ? VOID_LIGHT : FxMath.mix(event.itemColor(), PINK, 0.4F));
 		}

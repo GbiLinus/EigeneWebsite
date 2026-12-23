@@ -109,6 +109,7 @@ public final class IconTextures {
 				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
 			}
 			NativeImage image = decode(bytes);
+			SkinTint.apply(id, image);
 			Minecraft.getInstance().execute(() -> upload(id, image));
 		} catch (IOException | RuntimeException | LinkageError e) {
 			RngDropFxClient.LOGGER.debug("No picture for {}: {}", id, e.toString());

@@ -28,13 +28,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
@@ -255,6 +259,16 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 		}
 
+		// No page of the menu shows a key instead of a text.
+		for (String tab : RngMenuScreen.tabNames()) {
+			context.runOnClient(client -> menu(client).openTab(tab));
+			context.waitTicks(3);
+		}
+		check(context.computeOnClient(client -> RngMenuScreen.untranslated().isEmpty()),
+				"the menu has no text for " + context.computeOnClient(client -> RngMenuScreen.untranslated().toString()));
+		context.runOnClient(client -> menu(client).openTab("clips"));
+		context.waitTicks(8);
+
 		// 7b. The sidebar is grouped: a click on a group's header opens the page last used in that group (the
 		// clips, from the round above), the group unfolds and the others fold away.
 		context.runOnClient(client -> menu(client).openTab("sounds"));
@@ -420,11 +434,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		});
 		newFilm(context, world, "VoidgloomAnime", "90", "anime", new Object[][] {{"STARE", 14, "stare"}, {"STARE", 20, "eyes"}, {"DASH", 14, "dash"},
 				{"CLASH", 9, "impact"}, {"CLASH", 14, "clash"}, {"VANISH", 10, "flash-step"}, {"VANISH", 16, "silhouette"}, {"CUT", 16, "cut"},
-				{"BLAST", 16, "blast"}, {"REVEAL", 60, "reveal"}});
+				{"BLAST", 16, "blast"}, {"BLACK", 8, "pause"}, {"REVEAL", 60, "reveal"}});
 		context.runOnClient(client -> RngConfig.get().voidgloomStyle = "CINEMA");
 		newFilm(context, world, "VoidgloomCinema", "91", "cinema", new Object[][] {{"STARE", 20, "stare"}, {"STARE", 28, "its-eyes"},
 				{"STARE", 18, "your-eyes"}, {"DASH", 14, "dash"}, {"CLASH", 10, "clash"}, {"VANISH", 12, "smoke"}, {"VANISH", 14, "moon"}, {"CUT", 18, "cut"},
-				{"BLAST", 18, "blast"}, {"REVEAL", 60, "reveal"}});
+				{"BLAST", 18, "blast"}, {"BLACK", 8, "pause"}, {"REVEAL", 60, "reveal"}});
 
 		// The menu offers all three, and the preview plays the chosen one.
 		context.runOnClient(client -> {
@@ -499,11 +513,16 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(3);
 		check(kind.equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Judgement Core did not play the film " + kind);
-		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"};
+		String[] film = {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"};
 		for (int i = 0; i < shots.length; i++) {
 			waitForShot(context, film, (String) shots[i][0]);
 			context.waitTicks((Integer) shots[i][1]);
-			checkNotBlack(context.takeScreenshot("rngdropfx-" + number + (char) ('a' + i) + "-" + name + "-" + shots[i][2]));
+			Path shot = context.takeScreenshot("rngdropfx-" + number + (char) ('a' + i) + "-" + name + "-" + shots[i][2]);
+			if ("BLACK".equals(shots[i][0])) {
+				checkBlack(shot);
+			} else {
+				checkNotBlack(shot);
+			}
 		}
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the film " + kind + " and switched itself off");
 
@@ -516,7 +535,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			client.player.connection.sendCommand("rngfx voidgloom small");
 		});
 		context.waitTicks(3);
-		waitForShot(context, new String[] {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "REVEAL", "OUTRO"}, "CUT");
+		waitForShot(context, new String[] {"IN", "STARE", "DASH", "CLASH", "VANISH", "CUT", "BLAST", "BLACK", "REVEAL", "OUTRO"}, "CUT");
 		context.waitTicks(14);
 		context.takeScreenshot("rngdropfx-" + number + "k-" + name + "-window-low");
 		context.runOnClient(client -> RngConfig.get().filmLook = false);
@@ -864,7 +883,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check("VoidgloomAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
 				"Judgement Core did not play the Voidgloom film");
 		// The film's shots are short and a screenshot can take longer than one: wait for a shot or any after it.
-		String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"};
+		String[] film = {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"};
 		waitForShot(context, film, "OTS");
 		context.waitTicks(16);
 		context.takeScreenshot("rngdropfx-50-voidgloom-over-the-shoulder");
@@ -883,6 +902,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForShot(context, film, "EXPLODE");
 		context.waitTicks(4);
 		context.takeScreenshot("rngdropfx-54b-voidgloom-explode");
+		waitForPhase(context, "BLACK");
+		context.waitTicks(2);
+		checkBlack(context.takeScreenshot("rngdropfx-54b2-voidgloom-pause"));
 		waitForShot(context, film, "REVEAL");
 		// The light has not become the drop yet: the island must be there already.
 		checkNotBlack(context.takeScreenshot("rngdropfx-54c-voidgloom-light"));
@@ -1102,6 +1124,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		check(context.computeOnClient(client -> DropStats.sessionTotal()) == beforeCatch + 1, "the Wiki Tiki catch line was not detected");
 		check(!context.computeOnClient(client -> TikiSong.available(client)), "a Tiki Tiki song was found although no pack brings one");
+		tikiMusic(context);
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		context.waitTicks(10);
 
@@ -1124,7 +1147,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.setFullscreen(AnimationKind.VOIDGLOOM, false);
 			client.player.connection.sendCommand("rngfx voidgloom");
 		});
-		waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "REVEAL", "OUTRO"}, "HITS");
+		waitForShot(context, new String[] {"IN", "OTS", "SPRINT", "HITS", "TELEPORT", "KILL", "EXPLODE", "BLACK", "REVEAL", "OUTRO"}, "HITS");
 		context.waitTicks(6);
 		context.takeScreenshot("rngdropfx-64-voidgloom-windowed");
 		context.runOnClient(client -> {
@@ -2356,6 +2379,90 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
+	}
+
+	/** The Tiki tower plays the mod's own music; a resource pack with a song replaces it, one with a wrong file does not. */
+	private static void tikiMusic(ClientGameTestContext context) {
+		byte[] own = context.computeOnClient(client -> {
+			try (InputStream in = client.getResourceManager().open(Identifier.fromNamespaceAndPath("rngdropfx", "sounds/tiki_lagoon.ogg"))) {
+				return in.readAllBytes();
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		});
+		int[] samples = new int[1];
+		try (JOrbisAudioStream stream = new JOrbisAudioStream(new ByteArrayInputStream(own))) {
+			check(stream.getFormat().getChannels() == 2, "the music is not in stereo");
+			while (stream.readChunk(sample -> samples[0]++)) {
+				// Counts the samples of the whole piece.
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		check(samples[0] > 2 * 44100 * 35, "the game reads only " + samples[0] + " samples of the music");
+		playTiki(context, TikiSong.Source.OWN);
+
+		Path pack = context.computeOnClient(client -> client.getResourcePackDirectory()).resolve("tiki-song");
+		Path song = pack.resolve("assets/rngdropfx/sounds/tiki_tiki.ogg");
+		try {
+			Files.createDirectories(song.getParent());
+			Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Tiki Tiki\", \"min_format\": 88, \"max_format\": 88}}");
+			Files.write(song, own);
+			usePack(context, true);
+			playTiki(context, TikiSong.Source.FILE);
+			context.runOnClient(client -> RngConfig.get().tikiSong = false);
+			playTiki(context, TikiSong.Source.OWN);
+			context.runOnClient(client -> RngConfig.get().tikiSong = true);
+			Files.writeString(song, "ID3 an mp3 that was only renamed");
+			playTiki(context, TikiSong.Source.BROKEN);
+			usePack(context, false);
+			playTiki(context, TikiSong.Source.OWN);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static void playTiki(ClientGameTestContext context, TikiSong.Source expected) {
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			client.player.connection.sendCommand("rngfx tiki dye");
+		});
+		waitForPhase(context, "ROW1");
+		TikiSong.Source playing = context.computeOnClient(client -> TikiSong.nowPlaying());
+		check(playing == expected, "the tower plays " + playing + " instead of " + expected);
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(4);
+	}
+
+	/** Switches the test's resource pack on or off and waits until the game has read everything again. */
+	private static void usePack(ClientGameTestContext context, boolean on) {
+		CompletableFuture<Void> done = context.computeOnClient(client -> {
+			client.getResourcePackRepository().reload();
+			if (on) {
+				check(client.getResourcePackRepository().addPack("file/tiki-song"), "the game does not know the test's resource pack");
+			} else {
+				client.getResourcePackRepository().removePack("file/tiki-song");
+			}
+			return client.reloadResourcePacks();
+		});
+		for (int i = 0; i < 600 && !done.isDone(); i++) {
+			context.waitTick();
+		}
+		check(done.isDone(), "the resource packs did not load");
+		context.waitTicks(40);
+	}
+
+	/** The pause between the kill of the Voidgloom and its drop: nothing at all on the whole screen. */
+	private static void checkBlack(Path screenshot) {
+		try (InputStream in = Files.newInputStream(screenshot); NativeImage image = NativeImage.read(in)) {
+			for (int y = 0; y < image.getHeight(); y += 4) {
+				for (int x = 0; x < image.getWidth(); x += 4) {
+					check((image.getPixel(x, y) & 0xF8F8F8) == 0, "the pause in " + screenshot.getFileName() + " is not black at " + x + ", " + y);
+				}
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	/** A film may be dark, but never a black picture: a fifth of what lies between its bars must show something. */
