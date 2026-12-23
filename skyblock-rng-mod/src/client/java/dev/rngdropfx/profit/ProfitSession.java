@@ -28,6 +28,8 @@ public final class ProfitSession {
 	public long coins;
 	/** What came in, by item: the SkyBlock ID or, without one, the name's key. */
 	public Map<String, Item> items = new LinkedHashMap<>();
+	/** What a Crystal Nucleus run used up that was not found on the way: the Jungle Key, the robot parts, the egg. */
+	public Map<String, Item> costs = new LinkedHashMap<>();
 
 	/** One kind of item. {@code each} and {@code market} are the price when the session ended, if it did. */
 	public static final class Item {
@@ -85,6 +87,27 @@ public final class ProfitSession {
 		return taken;
 	}
 
+	/** Books {@code count} of an item as used up. */
+	public void spend(String key, String id, String name, long count, long now) {
+		if (count <= 0 || key == null || key.isEmpty()) {
+			return;
+		}
+		costs.computeIfAbsent(key, k -> new Item(name == null ? "" : name, id == null ? "" : id)).count += count;
+		lastGainAt = now;
+	}
+
+	/** Takes back up to {@code count} of an item booked as used up, e.g. dropped and picked up again. */
+	public void refund(String key, long count) {
+		Item item = costs.get(key);
+		if (item == null || count <= 0) {
+			return;
+		}
+		item.count -= count;
+		if (item.count <= 0) {
+			costs.remove(key);
+		}
+	}
+
 	public void addCoins(long amount, long now) {
 		if (amount > 0) {
 			coins += amount;
@@ -99,7 +122,7 @@ public final class ProfitSession {
 
 	/** Whether anything came in yet. */
 	public boolean isEmpty() {
-		return items.isEmpty() && coins == 0 && runs == 0;
+		return items.isEmpty() && costs.isEmpty() && coins == 0 && runs == 0;
 	}
 
 	public boolean finished() {
@@ -134,22 +157,32 @@ public final class ProfitSession {
 		copy.lastGainAt = lastGainAt;
 		copy.runs = runs;
 		copy.coins = coins;
-		for (Map.Entry<String, Item> entry : items.entrySet()) {
+		copyItems(items, copy.items);
+		copyItems(costs, copy.costs);
+		return copy;
+	}
+
+	private static void copyItems(Map<String, Item> from, Map<String, Item> to) {
+		for (Map.Entry<String, Item> entry : from.entrySet()) {
 			Item item = new Item(entry.getValue().name, entry.getValue().id);
 			item.count = entry.getValue().count;
 			item.each = entry.getValue().each;
 			item.market = entry.getValue().market;
-			copy.items.put(entry.getKey(), item);
+			to.put(entry.getKey(), item);
 		}
-		return copy;
 	}
 
-	/** Adds everything of {@code other} to this one: items, coins, runs and time. */
-	public void merge(ProfitSession other) {
-		for (Map.Entry<String, Item> entry : other.items.entrySet()) {
-			Item item = items.computeIfAbsent(entry.getKey(), k -> new Item(entry.getValue().name, entry.getValue().id));
+	private static void mergeItems(Map<String, Item> from, Map<String, Item> to) {
+		for (Map.Entry<String, Item> entry : from.entrySet()) {
+			Item item = to.computeIfAbsent(entry.getKey(), k -> new Item(entry.getValue().name, entry.getValue().id));
 			item.count += entry.getValue().count;
 		}
+	}
+
+	/** Adds everything of {@code other} to this one: items, costs, coins, runs and time. */
+	public void merge(ProfitSession other) {
+		mergeItems(other.items, items);
+		mergeItems(other.costs, costs);
 		coins += other.coins;
 		runs += other.runs;
 		activeMs += other.activeMs;
@@ -164,8 +197,16 @@ public final class ProfitSession {
 		if (area == null) {
 			area = "";
 		}
+		items = repairItems(items);
+		costs = repairItems(costs);
+		activeMs = Math.max(0L, activeMs);
+		runs = Math.max(0, runs);
+		coins = Math.max(0L, coins);
+	}
+
+	private static Map<String, Item> repairItems(Map<String, Item> items) {
 		if (items == null) {
-			items = new LinkedHashMap<>();
+			return new LinkedHashMap<>();
 		}
 		List<String> broken = new ArrayList<>();
 		for (Map.Entry<String, Item> entry : items.entrySet()) {
@@ -185,8 +226,6 @@ public final class ProfitSession {
 			}
 		}
 		broken.forEach(items::remove);
-		activeMs = Math.max(0L, activeMs);
-		runs = Math.max(0, runs);
-		coins = Math.max(0L, coins);
+		return items;
 	}
 }

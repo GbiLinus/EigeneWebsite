@@ -34,6 +34,11 @@
 			"width": 1024,
 			"height": 832
 		},
+		"plinko": {
+			"width": 1536,
+			"height": 960,
+			"photo": true
+		},
 		"anime": {
 			"width": 1024,
 			"height": 2304,
@@ -2583,6 +2588,23 @@
 					695,
 					5,
 					5
+				]
+			]
+		},
+		"board": {
+			"page": "plinko",
+			"size": [
+				1032,
+				948
+			],
+			"frames": [
+				[
+					8,
+					0,
+					1030,
+					946,
+					1,
+					1
 				]
 			]
 		},

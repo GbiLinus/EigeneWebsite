@@ -513,7 +513,7 @@ public final class RngCommands {
 			case "none", "no", "nothing" -> null;
 			default -> "Divan's Alloy";
 		};
-		DropPipeline.playPlinko(NucleusDemo.rewards(item), true);
+		DropPipeline.playPlinkoTest(NucleusDemo.rewards(item));
 		send(source, tr("rngdropfx.cmd.plinko"));
 		return 1;
 	}

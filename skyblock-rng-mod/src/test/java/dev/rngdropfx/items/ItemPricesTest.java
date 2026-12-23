@@ -22,7 +22,9 @@ class ItemPricesTest {
 		assertEquals("82M", ItemPrices.format(82_000_000L, false));
 		assertEquals("280M", ItemPrices.format(280_000_000L, false));
 		assertEquals("1.25B", ItemPrices.format(1_250_000_000L, false));
-		assertEquals("0", ItemPrices.format(-5L, false));
+		assertEquals("0", ItemPrices.format(0L, false));
+		assertEquals("-5", ItemPrices.format(-5L, false));
+		assertEquals("-254k", ItemPrices.format(-254_497L, false));
 	}
 
 	@Test
@@ -126,5 +128,24 @@ class ItemPricesTest {
 		assertEquals("PestilenceRune", ItemPrices.parseRuneFilter(options));
 		assertNull(ItemPrices.parseRuneFilter("[{\"name\":\"Clean\"}]"));
 		assertNull(ItemPrices.parseRuneFilter("{}"));
+	}
+
+	@Test
+	void whatIsNeverSold() {
+		assertTrue(ItemPrices.neverSold("Gemstone Powder"));
+		assertTrue(ItemPrices.neverSold("Mithril Powder"));
+		assertTrue(ItemPrices.neverSold("HOTM Experience"));
+		assertTrue(ItemPrices.neverSold("Ruby Crystal"));
+		assertFalse(ItemPrices.neverSold("Blaze Powder Extra"));
+		assertFalse(ItemPrices.neverSold("Jaderald"));
+		assertFalse(ItemPrices.neverSold(null));
+	}
+
+	@Test
+	void booksOfLootLines() {
+		assertEquals("ENCHANTMENT_FORTUNE_4", ItemPrices.bookId("Enchanted Book (Fortune IV)"));
+		assertEquals("ENCHANTMENT_LAPIDARY_1", ItemPrices.bookId("Enchanted Book (Lapidary I)"));
+		assertEquals(null, ItemPrices.bookId("Jaderald"));
+		assertEquals(null, ItemPrices.bookId("Pestilence Rune I"));
 	}
 }

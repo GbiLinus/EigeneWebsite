@@ -15,7 +15,8 @@ final class Sheets {
 			case DYE -> Atlas.prepare("paint", "slosh");
 			case CRASH -> Atlas.prepare("dragon", "fire");
 			case PHOENIX -> Atlas.prepare("phoenix", "fire");
-			case PLINKO, SLOTS -> Atlas.prepare("casino");
+			case PLINKO -> Atlas.prepare("casino", "plinko");
+			case SLOTS -> Atlas.prepare("casino");
 			case SCATHA -> {
 				Atlas.prepare("scatha", "smoke");
 				ScathaAnimation.prepare();

@@ -29,9 +29,10 @@ public final class ProfitValues {
 	 * @param rows        the items, the most worth first
 	 * @param binTotal    what the items sold at the Auction House bring at their lowest BIN
 	 * @param bazaarTotal what the Bazaar items bring
+	 * @param costs       what was used up for it, at what it costs to buy; already taken off the total
 	 * @param unknown     how many kinds of item have no price
 	 */
-	public record Valuation(List<Row> rows, long binTotal, long bazaarTotal, long coins, int unknown, long total, long perHour) {
+	public record Valuation(List<Row> rows, long binTotal, long bazaarTotal, long coins, long costs, int unknown, long total, long perHour) {
 	}
 
 	private ProfitValues() {
@@ -54,32 +55,48 @@ public final class ProfitValues {
 		long bazaar = 0L;
 		int unknown = 0;
 		for (var entry : session.items.entrySet()) {
-			ProfitSession.Item item = entry.getValue();
-			long each;
-			ItemPrices.Market market;
-			boolean loading = false;
-			if (session.finished() && !item.market.isEmpty()) {
-				each = item.each;
-				market = parseMarket(item.market);
-			} else {
-				ItemPrices.Quote quote = prices.quote(item.id, item.name);
-				each = quote.each(instaSell);
-				market = quote.market();
-				loading = quote.loading();
-			}
-			Row row = new Row(entry.getKey(), item.name, item.count, each, each > 0 ? market : null, loading);
+			Row row = row(entry.getKey(), entry.getValue(), session.finished(), instaSell, prices);
 			rows.add(row);
 			if (row.market() == ItemPrices.Market.AUCTION) {
 				bin += row.value();
 			} else if (row.market() == ItemPrices.Market.BAZAAR) {
 				bazaar += row.value();
-			} else {
+			} else if (!ItemPrices.neverSold(row.name())) {
 				unknown++;
 			}
 		}
 		rows.sort(Comparator.comparingLong(Row::value).reversed().thenComparing(Row::name));
-		long total = bin + bazaar + session.coins;
-		return new Valuation(List.copyOf(rows), bin, bazaar, session.coins, unknown, total, session.perHour(total));
+		long costs = 0L;
+		for (var entry : session.costs.entrySet()) {
+			// What you used, you would have to buy again: never the instant sell price.
+			costs += row(entry.getKey(), entry.getValue(), session.finished(), false, prices).value();
+		}
+		long total = bin + bazaar + session.coins - costs;
+		return new Valuation(List.copyOf(rows), bin, bazaar, session.coins, costs, unknown, total, session.perHour(total));
+	}
+
+	private static Row row(String key, ProfitSession.Item item, boolean finished, boolean instaSell, Prices prices) {
+		if (finished && !item.market.isEmpty()) {
+			return new Row(key, item.name, item.count, item.each, item.each > 0 ? parseMarket(item.market) : null, false);
+		}
+		ItemPrices.Quote quote = prices.quote(item.id, item.name);
+		long each = quote.each(instaSell);
+		return new Row(key, item.name, item.count, each, each > 0 ? quote.market() : null, quote.loading());
+	}
+
+	/** What {@code count} of a named item are worth now, as the trackers count it: 0 without a price, -1 while it loads. */
+	public static long worth(String name, long count, boolean instaSell) {
+		ItemPrices.Quote quote = ItemPrices.quote("", name);
+		return quote.loading() ? -1L : quote.each(instaSell) * count;
+	}
+
+	/** What these items cost to buy; what has no price yet is left out. */
+	public static long cost(java.util.Map<String, ProfitSession.Item> items) {
+		long total = 0L;
+		for (var entry : items.entrySet()) {
+			total += row(entry.getKey(), entry.getValue(), false, false, ItemPrices::quote).value();
+		}
+		return total;
 	}
 
 	/** Fixes the price of every item as it is now, so a finished session keeps its worth. */
@@ -88,7 +105,12 @@ public final class ProfitValues {
 	}
 
 	static void freeze(ProfitSession session, boolean instaSell, Prices prices) {
-		for (ProfitSession.Item item : session.items.values()) {
+		freeze(session.items, instaSell, prices);
+		freeze(session.costs, false, prices);
+	}
+
+	private static void freeze(java.util.Map<String, ProfitSession.Item> items, boolean instaSell, Prices prices) {
+		for (ProfitSession.Item item : items.values()) {
 			ItemPrices.Quote quote = prices.quote(item.id, item.name);
 			long each = quote.each(instaSell);
 			if (each > 0 && quote.market() != null) {

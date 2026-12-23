@@ -14,8 +14,11 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -27,13 +30,16 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.AreaDetector;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.nucleus.NucleusReward;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
@@ -49,7 +55,8 @@ import net.minecraft.world.item.component.CustomData;
  *
  * <p>What came in is found three ways: items picked up into the inventory while no menu is open (moving items
  * in a menu is not profit), items that went straight into the sacks (from the tooltip of the sack line), and
- * the loot bundle of a Crystal Nucleus run. Coins count when the purse grows without a menu open.
+ * the loot bundle of a Crystal Nucleus run. Coins count when the purse grows without a menu open. What a run
+ * used up of what you brought along counts against it (see {@link RunCosts}).
  */
 public final class ProfitTrackers {
 	static final String FILE_NAME = "rngdropfx-profit.json";
@@ -61,6 +68,8 @@ public final class ProfitTrackers {
 	/** Items of a loot bundle picked up within this time are not counted a second time. */
 	static final long EXPECT_MS = 5L * 60_000L;
 	static final int MAX_HISTORY = 100;
+	private static final Pattern PET_TYPE = Pattern.compile("\"type\"\\s*:\\s*\"(\\w+)\"");
+	private static final Pattern PET_TIER = Pattern.compile("\"tier\"\\s*:\\s*\"(\\w+)\"");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
 	/** One area's tracker: the session that runs now (null if none), the total of the finished ones and their list. */
@@ -101,6 +110,33 @@ public final class ProfitTrackers {
 	private static boolean containerWasOpen;
 	private static long containerClosedAt;
 	private static long lastPurse = -1L;
+	private static final RunCosts COSTS = new RunCosts();
+	/** Whether you are in the Crystal Hollows, with their tracker on or off. */
+	private static boolean inHollows;
+	/** Where the player last stood, and since when they have not moved from it. */
+	private static double anchorX;
+	private static double anchorZ;
+	private static long lastMoveAt;
+
+	/**
+	 * A Crystal Nucleus run that just ended, for the Plinko board.
+	 *
+	 * @param number which run of this session it was, counted from 1
+	 * @param costs  what it used up, by item ID
+	 * @param session the session it was booked on, or null if the tracker is off
+	 */
+	public record Run(int number, Map<String, ProfitSession.Item> costs, ProfitSession session) {
+		/** A made-up first run for the test boards, that bought everything it needed. */
+		public static Run sample() {
+			Map<String, ProfitSession.Item> costs = new LinkedHashMap<>();
+			NucleusDemo.costs().forEach((id, name) -> {
+				ProfitSession.Item item = new ProfitSession.Item(name, id);
+				item.count = 1;
+				costs.put(id, item);
+			});
+			return new Run(0, costs, null);
+		}
+	}
 
 	private ProfitTrackers() {
 	}
@@ -224,6 +260,7 @@ public final class ProfitTrackers {
 		if (ticks % 20 == 1) {
 			updateAreas(data, now);
 		}
+		noticeMove(minecraft.player.getX(), minecraft.player.getZ(), now);
 		countTime(data, now, elapsed);
 		if (ticks % 4 == 0) {
 			checkInventory(minecraft, now);
@@ -236,9 +273,37 @@ public final class ProfitTrackers {
 		}
 	}
 
+	/** Notes when the player last went anywhere. */
+	private static void noticeMove(double x, double z, long now) {
+		double dx = x - anchorX;
+		double dz = z - anchorZ;
+		if (dx * dx + dz * dz > 4.0) {
+			anchorX = x;
+			anchorZ = z;
+			lastMoveAt = now;
+		}
+	}
+
+	/**
+	 * Whether an area's clock runs. It starts with the first thing that came in and stops while nothing does. Where
+	 * runs count, the way to the five crystals belongs to the run, so there it runs from arriving, as long as you
+	 * move.
+	 */
+	static boolean clockRuns(ProfitArea here, ProfitSession session, long lastMoveAt, long now) {
+		if (here.countsRuns() && now - lastMoveAt < IDLE_MS) {
+			return true;
+		}
+		return !session.isEmpty() && now - session.lastGainAt < IDLE_MS;
+	}
+
 	/** Finds where you are, opens the sessions of the area and the slayer quest you are in, and ends old ones. */
 	private static void updateAreas(Data data, long now) {
 		area = testArea != null ? testArea : ProfitArea.of(AreaDetector.areaText());
+		inHollows = area == ProfitArea.CRYSTAL_HOLLOWS;
+		if (inHollows) {
+			// So the prices are there when the loot bundle comes.
+			ItemPrices.warmUp();
+		}
 		DropCategory quest = AreaDetector.slayer();
 		slayer = quest == null ? null : ProfitArea.ofSlayer(quest.name());
 		if (area != null && !areaEnabled(area)) {
@@ -294,8 +359,7 @@ public final class ProfitTrackers {
 		}
 		for (ProfitArea here : new ProfitArea[] {area, slayer}) {
 			AreaRecord record = here == null ? null : data.areas.get(here.id());
-			// An area's clock runs from the first thing that came in, and stops while nothing does.
-			if (record != null && record.session != null && !record.session.isEmpty() && now - record.session.lastGainAt < IDLE_MS) {
+			if (record != null && record.session != null && clockRuns(here, record.session, lastMoveAt, now)) {
 				record.session.activeMs += elapsed;
 			}
 		}
@@ -395,8 +459,15 @@ public final class ProfitTrackers {
 			if (change.delta() > 0) {
 				gain(change.key(), change.key(), name, change.delta(), now);
 			} else {
+				boolean cost = inHollows && RunCosts.isCost(change.key());
+				long used = 0L;
 				for (ProfitSession session : counting()) {
-					ledger(session).loss(session, change.key(), -change.delta(), now);
+					SkyblockItem item = cost ? SkyblockItemIndex.byId(change.key()) : null;
+					used = ledger(session).loss(session, change.key(), item == null ? change.key() : item.name(), -change.delta(), cost, now);
+				}
+				if (cost) {
+					// The area's own session counts last: what it did not have, the run used up.
+					COSTS.spend(change.key(), change.key(), used);
 				}
 				changed();
 			}
@@ -416,13 +487,31 @@ public final class ProfitTrackers {
 		lastPurse = purse;
 	}
 
-	/** The SkyBlock ID Hypixel puts on an item ("ENCHANTED_COAL"), or an empty string. */
+	/**
+	 * The SkyBlock ID Hypixel puts on an item ("ENCHANTED_COAL"), or an empty string. Some kinds of item share one ID;
+	 * those get what they are sold by: a book with one enchantment its Bazaar ID, a pet its kind and rarity.
+	 */
 	static String skyblockId(ItemStack stack) {
 		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
-		if (custom == null || custom.isEmpty()) {
-			return "";
+		return custom == null || custom.isEmpty() ? "" : marketId(custom.copyTag());
+	}
+
+	static String marketId(CompoundTag tag) {
+		String id = tag.getStringOr("id", "");
+		if (id.equals("ENCHANTED_BOOK")) {
+			CompoundTag enchants = tag.getCompoundOrEmpty("enchantments");
+			if (enchants.keySet().size() == 1) {
+				String enchantment = enchants.keySet().iterator().next();
+				return "ENCHANTMENT_" + enchantment.toUpperCase(Locale.ROOT) + "_" + enchants.getIntOr(enchantment, 1);
+			}
+		} else if (id.equals("PET")) {
+			Matcher type = PET_TYPE.matcher(tag.getStringOr("petInfo", ""));
+			Matcher tier = PET_TIER.matcher(tag.getStringOr("petInfo", ""));
+			if (type.find() && tier.find()) {
+				return "PET_" + type.group(1) + ":" + tier.group(1);
+			}
 		}
-		return custom.copyTag().getStringOr("id", "");
+		return id;
 	}
 
 	private static SessionLedger ledger(ProfitSession session) {
@@ -435,9 +524,11 @@ public final class ProfitTrackers {
 		if (left <= 0) {
 			return;
 		}
+		long back = 0L;
 		for (ProfitSession session : counting()) {
-			ledger(session).gain(session, key, id, name, left, now);
+			back = ledger(session).gain(session, key, id, name, left, now);
 		}
+		COSTS.refund(key, back);
 		changed();
 	}
 
@@ -465,6 +556,10 @@ public final class ProfitTrackers {
 
 	/** The key an item is filed under: its SkyBlock ID if the item list knows the name, else the name's key. */
 	static String keyFor(String name) {
+		String book = ItemPrices.bookId(name);
+		if (book != null) {
+			return book;
+		}
 		SkyblockItem item = SkyblockItemIndex.find(name);
 		if (item != null && item.id() != null && !item.id().isEmpty()) {
 			return item.id();
@@ -496,16 +591,29 @@ public final class ProfitTrackers {
 		for (String tooltip : tooltips) {
 			for (SackMessage.Added added : SackMessage.parseTooltip(tooltip)) {
 				String key = keyFor(added.name());
-				SkyblockItem item = SkyblockItemIndex.find(added.name());
-				gain(key, item == null ? "" : item.id(), added.name(), added.count(), now);
+				gain(key, idFor(added.name()), added.name(), added.count(), now);
 			}
 		}
 	}
 
-	/** A Crystal Nucleus run ended with this loot bundle: one run more for the Crystal Hollows, and your own tracker. */
-	public static void onNucleusRun(List<NucleusReward> rewards) {
+	/** The ID to ask the price of a named item by, or an empty string if only its name is known. */
+	private static String idFor(String name) {
+		String book = ItemPrices.bookId(name);
+		if (book != null) {
+			return book;
+		}
+		SkyblockItem item = SkyblockItemIndex.find(name);
+		return item == null || item.id() == null || item.id().equals("ENCHANTED_BOOK") ? "" : item.id();
+	}
+
+	/**
+	 * A Crystal Nucleus run ended with this loot bundle: one run more for the Crystal Hollows, and your own tracker.
+	 *
+	 * @return the run, or null if the trackers are off
+	 */
+	public static Run onNucleusRun(List<NucleusReward> rewards) {
 		if (!active() || rewards.isEmpty()) {
-			return;
+			return null;
 		}
 		long now = System.currentTimeMillis();
 		Data data = data();
@@ -526,16 +634,23 @@ public final class ProfitTrackers {
 		}
 		for (NucleusReward reward : rewards) {
 			String key = keyFor(reward.name());
-			SkyblockItem item = SkyblockItemIndex.find(reward.name());
-			for (ProfitSession session : sessions) {
-				session.add(key, item == null ? "" : item.id(), reward.name(), reward.count(), now);
+			if (key.equals("ENCHANTED_BOOK")) {
+				// The line does not say which book it is: it counts when it is picked up.
+				continue;
 			}
-			// When the bundle is picked up, its items must not count again.
-			EXPECTED.merge(key, (long) reward.count(), Long::sum);
-			EXPECTED_AT.put(key, now);
+			for (ProfitSession session : sessions) {
+				session.add(key, idFor(reward.name()), reward.name(), reward.count(), now);
+			}
+			if (!ItemPrices.neverSold(reward.name())) {
+				// When the bundle is picked up, its items must not count again.
+				EXPECTED.merge(key, (long) reward.count(), Long::sum);
+				EXPECTED_AT.put(key, now);
+			}
 		}
 		changed();
 		save();
+		ProfitSession session = sessions.isEmpty() ? null : sessions.get(0);
+		return new Run(session == null ? 0 : session.runs, COSTS.takeRun(), session);
 	}
 
 	// ----- Your own tracker -----
@@ -710,7 +825,7 @@ public final class ProfitTrackers {
 		if (area != null) {
 			AreaRecord record = data.areas.get(area.id());
 			if (record != null && record.session != null) {
-				boolean running = !record.session.isEmpty() && System.currentTimeMillis() - record.session.lastGainAt < IDLE_MS;
+				boolean running = clockRuns(area, record.session, lastMoveAt, System.currentTimeMillis());
 				return new Shown("", area, record.session, running, false);
 			}
 		}
@@ -721,6 +836,7 @@ public final class ProfitTrackers {
 	public static void setAreaForTest(ProfitArea here) {
 		testArea = here;
 		area = here;
+		inHollows = here == ProfitArea.CRYSTAL_HOLLOWS;
 		long now = System.currentTimeMillis();
 		if (here != null) {
 			AreaRecord record = data().areas.computeIfAbsent(here.id(), id -> new AreaRecord());

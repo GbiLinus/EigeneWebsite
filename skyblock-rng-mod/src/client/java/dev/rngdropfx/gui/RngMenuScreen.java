@@ -806,10 +806,10 @@ public final class RngMenuScreen extends Screen {
 						toggle("plinko_sounds", () -> c.plinkoSounds, v -> c.plinkoSounds = v))),
 				new Section(section("test"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.test_plinko"), tr("rngdropfx.menu.test_plinko.tip"), List.of(
-								new Button(tr("rngdropfx.menu.plinko_normal"), false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards(null), true))),
-								new Button("Claw", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Quick Claw"), true))),
-								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Divan's Alloy"), true))),
-								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinko(NucleusDemo.rewards("Jade Dye"), true)))))))));
+								new Button(tr("rngdropfx.menu.plinko_normal"), false, () -> closeAndRun(() -> DropPipeline.playPlinkoTest(NucleusDemo.rewards(null)))),
+								new Button("Claw", false, () -> closeAndRun(() -> DropPipeline.playPlinkoTest(NucleusDemo.rewards("Quick Claw")))),
+								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinkoTest(NucleusDemo.rewards("Divan's Alloy")))),
+								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinkoTest(NucleusDemo.rewards("Jade Dye"))))))))));
 
 		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
 		for (DropCategory category : DropCategory.values()) {

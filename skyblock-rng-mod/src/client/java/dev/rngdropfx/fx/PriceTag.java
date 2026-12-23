@@ -125,6 +125,11 @@ public final class PriceTag {
 		return ItemPrices.format(coins, decimalComma());
 	}
 
+	/** A count, shortened from ten thousand on: 640, 4325, 43k. */
+	static String count(long count) {
+		return count >= 10_000L ? coins(count) : String.valueOf(count);
+	}
+
 	/** German and many other languages write 82,5 instead of 82.5. */
 	private static boolean decimalComma() {
 		String language = Minecraft.getInstance().getLanguageManager().getSelected();

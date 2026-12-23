@@ -1988,7 +1988,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		// counted or put in the album. A sticker taken out of the album is gone, its clip would stay.
 		int dropsBeforeBoard = context.computeOnClient(client -> DropStats.total());
 		long dyesBeforeBoard = context.computeOnClient(client -> Trophies.all().stream().filter(t -> "Jade Dye".equals(t.item)).count());
-		context.runOnClient(client -> DropPipeline.playPlinko(dev.rngdropfx.nucleus.NucleusDemo.rewards("Jade Dye"), true));
+		context.runOnClient(client -> DropPipeline.playPlinkoTest(dev.rngdropfx.nucleus.NucleusDemo.rewards("Jade Dye")));
 		context.waitTicks(10);
 		check("PlinkoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the test board did not play");
 		for (int i = 0; i < 400 && context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind().equals("PlinkoAnimation")); i++) {

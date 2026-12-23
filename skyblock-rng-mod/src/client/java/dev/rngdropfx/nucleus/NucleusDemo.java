@@ -1,7 +1,9 @@
 package dev.rngdropfx.nucleus;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** A made-up but realistic Crystal Nucleus loot bundle for the test buttons and commands. */
 public final class NucleusDemo {
@@ -36,6 +38,20 @@ public final class NucleusDemo {
 			add(rewards, jackpot, 1, 0xFFAA00);
 		}
 		return rewards;
+	}
+
+	/** What a run used up if everything for it was bought: the Jungle Key, the six robot parts and a Goblin Egg. */
+	public static Map<String, String> costs() {
+		Map<String, String> costs = new LinkedHashMap<>();
+		costs.put("JUNGLE_KEY", "Jungle Key");
+		costs.put("ELECTRON_TRANSMITTER", "Electron Transmitter");
+		costs.put("FTX_3070", "FTX 3070");
+		costs.put("ROBOTRON_REFLECTOR", "Robotron Reflector");
+		costs.put("SUPERLITE_MOTOR", "Superlite Motor");
+		costs.put("CONTROL_SWITCH", "Control Switch");
+		costs.put("SYNTHETIC_HEART", "Synthetic Heart");
+		costs.put("GOBLIN_EGG", "Goblin Egg");
+		return costs;
 	}
 
 	private static void add(List<NucleusReward> rewards, String name, int count, int color) {

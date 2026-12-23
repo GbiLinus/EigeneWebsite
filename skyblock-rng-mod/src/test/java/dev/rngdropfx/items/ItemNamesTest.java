@@ -26,6 +26,8 @@ class ItemNamesTest {
 	@Test
 	void guessedIdsFollowHypixelNaming() {
 		assertEquals("DYE_JADE", ItemNames.guessId("Jade Dye"));
+		assertEquals("ESSENCE_GOLD", ItemNames.guessId("Gold Essence"));
+		assertEquals("ESSENCE_DIAMOND", ItemNames.guessId("10x Diamond Essence"));
 		assertEquals("DYE_PURE_BLACK", ItemNames.guessId("Pure Black Dye"));
 		assertEquals("JUDGEMENT_CORE", ItemNames.guessId("Judgement Core"));
 		assertEquals("PET_PHOENIX", ItemNames.guessId("Phoenix Pet"));

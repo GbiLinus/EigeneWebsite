@@ -41,13 +41,20 @@ public final class NucleusLoot {
 	private static final Pattern AMOUNT_AFTER = Pattern.compile("^(.+ (?:Powder|EXP|Experience|XP))\\s+\\+?([\\d,]+)$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern AMOUNT_BEFORE = Pattern.compile("^\\+?([\\d,]+)\\s+(.+ (?:Powder|EXP|Experience|XP))$", Pattern.CASE_INSENSITIVE);
 
+	/**
+	 * What the rewards of a ring are worth at least, in coins, from the ring next to the jackpot outwards. The middle
+	 * slot has no such line: it belongs to the three rewards everyone runs for.
+	 */
+	private static final long[] WORTH = {500_000L, 100_000L, 15_000L, 0L};
+
 	/** The middle slot: Quick Claw, Divan's Alloy and the Jade Dye share it. */
 	private static final String[] JACKPOT = {"divan's alloy", "divans alloy", "quick claw"};
-	private static final String[] RING_1 = {"flawless", "fine jasper", "recall potion"};
-	private static final String[] RING_2 = {"wishing compass", "precious pearl", "claw fossil", "flawed jasper", "gemstone mixture",
-			"enchanted book", "fortune", "essence", "fine "};
-	private static final String[] RING_3 = {"jaderald", "grahams", "crystal", "fossil", "lapidary", "prehistoric egg", "divan fragment",
-			"oil barrel", "treasurite"};
+	/** Rings of the known rewards by what they were worth in December 2026, for when no price is at hand. */
+	private static final String[] RING_1 = {"flawless", "gemstone mixture", "precious pearl", "jaderald"};
+	private static final String[] RING_2 = {"divan fragment", "claw fossil", "recall potion"};
+	private static final String[] RING_3 = {"fine ", "lapidary", "helix fossil", "pickonimbus"};
+	private static final String[] RING_4 = {"powder", " exp ", "experience", " crystal ", "essence", "fortune", "wishing compass", "oil barrel",
+			"grahams", "prehistoric egg", "enchanted book"};
 
 	private static boolean collecting;
 	private static long lastLineNanos;
@@ -203,20 +210,46 @@ public final class NucleusLoot {
 		}
 	}
 
-	/** Which ring of the Plinko board a reward lands in, from its name and, if unknown, its rarity colour. */
-	public static int ring(String name, int count, int color) {
-		String lower = " " + name.toLowerCase(Locale.ROOT) + " ";
-		for (String key : JACKPOT) {
-			if (lower.contains(key)) {
-				return 0;
+	/** The least a reward is worth to land in this ring (1 to 4), in coins. */
+	public static long worthOf(int ring) {
+		return WORTH[Math.max(1, Math.min(RINGS - 1, ring)) - 1];
+	}
+
+	/**
+	 * Which ring of the Plinko board a reward lands in: by what all of it is worth, so the balls near the middle are
+	 * the ones that pay. Jackpots stay in the middle; without a price the ring from {@link #ring(String, int, int)}
+	 * counts.
+	 *
+	 * @param worth what the reward is worth in coins, with its count; 0 or less if not known
+	 */
+	public static int ringByWorth(NucleusReward reward, long worth) {
+		if (reward.isJackpot() || worth <= 0L) {
+			return reward.ring();
+		}
+		for (int ring = 1; ring < RINGS - 1; ring++) {
+			if (worth >= worthOf(ring)) {
+				return ring;
 			}
 		}
-		if (lower.trim().endsWith(" dye")) {
-			// The Jade Dye, 1 in 100,000 rolls.
+		return RINGS - 1;
+	}
+
+	/** Which ring of the Plinko board a reward lands in, from its name and count and, if unknown, its rarity colour. */
+	public static int ring(String name, int count, int color) {
+		String lower = " " + name.toLowerCase(Locale.ROOT) + " ";
+		if (containsAny(lower, JACKPOT) || lower.trim().endsWith(" dye")) {
+			// The only dye is the Jade Dye, 1 in 100,000 rolls.
 			return 0;
 		}
 		if (lower.contains("treasurite")) {
-			return count >= 10 ? 1 : 3;
+			return count >= 8 ? 1 : 2;
+		}
+		if (lower.contains("flawed")) {
+			// Up to 40 at once, those of the Jasper worth more.
+			return count >= (lower.contains("jasper") ? 21 : 28) ? 3 : 4;
+		}
+		if (lower.contains("bob-omb")) {
+			return count >= 15 ? 3 : 4;
 		}
 		if (containsAny(lower, RING_1)) {
 			return 1;
@@ -227,8 +260,7 @@ public final class NucleusLoot {
 		if (containsAny(lower, RING_3)) {
 			return 3;
 		}
-		if (lower.contains("flawed") || lower.contains("powder") || lower.contains("pickonimbus") || lower.contains("bob-omb")
-				|| lower.contains(" exp ")) {
+		if (containsAny(lower, RING_4)) {
 			return 4;
 		}
 		return switch (color) {

@@ -51,6 +51,9 @@ public final class ItemPrices {
 
 	private static final Pattern ROMAN = Pattern.compile("^(.+?) ([IVX]+)$");
 	private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+)\\)$", Pattern.CASE_INSENSITIVE);
+	/** Rewards that are no items and are never sold: powders, experience and the Heart of the Mountain's crystals. */
+	private static final Pattern NOT_SOLD = Pattern.compile("^(?:.*\\b(?:powder|exp|experience|xp)"
+			+ "|(?:jade|amber|amethyst|sapphire|topaz|ruby|jasper|opal|onyx|aquamarine|citrine|peridot) crystal)$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern LEADING_COUNT = Pattern.compile("^\\+?([\\d,]+) ?x\\s+", Pattern.CASE_INSENSITIVE);
 	private static final Pattern TRAILING_COUNT = Pattern.compile("\\s+(?:x ?([\\d,]+)|\\(x?([\\d,]+)\\))$", Pattern.CASE_INSENSITIVE);
 
@@ -122,7 +125,7 @@ public final class ItemPrices {
 			return Lookup.OFF;
 		}
 		String key = ItemNames.key(displayName);
-		if (key.isEmpty()) {
+		if (key.isEmpty() || neverSold(displayName)) {
 			return Lookup.NONE;
 		}
 		String filter = rarity == null || rarity.isBlank() ? "" : rarity.trim().toUpperCase(Locale.ROOT);
@@ -145,6 +148,11 @@ public final class ItemPrices {
 			return entry != null && !entry.loading() ? Lookup.NONE : Lookup.LOADING;
 		}
 		return new Lookup(State.KNOWN, entry.each() * count(displayName), entry.market());
+	}
+
+	/** True for rewards that are no items, so neither market has them: "Gemstone Powder", "HOTM Experience", "Ruby Crystal". */
+	public static boolean neverSold(String displayName) {
+		return displayName != null && NOT_SOLD.matcher(ItemNames.clean(displayName)).matches();
 	}
 
 	/** Starts loading the price now, so it is there when the animation shows it. */
@@ -277,20 +285,24 @@ public final class ItemPrices {
 	}
 
 	/**
-	 * The price of one item for the profit trackers, by its SkyBlock ID if known and else its name. Never waits;
-	 * what is missing loads in the background. Works without the price display switched on, but not without
+	 * The price of one item for the profit trackers, by its SkyBlock ID if known and else its name. A pet's ID may
+	 * carry its rarity ("PET_ENDER_DRAGON:LEGENDARY"). Never waits; what is missing loads in the background. Works without the price display switched on, but not without
 	 * internet access.
 	 */
 	public static Quote quote(String id, String displayName) {
 		RngConfig config = RngConfig.get();
-		if (!config.internetAccess) {
+		if (!config.internetAccess || (id == null || id.isEmpty()) && neverSold(displayName)) {
 			return Quote.NONE;
 		}
 		refreshBazaar();
 		Map<String, Double> products = bazaar;
 		// Hypixel's own ID is certain; the name only stands in for items without one (sack lines, loot bundles).
-		List<String> ids = new java.util.ArrayList<>();
-		if (id != null && !id.isEmpty()) {
+		List<String> ids = new ArrayList<>();
+		int colon = id == null ? -1 : id.indexOf(':');
+		String rarity = colon > 0 ? id.substring(colon + 1) : "";
+		if (colon > 0) {
+			ids.add(id.substring(0, colon));
+		} else if (id != null && !id.isEmpty()) {
 			ids.add(id);
 		} else if (displayName != null && !displayName.isEmpty()) {
 			ids.addAll(candidateIds(displayName));
@@ -317,7 +329,7 @@ public final class ItemPrices {
 			if (entry == null ? BY_NAME.putIfAbsent(key, loading) == null : BY_NAME.replace(key, entry, loading)) {
 				String entryKey = key;
 				Rune rune = displayName == null ? null : rune(displayName);
-				EXECUTOR.execute(() -> load(entryKey, ids, "", rune));
+				EXECUTOR.execute(() -> load(entryKey, ids, rarity, rune));
 			}
 			entry = BY_NAME.get(key);
 		}
@@ -328,7 +340,13 @@ public final class ItemPrices {
 				: new Quote(Market.BAZAAR, entry.each(), 0L, 0L, false);
 	}
 
-	/** Loads the Bazaar list in the background if it is missing or old. */
+	/** Loads the Bazaar list in the background if it is missing or old, so it is there when prices are needed. */
+	public static void warmUp() {
+		if (RngConfig.get().internetAccess) {
+			refreshBazaar();
+		}
+	}
+
 	private static void refreshBazaar() {
 		long now = System.currentTimeMillis();
 		if (bazaarLoading || now - bazaarAt < MAX_AGE_MS || now - bazaarFailedAt < RETRY_MS) {
@@ -491,6 +509,29 @@ public final class ItemPrices {
 		return ids;
 	}
 
+	/**
+	 * The Bazaar ID of an enchanted book as loot lines name it, "Enchanted Book (Fortune IV)" or only "Fortune IV":
+	 * {@code ENCHANTMENT_FORTUNE_4}. Null for anything else.
+	 */
+	public static String bookId(String displayName) {
+		SkyblockItem item = SkyblockItemIndex.find(displayName);
+		if (item != null && !item.id().equals("ENCHANTED_BOOK")) {
+			return null;
+		}
+		Map<String, Double> products = bazaar;
+		String first = null;
+		for (String id : candidateIds(displayName)) {
+			if (id.startsWith("ENCHANTMENT_")) {
+				if (products.containsKey(id)) {
+					return id;
+				}
+				first = first == null ? id : first;
+			}
+		}
+		// Without the Bazaar's list at hand, only what calls itself a book is one: a rune has a number too.
+		return item != null || BOOK.matcher(ItemNames.clean(displayName)).matches() ? first : null;
+	}
+
 	/** I to X; 0 for anything else. */
 	static int roman(String numeral) {
 		return switch (numeral) {
@@ -538,11 +579,14 @@ public final class ItemPrices {
 
 	/**
 	 * Coins the way SkyBlock players write them: 950, 12.5k, 540k, 4.6M, 82.5M, 280M, 1.25B. The
-	 * decimal mark is a comma for languages that use one.
+	 * decimal mark is a comma for languages that use one. A loss has a minus in front.
 	 */
 	public static String format(long coins, boolean decimalComma) {
+		if (coins < 0L) {
+			return "-" + format(-Math.max(coins, -Long.MAX_VALUE), decimalComma);
+		}
 		String[] units = {"", "k", "M", "B"};
-		double value = Math.max(0L, coins);
+		double value = coins;
 		int unit = 0;
 		while (value >= 1_000.0 && unit < units.length - 1) {
 			value /= 1_000.0;

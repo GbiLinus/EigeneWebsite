@@ -17,6 +17,7 @@ import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.items.ItemNames;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
+import dev.rngdropfx.profit.ProfitTrackers;
 import dev.rngdropfx.stats.DropStats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
@@ -102,22 +103,22 @@ public final class DropPipeline {
 			return;
 		}
 		// Every run counts in the profit tracker, with or without the board.
-		dev.rngdropfx.profit.ProfitTrackers.onNucleusRun(rewards);
+		ProfitTrackers.Run run = ProfitTrackers.onNucleusRun(rewards);
 		if (RngConfig.get().plinko) {
-			playPlinko(rewards);
+			playPlinko(rewards, run, false);
 		}
 	}
 
-	/** Starts the Plinko board for these rewards, from a real loot bundle. */
-	public static void playPlinko(List<NucleusReward> rewards) {
-		playPlinko(rewards, false);
+	/**
+	 * A test board of the menu or the command: its jackpot plays as a test drop that is not counted and not put in the
+	 * album.
+	 */
+	public static void playPlinkoTest(List<NucleusReward> rewards) {
+		playPlinko(rewards, ProfitTrackers.Run.sample(), true);
 	}
 
-	/**
-	 * Starts the Plinko board for these rewards; with {@code test} (the menu's and the command's test boards)
-	 * the jackpot plays as a test drop that is not counted and not put in the album.
-	 */
-	public static void playPlinko(List<NucleusReward> rewards, boolean test) {
+	/** Starts the Plinko board for these rewards; {@code run} is what the profit tracker made of it, or null. */
+	private static void playPlinko(List<NucleusReward> rewards, ProfitTrackers.Run run, boolean test) {
 		long now = System.nanoTime();
 		SUPPRESSED.values().removeIf(time -> now - time > SUPPRESS_NANOS);
 		for (NucleusReward reward : rewards) {
@@ -125,7 +126,7 @@ public final class DropPipeline {
 				SUPPRESSED.put(ItemNames.key(reward.name()), now);
 			}
 		}
-		AnimationManager.INSTANCE.triggerPlinko(rewards, test);
+		AnimationManager.INSTANCE.triggerPlinko(rewards, run, test);
 	}
 
 	/**

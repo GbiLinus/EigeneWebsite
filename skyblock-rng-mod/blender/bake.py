@@ -16,6 +16,7 @@ SHEETS = {
     "dragon": ["dragon", "dragon_rim"],
     "phoenix": ["phoenix", "wings"],
     "casino": ["ball", "peg", "bulb", "coin", "lever", "slots"],
+    "plinko": ["board"],
     "anime": ["cloud_far", "cloud_near", "moon", "blast", "slash", "aura"],
     "cinema": ["moon_real", "nebula", "sea"],
     "smoke": ["smoke", "mist"],
@@ -26,7 +27,7 @@ SHEETS = {
 # Sheets of paint: red is how light falls on it, green its gloss. The game's shader adds the colour.
 WET = {"paint", "slosh"}
 # Sheets kept as JPEG with a grey picture of what they cover: a third of the size, and nobody sees it in motion.
-PHOTOS = {"dragon", "voidfire", "phoenix", "anime", "fire", "cinema", "smoke", "scatha", "revenant"}
+PHOTOS = {"dragon", "voidfire", "phoenix", "anime", "fire", "cinema", "smoke", "scatha", "revenant", "plinko"}
 SCRIPTS = ["light", "paint", "fire", "dragon", "creatures", "casino", "anime", "cinema", "guillotine", "graveyard", "bullet", "cavern"]
 
 

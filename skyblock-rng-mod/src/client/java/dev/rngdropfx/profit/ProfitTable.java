@@ -175,11 +175,14 @@ public final class ProfitTable {
 		if (valuation.coins() > 0) {
 			markets.append("  ·  ").append(tr("rngdropfx.profit.coins_total", coins(valuation.coins())));
 		}
+		if (valuation.costs() > 0) {
+			markets.append("  ·  ").append(tr("rngdropfx.profit.costs_total", coins(-valuation.costs())));
+		}
 		list.text(UiDraw.ellipsize(font, markets.toString(), width - 12), 6, cursor + 1, Theme.TEXT_MUTED);
 		cursor += LINE;
 		String total = tr("rngdropfx.profit.total", coins(valuation.total()));
 		Component totalText = Component.literal(total).withStyle(ChatFormatting.BOLD);
-		list.text(totalText, 6, cursor + 2, 0xFFD45A, false);
+		list.text(totalText, 6, cursor + 2, valuation.total() < 0 ? Theme.DANGER : 0xFFD45A, false);
 		String hour = valuation.perHour() > 0 ? tr("rngdropfx.profit.per_hour", coins(valuation.perHour())) : "";
 		list.text(hour, right - font.width(hour), cursor + 2, Theme.SUCCESS);
 		cursor += 13;

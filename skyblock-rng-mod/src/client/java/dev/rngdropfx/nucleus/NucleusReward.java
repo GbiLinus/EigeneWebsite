@@ -15,6 +15,11 @@ public record NucleusReward(String name, int count, int color, int ring) {
 		ring = Math.max(0, Math.min(NucleusLoot.RINGS - 1, ring));
 	}
 
+	/** The same reward in another ring. */
+	public NucleusReward inRing(int other) {
+		return other == ring ? this : new NucleusReward(name, count, color, other);
+	}
+
 	public boolean isJackpot() {
 		return ring == 0;
 	}

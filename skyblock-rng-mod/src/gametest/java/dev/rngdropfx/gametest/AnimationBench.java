@@ -55,7 +55,7 @@ public class AnimationBench implements FabricClientGameTest {
 			config.dyeLook = "FLASK";
 			DropPipeline.playTest(drop(DropTier.PRAY_RNGESUS, DropCategory.MINING, "Aurora Dye"));
 		});
-		map.put("plinko", () -> manager.triggerPlinko(NucleusDemo.rewards("Jade Dye"), true));
+		map.put("plinko", () -> manager.triggerPlinko(NucleusDemo.rewards("Jade Dye"), dev.rngdropfx.profit.ProfitTrackers.Run.sample(), true));
 		map.put("slots", () -> manager.triggerSlots(RngCommands.slotsSample(), 1));
 		map.put("crash", () -> manager.triggerCrash(RngCommands.dragonSample(DragonLoot.Kind.PET_LEGENDARY), 4));
 		map.put("phoenix", () -> manager.triggerPhoenix(RngCommands.phoenixSample(), 1));

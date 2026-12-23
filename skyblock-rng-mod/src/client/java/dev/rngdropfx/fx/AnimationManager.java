@@ -18,6 +18,7 @@ import dev.rngdropfx.detect.WikiTiki;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
+import dev.rngdropfx.profit.ProfitTrackers;
 import net.minecraft.client.DeltaTracker;
 import dev.rngdropfx.items.Dyes;
 import net.minecraft.client.Minecraft;
@@ -252,13 +253,13 @@ public final class AnimationManager {
 		enqueue(AnimationKind.CRASH, () -> crash);
 	}
 
-	/** Queues the Plinko board for the loot of a Crystal Nucleus run. */
-	public void triggerPlinko(List<NucleusReward> rewards) {
-		triggerPlinko(rewards, false);
-	}
-
-	/** The Plinko board; with {@code test} its jackpot plays as a test drop, not counted and not in the album. */
-	public void triggerPlinko(List<NucleusReward> rewards, boolean test) {
+	/**
+	 * Queues the Plinko board for the loot of a Crystal Nucleus run.
+	 *
+	 * @param run  what the profit tracker booked for it, or null
+	 * @param test whether its jackpot plays as a test drop, not counted and not in the album
+	 */
+	public void triggerPlinko(List<NucleusReward> rewards, ProfitTrackers.Run run, boolean test) {
 		if (rewards.isEmpty()) {
 			return;
 		}
@@ -266,7 +267,7 @@ public final class AnimationManager {
 		for (NucleusReward reward : copy) {
 			dev.rngdropfx.items.ItemPrices.prefetch(reward.name(), null);
 		}
-		enqueue(AnimationKind.PLINKO, () -> new PlinkoAnimation(copy, RngConfig.get().durationMultiplierValue(), test));
+		enqueue(AnimationKind.PLINKO, () -> new PlinkoAnimation(copy, RngConfig.get().durationMultiplierValue(), run, test));
 	}
 
 	private void enqueue(AnimationKind kind, Supplier<HudAnimation> factory) {

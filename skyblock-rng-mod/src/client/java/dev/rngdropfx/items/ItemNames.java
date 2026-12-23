@@ -11,6 +11,8 @@ public final class ItemNames {
 	private static final Pattern TRAILING_COUNT = Pattern.compile("\\s+x ?[\\d,]+$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern TRAILING_PAREN_COUNT = Pattern.compile("\\s*\\(x?[\\d,]+\\)$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern DYE = Pattern.compile("^(.+?) Dye$", Pattern.CASE_INSENSITIVE);
+	/** "Gold Essence": the Bazaar's product is ESSENCE_GOLD. */
+	private static final Pattern ESSENCE = Pattern.compile("^(\\w+) Essence$", Pattern.CASE_INSENSITIVE);
 	/**
 	 * "Phoenix Pet", "[Lvl 1] Ender Dragon Pet": pets have IDs like PET_PHOENIX. {@link #clean} has already
 	 * cut the opening bracket of the level, so it is optional here.
@@ -71,6 +73,10 @@ public final class ItemNames {
 		Matcher pet = PET.matcher(cleaned);
 		if (pet.matches()) {
 			return "PET_" + idPart(pet.group(1));
+		}
+		Matcher essence = ESSENCE.matcher(cleaned);
+		if (essence.matches()) {
+			return "ESSENCE_" + idPart(essence.group(1));
 		}
 		return idPart(cleaned);
 	}
