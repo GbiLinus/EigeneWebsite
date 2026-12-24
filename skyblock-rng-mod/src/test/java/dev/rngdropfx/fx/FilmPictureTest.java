@@ -75,7 +75,8 @@ class FilmPictureTest {
 		return Math.max(argb >> 16 & 255, Math.max(argb >> 8 & 255, argb & 255));
 	}
 
-	/** The sets of the films: no spot may be as dark as a hole. Before 6.2 the darkest ones were between 7 and 31. */
+	/** The sets of the films: no spot may be as dark as a hole. Before 6.2 the darkest ones were between 7 and 41, and at
+	 * 61 the walls of the Scatha still looked like holes once the film was graded. */
 	@ParameterizedTest
 	@ValueSource(strings = {"scatha_head", "scatha_flight", "scatha_lair", "scatha_scope", "tiki_wide", "tiki_row1", "tiki_row2", "tiki_row3", "tiki_row4"})
 	void theSetsHaveNoHoles(String plate) throws IOException {
@@ -87,7 +88,7 @@ class FilmPictureTest {
 				for (int k = 0; k < step * step; k++) {
 					sum += brightest(picture.getRGB(x + k % step, y + k / step));
 				}
-				assertTrue(sum / (step * step) >= 38, plate + ": dark spot of brightness " + sum / (step * step) + " at " + x + ", " + y);
+				assertTrue(sum / (step * step) >= (plate.startsWith("scatha") ? 80 : 38), plate + ": dark spot of brightness " + sum / (step * step) + " at " + x + ", " + y);
 			}
 		}
 	}

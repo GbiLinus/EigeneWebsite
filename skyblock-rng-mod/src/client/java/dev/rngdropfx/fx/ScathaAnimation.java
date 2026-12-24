@@ -550,7 +550,7 @@ final class ScathaAnimation implements HudAnimation {
 		/** The crystals shine on the Scatha as they do on the painted set. */
 		private void light() {
 			float gain = plain ? 0.9F : 1.1F;
-			camera.ambient = new float[] {0.27F * gain, 0.24F * gain, 0.36F * gain};
+			camera.ambient = new float[] {0.44F * gain, 0.40F * gain, 0.54F * gain};
 			camera.lamps = new Camera3D.Lamp[CRYSTALS.length + 3];
 			for (int i = 0; i < CRYSTALS.length; i++) {
 				float[] crystal = CRYSTALS[i];
@@ -783,7 +783,7 @@ final class ScathaAnimation implements HudAnimation {
 				}
 				float[] at = part(body, t);
 				if (camera.depth(at[0], at[1], at[2]) < camera.distance - 1.2F) {
-					shadow(graphics, at[0], 0.015F, at[2], 0.56F, 0.50F, 0.80F);
+					shadow(graphics, at[0], 0.015F, at[2], 0.56F, 0.50F, 0.42F);
 				}
 			}
 			dust(graphics);

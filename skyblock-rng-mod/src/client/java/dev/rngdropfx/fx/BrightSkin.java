@@ -17,9 +17,9 @@ import net.minecraft.resources.Identifier;
  */
 final class BrightSkin {
 	/** Up to this brightness a pixel is lifted, 0 to 255. */
-	static final int DARK = 96;
+	static final int DARK = 112;
 	/** How bright a pixel without any light of its own becomes. */
-	static final int FLOOR = 46;
+	static final int FLOOR = 62;
 
 	private record Copy(AbstractTexture source, Identifier texture) {
 	}

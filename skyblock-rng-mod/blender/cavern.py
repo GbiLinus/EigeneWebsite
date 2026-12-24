@@ -358,7 +358,7 @@ def finish(name):
         light = light + np.array(tint) * (halo(shot.eye, rays, away, position, reach) * strength)[..., None]
     light = light + np.array([0.70, 0.86, 1.0]) * (beam(shot.eye, rays, away) * 0.034)[..., None]
     # No side of a rock may be so dark that it looks like a hole in the hall.
-    out = lift(calm(picture[..., :3], 1.0), 0.030, (0.85, 0.62, 1.25)) * (1 - veil[..., None]) + light
+    out = lift(calm(picture[..., :3], 1.0), 0.085, (0.92, 0.66, 1.22)) * (1 - veil[..., None]) + light
     keep("scatha", name, srgb(develop(out * 1.5)))
 
 
