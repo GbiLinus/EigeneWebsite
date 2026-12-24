@@ -60,7 +60,7 @@ def wipe(a, b, alt, x=44, lazy=True):
     return f'''<div class="wipe" style="--x:{x}%"><img src="{b}.webp" width="1280" height="720" alt="{e(alt)}, Entwurf"{l}><img class="raw" src="{a}.webp" width="1280" height="720" alt="{e(alt)}, Rohmodell"{l}><i></i><input type="range" min="0" max="100" value="{x}" aria-label="{e(alt)}: Rohmodell und Entwurf vergleichen"></div>'''
 
 strip = "".join(f'<button type="button" data-t="{a if n > 1 else 0}" data-end="{b}"><img src="t{n:02d}.webp" width="320" height="180" alt=""><span>{e(name)}</span><small>{num(a)} s</small></button>' for (_, n, a, b, name, *_r) in SHOTS)
-story = "".join(f'''<article id="{i}">{wipe(f"s{n:02d}_0", f"s{n:02d}_4", name, 44 if n not in (7, 10) else 40, n > 1)}<div><h3>{e(name)}</h3><p class="when"><button type="button" data-t="{a}">{num(a)} bis {num(b)} s ansehen</button></p><p>{e(pic)}</p><dl><dt>Kamera</dt><dd>{e(cam)}</dd><dt>Ton</dt><dd>{e(snd)}</dd></dl></div></article>''' for (i, n, a, b, name, pic, cam, snd) in SHOTS)
+story = "".join(f'''<article id="{i}">{wipe(f"s{n:02d}_0", f"s{n:02d}_4", name, {1: 20, 7: 40, 10: 26}.get(n, 44), n > 1)}<div><h3>{e(name)}</h3><p class="when"><button type="button" data-t="{a}">{num(a)} bis {num(b)} s ansehen</button></p><p>{e(pic)}</p><dl><dt>Kamera</dt><dd>{e(cam)}</dd><dt>Ton</dt><dd>{e(snd)}</dd></dl></div></article>''' for (i, n, a, b, name, pic, cam, snd) in SHOTS)
 stages = "".join(f'<button type="button" aria-pressed="{"true" if k == 4 else "false"}" data-s="{k}"><img src="stufe_{k}.webp" width="1280" height="720" alt="Der Phönix in Stufe {k + 1}: {e(a)}" loading="lazy"><b>{e(a)}</b><span>{e(b)}</span></button>' for k, (a, b) in enumerate(STAGES))
 grades = "".join(f'<figure{" class=pick" if g == "B" else ""}>{wipe(f"grad_{g}_0", f"grad_{g}_4", f"Variante {g}", 50)}<figcaption><b>{g}: {e(a)}</b> <span>{e(c)}</span><p>{e(t)}</p></figcaption></figure>' for g, a, c, t in GRADES)
 marks = "".join(f'<li><button type="button" data-t="{t}">{num(t)} s</button> {e(x)}</li>' for t, x in MARKS)
@@ -86,7 +86,7 @@ page = f'''<!DOCTYPE html>
 html{{scroll-behavior:smooth}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}}
 img,video{{display:block;max-width:100%;height:auto}}
-h1,h2,h3{{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}}
+h1,h2,h3{{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;font-variant-ligatures:none;line-height:1.05;margin:0;text-wrap:balance}}
 h1{{font-size:clamp(38px,4.6vw,52px)}}h2{{font-size:clamp(32px,3.6vw,44px)}}h3{{font-size:28px}}
 p{{margin:0 0 14px;max-width:66ch}}
 .band{{padding:clamp(36px,5vw,76px) max(4vw,16px)}}
