@@ -318,7 +318,7 @@ final class CrashAnimation implements HudAnimation {
 			Paint.fill(graphics, 0, 0, width, height, FxMath.argb((1.0F - sinceCrash / 0.5F) * 0.3F * visible, CRASH_RED));
 		}
 		if (config.edgeGlow && sinceReveal >= 0.0F && timeline.target() >= 25.0F) {
-			int glow = timeline.target() >= 75.0F ? FxMath.hsv(t * 0.4F, 0.6F, 1.0F) : lootColor(best);
+			int glow = timeline.target() >= 75.0F ? DropAnimation.festive(t) : lootColor(best);
 			DropAnimation.drawEdgeGlow(graphics, width, height, t, visible, best.event().tier().level(), glow);
 		}
 		if (burstPending) {

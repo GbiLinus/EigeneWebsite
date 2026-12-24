@@ -5,8 +5,9 @@ import dev.rngdropfx.ui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * The dark stage behind an animation that plays in fullscreen: it covers the world with a deep
- * gradient, a soft glow in the animation's colour, slowly rising dust and a vignette.
+ * The stage behind an animation that plays in fullscreen: it covers the world with a dusk sky in the
+ * animation's colour, a soft light in the middle, slowly rising dust and a light vignette. It is never
+ * black: a black surround looks like a picture that is missing.
  */
 final class FullscreenStage {
 	private static final int DUST = 56;
@@ -32,18 +33,15 @@ final class FullscreenStage {
 		}
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		boolean themed = Theme.hudThemed();
-		int top = themed ? FxMath.mix(Theme.BG_DEEP, 0x000000, 0.25F) : 0x0B0814;
-		int bottom = themed ? FxMath.mix(Theme.BG_DEEP, 0x000000, 0.7F) : 0x020104;
-		Paint.fillGradient(graphics, 0, 0, width, height, FxMath.argb(0.96F * alpha, top), FxMath.argb(0.98F * alpha, bottom));
+		int sky = high(accent);
+		int ground = low(accent);
+		Paint.fillGradient(graphics, 0, 0, width, height, FxMath.argb(0.98F * alpha, sky), FxMath.argb(0.98F * alpha, ground));
 
-		// A soft glow in the middle, in bands so a big disc stays cheap.
+		// A soft light in the middle.
 		float cx = width / 2.0F;
 		float cy = height * 0.46F;
 		float reach = Math.max(width, height) * 0.5F;
-		for (int i = 0; i < 5; i++) {
-			Shapes.halo(graphics, cx, cy, reach * (1.0F - i * 0.17F), FxMath.argb(0.028F * alpha, accent));
-		}
+		Shapes.light(graphics, cx, cy, reach, FxMath.argb(0.30F * alpha, accent));
 
 		// Dust that drifts upwards and twinkles.
 		for (int i = 0; i < DUST; i++) {
@@ -62,16 +60,24 @@ final class FullscreenStage {
 			Paint.fill(graphics, px, py, px + 1, py + 1, FxMath.argb(0.5F * twinkle * alpha, color));
 		}
 
-		// Vignette: darker towards the edges.
+		// Vignette: a little darker towards the edges, in the colour of the sky.
 		int edgeY = Math.max(8, height / 4);
-		Paint.fillGradient(graphics, 0, 0, width, edgeY, FxMath.argb(0.55F * alpha, 0x000000), FxMath.argb(0.0F, 0x000000));
-		Paint.fillGradient(graphics, 0, height - edgeY, width, height, FxMath.argb(0.0F, 0x000000), FxMath.argb(0.55F * alpha, 0x000000));
-		int stripes = 10;
-		int stripe = Math.max(1, width / 6 / stripes);
-		for (int i = 0; i < stripes; i++) {
-			int color = FxMath.argb(0.45F * alpha * (1.0F - (i + 0.5F) / stripes) / 2.0F, 0x000000);
-			Paint.fill(graphics, i * stripe, 0, (i + 1) * stripe, height, color);
-			Paint.fill(graphics, width - (i + 1) * stripe, 0, width - i * stripe, height, color);
-		}
+		int shade = FxMath.mix(sky, 0x000000, 0.45F);
+		Paint.fillGradient(graphics, 0, 0, width, edgeY, FxMath.argb(0.40F * alpha, shade), FxMath.argb(0.0F, shade));
+		Paint.fillGradient(graphics, 0, height - edgeY, width, height, FxMath.argb(0.0F, shade), FxMath.argb(0.40F * alpha, shade));
+	}
+
+	/** The sky at the top of the screen. */
+	static int high(int accent) {
+		return FxMath.mix(base(0x1E1C42), accent, 0.08F);
+	}
+
+	/** The sky at the bottom of the screen. */
+	static int low(int accent) {
+		return FxMath.mix(base(0x362C6C), accent, 0.16F);
+	}
+
+	private static int base(int dusk) {
+		return Theme.hudThemed() ? FxMath.mix(dusk, Theme.BG_DEEP, 0.35F) : dusk;
 	}
 }

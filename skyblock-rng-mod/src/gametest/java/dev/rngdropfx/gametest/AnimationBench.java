@@ -103,6 +103,18 @@ public class AnimationBench implements FabricClientGameTest {
 			config.setFullscreen(dev.rngdropfx.config.AnimationKind.REVENANT, false);
 			manager.triggerRevenant(RngCommands.revenantSample(true), 1, true);
 		});
+		map.put("slots_full", () -> {
+			config.setFullscreen(dev.rngdropfx.config.AnimationKind.SLOTS, true);
+			map.get("slots").run();
+		});
+		map.put("plinko_full", () -> {
+			config.setFullscreen(dev.rngdropfx.config.AnimationKind.PLINKO, true);
+			map.get("plinko").run();
+		});
+		map.put("crash_full", () -> {
+			config.setFullscreen(dev.rngdropfx.config.AnimationKind.CRASH, true);
+			map.get("crash").run();
+		});
 		map.put("revenant_plain", () -> {
 			config.filmLook = false;
 			manager.triggerRevenant(RngCommands.revenantSample(true), 1, true);

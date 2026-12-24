@@ -58,6 +58,23 @@ class FilmPictureTest {
 		}
 	}
 
+	/** The glow at the edges of the screen for a jackpot. */
+	@Test
+	void theJackpotGlowIsNeverGreen() {
+		for (float time = 0.0F; time < 8.0F; time += 0.05F) {
+			int color = DropAnimation.festive(time);
+			assertTrue((color >> 16 & 255) >= (color >> 8 & 255), Integer.toHexString(color) + " at " + time);
+		}
+	}
+
+	/** The surround of the slots, the crash, the board and the banner in fullscreen, whatever their colour. */
+	@ParameterizedTest
+	@ValueSource(ints = {0x000000, 0xFFFFFF, 0xFF3B4E, 0x55FF55, 0xFFD700, 0xAA00AA})
+	void theFullscreenStageIsNeverBlack(int accent) {
+		assertTrue(brightest(FullscreenStage.high(accent)) >= 40, Integer.toHexString(FullscreenStage.high(accent)));
+		assertTrue(brightest(FullscreenStage.low(accent)) >= 60, Integer.toHexString(FullscreenStage.low(accent)));
+	}
+
 	@Test
 	void darkSkinsAreLiftedAndBrightOnesStay() {
 		assertEquals(0xFFC08040, BrightSkin.lifted(0xFFC08040));

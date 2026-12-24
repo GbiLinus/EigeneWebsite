@@ -249,6 +249,11 @@ final class DropAnimation implements HudAnimation {
 		}
 	}
 
+	/** The glow of a jackpot: it wanders between violet, pink, red and gold and never through green, which looks like a faulty veil. */
+	static int festive(float time) {
+		return FxMath.hsv(0.95F + 0.17F * (float) Math.sin(time * 1.9F), 0.55F, 1.0F);
+	}
+
 	static void drawEdgeGlow(GuiGraphicsExtractor graphics, int width, int height, float time, float visible, int tierLevel, int accent) {
 		float glow = visible * (0.10F + 0.06F * tierLevel) * (0.6F + 0.4F * FxMath.pulse(time, 5.0F));
 		if (glow <= 0.004F) {

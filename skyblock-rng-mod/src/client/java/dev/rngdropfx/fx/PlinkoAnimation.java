@@ -333,12 +333,13 @@ final class PlinkoAnimation implements HudAnimation {
 			if (config.screenFlash) {
 				float flash = (1.0F - FxMath.clamp01(since / 0.45F)) * 0.35F;
 				if (flash > 0.004F) {
-					Paint.fill(graphics, 0, 0, width, height, FxMath.argb(flash, 0xFFD700));
+					// Warm white: gold over a blue picture turns into a green veil.
+					Paint.fill(graphics, 0, 0, width, height, FxMath.argb(flash, 0xFFEBD2));
 				}
 			}
 			if (config.edgeGlow) {
 				DropAnimation.drawEdgeGlow(graphics, width, height, time, visible * (1.0F - FxMath.clamp01((since - 2.2F) / 0.8F)), 5,
-						FxMath.hsv(time * 0.4F, 0.6F, 1.0F));
+						DropAnimation.festive(time));
 			}
 		}
 
