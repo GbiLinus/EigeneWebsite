@@ -135,8 +135,8 @@ public final class BackgroundWriter {
 		}
 	}
 
-	/** Writes a file through a temporary file next to it. */
-	static void writeNow(Path path, String text) throws IOException {
+	/** Writes a file now, through a temporary file next to it; for a {@link Job} that does more with the file afterwards. */
+	public static void writeNow(Path path, String text) throws IOException {
 		Path parent = path.toAbsolutePath().getParent();
 		if (parent != null) {
 			Files.createDirectories(parent);

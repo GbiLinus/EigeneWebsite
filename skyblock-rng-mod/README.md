@@ -543,6 +543,29 @@ Der Tab **Werkzeuge** sammelt Nützliches, das keine Animation ist.
 - Mit „↺“ alle Haken entfernen, etwa für den nächsten Nucleus-Run. Mit „✕“ löschen (zweimal klicken).
 - Gespeichert in `.minecraft/config/rngdropfx-checklists.json`.
 
+### Forge
+
+Der Tab **Schmiede** unter Werkzeuge zeigt, was in deiner Forge liegt, und rechnet aus, was sich gerade lohnt.
+
+**Läuft gerade.** Jeder belegte Platz mit Item, Fortschritt, Restzeit und Uhrzeit, zu der er fertig ist. Sind Plätze frei, steht darunter das Rezept, das jetzt am meisten pro Stunde bringt. Die Mod liest das an drei Stellen und sendet dafür nichts:
+
+- im Menü „The Forge“, sobald du es öffnest (auch über Fred im Abiphone),
+- im Forge-Widget der Tab-Liste (SkyBlock-Einstellungen, Tablist Widgets), das auch neue Aufträge und Verkürzungen meldet,
+- im Menü „Heart of the Mountain“: deine Stufe und dein Quick-Forge-Level.
+
+Die Zeiten liegen pro Account und Profil in `config/rngdropfx-forge.json` und laufen weiter, während du offline bist.
+
+**Was am meisten Geld bringt.** Alle 122 Rezepte aus dem Hypixel SkyBlock Wiki, sortiert nach Gewinn pro Stunde und Platz, Gewinn pro Stück oder Rendite. Ein Klick auf ein Rezept öffnet die Rechnung mit jedem Material, Verkauf, Gebühren und Gewinn; ein Klick auf eine Zeile darin öffnet das Item auf dem Bazaar oder im Auktionshaus (ein Befehl pro Klick).
+
+- Bazaar-Preise kommen von Hypixel. Du wählst, ob du sofort kaufst oder per Buy Order und ob du sofort verkaufst oder per Sell Order. Die Steuer von 1,25 % ist abgezogen.
+- Auktionspreise kommen von SkyCofl: das günstigste Sofortkauf-Angebot, höchstens aber der übliche Verkaufspreis. Einstell- und Abholgebühr sind abgezogen.
+- Der Gewinn pro Stunde rechnet nie mit mehr Stück, als am Tag verkauft werden. Was seltener als einmal am Tag verkauft wird, ist ausgeblendet; „Selten verkauft“ zeigt es wieder. Solange die Verkäufe eines Items noch laden, steht es unten.
+- Rezepte mit 30 Sekunden Dauer haben einen eigenen Schalter, weil du für jedes an der Forge stehen musst.
+- Edelstein-Kristalle kann man nicht kaufen. Sie zählen nicht als Kosten und stehen als „selbst holen“ in der Rechnung.
+- Deine HotM-Stufe blendet aus, was du noch nicht schmieden kannst. Quick Forge und Coles Molten Forge verkürzen die Dauer.
+
+**Erinnerung.** Ist ein Auftrag fertig, erscheint auf jeder Insel ein Banner mit Ton, auch für andere Profile desselben Accounts. Was fertig wurde, während du offline warst, meldet es nach dem Beitreten. Auf Wunsch erinnert es alle 5 bis 60 Minuten noch einmal, bis du es abgeholt hast. Oben rechts läuft ein Countdown bis zum nächsten fertigen Auftrag, auf Wunsch für alle Plätze; im HUD-Editor lässt er sich verschieben.
+
 ### Item-Planer
 
 Werkzeuge → **Item-Planer** zeigt, was einem Item zum Maximum fehlt und was es kostet.
@@ -783,7 +806,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.2.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.3.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -794,7 +817,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.2.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.3.jar`.
 
 ### Bilder aus Blender
 
@@ -933,6 +956,12 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `donFirstWarning` | `105` | Sekunden vor dem Ende für das erste Banner; `0` = aus |
 | `donSecondWarning` | `30` | Sekunden vor dem Ende für das zweite Banner; `0` = aus |
 | `donCountdown` | `true` | kleiner Countdown oben rechts während des Events |
+| `forgeReminder` / `forgeRemindAgain` | `true` / `0` | Banner und Ton, wenn die Forge fertig ist / Minuten bis zur nächsten Erinnerung, `0` = aus |
+| `forgeHud` / `forgeHudList` | `true` / `false` | Forge-Countdown auf dem Bildschirm / alle Plätze statt nur des nächsten |
+| `forgeHotm` / `forgeQuick` | `0` / `0` | Heart-of-the-Mountain-Stufe (`0` = alle Rezepte) / Quick-Forge-Level; werden aus dem Spiel gelesen |
+| `forgeSort` | `"HOUR"` | Reihenfolge der Rezepte: `HOUR`, `PROFIT` oder `RETURN` |
+| `forgeBuyOrders` / `forgeInstaSell` | `false` / `false` | Material per Buy Order kaufen / im Bazaar sofort verkaufen |
+| `forgeShort` / `forgeRare` | `false` / `false` | 30-Sekunden-Rezepte / selten verkaufte Items zeigen |
 | `bazaarConfirmSacks` | `true` | „Sell Sacks Now“ braucht einen zweiten Klick |
 | `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
 | `customHud` | `true` | eigene UI als Ganzes (Sidebar, Hotbar, Inventar, Statusleiste, HUD-Plätze); aus = HUD des Spiels |

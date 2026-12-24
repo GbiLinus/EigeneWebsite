@@ -234,6 +234,7 @@ public final class HudLayout {
 			case PLAN -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.62F, 0.0F, screenHeight - height - MARGIN))};
 			case PROFIT -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.22F, 0.0F, screenHeight - height))};
 			case DON_TIMER -> new float[] {screenWidth - width - 6, 6};
+			case FORGE -> new float[] {screenWidth - width - 6, 24};
 			case SIDEBAR -> sidebarHome(config, screenWidth, screenHeight, width, height);
 			case BANNER -> new float[] {Math.round(screenWidth / 2.0F - width / 2.0F),
 					Math.round(clamp(screenHeight * 0.27F + config.hudYOffset - height / 2.0F, 0.0F, screenHeight - height))};
@@ -296,6 +297,7 @@ public final class HudLayout {
 			case SIDEBAR -> SidebarHud.width(minecraft);
 			case PROFIT -> ProfitHud.WIDTH;
 			case PLAN -> PlanHud.WIDTH;
+			case FORGE -> ForgeHud.WIDTH;
 		};
 	}
 
@@ -309,6 +311,7 @@ public final class HudLayout {
 			case SIDEBAR -> SidebarHud.height(Minecraft.getInstance());
 			case PROFIT -> ProfitHud.height();
 			case PLAN -> PlanHud.height();
+			case FORGE -> ForgeHud.height();
 		};
 	}
 

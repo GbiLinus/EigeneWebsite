@@ -1469,6 +1469,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		MenuShots.planner(context, "rngdropfx-89-planner");
 		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(3);
+		MenuShots.forge(context, "rngdropfx-89-forge");
+		context.runOnClient(client -> client.gui.screen().onClose());
+		context.waitTicks(3);
 
 		// 33. Rare spawns are creatures, not items: a Golden Goblin shows its own head, not the area's icon.
 		check(context.computeOnClient(client -> dev.rngdropfx.items.ItemImages.bestStack("Golden Goblin", net.minecraft.world.item.ItemStack.EMPTY)

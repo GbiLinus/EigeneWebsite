@@ -103,6 +103,8 @@ public final class ItemPrices {
 	private static volatile Map<String, Double> bazaar = Map.of();
 	/** Bazaar product ID → what one brings when sold instantly (to the highest buy order). */
 	private static volatile Map<String, Double> bazaarInstaSell = Map.of();
+	/** Bazaar product ID → how many are bought instantly and how many sold instantly a day, on average over the last week. */
+	private static volatile Map<String, double[]> bazaarPerDay = Map.of();
 	private static volatile boolean bazaarLoading;
 	private static volatile long bazaarAt;
 	private static volatile long bazaarFailedAt;
@@ -213,6 +215,7 @@ public final class ItemPrices {
 			String json = new String(body, StandardCharsets.UTF_8);
 			bazaar = parseBazaar(json);
 			bazaarInstaSell = parseBazaarInstaSell(json);
+			bazaarPerDay = parseBazaarPerDay(json);
 			bazaarAt = now;
 		} catch (IOException | RuntimeException e) {
 			bazaarFailedAt = now;
@@ -257,6 +260,31 @@ public final class ItemPrices {
 			}
 		}
 		return prices;
+	}
+
+	/** Bazaar product ID → how many a day are bought instantly (from sell orders) and sold instantly (to buy orders). */
+	static Map<String, double[]> parseBazaarPerDay(String json) {
+		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+		Map<String, double[]> amounts = new HashMap<>();
+		if (!root.has("products")) {
+			return amounts;
+		}
+		for (Map.Entry<String, JsonElement> product : root.getAsJsonObject("products").entrySet()) {
+			JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
+			if (status != null && status.has("buyMovingWeek") && status.has("sellMovingWeek")) {
+				amounts.put(product.getKey(), new double[] {status.get("buyMovingWeek").getAsDouble() / 7.0, status.get("sellMovingWeek").getAsDouble() / 7.0});
+			}
+		}
+		return amounts;
+	}
+
+	/**
+	 * How many of a Bazaar product go a day: with {@code instaSell} what players sell instantly, else what they buy
+	 * instantly, which is what empties sell orders. -1 if the Bazaar does not have it.
+	 */
+	public static double bazaarPerDay(String id, boolean instaSell) {
+		double[] amounts = bazaarPerDay.get(id);
+		return amounts == null ? -1.0 : amounts[instaSell ? 1 : 0];
 	}
 
 	// ----- Quotes for the profit trackers -----
@@ -338,6 +366,22 @@ public final class ItemPrices {
 		}
 		return entry.market() == Market.AUCTION ? new Quote(Market.AUCTION, 0L, 0L, entry.each(), false)
 				: new Quote(Market.BAZAAR, entry.each(), 0L, 0L, false);
+	}
+
+	/**
+	 * Only the Bazaar's price of an item: {@link Quote#NONE} if it is not sold there, a loading one while the list is
+	 * on its way. Unlike {@link #quote} it never asks for a single auction, so it suits pages with many items.
+	 */
+	public static Quote bazaarQuote(String id) {
+		if (!RngConfig.get().internetAccess) {
+			return Quote.NONE;
+		}
+		refreshBazaar();
+		Double sellOrder = bazaar.get(id);
+		if (sellOrder != null && sellOrder > 0.0) {
+			return new Quote(Market.BAZAAR, sellOrder, bazaarInstaSell.getOrDefault(id, 0.0), 0L, false);
+		}
+		return bazaarAt == 0L && bazaarLoading ? Quote.WAITING : Quote.NONE;
 	}
 
 	/** Loads the Bazaar list in the background if it is missing or old, so it is there when prices are needed. */

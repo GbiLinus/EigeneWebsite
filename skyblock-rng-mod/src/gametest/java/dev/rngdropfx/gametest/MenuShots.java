@@ -51,6 +51,28 @@ public final class MenuShots implements FabricClientGameTest {
 					modMenu(context);
 					continue;
 				}
+				if (name.equals("forge-live")) {
+					// The whole list with live prices, to look over by hand.
+					context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+					context.waitTicks(10);
+					context.runOnClient(client -> {
+						RngConfig.get().language = "GERMAN";
+						RngConfig.get().forgeRare = true;
+						RngConfig.get().forgeShort = true;
+						menu(client).openTab("forge");
+					});
+					context.waitTicks(1900);
+					context.computeOnClient(client -> menu(client).forgeRanking()).forEach(line -> System.out.println("RANK " + line));
+					context.getInput().setCursorPos(760, 420);
+					context.getInput().scroll(-9);
+					context.waitTicks(14);
+					context.takeScreenshot("menu-forge-live");
+					continue;
+				}
+				if (name.equals("forge")) {
+					forge(context, "menu-forge");
+					continue;
+				}
 				context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 				context.waitTicks(10);
 				switch (name) {
@@ -286,5 +308,77 @@ public final class MenuShots implements FabricClientGameTest {
 		context.getInput().scroll(-40);
 		context.waitTicks(14);
 		context.takeScreenshot(name + "-enchants");
+	}
+
+	private static net.minecraft.world.item.ItemStack forgeItem(net.minecraft.world.item.Item item, String name, String... lore) {
+		net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
+		stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
+		List<Component> lines = new java.util.ArrayList<>();
+		for (String line : lore) {
+			lines.add(Component.literal(line));
+		}
+		stack.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(lines));
+		return stack;
+	}
+
+	/** Opens a chest that looks like the Forge's menu. */
+	private static void openForge(ClientGameTestContext context, net.minecraft.world.item.ItemStack... slots) {
+		context.runOnClient(client -> {
+			net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(54);
+			for (int i = 0; i < slots.length; i++) {
+				chest.setItem(10 + i, slots[i]);
+			}
+			net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(78, client.player.getInventory(), chest);
+			client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, client.player.getInventory(),
+					Component.literal("The Forge")));
+		});
+		context.waitTicks(8);
+		context.runOnClient(client -> client.gui.setScreen(null));
+	}
+
+	/** The Forge: its menu is read, the reminder comes when a process ends, and the page shows what runs and what pays. */
+	static void forge(ClientGameTestContext context, String name) {
+		net.minecraft.world.item.Item furnace = net.minecraft.world.item.Items.FURNACE;
+		net.minecraft.world.item.ItemStack titanium = context.computeOnClient(client -> forgeItem(furnace, "§6Refined Titanium", "Time Remaining: 3h 12m 5s"));
+		net.minecraft.world.item.ItemStack plate = context.computeOnClient(client -> forgeItem(furnace, "§9Mithril Plate", "Time Remaining: 6s"));
+		net.minecraft.world.item.ItemStack mole = context.computeOnClient(client -> forgeItem(furnace, "§7[Lvl 1] §6Mole", "Time Remaining: 1d 4h"));
+		net.minecraft.world.item.ItemStack empty = context.computeOnClient(client -> forgeItem(furnace, "§aSlot #4", "View and start forge", "Click to select a process!"));
+		net.minecraft.world.item.ItemStack locked = context.computeOnClient(client -> forgeItem(furnace, "§cSlot #7", "Requires Heart of the Mountain Tier 7!"));
+		openForge(context, titanium, plate, mole, empty, empty, empty, locked);
+		int running = context.computeOnClient(client -> dev.rngdropfx.forge.ForgeState.processes().size());
+		int slots = context.computeOnClient(client -> dev.rngdropfx.forge.ForgeState.unlocked());
+		if (running != 3 || slots != 6) {
+			throw new AssertionError("the Forge's menu was read wrong: " + running + " running, " + slots + " slots");
+		}
+		boolean shown = false;
+		for (int i = 0; i < 60 && !shown; i++) {
+			context.waitTicks(5);
+			shown = context.computeOnClient(client -> dev.rngdropfx.forge.ForgeReminder.INSTANCE.showing());
+		}
+		if (!shown) {
+			throw new AssertionError("no reminder came when the Mithril Plate was done");
+		}
+		context.waitTicks(12);
+		context.takeScreenshot(name + "-reminder");
+		context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+		context.waitTicks(10);
+		context.runOnClient(client -> menu(client).openTab("forge"));
+		context.waitTicks(80);
+		context.takeScreenshot(name + "-page");
+		context.getInput().setCursorPos(760, 420);
+		context.getInput().scroll(-9);
+		context.waitTicks(14);
+		context.takeScreenshot(name + "-list");
+		int found = context.computeOnClient(client -> menu(client).showForge("drill motor", "Drill Motor"));
+		if (found != 1) {
+			throw new AssertionError("the search for the Drill Motor found " + found + " recipes");
+		}
+		context.waitTicks(20);
+		context.takeScreenshot(name + "-sum");
+		context.runOnClient(client -> menu(client).showForge("", null));
+		context.waitTicks(4);
+		context.getInput().scroll(-60);
+		context.waitTicks(16);
+		context.takeScreenshot(name + "-reminder-settings");
 	}
 }

@@ -135,6 +135,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		hudToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.DON, dev.rngdropfx.tools.DonExpresso.INSTANCE::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "forge"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.FORGE, dev.rngdropfx.hud.ForgeHud::render));
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
 					|| screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen)) {
@@ -338,6 +340,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 				}
 			}
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
+			dev.rngdropfx.forge.ForgeState.tick(minecraft);
+			dev.rngdropfx.forge.ForgeReminder.INSTANCE.tick(minecraft);
 			dev.rngdropfx.tools.CommandKeys.tick(minecraft);
 			dev.rngdropfx.tools.ItemPlans.tick(minecraft);
 			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);

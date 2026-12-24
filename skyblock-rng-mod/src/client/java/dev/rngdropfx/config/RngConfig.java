@@ -317,6 +317,28 @@ public final class RngConfig {
 	public int donSecondWarning = 30;
 	/** A small countdown in the corner while the event runs. */
 	public boolean donCountdown = true;
+	/** Forge: a banner and a sound when something in the Forge is finished. */
+	public boolean forgeReminder = true;
+	/** Forge: minutes until the reminder comes again while the finished item is not collected; 0 for only once. */
+	public int forgeRemindAgain = 0;
+	/** Forge: the running forges on the screen. */
+	public boolean forgeHud = true;
+	/** Forge: every running forge on the screen instead of only the next one. */
+	public boolean forgeHudList = false;
+	/** Forge: the player's Heart of the Mountain tier, read from the game's menu or set by hand; 0 shows every recipe. */
+	public int forgeHotm = 0;
+	/** Forge: the level of the perk Quick Forge, read from the game's menu or set by hand. */
+	public int forgeQuick = 0;
+	/** Forge: materials are bought with buy orders instead of instantly. */
+	public boolean forgeBuyOrders = false;
+	/** Forge: results are sold to the Bazaar instantly instead of with sell orders. */
+	public boolean forgeInstaSell = false;
+	/** Forge: what the recipes are sorted by, a {@code ForgeProfit.Sort}. */
+	public String forgeSort = "HOUR";
+	/** Forge: recipes that take under a minute are listed too. */
+	public boolean forgeShort = false;
+	/** Forge: results that sell less than once a day are listed too. */
+	public boolean forgeRare = false;
 	/** Tools: in the Bazaar, "Sell Sacks Now" needs a second click. */
 	public boolean bazaarConfirmSacks = true;
 	/** Tools: in the Bazaar, "Sell Inventory Now" needs a second click. */
@@ -704,6 +726,18 @@ public final class RngConfig {
 
 	public int donFirstWarningValue() {
 		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
+	}
+
+	public int forgeRemindAgainValue() {
+		return Math.max(0, Math.min(60, forgeRemindAgain));
+	}
+
+	public int forgeHotmValue() {
+		return Math.max(0, Math.min(10, forgeHotm));
+	}
+
+	public int forgeQuickValue() {
+		return Math.max(0, Math.min(20, forgeQuick));
 	}
 
 	public int donSecondWarningValue() {

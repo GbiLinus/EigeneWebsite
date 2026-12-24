@@ -153,6 +153,7 @@ public final class RngMenuScreen extends Screen {
 		ENCHANTS(Category.DISPLAY, Items.ENCHANTED_BOOK, 0xB76BFF),
 		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
 		PLANNER(Category.TOOLS, Items.SMITHING_TABLE, 0xF5C542),
+		FORGE(Category.TOOLS, Items.LAVA_BUCKET, 0xFF7A2E),
 		TOOLS(Category.TOOLS, Items.SPYGLASS, 0x3FD9A0),
 		COMMANDS(Category.TOOLS, Items.COMMAND_BLOCK, 0xFF8A3D),
 		PERFORMANCE(Category.TOOLS, Items.REDSTONE, 0xA3E635),
@@ -618,6 +619,7 @@ public final class RngMenuScreen extends Screen {
 		pages.put(Tab.TROPHIES, List.of(new Section(section("cabinet"), List.of(trophyAlbum))));
 		pages.put(Tab.CLIPS, clipPage(c));
 		pages.put(Tab.PLANNER, List.of(new Section(section("planner"), List.of(itemPlanner))));
+		pages.put(Tab.FORGE, forgePage(c));
 		pages.put(Tab.TOOLS, toolsPage(c));
 		pages.put(Tab.HUD, hudPage(c));
 		pages.put(Tab.SHARDS, shardPage(c));
@@ -1270,6 +1272,54 @@ public final class RngMenuScreen extends Screen {
 						toggle("bazaar_sacks", () -> c.bazaarConfirmSacks, v -> c.bazaarConfirmSacks = v),
 						toggle("bazaar_inventory", () -> c.bazaarConfirmInventory, v -> c.bazaarConfirmInventory = v))),
 				new Section(section("checklists"), List.of(checklists)));
+	}
+
+	private final ForgePanel.Board forgeBoard = new ForgePanel.Board(section("forge_profit"));
+
+	/** The Forge: what runs, what brings the most money, the player's tier and the reminder. */
+	private List<Section> forgePage(RngConfig c) {
+		java.util.function.DoubleFunction<String> minutes = v -> v < 0.5 ? tr("rngdropfx.menu.off") : tr("rngdropfx.forge.minutes", (int) Math.round(v));
+		return List.of(
+				new Section(section("forge_running"), List.of(new ForgePanel.Running(section("forge_running")))),
+				new Section(section("forge_profit"), List.of(forgeBoard)),
+				new Section(section("forge_mine"), List.of(
+						slider("forge_hotm", 0, 10, 1, c::forgeHotmValue, v -> c.forgeHotm = (int) Math.round(v),
+								v -> v < 0.5 ? tr("rngdropfx.forge.hotm_all") : String.valueOf((int) Math.round(v))),
+						slider("forge_quick", 0, 20, 1, c::forgeQuickValue, v -> c.forgeQuick = (int) Math.round(v),
+								v -> v < 0.5 ? tr("rngdropfx.menu.off") : String.valueOf((int) Math.round(v))),
+						new Rows.StatusList(section("forge_mine"), RngMenuScreen::forgeStatus),
+						new Rows.Note(tr("rngdropfx.forge.note")))),
+				new Section(section("forge_reminder"), List.of(
+						toggle("forge_reminder", () -> c.forgeReminder, v -> c.forgeReminder = v),
+						slider("forge_again", 0, 60, 5, c::forgeRemindAgainValue, v -> c.forgeRemindAgain = (int) Math.round(v), minutes),
+						toggle("forge_hud", () -> c.forgeHud, v -> c.forgeHud = v),
+						toggle("forge_hud_list", () -> c.forgeHudList, v -> c.forgeHudList = v),
+						new Rows.Buttons(tr("rngdropfx.menu.forge_test"), tr("rngdropfx.menu.forge_test.tip"), List.of(
+								new Button(tr("rngdropfx.menu.forge_test_short"), true,
+										() -> closeAndRun(dev.rngdropfx.forge.ForgeReminder.INSTANCE::preview)))))));
+	}
+
+	/** Whether the mayor makes the Forge faster now. */
+	private static List<Status> forgeStatus() {
+		boolean cole = dev.rngdropfx.items.Mayor.has("Molten Forge");
+		return List.of(new Status(cole ? Theme.SUCCESS : Theme.INFO, tr(cole ? "rngdropfx.forge.cole_on" : "rngdropfx.forge.cole_off")));
+	}
+
+	/** For the automated client test: searches the Forge's recipes and opens one; returns how many are listed. */
+	public int showForge(String search, String openName) {
+		forgeBoard.show(search, openName);
+		return forgeBoard.shown().size();
+	}
+
+	/** For the automated client test: the Forge's list as text, best first. */
+	public List<String> forgeRanking() {
+		return forgeBoard.shown().stream().map(result -> String.format(java.util.Locale.ROOT, "%-28s %-10s %,14.0f/h %,14.0f each  %8.2f a day  cost %,.0f",
+				result.recipe().name(), result.state(), result.perHour(), result.profit(), result.perDay(), result.cost())).toList();
+	}
+
+	/** For the automated client test: fixed prices for the Forge's list; null for the live ones. */
+	public static void useForgePrices(dev.rngdropfx.forge.ForgeProfit.Market market) {
+		ForgePanel.useMarket(market);
 	}
 
 	/** The HUD editor, inventory on screen, the stats bar and the own hotbar. */

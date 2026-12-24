@@ -64,6 +64,7 @@ final class PerformancePanel {
 			case PROFIT -> 0xF5C542;
 			case PLAN -> 0xFF6BB5;
 			case DON -> 0xFF8A3D;
+			case FORGE -> 0xFF7A2E;
 			case MENU -> 0xFFC23D;
 			case CLIPS -> 0xFF5555;
 			case TICK -> 0x9AA3B8;

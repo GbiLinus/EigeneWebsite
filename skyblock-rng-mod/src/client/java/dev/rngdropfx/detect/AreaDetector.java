@@ -60,6 +60,11 @@ public final class AreaDetector {
 			{"backwater bayou", "FISHING"}
 	};
 
+	private static final java.util.Comparator<PlayerInfo> TAB_ORDER = java.util.Comparator
+			.comparingInt((PlayerInfo info) -> -info.getTabListOrder())
+			.thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
+			.thenComparing(info -> info.getProfile().name(), String::compareToIgnoreCase);
+
 	private static DropCategory area;
 	private static DropCategory slayer;
 	private static String areaText = "";
@@ -96,6 +101,7 @@ public final class AreaDetector {
 	public static void update(Minecraft minecraft) {
 		List<String> sidebar = sidebarLines(minecraft);
 		List<String> tab = tabLines(minecraft);
+		dev.rngdropfx.forge.ForgeState.onTab(tab);
 
 		String sidebarText = String.join("\n", sidebar).toLowerCase(Locale.ROOT);
 		StringBuilder areaBuilder = new StringBuilder();
@@ -226,7 +232,10 @@ public final class AreaDetector {
 		if (connection == null) {
 			return lines;
 		}
-		for (PlayerInfo info : connection.getListedOnlinePlayers()) {
+		List<PlayerInfo> players = new ArrayList<>(connection.getListedOnlinePlayers());
+		// From top to bottom as the game lists them: a line of a widget only means something below its heading.
+		players.sort(TAB_ORDER);
+		for (PlayerInfo info : players) {
 			Component name = info.getTabListDisplayName();
 			if (name != null) {
 				lines.add(plain(name).trim());

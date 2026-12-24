@@ -17,7 +17,9 @@ public enum HudPart {
 	/** The profit tracker: your own, or the one of the area you are in. */
 	PROFIT("profit"),
 	/** The item plan pinned in the item planner. */
-	PLAN("plan");
+	PLAN("plan"),
+	/** The running forges, or only the next one. */
+	FORGE("forge");
 
 	private final String id;
 
@@ -36,6 +38,7 @@ public enum HudPart {
 			case SIDEBAR -> 0xC77DFF;
 			case PROFIT -> 0xF5C542;
 			case PLAN -> 0xFF6BB5;
+			case FORGE -> 0xFF7A2E;
 		};
 	}
 
@@ -59,6 +62,7 @@ public enum HudPart {
 			case SIDEBAR -> config.showSidebarHud();
 			case PROFIT -> config.customHud && config.profitHud && config.profitTracker;
 			case PLAN -> config.customHud && dev.rngdropfx.tools.ItemPlans.pinned() && dev.rngdropfx.tools.ItemPlans.kept() != null;
+			case FORGE -> config.forgeHud;
 		};
 	}
 }
