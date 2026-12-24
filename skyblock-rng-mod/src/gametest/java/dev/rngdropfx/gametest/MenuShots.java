@@ -56,13 +56,16 @@ public final class MenuShots implements FabricClientGameTest {
 					context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 					context.waitTicks(10);
 					context.runOnClient(client -> {
-						RngConfig.get().language = "GERMAN";
 						RngConfig.get().forgeRare = true;
 						RngConfig.get().forgeShort = true;
 						menu(client).openTab("forge");
 					});
 					context.waitTicks(1900);
 					context.computeOnClient(client -> menu(client).forgeRanking()).forEach(line -> System.out.println("RANK " + line));
+					context.runOnClient(client -> {
+						RngConfig.get().forgeRare = false;
+						RngConfig.get().forgeShort = false;
+					});
 					context.getInput().setCursorPos(760, 420);
 					context.getInput().scroll(-9);
 					context.waitTicks(14);
