@@ -554,7 +554,7 @@ final class RevenantAnimation implements HudAnimation {
 			boolean flash = RngConfig.get().screenFlash;
 			look.violet = 0.0F;
 			look.colour = 0.96F;
-			look.bars = frame.top + bars() * frame.scale;
+			look.bars = SceneFrame.bar(bars()) * frame.scale;
 			look.bloom = 0.26F;
 			look.flare = 0.16F;
 			if (part == INTRO) {
@@ -1253,7 +1253,7 @@ final class RevenantAnimation implements HudAnimation {
 		void titles(GuiGraphicsExtractor graphics, SceneFrame on, float cover) {
 			on.push(graphics);
 			on.clip(graphics);
-			bars(graphics, bars());
+			bars(graphics, on, bars());
 			if (part >= reveal) {
 				prize.titles(graphics);
 			} else if (struck < 0.5F) {

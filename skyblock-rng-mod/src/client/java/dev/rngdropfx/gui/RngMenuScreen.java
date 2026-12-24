@@ -585,12 +585,13 @@ public final class RngMenuScreen extends Screen {
 		pages.put(Tab.GENERAL, List.of(
 				new Section(section("language"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.language"), tr("rngdropfx.menu.language.tip"), languageButtons(c)))),
+				new Section(section("cursor"), List.of(
+						toggle("own_cursor", () -> c.ownCursor, v -> c.ownCursor = v))),
 				new Section(section("master"), List.of(
 						toggle("enabled", () -> c.enabled, v -> c.enabled = v),
 						toggle("only_hypixel", () -> c.onlyOnHypixel, v -> c.onlyOnHypixel = v),
 						new Rows.Toggle(tr("rngdropfx.menu.option.menu_button"), tr("rngdropfx.menu.option.menu_button.tip", RngDropFxClient.menuKeyName()),
-								() -> c.menuButton, v -> c.menuButton = v),
-						toggle("own_cursor", () -> c.ownCursor, v -> c.ownCursor = v))),
+								() -> c.menuButton, v -> c.menuButton = v))),
 				new Section(section("tiers"), List.of(
 						tierChoice("min_tier", c::minTierValue, v -> c.minTier = v.name()),
 						tierChoice("totem_tier", c::totemMinTierValue, v -> c.totemMinTier = v.name()))),
@@ -708,7 +709,7 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("cutscene"), List.of(
 						toggle("cutscenes", () -> c.cutscenes, v -> c.cutscenes = v),
 						tierChoice("cutscene_tier", c::cutsceneMinTierValue, v -> c.cutsceneMinTier = v.name()),
-						toggle("letterbox", () -> c.cutsceneLetterbox, v -> c.cutsceneLetterbox = v),
+						toggle("letterbox", () -> c.cinemaBars, v -> c.cinemaBars = v),
 						toggle("camera", () -> c.cutsceneCamera, v -> c.cutsceneCamera = v))),
 				new Section(section("movie"), List.of(
 						toggle("movie_mode", () -> c.movieMode, v -> c.movieMode = v),

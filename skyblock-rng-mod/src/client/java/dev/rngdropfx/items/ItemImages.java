@@ -258,6 +258,20 @@ public final class ItemImages {
 		return BlockFaces.cube(resolved.stack());
 	}
 
+	/** Whether the drop is a head whose skin is still on its way. The game would draw Steve until it is there. */
+	public static boolean loading(String itemName) {
+		RngConfig config = RngConfig.get();
+		if (Source.parse(config.itemImageSource) == Source.OFF || itemName == null || itemName.isBlank()) {
+			return false;
+		}
+		Resolved resolved = resolve(itemName);
+		if (resolved.packModel() || resolved.item() == null || resolved.stack() == null || !resolved.stack().is(Items.PLAYER_HEAD)) {
+			return false;
+		}
+		String hash = HeadIcons.skinHash(resolved.item().skin());
+		return !hash.isEmpty() && IconTextures.skin(hash, config.internetAccess).state() == IconTextures.State.LOADING;
+	}
+
 	/** A plain white block, to be coloured. */
 	public static Cube plainCube() {
 		return BlockFaces.cube(new ItemStack(Items.CONCRETE.white()));

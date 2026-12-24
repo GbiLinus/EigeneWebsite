@@ -219,7 +219,7 @@ final class Cutscene implements HudAnimation {
 		}
 
 		// Letterbox bars (a film draws its own).
-		int barHeight = film ? filmBars : config.cutsceneLetterbox ? Math.round(height * 0.11F * barsIn) : 0;
+		int barHeight = film ? filmBars : config.cinemaBars ? Math.round(height * 0.11F * barsIn) : 0;
 		if (barHeight > 0 && !film) {
 			boolean themed = Theme.hudThemed();
 			int bar = themed ? FxMath.argb(1.0F, Theme.BG_DEEP) : 0xFF000000;

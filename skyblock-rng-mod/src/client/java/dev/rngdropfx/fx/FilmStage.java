@@ -1,5 +1,7 @@
 package dev.rngdropfx.fx;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -173,6 +175,30 @@ public final class FilmStage {
 	 */
 	boolean film(GuiGraphicsExtractor screen, FilmWindow window, Studio studio) {
 		return film(screen, window.x0(), window.y0(), window.x1(), window.y1(), window, studio);
+	}
+
+	/** What the graphics card said to each shader of the films when it was asked the first time. */
+	private static final Map<RenderPipeline, Boolean> WORKS = new IdentityHashMap<>();
+
+	/**
+	 * Whether the graphics card took these shaders. A pass whose shader it refused would leave its picture empty, and an
+	 * empty picture is a black one: the films leave such a pass out instead.
+	 */
+	static boolean works(RenderPipeline... pipelines) {
+		for (RenderPipeline pipeline : pipelines) {
+			Boolean known = WORKS.get(pipeline);
+			if (known == null) {
+				known = RenderSystem.getDevice().precompilePipeline(pipeline).isValid();
+				WORKS.put(pipeline, known);
+				if (!known) {
+					RngDropFxClient.LOGGER.warn("The graphics card does not take {}; the films go without it", pipeline.getLocation());
+				}
+			}
+			if (!known) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

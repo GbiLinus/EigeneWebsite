@@ -8,8 +8,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Where a scene is drawn. A scene is laid out on a stage of {@link #WIDTH} × {@link #HEIGHT} units.
- * In fullscreen the screen goes black and the stage fills it; otherwise the stage sits in a framed
- * window near the top of the screen and the game stays visible around it.
+ * In fullscreen the stage fills the screen; otherwise the stage sits in a framed window near the top
+ * of the screen and the game stays visible around it.
+ *
+ * <p>Few windows are exactly 16:9. So that no black strips are left at the sides or above and below,
+ * the picture of a film uses {@link #picture}, which covers the whole screen and loses a little at two
+ * edges, and what must stay readable uses {@link #fit}, all of which is on the screen.
  */
 final class SceneFrame {
 	static final float WIDTH = 320.0F;
@@ -19,12 +23,50 @@ final class SceneFrame {
 	final float top;
 	final float scale;
 	final boolean fullscreen;
+	/** What can be seen, in stage units: the stage, and in fullscreen everything beside it up to the edges of the screen. */
+	final int seenLeft;
+	final int seenTop;
+	final int seenRight;
+	final int seenBottom;
+	/** How much smaller the stage must be drawn so that all of it is on the screen; 1 if it is anyway. */
+	final float whole;
 
 	private SceneFrame(float left, float top, float scale, boolean fullscreen) {
+		this(left, top, scale, fullscreen, 1.0F);
+	}
+
+	private SceneFrame(float left, float top, float scale, boolean fullscreen, float whole) {
+		this.whole = whole;
 		this.left = left;
 		this.top = top;
 		this.scale = scale;
 		this.fullscreen = fullscreen;
+		int beside = fullscreen ? (int) Math.ceil(Math.max(0.0F, left / scale)) : 0;
+		int above = fullscreen ? (int) Math.ceil(Math.max(0.0F, top / scale)) : 0;
+		this.seenLeft = -beside;
+		this.seenTop = -above;
+		this.seenRight = (int) WIDTH + beside;
+		this.seenBottom = (int) HEIGHT + above;
+	}
+
+	/** The picture of a fullscreen film: big enough that the stage covers the whole screen, whatever its shape. */
+	static SceneFrame cover(int width, int height) {
+		float scale = Math.max(width / WIDTH, height / HEIGHT);
+		return new SceneFrame((width - WIDTH * scale) / 2.0F, (height - HEIGHT * scale) / 2.0F, scale, true,
+				Math.min(width / WIDTH, height / HEIGHT) / scale);
+	}
+
+	/** For titles on a picture that covers the screen: from here on the whole stage is on it. Pop the pose afterwards. */
+	void pushWhole(GuiGraphicsExtractor graphics) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(WIDTH / 2.0F, HEIGHT / 2.0F);
+		graphics.pose().scale(whole, whole);
+		graphics.pose().translate(-WIDTH / 2.0F, -HEIGHT / 2.0F);
+	}
+
+	/** Where the picture belongs when what lies over it is laid out on {@code this}. */
+	SceneFrame picture(GuiGraphicsExtractor graphics) {
+		return fullscreen ? cover(graphics.guiWidth(), graphics.guiHeight()) : this;
 	}
 
 	/** Fits the stage to the screen: the whole screen in fullscreen, a window of the HUD size otherwise. */
@@ -76,9 +118,32 @@ final class SceneFrame {
 		graphics.pose().popMatrix();
 	}
 
-	/** Keeps drawing inside the stage. Call after {@link #push}; the rectangle follows the pose. */
+	/** Keeps drawing inside what can be seen. Call after {@link #push}; the rectangle follows the pose. */
 	void clip(GuiGraphicsExtractor graphics) {
-		graphics.enableScissor(0, 0, Math.round(WIDTH), Math.round(HEIGHT));
+		graphics.enableScissor(seenLeft, seenTop, seenRight, seenBottom);
+	}
+
+	/** One colour over everything that can be seen. Call after {@link #push}. */
+	void fill(GuiGraphicsExtractor graphics, int argb) {
+		Paint.fill(graphics, seenLeft, seenTop, seenRight, seenBottom, argb);
+	}
+
+	/**
+	 * The bars of a wide screen above and below the picture, if the player wants them.
+	 *
+	 * @param height of each, in stage units
+	 */
+	void bars(GuiGraphicsExtractor graphics, float height, float alpha) {
+		int bar = Math.round(bar(height));
+		if (bar > 0) {
+			Paint.fill(graphics, seenLeft, seenTop, seenRight, seenTop + bar, FxMath.argb(alpha, 0x000000));
+			Paint.fill(graphics, seenLeft, seenBottom - bar, seenRight, seenBottom, FxMath.argb(alpha, 0x000000));
+		}
+	}
+
+	/** How high those bars are: 0 unless the player switched them on. */
+	static float bar(float height) {
+		return RngConfig.get().cinemaBars ? height : 0.0F;
 	}
 
 	void unclip(GuiGraphicsExtractor graphics) {

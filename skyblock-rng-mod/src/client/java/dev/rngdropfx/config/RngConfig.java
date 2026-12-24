@@ -140,8 +140,8 @@ public final class RngConfig {
 	 * Missing areas are added as {@link #AREA_DEFAULT}.
 	 */
 	public Map<String, String> cutsceneAreas = new LinkedHashMap<>();
-	/** Black bars at the top and bottom during a cutscene. */
-	public boolean cutsceneLetterbox = true;
+	/** The black bars of a wide screen above and below every film and cutscene. Off: the picture fills the screen. */
+	public boolean cinemaBars = false;
 	/** Turns the camera to the front view during a cutscene. Off by default: risky in a fight. */
 	public boolean cutsceneCamera = false;
 

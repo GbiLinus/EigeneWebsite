@@ -57,9 +57,11 @@ void main() {
     vec3 cold = mix(vec3(0.90, 0.98, 1.08), vec3(0.90, 0.92, 1.14), violet);
     vec3 warm = mix(vec3(1.05, 1.0, 0.93), vec3(1.05, 0.995, 0.955), violet);
     color *= mix(cold, warm, smoothstep(0.08, 0.80, luma));
-    color += mix(vec3(0.001, 0.005, 0.010), vec3(0.006, 0.003, 0.018), violet) * (1.0 - luma);
+    // Even the darkest corner keeps a breath of light: the film has no holes.
+    float toe = 1.0 - luma;
+    color += mix(vec3(0.010, 0.014, 0.026), vec3(0.018, 0.013, 0.036), violet) * toe * toe;
 
-    color *= 1.0 - 0.46 * smoothstep(0.26, 0.80, length(centred * vec2(1.0, 0.80)));
+    color *= 1.0 - 0.30 * smoothstep(0.30, 0.82, length(centred * vec2(1.0, 0.80)));
     float noise = hash(texCoord0 * size + vec2(GameTime * 7919.0, GameTime * 4241.0)) - 0.5;
     color += noise * 0.034 * (1.15 - luma);
     fragColor = vec4(clamp(color, 0.0, 1.0) * seen, 1.0);

@@ -91,12 +91,12 @@ final class ScathaAnimation implements HudAnimation {
 	private static final int VIOLET = 0xA468FF;
 	private static final int MAGENTA = 0xFF5CC8;
 	private static final int CYAN = 0x4FC8FF;
-	private static final int JADE = 0x5CFF90;
+	private static final int SAPPHIRE = 0x5C8CFF;
 	private static final int AMBER = 0xFFB050;
 	/** The crystals that light the hall: place, how big they are, colour. */
 	private static final float[][] CRYSTALS = {{-4.0F, 1.7F, -8.7F, 3.0F, VIOLET}, {-3.7F, 3.0F, -12.6F, 2.1F, VIOLET}, {4.2F, 1.6F, -11.1F, 2.7F, CYAN},
 			{4.1F, 2.9F, -8.0F, 1.7F, CYAN}, {-3.0F, 4.9F, -10.4F, 1.9F, MAGENTA}, {3.2F, 1.2F, -16.6F, 2.0F, MAGENTA}, {-3.2F, 1.3F, -17.2F, 2.2F, CYAN},
-			{-1.4F, 1.6F, -23.9F, 2.6F, MAGENTA}, {-2.5F, 0.4F, -6.2F, 1.0F, JADE}, {2.4F, 0.4F, -14.2F, 0.9F, AMBER}};
+			{-1.4F, 1.6F, -23.9F, 2.6F, MAGENTA}, {-2.5F, 0.4F, -6.2F, 1.0F, SAPPHIRE}, {2.4F, 0.4F, -14.2F, 0.9F, AMBER}};
 
 	/** The sets are painted for the eye; the film's own contrast comes on top of them. */
 	private static final int SET = 0xFFCDCED6;
@@ -106,6 +106,10 @@ final class ScathaAnimation implements HudAnimation {
 	private static final int HAZE = 0x9A8CD8;
 	/** What the pieces of the head are tinted with. */
 	private static final int[] GEMS = {0xFFFFFF, 0xFFD8F4, 0xE0E4FF, 0xFFFFFF, 0xF4D0FF};
+	private static final int MEMBRANE = 0xD9C6F2;
+	/** What a burst throws into the air of the hall: pale smoke and white light, whatever the part carried. */
+	private static final int DUST = 0xD6CCEC;
+	private static final int GLARE = 0xE6DAFF;
 	private static final int[] MOTES = {0xC8A0FF, 0x90D8FF, 0xFFA8E0};
 	/** The scope: centre and radius on the stage. */
 	private static final float SCOPE_X = 160.0F;
@@ -262,7 +266,7 @@ final class ScathaAnimation implements HudAnimation {
 		if (icon.state() != IconTextures.State.READY || icon.width() != 64 || icon.height() != 64) {
 			return null;
 		}
-		return new Skin(icon.texture(), 64, 64);
+		return new Skin(BrightSkin.of(icon.texture()), 64, 64);
 	}
 
 	// ----- Sound -----
@@ -497,14 +501,14 @@ final class ScathaAnimation implements HudAnimation {
 		return new float[] {3.2F * amount * FilmRig.noise(t * 0.8F, 11), 2.6F * amount * FilmRig.noise(t * 0.7F, 21)};
 	}
 
-	/** The colour of a part's loot: its first gem, the membrane's green, white for the head. */
+	/** The colour of a part's loot: its first gem, the membrane's pale violet, white for the head. */
 	private int lootColor(int part) {
 		for (ScathaPet.Loot item : loot.get(part)) {
 			if (item.gem() >= 0) {
 				return item.gem();
 			}
 		}
-		return part == ScathaPet.HEAD ? 0xFFFFFF : 0x7CFF6A;
+		return part == ScathaPet.HEAD ? 0xFFFFFF : MEMBRANE;
 	}
 
 	/** "Flawed Jade Gemstone" is "Flawed Jade" in the small labels. */
@@ -546,7 +550,7 @@ final class ScathaAnimation implements HudAnimation {
 		/** The crystals shine on the Scatha as they do on the painted set. */
 		private void light() {
 			float gain = plain ? 0.9F : 1.1F;
-			camera.ambient = new float[] {0.17F * gain, 0.15F * gain, 0.27F * gain};
+			camera.ambient = new float[] {0.27F * gain, 0.24F * gain, 0.36F * gain};
 			camera.lamps = new Camera3D.Lamp[CRYSTALS.length + 3];
 			for (int i = 0; i < CRYSTALS.length; i++) {
 				float[] crystal = CRYSTALS[i];
@@ -637,7 +641,7 @@ final class ScathaAnimation implements HudAnimation {
 			boolean flash = RngConfig.get().screenFlash;
 			look.violet = 0.45F;
 			look.colour = 1.0F;
-			look.bars = frame.top + bars() * frame.scale;
+			look.bars = SceneFrame.bar(bars()) * frame.scale;
 			look.bloom = 0.28F;
 			look.flare = 0.14F;
 			if (LAIR.equals(set)) {
@@ -666,12 +670,6 @@ final class ScathaAnimation implements HudAnimation {
 				look.panX = 15.0F * frame.scale;
 				look.flare = 0.30F;
 				look.exposure = flash ? 0.9F * (1.0F - FxMath.clamp01(s / 0.12F)) : 0.0F;
-				// The air bends around it, again and again.
-				float wave = s * 4.0F % 1.0F;
-				look.shockX = frame.screenX(ballX() + 46.0F);
-				look.shockY = frame.screenY(ballY() - 3.0F);
-				look.shockRadius = (10.0F + 120.0F * wave) * frame.scale;
-				look.shock = 0.26F * (1.0F - wave) * FxMath.clamp01(wave * 6.0F);
 			} else if (part == HEADSHOT) {
 				float[] face = face(ScathaPet.HEAD, t);
 				camera.project(face[0], face[1], face[2], p);
@@ -709,7 +707,7 @@ final class ScathaAnimation implements HudAnimation {
 		@Override
 		public void scenery(GuiGraphicsExtractor graphics) {
 			onStage(graphics);
-			Paint.fill(graphics, 0, 0, (int) W, (int) H, 0xFF040308);
+			frame.fill(graphics, 0xFF0C0818);
 			off(graphics);
 			on(graphics);
 			if (plate.ready()) {
@@ -720,8 +718,8 @@ final class ScathaAnimation implements HudAnimation {
 					plate.draw(graphics, plain ? 0xFFFFFFFF : SET);
 				}
 			} else {
-				Paint.fillGradient(graphics, -20, -12, 340, 110, 0xFF120C22, 0xFF3A2358);
-				Paint.fillGradient(graphics, -20, 110, 340, 192, 0xFF1C1630, 0xFF07050C);
+				Paint.fillGradient(graphics, -20, -12, 340, 110, 0xFF2A1C48, 0xFF5E3E8C);
+				Paint.fillGradient(graphics, -20, 110, 340, 192, 0xFF3C305E, 0xFF1E1834);
 			}
 			if (!FLIGHT.equals(set)) {
 				glints(graphics);
@@ -1173,8 +1171,8 @@ final class ScathaAnimation implements HudAnimation {
 				float x = p[0];
 				float y = p[1];
 				float size = HEAD * camera.zoom * p[2];
-				puffs(graphics, body * 50, 6, at[0], at[1], at[2], since, 0.9F, 0.8F, FxMath.mix(color, 0xFFFFFF, 0.25F), 0x8C82AC);
-				splinters(graphics, 4000 + body * 400, 34, at[0], at[1], at[2], body, since, 3.4F, 0.20F);
+				puffs(graphics, body * 50, 6, at[0], at[1], at[2], since, 0.9F, 0.8F, DUST, 0x8C82AC);
+				splinters(graphics, 4000 + body * 400, 34, at[0], at[1], at[2], body, since, 3.4F, 0.15F);
 				for (int i = 0; i < 26; i++) {
 					int n = 6000 + body * 200 + i * 5;
 					float own = 0.18F + 0.32F * Shapes.hash(n);
@@ -1182,17 +1180,17 @@ final class ScathaAnimation implements HudAnimation {
 						double around = Math.PI * 2.0 * Shapes.hash(n + 1);
 						float force = 2.0F + 5.0F * Shapes.hash(n + 2);
 						spark(graphics, at[0], at[1], at[2] + 0.4F, (float) Math.cos(around) * force, (float) Math.sin(around) * force + 1.0F, 1.5F * Shapes.hash(n + 3), since,
-								own, 0xFFFFFF, color);
+								own, 0xFFFFFF, i % 4 == 0 ? color : FIRELIGHT);
 					}
 				}
 				float flash = 1.0F - FxMath.clamp01(since / 0.14F);
 				if (flash > 0.0F) {
-					Shapes.light(graphics, x, y, size * 1.7F * flash, FxMath.argb(flash, FxMath.mix(color, 0xFFFFFF, 0.5F)));
+					Shapes.light(graphics, x, y, size * 1.7F * flash, FxMath.argb(flash, GLARE));
 					Shapes.light(graphics, x, y, size * 0.7F * flash, FxMath.argb(flash, 0xFFFFFF));
-					Paint.sprite(graphics, STREAK, x, y, size * 6.0F * flash, size * 0.22F, 0.0F, FxMath.argb(flash, FxMath.mix(color, 0xFFFFFF, 0.6F)), true);
+					Paint.sprite(graphics, STREAK, x, y, size * 6.0F * flash, size * 0.22F, 0.0F, FxMath.argb(flash, GLARE), true);
 				}
 				float after = FxMath.clamp01(since / 0.7F);
-				Shapes.light(graphics, x, y, size * (0.8F + 0.8F * after), FxMath.argb(0.45F * (1.0F - after), color));
+				Shapes.light(graphics, x, y, size * (0.8F + 0.8F * after), FxMath.argb(0.32F * (1.0F - after), GLARE));
 			}
 		}
 
@@ -1319,10 +1317,10 @@ final class ScathaAnimation implements HudAnimation {
 			on.push(graphics);
 			on.clip(graphics);
 			if (SCOPED.equals(set)) {
-				scope(graphics);
-				pops(graphics);
+				scope(graphics, on);
+				pops(graphics, on);
 			}
-			bars(graphics, bars());
+			bars(graphics, on, bars());
 			if (part >= REVEAL) {
 				prize.titles(graphics);
 			} else if (part <= INTRO) {
@@ -1364,14 +1362,14 @@ final class ScathaAnimation implements HudAnimation {
 		}
 
 		/** The scope: the dim hall around a round view with the glass' own reflections, a fine reticle, the lists beside it. */
-		private void scope(GuiGraphicsExtractor graphics) {
+		private void scope(GuiGraphicsExtractor graphics, SceneFrame on) {
 			// Raising it to the eye: the tube closes in from outside the picture.
 			float raise = part == SCOPE ? FxMath.easeOutCubic(FxMath.clamp01(s / 0.28F)) : 1.0F;
 			float kick = recoil(t);
 			float cx = SCOPE_X + 0.10F * kick * FilmRig.noise(t * 3.0F, 41);
 			float cy = SCOPE_Y - 0.22F * kick;
 			float r = SCOPE_R * FilmRig.lerp(2.5F, 1.0F, raise) * (1.0F - 0.0022F * kick);
-			float outer = Math.max(262.0F, r + 14.0F);
+			float outer = Math.max((float) Math.hypot(W / 2.0F - on.seenLeft, H / 2.0F - on.seenTop) + 80.0F, r + 14.0F);
 			// Beside the tube the other eye still sees the hall, dim and violet.
 			Shapes.ring(graphics, cx, cy, (r + outer) / 2.0F, outer - r, FxMath.argb(0.74F * raise, 0x140C26));
 			// The tube: turned metal that catches the hall's colours.
@@ -1541,7 +1539,7 @@ final class ScathaAnimation implements HudAnimation {
 		}
 
 		/** What a part drops jumps out of it, says how many it is and flies into the list. */
-		private void pops(GuiGraphicsExtractor graphics) {
+		private void pops(GuiGraphicsExtractor graphics, SceneFrame on) {
 			for (int body = ScathaPet.TAIL; body > ScathaPet.HEAD; body--) {
 				float since = t - impact(body);
 				if (since < 0.0F || since > ARRIVES + 0.2F) {
@@ -1549,8 +1547,10 @@ final class ScathaAnimation implements HudAnimation {
 				}
 				float[] at = part(body, impact(body));
 				camera.project(at[0], at[1], at[2], p);
-				float x = stageX(p[0]);
-				float y = stageY(p[1]);
+				// On a screen of another shape the picture is bigger than the stage of the lists.
+				float bigger = frame.fullscreen && on.fullscreen ? frame.scale / on.scale : 1.0F;
+				float x = W / 2.0F + (stageX(p[0]) - W / 2.0F) * bigger;
+				float y = H / 2.0F + (stageY(p[1]) - H / 2.0F) * bigger;
 				List<ScathaPet.Loot> items = loot.get(body);
 				for (int i = 0; i < items.size(); i++) {
 					ScathaPet.Loot item = items.get(i);

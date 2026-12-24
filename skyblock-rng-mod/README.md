@@ -83,12 +83,12 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 
 ## Menü
 
-`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü, ebenso die **rechte Umschalttaste** (änderbar unter Optionen → Steuerung → RNG Drop FX → „RNG-Drop-FX-Menü öffnen“) und der Knopf **„RNG Drop FX“ oben links im Pausemenü und in den Optionen** (abschaltbar unter Allgemein → „Knopf im Pausemenü“). Mod Menu gibt es für Minecraft 26.2 noch nicht. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
+`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü, ebenso die **rechte Umschalttaste** (änderbar unter Optionen → Steuerung → RNG Drop FX → „RNG-Drop-FX-Menü öffnen“) und der Knopf **„RNG Drop FX“ oben links im Pausemenü und in den Optionen** (abschaltbar unter Allgemein → „Knopf im Pausemenü“). Mit der Mod **Mod Menu** (ab 20.0 für Minecraft 26.2) führt auch der Knopf „Konfigurieren“ bei RNG Drop FX dorthin. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
 
 - **Suche:** einfach lostippen (oder `Strg+F`). Gesucht wird über alle Reiter. `Esc` leert die Suche, ein zweites `Esc` schließt das Menü.
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
 - **Sprache:** Ganz oben unter Allgemein wechseln die Knöpfe „Deutsch“ und „English“ sofort alle Texte der Mod, egal welche Sprache Minecraft hat.
-- **Mauszeiger:** Auf manchen Rechnern bleibt der Zeiger des Systems im Spiel unsichtbar. Darum zeichnet die Mod in jedem Fenster des Spiels einen eigenen und blendet den des Systems so lange aus. Er folgt der Bildrate des Spiels. Ausschalten: Allgemein → „Eigener Mauszeiger“ oder `/rngfx cursor off`.
+- **Mauszeiger:** Auf manchen Rechnern bleibt der Zeiger des Systems im Spiel unsichtbar. Darum zeichnet die Mod in jedem Fenster des Spiels einen eigenen, einen kleinen weißen Pfeil mit dunklem Rand (über Textfeldern ein dünner Strich), und blendet den des Systems so lange aus. Er folgt der Bildrate des Spiels. Ausschalten: Mod Menu → RNG Drop FX → Konfigurieren (oder das Menü der Mod) → Allgemein → „Eigener Mauszeiger“, oder `/rngfx cursor off`.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
 - **Gruppen:** Die Seitenleiste ist in sieben Gruppen geordnet: Animationen, Szenen (eine Seite pro Mob), Gebiete (eine Seite pro Gebiet mit RNG-Drops), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
@@ -99,7 +99,7 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | Animationen | Allgemein | Sprache der Mod, Mod an/aus, eigener Mauszeiger, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Chat-Mitschnitt |
 | | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | | Sounds | Sound-Stil (Kristall, Klassisch, Arcade, Orchester), Hörprobe für jede Stufe und den Reveal, Sounds an/aus, Lautstärke, Totem-Sound, Fanfare |
-| | Cutscenes | Vorschau-Bühne mit allen Szenen, Cutscenes an/aus, ab welcher Stufe, schwarze Balken, Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Test-Knöpfe |
+| | Cutscenes | Vorschau-Bühne mit allen Szenen, Cutscenes an/aus, ab welcher Stufe, Kinobalken an/aus (für alle Filme, ab Werk aus), Kamera-Fahrt, Movie Mode mit allen Teilen einzeln, Test-Knöpfe |
 | | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
 | | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Szenen | Ender-Drache | Dragon Crash, Summoning-Eye-Regel, Crash ab Wert, Drops pro Szene, Vorschau, Test-Knöpfe |
@@ -159,7 +159,7 @@ Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) 
 
 ## Cutscenes
 
-Ab **Pray RNGesus** (einstellbar) läuft statt des Banners eine kurze Kino-Szene von 6 bis 8 Sekunden: Schwarze Balken fahren ein, die Welt wird abgedunkelt, ein Lichtkegel fällt von oben. Das Item steigt drehend von unten auf und schlägt mit Blitz, Schockwelle und Konfetti in der Mitte ein. Danach wird die Überschrift und der Item-Name Buchstabe für Buchstabe getippt, während Lichtstrahlen und Ringe um das Item kreisen.
+Ab **Pray RNGesus** (einstellbar) läuft statt des Banners eine kurze Kino-Szene von 6 bis 8 Sekunden: Die Welt wird abgedunkelt (mit eingeschalteten Kinobalken fahren auch diese ein), ein Lichtkegel fällt von oben. Das Item steigt drehend von unten auf und schlägt mit Blitz, Schockwelle und Konfetti in der Mitte ein. Danach wird die Überschrift und der Item-Name Buchstabe für Buchstabe getippt, während Lichtstrahlen und Ringe um das Item kreisen.
 
 Die Cutscene ändert nur die Anzeige. Die Kamera bleibt, wie sie ist, außer du schaltest „Kamera-Fahrt“ ein: Dann dreht sie in die Frontansicht und danach zurück. Das ist im Kampf riskant und darum standardmäßig aus. `/rngfx stop` oder die Überspringen-Taste (Rücktaste) bricht eine Cutscene ab.
 
@@ -167,12 +167,12 @@ Die Cutscene ändert nur die Anzeige. Die Kamera bleibt, wie sie ist, außer du 
 
 Mit **Movie Mode** (Menü → Cutscenes) wird aus der Cutscene ein Kurzfilm von etwa 20 Sekunden:
 
-1. **Abblende**: Kinobalken im Breitbildformat 2,39:1 fahren ein, das Bild wird schwarz.
-2. **Vorspann**: „RNGesus präsentiert“ und „Ein Film von“ mit deinem Namen in gesperrter Schrift auf Schwarz, mit Filmkorn, Staub und leichtem Flackern.
+1. **Abblende**: Das Bild blendet in einen Abendhimmel in der Farbe des Drops über. Mit eingeschalteten Kinobalken fahren diese im Format 2,39:1 ein.
+2. **Vorspann**: „RNGesus präsentiert“ und „Ein Film von“ mit deinem Namen in gesperrter Schrift auf dem Abendhimmel, mit Filmkorn, Staub und leichtem Flackern.
 3. **Countdown**: der klassische Filmvorlauf 3-2-1 mit Fadenkreuz, Ringen und umlaufendem Zeiger, dazu Projektor-Ticken und Piepton.
 4. **Enthüllung**: harter Schnitt in die Welt. Die Kamera kreist in der Dritte-Person-Ansicht um dich, fährt zuerst nah heran und hebt sich dann wie ein Kran. Das Item steigt auf und schlägt mit einem anamorphen Lens-Flare ein, die Überschrift bekommt eine chromatische Aberration (Rot/Cyan-Versatz). Die Partikel entstehen um dich herum, damit die Kamera sie von außen sieht.
 5. **Abspann**: Item mit Bild, Seltenheit in Sternen, „In der Hauptrolle“ (du), Drehort (der Bereich), Regie (RNGesus), Glücksbonus, Drop-Nummer. Dazu läuft eine kleine Harfen-Melodie. Am Ende steht „ENDE“ in der Mitte.
-6. **Aufblende**: Schwarz, die Kamera springt in deine alte Ansicht zurück, die Balken fahren aus.
+6. **Aufblende**: Das Bild geht kurz in den Abendhimmel, die Kamera springt in deine alte Ansicht zurück, dann ist das Spiel wieder da.
 
 Während des Films sind Hotbar, Herzen, Fadenkreuz, Scoreboard und Chat ausgeblendet. Die Spielerliste (Tab), Untertitel und der Chat bei offenem Chatfenster bleiben sichtbar. Bewegen und Umsehen funktionieren die ganze Zeit; die Kamera ändert nur, von wo aus du zusiehst. Drückst du F5 in die Ego-Ansicht, bleibt die Kamera dort.
 
@@ -362,7 +362,7 @@ Mond, Nebel, Wolkenmeer, Rauch und Feuer sind in Blender gerendert oder als Gas 
 
 ### Klassisch
 
-In allen drei Fassungen wird es zwischen Kill und Drop 0,7 Sekunden lang ganz schwarz und still, bei jedem Drop. Das ist Absicht und die einzige Stelle: Am Anfang und am Ende gehen die Filme weich ins Spiel über, auch Revenant, Scatha und Tiki.
+In allen drei Fassungen wird es zwischen Kill und Drop 0,7 Sekunden lang ganz schwarz und still, bei jedem Drop. Das ist Absicht und die einzige Stelle: Am Anfang und am Ende gehen die Filme weich ins Spiel über, auch Revenant, Scatha und Tiki. Schwarze Ränder gibt es nicht: Das Bild jedes Vollbild-Films füllt das Fenster, egal ob es 16:9, 16:10, 21:9 oder schmal ist; nur die Titel bleiben so weit innen, dass man sie immer ganz sieht. Wer die schwarzen Balken eines Kinofilms mag, schaltet sie unter Cutscenes → Kinobalken für alle Filme ein.
 
 Gedreht wie ein Film und nicht wie Gameplay: Die Kamera wird von Hand geführt und steht nie ganz still, es gibt Schnitte, einen Reißschwenk, Zeitlupe, Tiefenunschärfe und den [Film-Look](#film-look). Ohne Item in der Hand kämpfst du in allen Fassungen mit einem Diamantschwert. Es gibt kein Namensschild und keine Lebensleiste.
 
@@ -783,7 +783,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.2.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -794,7 +794,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.2.jar`.
 
 ### Bilder aus Blender
 
@@ -876,7 +876,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `cutscenes` | `true` | Cutscenes für die größten Drops |
 | `cutsceneMinTier` | `PRAY_RNGESUS` | ab welcher Stufe |
 | `cutsceneAreas` | alle `DEFAULT` | pro Bereich: `DEFAULT`, eine Stufe wie `CRAZY_RARE` oder `ANTI_DOWNTIME` |
-| `cutsceneLetterbox` | `true` | schwarze Balken |
+| `cinemaBars` | `false` | schwarze Balken oben und unten in allen Filmen und Cutscenes; aus füllt das Bild den ganzen Bildschirm |
 | `cutsceneCamera` | `false` | Kamera in die Frontansicht drehen |
 | `movieMode` | `false` | Cutscenes als Kurzfilm (Movie Mode) |
 | `movieIntro` | `true` | Vorspann und 3-2-1-Countdown |
@@ -1011,7 +1011,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 424 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen
+./gradlew test                 # 467 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
 ```
 

@@ -517,6 +517,28 @@ def soften(x, radius):
     return x
 
 
+def lift(x, floor, tint=(1.0, 1.0, 1.0), most=9.0):
+    """A fill light for the dark corners: what is darker than the floor comes up towards it, with all its texture and in
+    the colour of the tint, and what is bright stays. A side without any light at all would look like a hole in the
+    picture."""
+    level = np.maximum(soften(x.max(axis=2), x.shape[1] / 2000), 1e-5)
+    gain = np.minimum(np.sqrt(1 + (floor / level) ** 2), most)
+    dark = np.clip(1.15 - level / (2.5 * floor), 0, 1)[..., None]
+    up = x * gain[..., None]
+    up = up * (1 - 0.8 * dark) + up.mean(axis=2, keepdims=True) * np.array(tint) * 0.8 * dark
+    return up + np.array(tint) * (0.5 * floor * np.clip(1 - level / floor, 0, 1))[..., None]
+
+
+def calm(x, amount=0.9):
+    """Takes the green cast out: green never stands far above the two other colours."""
+    r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    most = np.maximum(r, b)
+    allowed = 0.72 * most + 0.28 * (r + b) / 2
+    out = x.copy()
+    out[..., 1] = g - amount * np.maximum(0, g - allowed)
+    return out
+
+
 def defocus(x, diameter):
     """Every point becomes a disc, as behind the plane a lens is sharp at."""
     if diameter < 1.5:

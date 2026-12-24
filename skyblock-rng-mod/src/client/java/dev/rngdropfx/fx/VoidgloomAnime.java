@@ -64,7 +64,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 
 	@Override
 	void show(GuiGraphicsExtractor graphics, Font font, Confetti confetti, FilmWindow window, float t) {
-		Drawing drawing = new Drawing(font, confetti, window.frame(), graphics.guiWidth(), t);
+		Drawing drawing = new Drawing(font, confetti, window.frame().picture(graphics), graphics.guiWidth(), t);
 		if (!FilmWindow.staged(preview) || !AnimeStage.render(graphics, drawing, window)) {
 			drawing.plain = true;
 			window.plain(graphics, () -> AnimeStage.plain(graphics, drawing));
@@ -201,7 +201,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 				} else if (part == CLASH) {
 					clashLines(graphics);
 				} else if (part == VANISH && !leaping()) {
-					Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.42F, INK));
+					frame.fill(graphics, FxMath.argb(0.42F, INK));
 				} else if (leaping()) {
 					camera.project(2.6F, 5.3F, 0.0F, p);
 					aura(graphics, p[0], p[1] + 44.0F, 96.0F, 134.0F, 0.9F, 0x8A2BE8);
@@ -240,7 +240,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			for (int i = 0; i < STROKES.length; i++) {
 				float since = s - clashFilmTime(i);
 				if (since >= -0.04F && since < 0.26F) {
-					Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.5F, i == 2 ? 0x3A0416 : 0x1A0538));
+					frame.fill(graphics, FxMath.argb(0.5F, i == 2 ? 0x3A0416 : 0x1A0538));
 					camera.project(BOSS_X, 1.7F, 0.0F, p);
 					rays(graphics, p[0], p[1], 46.0F, 60, 0.85F, i == 2 ? 0xFF7A96 : VOID_LIGHT);
 				}
@@ -552,7 +552,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 		/** The world goes violet, one white line runs across it, then the glow of what was cut. */
 		private void cut(GuiGraphicsExtractor graphics) {
 			if (s < LINE) {
-				Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.55F, 0x4A1488));
+				frame.fill(graphics, FxMath.argb(0.55F, 0x4A1488));
 				float run = FxMath.easeOutCubic(FxMath.clamp01(s / (LINE * 0.8F)));
 				float angle = (float) Math.toRadians(-CUT_ANGLE);
 				float dx = (float) Math.cos(angle) * 200.0F;
@@ -637,9 +637,11 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			float in = FxMath.easeOutCubic(FxMath.clamp01(since / 0.14F));
 			float out = FxMath.clamp01((EYES_OUT + 0.04F - s) / 0.08F);
 			float x = 160.0F + 90.0F * (1.0F - in);
+			frame.pushWhole(graphics);
 			outlined(graphics, "虚空", x - 104.0F, 90.0F, 3.0F * in, -4.0F, 0xFFFFFF, out);
 			outlined(graphics, "VOIDGLOOM SERAPH", x + 22.0F, 86.0F, 1.55F, -4.0F, PINK, out);
 			outlined(graphics, Component.translatable("rngdropfx.voidgloom.title_sub").getString(), x + 26.0F, 99.0F, 0.7F, -4.0F, 0xFFFFFF, out);
+			graphics.pose().popMatrix();
 		}
 
 		@Override
@@ -689,7 +691,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 				on(graphics);
 				int top = boss ? 0xFF2A0350 : 0xFF07264F;
 				int bottom = boss ? 0xFFB01FC8 : 0xFF2C8BE0;
-				Paint.fillGradient(graphics, 0, boss ? 10 : 100, (int) W, boss ? 78 : 168, top, bottom);
+				Paint.fillGradient(graphics, frame.seenLeft, boss ? 10 : 100, frame.seenRight, boss ? 78 : 168, top, bottom);
 				float cx = (boss ? 205.0F : 104.0F) + shift;
 				float cy = boss ? 44.0F : 134.0F;
 				rays(graphics, cx, cy, 40.0F, 44, 0.75F, boss ? VOID_LIGHT : 0x9FD8FF);
@@ -739,8 +741,10 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			float since = clock.sinceReveal(t);
 			float visible = clock.revealVisibility(t);
 			// The smoke is gone when the black ends; the picture steps back behind the drop.
-			Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.40F * FxMath.clamp01(since / 0.3F), INK));
+			frame.fill(graphics, FxMath.argb(0.40F * FxMath.clamp01(since / 0.3F), INK));
+			frame.pushWhole(graphics);
 			burst(graphics, 160.0F, 68.0F, since, visible, event.itemColor() == 0 ? VOID_LIGHT : FxMath.mix(event.itemColor(), PINK, 0.4F));
+			graphics.pose().popMatrix();
 		}
 
 		/** Flat rays that turn slowly behind the drop, in two tones, and lines from the border. */
@@ -771,8 +775,10 @@ final class VoidgloomAnime extends VoidgloomDuel {
 				confetti.burst(frame.screenX(160.0F), frame.screenY(70.0F), 70, new int[] {VOID, VOID_LIGHT, 0xFFFFFF, event.tier().color()}, 1.0F);
 			}
 			float bob = since >= TotemReveal.FLIGHT ? (float) Math.sin(t * 2.4F) * 1.2F : 0.0F;
+			frame.pushWhole(graphics);
 			TotemReveal.draw(graphics, SceneReveal.imageName(event), fallback, 160.0F, 68.0F + bob, 36.0F, since, TotemReveal.FLIGHT, visible);
 			name(graphics, since - TotemReveal.TEXT, visible, 108.0F, 1.9F);
+			graphics.pose().popMatrix();
 		}
 
 		/** The drop's name slams onto the picture, then the small print under it. */
@@ -803,11 +809,15 @@ final class VoidgloomAnime extends VoidgloomDuel {
 
 		/** The dark strip across the picture that the text stands on, with a bright edge above and below. */
 		private void band(GuiGraphicsExtractor graphics, float y, float half, float visible) {
-			float slope = 170.0F * (float) Math.tan(Math.toRadians(3.0));
-			Paint.quad(graphics, -10.0F, y - half + slope, 330.0F, y - half - slope, 330.0F, y + half - slope, -10.0F, y + half + slope,
+			// Longer than the stage is wide: on a wide screen more is seen beside it.
+			float reach = 170.0F / frame.whole;
+			float slope = reach * (float) Math.tan(Math.toRadians(3.0));
+			float left = 160.0F - reach;
+			float right = 160.0F + reach;
+			Paint.quad(graphics, left, y - half + slope, right, y - half - slope, right, y + half - slope, left, y + half + slope,
 					FxMath.argb(0.62F * visible, INK));
 			for (int side = -1; side <= 1; side += 2) {
-				Sprites.bar(graphics, -10.0F, y + side * half + slope, 330.0F, y + side * half - slope, 1.2F, FxMath.argb(0.85F * visible, VOID_LIGHT));
+				Sprites.bar(graphics, left, y + side * half + slope, right, y + side * half - slope, 1.2F, FxMath.argb(0.85F * visible, VOID_LIGHT));
 			}
 		}
 
@@ -824,7 +834,9 @@ final class VoidgloomAnime extends VoidgloomDuel {
 				float right = 90.0F + 170.0F * slope;
 				Paint.quad(graphics, -10.0F, left - gap, 330.0F, right - gap, 330.0F, right + gap, -10.0F, left + gap, 0xFF1B0440, 0xFF1B0440, 0xFF7A1AA8, 0xFF7A1AA8);
 				// The rays reach over the edges while these draw apart: so they grow with the gap.
+				frame.pushWhole(graphics);
 				burst(graphics, 160.0F, 70.0F, since - 0.12F, visible * open * open, FxMath.mix(color, PINK, 0.55F));
+				graphics.pose().popMatrix();
 				for (int half = -1; half <= 1; half += 2) {
 					Sprites.bar(graphics, -10.0F, left + half * gap, 330.0F, right + half * gap, 2.6F, 0xFFFFFFFF);
 				}
@@ -851,6 +863,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 				confetti.rain(screenWidth, 60, palette);
 			}
 			petals(graphics);
+			frame.pushWhole(graphics);
 			float bob = since >= TotemReveal.FLIGHT ? (float) Math.sin(t * 2.2F) * 1.4F : 0.0F;
 			TotemReveal.draw(graphics, SceneReveal.imageName(event), fallback, 160.0F, 70.0F + bob, 48.0F, since, TotemReveal.FLIGHT, visible);
 			String headline = event.headline().isEmpty()
@@ -860,6 +873,7 @@ final class VoidgloomAnime extends VoidgloomDuel {
 			float in = FxMath.easeOutCubic(FxMath.clamp01(text / 0.2F));
 			outlined(graphics, headline, 160.0F - 120.0F * (1.0F - in), 17.0F, 1.2F, -3.0F, event.tier().color(), visible * FxMath.clamp01(text / 0.1F));
 			name(graphics, text - 0.15F, visible, 121.0F, 2.3F);
+			graphics.pose().popMatrix();
 		}
 	}
 }

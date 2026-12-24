@@ -82,7 +82,8 @@ final class FilmDrop {
 	void behind(GuiGraphicsExtractor graphics, boolean plain) {
 		float seen = visible * FxMath.clamp01(since / 0.35F);
 		int color = color();
-		Paint.fill(graphics, 0, 0, (int) W, (int) H, FxMath.argb(0.42F * seen, 0x05020C));
+		// Far beyond the stage: on a wide screen more is seen beside it.
+		Paint.fill(graphics, -200, -200, (int) W + 200, (int) H + 200, FxMath.argb(0.28F * seen, 0x0A0616));
 		Shapes.light(graphics, 160.0F, y(), 96.0F, FxMath.argb(0.30F * seen, color));
 		Shapes.light(graphics, 160.0F, y(), 40.0F, FxMath.argb(0.38F * seen, FxMath.mix(color, 0xFFFFFF, 0.4F)));
 		ignition(graphics);

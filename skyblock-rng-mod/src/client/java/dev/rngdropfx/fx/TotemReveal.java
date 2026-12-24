@@ -116,7 +116,16 @@ public final class TotemReveal {
 			float alpha, int bounce) {
 		ItemImages.Cube cube = ItemImages.cube(itemName);
 		if (cube != null) {
+			// A dye keeps the colour it has, also if that is black.
+			if (cube.head() && Dyes.find(itemName) == null) {
+				cube = new ItemImages.Cube(BrightSkin.of(cube.texture()), cube.width(), cube.height(), true);
+			}
 			drawCube(graphics, cube, cx, cy, size, spin, tilt, CUBE_PITCH, alpha, bounce);
+			return;
+		}
+		if (ItemImages.loading(itemName)) {
+			// A ball of light until the skin is there, instead of the head of Steve.
+			Shapes.light(graphics, cx, cy, size * 0.75F, FxMath.argb(0.85F * alpha, 0xFFF4D8));
 			return;
 		}
 		ItemImages.Picture picture = ItemImages.picture(itemName);

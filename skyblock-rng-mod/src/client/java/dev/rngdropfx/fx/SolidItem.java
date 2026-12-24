@@ -649,7 +649,8 @@ final class SolidItem {
 				float ll = (float) Math.sqrt(lx * lx + ly * ly + lz * lz);
 				float lit = Math.max(0.0F, (nx * lx + ny * ly + nz * lz) / ll);
 				float near = Math.min(1.25F, 2.3F / ll);
-				float light = 0.52F + 0.62F * lit * near;
+				// A little light also comes from the eye, so that no side turns black.
+				float light = 0.54F + 0.60F * lit * near + 0.16F * Math.max(0.0F, nz);
 				// From below comes the light of what it floats over.
 				float back = 0.34F * Math.max(0.0F, -ny * 0.8F + 0.25F - 0.25F * nz);
 				tints[q * 4 + c] = opacity << 24 | tone((light + back * br) * tr) << 16 | tone((light + back * bg) * tg) << 8

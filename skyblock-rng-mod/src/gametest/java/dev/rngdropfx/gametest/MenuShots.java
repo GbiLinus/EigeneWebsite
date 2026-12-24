@@ -47,6 +47,10 @@ public final class MenuShots implements FabricClientGameTest {
 					tooltip(context, "menu-tooltip");
 					continue;
 				}
+				if (name.equals("modmenu")) {
+					modMenu(context);
+					continue;
+				}
 				context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 				context.waitTicks(10);
 				switch (name) {
@@ -72,6 +76,27 @@ public final class MenuShots implements FabricClientGameTest {
 						context.takeScreenshot("menu-singularity-switch");
 						context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(null));
 					}
+					case "preview-scatha", "preview-tiki" -> {
+						// The previews of two films in the menu, at moments a second apart.
+						java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_000_000_000L);
+						boolean scatha = name.endsWith("scatha");
+						context.runOnClient(client -> {
+							dev.rngdropfx.fx.SceneTime.setSourceForTest(now::get);
+							menu(client).openTab(scatha ? "scatha" : "tiki");
+							if (scatha) {
+								menu(client).preview().playScatha(dev.rngdropfx.command.RngCommands.scathaSample(), 1);
+							} else {
+								menu(client).preview().playTiki(dev.rngdropfx.command.RngCommands.tikiSample(3), 1);
+							}
+						});
+						context.waitTicks(30);
+						for (float time : new float[] {1.0F, 3.0F, 4.5F, 6.6F, 7.9F, 9.0F}) {
+							now.set(1_000_000_000L + (long) (time * 1.0E9F));
+							context.waitTicks(2);
+							context.takeScreenshot("menu-" + name + "-" + time);
+						}
+						context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(null));
+					}
 					case "cursor" -> {
 						// Its two shapes: over the text field of the search, and over the page.
 						context.getInput().setCursorPos(980, 72);
@@ -94,6 +119,46 @@ public final class MenuShots implements FabricClientGameTest {
 				context.runOnClient(client -> client.gui.screen().onClose());
 				context.waitTicks(3);
 			}
+		}
+	}
+
+	/** The settings button in Mod Menu, if that mod is there: it opens the page with the switches and comes back. */
+	private static void modMenu(ClientGameTestContext context) {
+		context.runOnClient(client -> client.gui.setScreen(modList()));
+		context.waitTicks(10);
+		context.takeScreenshot("menu-modmenu-list");
+		context.runOnClient(client -> {
+			Object list = client.gui.screen();
+			try {
+				if (!(boolean) list.getClass().getMethod("getModHasConfigScreen", String.class).invoke(list, "rngdropfx")) {
+					throw new AssertionError("Mod Menu knows no settings of this mod");
+				}
+				list.getClass().getMethod("safelyOpenConfigScreen", String.class).invoke(list, "rngdropfx");
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+			menu(client);
+		});
+		context.getInput().setCursorPos(760, 420);
+		context.waitTicks(12);
+		context.takeScreenshot("menu-modmenu-settings");
+		context.runOnClient(client -> client.gui.screen().onClose());
+		context.waitTicks(6);
+		context.runOnClient(client -> {
+			if (client.gui.screen() == null || !client.gui.screen().getClass().getName().endsWith("ModsScreen")) {
+				throw new AssertionError("closing the settings did not lead back to Mod Menu: " + client.gui.screen());
+			}
+			client.gui.setScreen(null);
+		});
+		context.waitTicks(3);
+	}
+
+	private static net.minecraft.client.gui.screens.Screen modList() {
+		try {
+			return (net.minecraft.client.gui.screens.Screen) Class.forName("com.terraformersmc.modmenu.gui.ModsScreen")
+					.getConstructor(net.minecraft.client.gui.screens.Screen.class).newInstance((Object) null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Mod Menu is not installed", e);
 		}
 	}
 

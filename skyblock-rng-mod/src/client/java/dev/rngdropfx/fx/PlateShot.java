@@ -75,7 +75,7 @@ abstract class PlateShot implements CinemaStage.Scene {
 	static <S extends PlateShot> void show(GuiGraphicsExtractor graphics, FilmWindow window, boolean preview, BiFunction<SceneFrame, Boolean, S> shoot, Consumer<S> over) {
 		if (FilmWindow.staged(preview)) {
 			// The stage films the whole picture; in a window it is shown smaller.
-			SceneFrame stage = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), true);
+			SceneFrame stage = stage(graphics, window);
 			S shot = shoot.apply(stage, false);
 			if (CinemaStage.render(graphics, shot, stage, window)) {
 				over.accept(shot);
@@ -83,10 +83,15 @@ abstract class PlateShot implements CinemaStage.Scene {
 			}
 		}
 		window.plain(graphics, () -> {
-			S shot = shoot.apply(window.frame(), true);
+			S shot = shoot.apply(window.frame().picture(graphics), true);
 			CinemaStage.plain(graphics, shot);
 			over.accept(shot);
 		});
+	}
+
+	/** Where a film is laid out on the {@link CinemaStage}: over the whole screen, or as a picture that is shown smaller in a window. */
+	static SceneFrame stage(GuiGraphicsExtractor graphics, FilmWindow window) {
+		return window.frame().fullscreen ? window.frame().picture(graphics) : SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), true);
 	}
 
 	// ----- The camera -----
@@ -166,8 +171,8 @@ abstract class PlateShot implements CinemaStage.Scene {
 	/** A bank of mist that drifts to the left. */
 	final void bank(GuiGraphicsExtractor graphics, float top, float height, float drift, float alpha, float from, int color) {
 		float width = height * 4.0F;
-		float x = -20.0F - (from + t * drift) % width;
-		for (; x < W + 20.0F; x += width) {
+		float x = frame.seenLeft - 20.0F - (from + t * drift) % width;
+		for (; x < frame.seenRight + 20.0F; x += width) {
 			Paint.sprite(graphics, MIST, x, top, x + width, top + height, FxMath.argb(alpha, color));
 		}
 	}
@@ -194,12 +199,10 @@ abstract class PlateShot implements CinemaStage.Scene {
 		Shapes.light(graphics, p[0], p[1], 2.4F * heat, FxMath.argb(0.7F * heat, color));
 	}
 
-	/** Sharp over the picture: the bars of a wide screen if the stage did not draw them. */
-	final void bars(GuiGraphicsExtractor graphics, float height) {
+	/** Sharp over the picture: the bars of a wide screen, if they are wanted and the stage did not draw them. */
+	final void bars(GuiGraphicsExtractor graphics, SceneFrame on, float height) {
 		if (plain) {
-			int bar = Math.round(height);
-			Paint.fill(graphics, 0, 0, (int) W, bar, 0xFF000000);
-			Paint.fill(graphics, 0, (int) H - bar, (int) W, (int) H, 0xFF000000);
+			on.bars(graphics, height, 1.0F);
 		}
 	}
 }

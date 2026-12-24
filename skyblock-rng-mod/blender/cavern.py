@@ -29,7 +29,7 @@ SHOTS = {
     "head": looking((1.40, 0.70, -2.0), (-0.62, 1.02, -5.7), 56.0, (160.0, 102.0), HEAD, 0.20),
 }
 
-VIOLET, MAGENTA, CYAN, JADE, AMBER = (0.42, 0.16, 1.0), (1.0, 0.14, 0.72), (0.08, 0.62, 1.0), (0.12, 1.0, 0.42), (1.0, 0.46, 0.08)
+VIOLET, MAGENTA, CYAN, SAPPHIRE, AMBER = (0.42, 0.16, 1.0), (1.0, 0.14, 0.72), (0.08, 0.62, 1.0), (0.12, 0.42, 1.0), (1.0, 0.46, 0.08)
 LAMPS = []
 
 
@@ -257,7 +257,7 @@ CLUSTERS = [
     ((-1.9, 0.0, -24.4), (0.35, 1, 0.3), "magenta", MAGENTA, 2.6, 10, 1.2), ((2.3, 0.0, -25.2), (-0.35, 1, 0.3), "violet", VIOLET, 2.4, 9, 1.1),
     ((0.4, 4.2, -25.0), (0, -1, 0.3), "magenta", MAGENTA, 1.6, 7, 1.0),
     # Small ones along its way.
-    ((-2.7, 0.0, -6.2), (0.3, 1, 0.1), "jade", JADE, 0.7, 6, 1.2), ((2.5, 0.0, -14.2), (-0.2, 1, 0.1), "amber", AMBER, 0.65, 6, 1.6),
+    ((-2.7, 0.0, -6.2), (0.3, 1, 0.1), "sapphire", SAPPHIRE, 0.7, 6, 1.2), ((2.5, 0.0, -14.2), (-0.2, 1, 0.1), "amber", AMBER, 0.65, 6, 1.6),
     ((-2.4, 0.0, -20.4), (0.1, 1, 0.2), "violet", VIOLET, 0.9, 6, 1.0), ((2.9, 0.0, -7.4), (-0.2, 1, 0.1), "violet", VIOLET, 0.8, 6, 1.0),
     # The mouth of the tunnel.
     ((2.6, 2.4, -0.8), (-1, 0.4, -0.2), "violet", VIOLET, 0.8, 6, 0.7), ((-2.7, 0.6, 1.6), (1, 0.5, 0.0), "cyan", CYAN, 0.6, 5, 0.7),
@@ -357,7 +357,8 @@ def finish(name):
     for position, strength, tint, reach in LAMPS:
         light = light + np.array(tint) * (halo(shot.eye, rays, away, position, reach) * strength)[..., None]
     light = light + np.array([0.70, 0.86, 1.0]) * (beam(shot.eye, rays, away) * 0.034)[..., None]
-    out = picture[..., :3] * (1 - veil[..., None]) + light
+    # No side of a rock may be so dark that it looks like a hole in the hall.
+    out = lift(calm(picture[..., :3], 1.0), 0.030, (0.85, 0.62, 1.25)) * (1 - veil[..., None]) + light
     keep("scatha", name, srgb(develop(out * 1.5)))
 
 

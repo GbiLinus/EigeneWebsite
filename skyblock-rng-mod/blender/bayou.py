@@ -19,8 +19,8 @@ TOP = FIRST + 4 * ROW
 # The big head on top: the length of one of its pixels, and its middle.
 HEAD_PIXEL = 0.165
 HEAD = (0.0, TOP + 0.05 + 14 * HEAD_PIXEL, -1.35)
-# Terracotta, as the Wiki Tiki turns blocks into: lime, yellow, orange, red.
-TERRACOTTA = ((0x3A4A1E, 0x67752F, 0x8C9C4A), (0x6E4A14, 0xB9832A, 0xDDAE4C), (0x5E2A10, 0xA05426, 0xCB7A3C), (0x4E1810, 0x8F3A2A, 0xB95A44))
+# Terracotta: sand, yellow, orange, red.
+TERRACOTTA = ((0x5A4634, 0x9A8064, 0xC8AE8C), (0x6E4A14, 0xB9832A, 0xDDAE4C), (0x5E2A10, 0xA05426, 0xCB7A3C), (0x4E1810, 0x8F3A2A, 0xB95A44))
 
 
 FEATHERS = ((0x14502A, 0x2F9E4A, 0x74D07A), (0x7A4E0C, 0xE0A82E, 0xFFE08A), (0x5A140C, 0xB8341F, 0xF07A50), (0x0E5450, 0x2AA698, 0x8AF0E0))
@@ -544,6 +544,10 @@ def sky(rays):
     return out
 
 
+# The colour of the damp air by night.
+AIR = np.array([0.022, 0.046, 0.074])
+
+
 def air(shot, rays, away):
     """The mist over the water, and what moon and torches light in it."""
     mist = fbm((shot.eye + rays * np.minimum(away, 26)[..., None]) * np.array([0.22, 0.8, 0.22]), 3, 4)
@@ -551,7 +555,7 @@ def air(shot, rays, away):
     high = haze(shot.eye, rays, away, 0.0085, 16.0)
     toward = np.clip(rays @ MOON, 0, 1) ** 8
     veil = np.clip(1 - (1 - low) * (1 - high), 0, 1)[..., None]
-    light_ = np.array([0.018, 0.058, 0.064]) * (0.65 + 1.8 * toward)[..., None] * veil
+    light_ = AIR * (0.65 + 1.8 * toward)[..., None] * veil
     for position, strength, tint, reach in LAMPS:
         light_ = light_ + np.array(tint) * (halo(shot.eye, rays, away, position, reach) * strength)[..., None]
     return veil, light_
@@ -576,7 +580,7 @@ def finish(name):
     near = soften(1 / np.clip(away, 0.5, 70), w / 900)
     front, back = (air(shot, rays, v) for v in (1 / near, np.full_like(away, 70.0)))
     out = picture[..., :3] * (1 - front[0]) + front[1] * covered + (defocus(sky(rays), shot.softness() * 0.5 * w / (STAGE[0] * REACH)) * (1 - back[0]) + back[1]) * (1 - covered)
-    keep("tiki", name, srgb(develop(out * 1.7)))
+    keep("tiki", name, srgb(develop(calm(lift(out, 0.020, (1.0, 0.85, 1.5)) * 1.7))))
 
 
 def bake_tower(width, samples):
@@ -592,7 +596,7 @@ def bake_tower(width, samples):
     picture = render()
     # In front of it lies the air of the lagoon.
     alpha = np.clip(picture[..., 3:4], 0, 1)
-    body = picture[..., :3] * 0.80 + np.array([0.018, 0.058, 0.064]) * 0.20 * alpha
+    body = calm(picture[..., :3]) * 0.80 + AIR * 0.20 * alpha
     save("tower", 0, np.concatenate([srgb(develop(np.where(alpha > 1e-3, body / np.maximum(alpha, 1e-3), 0) * 1.7)) * alpha, alpha], axis=2))
     only_fires(True)
     fires(range(4), (1, 1, 1))

@@ -60,7 +60,7 @@ final class TikiAnimation implements HudAnimation {
 	private static final int FIRELIGHT = 0xFFA04A;
 	private static final int MATCH = 0x7CFF8A;
 	private static final int MISS = 0xFF5A4A;
-	private static final int[] FIREFLIES = {0xC8F050, 0xFFC860, 0x7CF0C0};
+	private static final int[] FIREFLIES = {0xFFE070, 0xFFC860, 0xFFA850};
 	private static final int[] FIREBALLS = {0xFFB050, 0xFF7A30, 0xFFE08A};
 
 	// ----- The tower, in blocks; the same numbers as in blender/bayou.py -----
@@ -509,10 +509,10 @@ final class TikiAnimation implements HudAnimation {
 		/** The moon from behind, the sky from everywhere, the fires, and what the masks' eyes throw on their neighbours. */
 		private void light() {
 			float gain = plain ? 0.95F : 1.12F;
-			camera.ambient = new float[] {0.20F * gain, 0.29F * gain, 0.34F * gain};
+			camera.ambient = new float[] {0.25F * gain, 0.26F * gain, 0.34F * gain};
 			List<Camera3D.Lamp> lamps = new ArrayList<>();
-			lamps.add(new Camera3D.Lamp(0.53F, 0.60F, -0.60F, true, 0x9CE0FF, 0.70F * gain));
-			lamps.add(new Camera3D.Lamp(-0.46F, 0.34F, 0.82F, true, 0xA8D4F0, 0.42F * gain));
+			lamps.add(new Camera3D.Lamp(0.53F, 0.60F, -0.60F, true, 0xC0CCFF, 0.70F * gain));
+			lamps.add(new Camera3D.Lamp(-0.46F, 0.34F, 0.82F, true, 0xD0CCF0, 0.44F * gain));
 			if (row < 0) {
 				float fire = finale >= 0 && part >= finale ? 1.0F : 0.0F;
 				float roar = roar();
@@ -534,7 +534,7 @@ final class TikiAnimation implements HudAnimation {
 					lamps.add(new Camera3D.Lamp(blockX(cursor(row, hopsDone(row, in))), blockY(row) + 0.5F, 1.9F, false, 0xFFD890, 3.6F * gain));
 				} else {
 					int pick = tower.pick[row];
-					lamps.add(new Camera3D.Lamp(blockX(pick), blockY(row) + 0.2F, 2.0F, false, in < OPEN ? 0xFFD890 : FxMath.mix(tower.eyeColor(row, pick), 0xFFF0D8, 0.45F),
+					lamps.add(new Camera3D.Lamp(blockX(pick), blockY(row) + 0.2F, 2.0F, false, in < OPEN ? 0xFFD890 : FxMath.mix(tower.eyeColor(row, pick), 0xFFF0D8, 0.78F),
 							3.4F * gain));
 				}
 			}
@@ -647,8 +647,8 @@ final class TikiAnimation implements HudAnimation {
 			CinemaStage.Look look = new CinemaStage.Look();
 			boolean flash = RngConfig.get().screenFlash;
 			boolean rays = RngConfig.get().lightRays;
-			look.violet = 0.25F;
-			look.bars = frame.top + bars() * frame.scale;
+			look.violet = 0.55F;
+			look.bars = SceneFrame.bar(bars()) * frame.scale;
 			look.bloom = 0.32F;
 			look.flare = 0.16F;
 			float gone = clock.sinceReveal(t);
@@ -719,7 +719,7 @@ final class TikiAnimation implements HudAnimation {
 			}
 			if (!climbs && since >= 0.0F) {
 				float down = FilmRig.smooth(since / 0.5F);
-				look.exposure -= 0.55F * down;
+				look.exposure -= 0.22F * down;
 				look.colour = 1.0F - 0.45F * down;
 			}
 			return look;
@@ -880,7 +880,10 @@ final class TikiAnimation implements HudAnimation {
 			}
 		}
 
-		/** The aura around an open mask: light, and wisps of it that rise. */
+		/**
+	 * The aura around an open mask: light, and wisps that rise. The light is that of a fire with only a hint of the
+	 * aura's colour, and it ends before the niche does: in full colour the niche beside the block became a green box.
+	 */
 		private void auras(GuiGraphicsExtractor graphics) {
 			for (int r = Math.max(0, row - 1); r <= Math.min(TikiTower.ROWS - 1, row + 1); r++) {
 				for (int box = 0; box < TikiTower.BOXES; box++) {
@@ -891,19 +894,19 @@ final class TikiAnimation implements HudAnimation {
 					}
 					boolean pick = box == tower.pick[r];
 					float strength = (pick ? 1.0F : 0.5F) * FxMath.clamp01(since / 0.15F) * (r == TikiTower.ROWS - 1 ? 1.25F : 1.0F);
-					int aura = tower.auraColor(r, box);
+					int aura = FxMath.mix(tower.auraColor(r, box), 0xFFDDB4, 0.80F);
 					camera.project(blockX(box), blockY(r), BLOCK_Z, p);
 					float unit = camera.zoom * p[2];
 					float x = p[0];
 					float y = p[1];
 					float flare = (float) Math.exp(-since * 6.0F);
-					Shapes.light(graphics, x, y, unit * (1.55F + 0.7F * flare), FxMath.argb(FxMath.clamp01((0.55F + 0.4F * flare) * strength), aura));
+					Shapes.light(graphics, x, y, unit * (1.15F + 0.5F * flare), FxMath.argb(FxMath.clamp01((0.30F + 0.4F * flare) * strength), aura));
 					for (int i = 0; i < 6; i++) {
 						float run = (t * 0.75F + i / 6.0F + box * 0.13F) % 1.0F;
 						float side = (Shapes.hash(r * 64 + box * 8 + i + 600) - 0.5F) * 1.9F;
 						float size = unit * (0.45F + 0.5F * run);
 						Paint.sprite(graphics, SMOKE.at(0.08F + 0.7F * run), x + side * unit * 0.62F, y + unit * (0.5F - 1.5F * run), size, size * 1.3F, i * 1.3F,
-								FxMath.argb(0.55F * strength * FxMath.clamp01(run * 5.0F) * (1.0F - run), aura), true);
+								FxMath.argb(0.26F * strength * FxMath.clamp01(run * 5.0F) * (1.0F - run), aura), true);
 					}
 				}
 			}
@@ -914,14 +917,14 @@ final class TikiAnimation implements HudAnimation {
 		@Override
 		public void scenery(GuiGraphicsExtractor graphics) {
 			onStage(graphics);
-			Paint.fill(graphics, 0, 0, (int) W, (int) H, 0xFF020608);
+			frame.fill(graphics, 0xFF0A1020);
 			off(graphics);
 			on(graphics);
 			if (plate.ready()) {
 				plate.draw(graphics, 0xFFFFFFFF);
 			} else {
-				Paint.fillGradient(graphics, -20, -12, 340, 120, 0xFF0C1230, 0xFF1C5458);
-				Paint.fillGradient(graphics, -20, 120, 340, 192, 0xFF0C3A3C, 0xFF04100F);
+				Paint.fillGradient(graphics, -20, -12, 340, 120, 0xFF0C1230, 0xFF2A3A62);
+				Paint.fillGradient(graphics, -20, 120, 340, 192, 0xFF1A2444, 0xFF0A0E1C);
 			}
 			if (row >= 0) {
 				// The fires of this row, in their own light and a little of the masks' colour.
@@ -931,7 +934,7 @@ final class TikiAnimation implements HudAnimation {
 				}
 			} else {
 				swirl(graphics);
-				bank(graphics, 128.0F, 34.0F, 5.0F, 0.20F, 0.0F, 0x7CC8C8);
+				bank(graphics, 128.0F, 34.0F, 5.0F, 0.20F, 0.0F, 0x98A4CC);
 			}
 			if (part >= reveal) {
 				// All of it goes out of focus together.
@@ -954,11 +957,11 @@ final class TikiAnimation implements HudAnimation {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(160.0F, y + 3.0F);
 			graphics.pose().scale(1.0F, 0.17F);
-			Shapes.light(graphics, 0.0F, 0.0F, 30.0F + 58.0F * up, FxMath.argb((0.25F + 0.6F * up * up) * gone, 0x50F0C8));
-			Shapes.light(graphics, 0.0F, 0.0F, 12.0F + 34.0F * up, FxMath.argb(0.9F * up * up * gone, 0xD8FFE8));
+			Shapes.light(graphics, 0.0F, 0.0F, 30.0F + 58.0F * up, FxMath.argb((0.25F + 0.6F * up * up) * gone, 0x5CA8FF));
+			Shapes.light(graphics, 0.0F, 0.0F, 12.0F + 34.0F * up, FxMath.argb(0.9F * up * up * gone, 0xE2EEFF));
 			for (int i = 0; i < 4; i++) {
 				float ring = (t * 1.1F + i / 4.0F) % 1.0F;
-				Shapes.ring(graphics, 0.0F, 0.0F, 8.0F + 88.0F * ring, 2.4F * (1.0F - ring) + 0.6F, FxMath.argb(0.34F * (1.0F - ring) * (0.3F + up) * gone, 0xB8F4E8));
+				Shapes.ring(graphics, 0.0F, 0.0F, 8.0F + 88.0F * ring, 2.4F * (1.0F - ring) + 0.6F, FxMath.argb(0.34F * (1.0F - ring) * (0.3F + up) * gone, 0xC4D8FF));
 			}
 			graphics.pose().popMatrix();
 			float burn = FxMath.clamp01((t - 0.45F) / 0.5F) * gone;
@@ -1043,7 +1046,7 @@ final class TikiAnimation implements HudAnimation {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(1.2F * (float) Math.sin(t * 2.1F), 2.0F * line - sunk);
 			graphics.pose().scale(1.0F, -1.0F);
-			whole(graphics, TOWER, FxMath.argb(0.34F, 0x9CD8D0));
+			whole(graphics, TOWER, FxMath.argb(0.34F, 0xA4B4D8));
 			float fire = finale >= 0 && part >= finale ? 1.0F : 0.0F;
 			if (fire > 0.0F) {
 				Paint.light(graphics, TOWER_FIRE, -20.0F, -11.25F, 340.0F, 191.25F, FxMath.argb(0.45F, towerLight()));
@@ -1330,8 +1333,8 @@ final class TikiAnimation implements HudAnimation {
 				float x = 160.0F + (Shapes.hash(i * 4 + 803) - 0.5F) * (40.0F + 78.0F * up);
 				float y = line + 1.0F + 5.0F * Shapes.hash(i * 4 + 802) - 3.5F * run;
 				float r = (0.5F + 1.5F * Shapes.hash(i * 4 + 800)) * (0.4F + 0.6F * run);
-				Shapes.disc(graphics, x, y, r, FxMath.argb(0.22F * seen, 0xD8FFF4));
-				Shapes.ring(graphics, x, y, r, 0.35F, FxMath.argb(0.75F * seen * (1.0F - run * run), 0xE8FFFA));
+				Shapes.disc(graphics, x, y, r, FxMath.argb(0.22F * seen, 0xDCE8FF));
+				Shapes.ring(graphics, x, y, r, 0.35F, FxMath.argb(0.75F * seen * (1.0F - run * run), 0xECF2FF));
 			}
 			if (since < 0.0F) {
 				// Steam over the place.
@@ -1339,11 +1342,11 @@ final class TikiAnimation implements HudAnimation {
 					float run = (t * 0.8F + i / 9.0F) % 1.0F;
 					float size = 14.0F + 22.0F * run;
 					Paint.sprite(graphics, SMOKE.at(0.1F + 0.7F * run), 160.0F + (Shapes.hash(i + 840) - 0.5F) * 70.0F, line - 14.0F * run, size * 1.4F, size, i * 1.4F,
-							FxMath.argb(0.30F * up * (1.0F - run) * FxMath.clamp01(run * 5.0F), 0xB8F0E4), false);
+							FxMath.argb(0.30F * up * (1.0F - run) * FxMath.clamp01(run * 5.0F), 0xC0CCEC), false);
 				}
 				return;
 			}
-			wave(graphics, since, 0xC8F8F0);
+			wave(graphics, since, 0xCCDCFF);
 			// White water at its foot.
 			float foam = 1.0F - FxMath.clamp01((since - 0.35F) / 0.8F);
 			for (int i = 0; i < 26 && foam > 0.0F; i++) {
@@ -1351,7 +1354,7 @@ final class TikiAnimation implements HudAnimation {
 				float x = 160.0F + (i / 25.0F - 0.5F) * 112.0F * (0.8F + 0.5F * run);
 				float high = (10.0F + 46.0F * Shapes.hash(i * 3 + 861)) * (float) Math.sin(PI * Math.min(1.0F, run * 0.85F + 0.12F));
 				float size = 20.0F + 26.0F * run;
-				Paint.sprite(graphics, SMOKE.at(0.08F + 0.8F * run), x, line - high * 0.6F, size, size * 1.25F, i * 0.9F, FxMath.argb(0.50F * (1.0F - run), 0xBCE8E0), false);
+				Paint.sprite(graphics, SMOKE.at(0.08F + 0.8F * run), x, line - high * 0.6F, size, size * 1.25F, i * 0.9F, FxMath.argb(0.50F * (1.0F - run), 0xC4CEEA), false);
 			}
 			// Drops, thrown out and falling back.
 			for (int i = 0; i < 150; i++) {
@@ -1371,7 +1374,7 @@ final class TikiAnimation implements HudAnimation {
 				}
 				float fade = 1.0F - since / own;
 				Sprites.bar(graphics, x0 + vx * before, line + vy * before + 210.0F * before * before, x, y, 0.5F + 0.9F * Shapes.hash(i * 6 + 904),
-						FxMath.argb(0.85F * FxMath.clamp01(fade * 2.0F), 0xD8FFF8));
+						FxMath.argb(0.85F * FxMath.clamp01(fade * 2.0F), 0xDCE8FF));
 			}
 			// It runs down the wood.
 			float run = 1.0F - FxMath.clamp01((since - 0.3F) / 0.85F);
@@ -1381,7 +1384,7 @@ final class TikiAnimation implements HudAnimation {
 				float top = 24.0F + (line - 24.0F) * fall + sunk();
 				float bottom = Math.min(line, top + 20.0F);
 				if (bottom > top) {
-					Paint.fillAcross(graphics, x, top, x + 0.7F, bottom, FxMath.argb(0.5F * run, 0xD0F8F0), FxMath.argb(0.3F * run, 0xA0E8E0));
+					Paint.fillAcross(graphics, x, top, x + 0.7F, bottom, FxMath.argb(0.5F * run, 0xD0E0FF), FxMath.argb(0.3F * run, 0xA8C0F0));
 				}
 			}
 		}
@@ -1452,7 +1455,7 @@ final class TikiAnimation implements HudAnimation {
 		void titles(GuiGraphicsExtractor graphics, SceneFrame on) {
 			on.push(graphics);
 			on.clip(graphics);
-			bars(graphics, bars());
+			bars(graphics, on, bars());
 			if (part >= reveal) {
 				prize.titles(graphics);
 			} else if (part < firstRow) {
@@ -1461,19 +1464,19 @@ final class TikiAnimation implements HudAnimation {
 					slam(graphics, "TIKI TIKI", t - RISE - 0.12F, 124.0F, 3.0F, ACCENT, out);
 				}
 				SceneReveal.fitted(graphics, font, Component.translatable("rngdropfx.tiki.rule").getString(), 160.0F, H - 8.5F, 0.68F,
-						FxMath.argb(out * FxMath.clamp01((t - 0.3F) / 0.3F), 0xE4F4EC), true);
+						FxMath.argb(out * FxMath.clamp01((t - 0.3F) / 0.3F), 0xECECF6), true);
 			} else {
-				ladder(graphics);
-				verdict(graphics);
+				ladder(graphics, on);
+				verdict(graphics, on);
 			}
 			on.unclip(graphics);
 			on.pop(graphics);
 		}
 
 		/** What the rows are worth, beside the picture: lit as far as you have climbed. */
-		private void ladder(GuiGraphicsExtractor graphics) {
+		private void ladder(GuiGraphicsExtractor graphics, SceneFrame on) {
 			float in = FxMath.easeOutCubic(FxMath.clamp01((t - FIRST_ROW) / 0.35F));
-			float x = 13.0F - 26.0F * (1.0F - in);
+			float x = on.seenLeft + 13.0F - 26.0F * (1.0F - in);
 			float bottom = 128.0F;
 			float step = 25.0F;
 			float height = 0.0F;
@@ -1491,23 +1494,23 @@ final class TikiAnimation implements HudAnimation {
 				boolean now = r == row;
 				float pop = got ? 1.0F + 0.35F * (float) Math.exp(-(sinceRow(r, t) - VERDICT) * 7.0F) : 1.0F;
 				Shapes.disc(graphics, x, y, 9.4F * pop, FxMath.argb(0.85F, got ? eyes() : now ? ACCENT : 0x4A4438));
-				Shapes.disc(graphics, x, y, 8.4F * pop, FxMath.argb(0.92F, 0x0C0E0C));
+				Shapes.disc(graphics, x, y, 8.4F * pop, FxMath.argb(0.92F, 0x0C0C12));
 				if (got) {
 					Shapes.halo(graphics, x, y, 13.0F * pop, FxMath.argb(0.35F, eyes()));
 				}
 				ItemImages.draw(graphics, WikiTiki.row(r), ROW_FALLBACKS[r], x, y, 11.0F * pop);
 				if (!got) {
-					Shapes.disc(graphics, x, y, 8.4F, FxMath.argb(now ? 0.15F : 0.55F, 0x0C0E0C));
+					Shapes.disc(graphics, x, y, 8.4F, FxMath.argb(now ? 0.15F : 0.55F, 0x0C0C12));
 				}
 			}
 			// The row's drop in the bar below the picture; at the end the top one's.
 			int at = row < 0 ? TikiTower.ROWS - 1 : row;
 			String name = (at + 1) + "/" + TikiTower.ROWS + "  ·  " + WikiTiki.row(at);
 			boolean got = tower.climbs(at) && sinceRow(at, t) >= VERDICT;
-			SceneReveal.fitted(graphics, font, name, 160.0F, H - 8.5F, 0.68F, FxMath.argb(in, got ? FxMath.mix(WikiTiki.rowColor(at), 0xFFFFFF, 0.35F) : 0xB8C4BC), true);
+			SceneReveal.fitted(graphics, font, name, 160.0F, H - 8.5F, 0.68F, FxMath.argb(in, got ? FxMath.mix(WikiTiki.rowColor(at), 0xFFFFFF, 0.35F) : 0xC0C0CC), true);
 		}
 
-		private void verdict(GuiGraphicsExtractor graphics) {
+		private void verdict(GuiGraphicsExtractor graphics, SceneFrame on) {
 			if (part == finale) {
 				if (s >= CHAIN) {
 					slam(graphics, Component.translatable("rngdropfx.tiki.perfect").getString(), s - CHAIN, 124.0F, 2.4F, AQUAMARINE, 1.0F - FxMath.clamp01((s - FINALE + 0.2F) / 0.2F));
@@ -1520,7 +1523,7 @@ final class TikiAnimation implements HudAnimation {
 			}
 			float seen = 1.0F - FxMath.clamp01(tower.climbs(row) ? (since - 0.2F) / 0.1F : (since - 0.75F) / 0.15F);
 			// The word needs a calm ground: what is behind it can be as bright as itself.
-			Paint.fillGradient(graphics, 0, (int) BARS, (int) W, 58, FxMath.argb(0.72F * seen * FxMath.clamp01(since / 0.08F), 0x050A0C), 0x00050A0C);
+			Paint.fillGradient(graphics, on.seenLeft, on.seenTop, on.seenRight, 58, FxMath.argb(0.72F * seen * FxMath.clamp01(since / 0.08F), 0x080A12), 0x00080A12);
 			if (!tower.climbs(row)) {
 				String key = tower.miss == TikiTower.Miss.AURA ? "rngdropfx.tiki.wrong_aura" : "rngdropfx.tiki.wrong_eyes";
 				slam(graphics, Component.translatable(key).getString(), since, 24.0F, 1.7F, MISS, seen);

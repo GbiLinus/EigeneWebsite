@@ -80,7 +80,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 		ItemImages.cube(SceneReveal.imageName(event));
 		if (FilmWindow.staged(preview)) {
 			// The stage films the whole picture; in a window it is shown smaller.
-			SceneFrame stage = SceneFrame.fit(graphics.guiWidth(), graphics.guiHeight(), true);
+			SceneFrame stage = PlateShot.stage(graphics, window);
 			Shot shot = new Shot(font, confetti, stage, graphics.guiWidth(), t, false);
 			if (CinemaStage.render(graphics, shot, stage, window)) {
 				shot.titles(graphics, window.frame());
@@ -88,7 +88,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			}
 		}
 		window.plain(graphics, () -> {
-			Shot shot = new Shot(font, confetti, window.frame(), graphics.guiWidth(), t, true);
+			Shot shot = new Shot(font, confetti, window.frame().picture(graphics), graphics.guiWidth(), t, true);
 			CinemaStage.plain(graphics, shot);
 			shot.plainBars(graphics, window.frame());
 			shot.titles(graphics, window.frame());
@@ -161,8 +161,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			look.colour = 0.88F;
 			boolean flash = RngConfig.get().screenFlash;
 			float scale = frame.scale;
-			// On an ultra-wide or a narrow screen the film has black borders of its own.
-			look.bars = bars() <= 0.0F ? 0.0F : frame.top + bars() * scale;
+			look.bars = SceneFrame.bar(bars()) * scale;
 			look.bloom = 0.42F;
 			look.flare = 0.35F;
 			CinemaSky.Moon moon = moon();
@@ -988,11 +987,9 @@ final class VoidgloomCinema extends VoidgloomDuel {
 
 		/** The wide-screen bars without the shaders. */
 		void plainBars(GuiGraphicsExtractor graphics, SceneFrame on) {
-			int bar = Math.round(bars());
 			on.push(graphics);
 			on.clip(graphics);
-			Paint.fill(graphics, 0, 0, (int) W, bar, 0xFF000000);
-			Paint.fill(graphics, 0, (int) H - bar, (int) W, (int) H, 0xFF000000);
+			on.bars(graphics, bars(), 1.0F);
 			on.unclip(graphics);
 			on.pop(graphics);
 		}
@@ -1003,7 +1000,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			if (part == STARE && close() == 0) {
 				float since = s - 0.12F;
 				float out = FxMath.clamp01((ITS_EYES - s) / 0.12F);
-				Paint.fillGradient(graphics, 0, 104, (int) W, 160, 0x00000000, FxMath.argb(0.55F * out * FxMath.clamp01(since / 0.2F), 0x000000));
+				Paint.fillGradient(graphics, on.seenLeft, 104, on.seenRight, 160, 0x00000000, FxMath.argb(0.55F * out * FxMath.clamp01(since / 0.2F), 0x000000));
 				FilmDrop.credit(graphics, font, "VOIDGLOOM SERAPH", 88.0F, 126.0F, 1.0F, 3.0F, since, 0xF4ECFF, out);
 				float line = FxMath.easeOutCubic(FxMath.clamp01((since - 0.12F) / 0.5F));
 				Paint.fillAcross(graphics, 88.0F - 66.0F * line, 138.4F, 88.0F, 138.9F, FxMath.argb(0.0F, MOONSHINE), FxMath.argb(0.8F * out, MOONSHINE));

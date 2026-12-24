@@ -192,10 +192,12 @@ final class CinemaStage {
 		List<Actor> actors = scene.actors();
 		float width = stage.guiWidth();
 		float height = stage.guiHeight();
-		boolean lens = level < 2 && look.blur > 0.01F;
+		boolean lens = level < 2 && look.blur > 0.01F && FilmStage.works(BOKEH);
 		float panX = look.panX / width;
 		float panY = look.panY / height;
-		boolean pan = level < 3 && Math.abs(panX) + Math.abs(panY) > 0.004F;
+		boolean pan = level < 3 && Math.abs(panX) + Math.abs(panY) > 0.004F && FilmStage.works(PAN);
+		boolean shaded = FilmStage.works(SHADE);
+		boolean lit = FilmStage.works(LIGHT);
 
 		// 1. The set, and the same out of focus and smeared at half the size.
 		FilmStage.clear(stage.sharp);
@@ -228,7 +230,7 @@ final class CinemaStage {
 			FilmStage.clear(own, 0.0F);
 			stage.draw(own, actor.draw());
 			cast[i] = own;
-			if (level < 2 && actor.blur() > 0.02F) {
+			if (level < 2 && actor.blur() > 0.02F && FilmStage.works(BOKEH)) {
 				FilmStage.clear(stage.glow, 0.0F);
 				stage.draw(stage.glow, graphics -> stage.blit(own, BOKEH, channels(actor.blur(), 0.0F, 0.0F, 0.0F)));
 				FilmStage.clear(own, 0.0F);
@@ -251,11 +253,11 @@ final class CinemaStage {
 			graphics.nextStratum();
 			for (int i = 0; i < cast.length; i++) {
 				Actor actor = actors.get(i);
-				if (actor.mirror() != null && actor.mirrored() > 0.01F && level < 1) {
+				if (actor.mirror() != null && actor.mirrored() > 0.01F && level < 1 && shaded) {
 					stage.blit(cast[i], SHADE, FxMath.argb(actor.mirrored(), 0xB8A8E0), actor.mirror());
 					graphics.nextStratum();
 				}
-				if (actor.shadow() != null && actor.shadowed() > 0.01F) {
+				if (actor.shadow() != null && actor.shadowed() > 0.01F && shaded) {
 					stage.blit(cast[i], SHADE, FxMath.argb(actor.shadowed(), 0x000000), actor.shadow());
 					graphics.nextStratum();
 				}
@@ -263,7 +265,7 @@ final class CinemaStage {
 			scene.behind(graphics);
 			graphics.nextStratum();
 			for (int i = 0; i < cast.length; i++) {
-				int lamp = actors.get(i).lamp();
+				int lamp = lit ? actors.get(i).lamp() : UNLIT;
 				TextureSetup own = FilmStage.texture(cast[i]);
 				scene.aura(graphics, i, own, false);
 				graphics.nextStratum();
@@ -286,7 +288,7 @@ final class CinemaStage {
 		});
 
 		// 4. The beams: only what shines, the actors black before it, dragged away from the source.
-		if (look.shafts > 0.01F && level < 2) {
+		if (look.shafts > 0.01F && level < 2 && shaded && FilmStage.works(SPOT, SHAFTS)) {
 			FilmStage.clear(stage.glow);
 			stage.draw(stage.glow, graphics -> {
 				if (look.shaftSpot > 0.0F) {
@@ -309,7 +311,7 @@ final class CinemaStage {
 		if (look.bloom > 0.01F && level < 3) {
 			stage.bloom(film, look.bloom);
 		}
-		if (look.flare > 0.01F && level < 1) {
+		if (look.flare > 0.01F && level < 1 && FilmStage.works(FLARE)) {
 			FilmStage.clear(stage.background);
 			stage.draw(stage.background, graphics -> stage.blit(stage.film, FxPipelines.COPY, 0xFFFFFFFF));
 			FilmStage.clear(stage.glow);
@@ -318,15 +320,15 @@ final class CinemaStage {
 		}
 
 		// 6. The tricks. Each reads one picture and writes the other.
-		if (look.shock > 0.01F) {
+		if (look.shock > 0.01F && FilmStage.works(SHOCK)) {
 			film = pass(stage, film, other, SHOCK, channels(look.shockX / width, 1.0F - look.shockY / height, look.shockRadius / height / 1.6F, look.shock));
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		if (look.split > 0.001F || look.cutGlow > 0.01F) {
+		if ((look.split > 0.001F || look.cutGlow > 0.01F) && FilmStage.works(SPLIT)) {
 			film = pass(stage, film, other, SPLIT, channels(look.splitAngle / 180.0F + 0.5F, look.split, look.cutGlow, Math.max(0.02F, look.cutRun)));
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		return pass(stage, film, other, GRADE, channels(look.exposure / 4.0F + 128.0F / 255.0F, look.colour, look.bars / height * 4.0F, 0.5F + 0.5F * look.violet));
+		return !FilmStage.works(GRADE) ? film : pass(stage, film, other, GRADE, channels(look.exposure / 4.0F + 128.0F / 255.0F, look.colour, look.bars / height * 4.0F, 0.5F + 0.5F * look.violet));
 	}
 
 	private static RenderTarget pass(FilmStage stage, RenderTarget from, RenderTarget to, RenderPipeline pipeline, int color) {

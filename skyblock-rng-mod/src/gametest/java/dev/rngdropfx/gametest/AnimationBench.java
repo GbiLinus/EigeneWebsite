@@ -148,12 +148,26 @@ public class AnimationBench implements FabricClientGameTest {
 		context.waitTicks(120);
 	}
 
+	/** The same animations another way: {@code bench.plain} without the shaders, {@code bench.window} not on the whole screen. */
+	private static void variant() {
+		RngConfig config = RngConfig.get();
+		if (Boolean.getBoolean("rngdropfx.bench.plain")) {
+			config.filmLook = false;
+		}
+		if (Boolean.getBoolean("rngdropfx.bench.window")) {
+			for (dev.rngdropfx.config.AnimationKind kind : dev.rngdropfx.config.AnimationKind.values()) {
+				config.setFullscreen(kind, false);
+			}
+		}
+	}
+
 	/** Pictures of one animation at given moments: its clock is set to each and stands still for the picture. */
 	private static void pictures(ClientGameTestContext context, String name, String[] times) {
 		AtomicLong now = new AtomicLong(1_000_000_000L);
 		context.runOnClient(client -> {
 			SceneTime.setSourceForTest(now::get);
 			RngConfig.get().filmLook = true;
+			variant();
 			animations().get(name).run();
 		});
 		context.waitTicks(3);
@@ -186,12 +200,14 @@ public class AnimationBench implements FabricClientGameTest {
 			RngConfig config = RngConfig.get();
 			config.onlyOnHypixel = false;
 			config.filmQuality = System.getProperty("rngdropfx.bench.film", "HIGH");
-			client.options.guiScale().set(2);
+			client.options.guiScale().set(Integer.getInteger("rngdropfx.bench.scale", 2));
 		});
 		List<FrameCost.Result> results = new ArrayList<>();
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
-			context.getInput().resizeWindow(1280, 720);
+			// Another shape of the window than 16:9 shows what a film does at its edges.
+			String[] size = System.getProperty("rngdropfx.bench.size", "1280x720").split("x");
+			context.getInput().resizeWindow(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
 			context.waitTicks(60);
 			List<String> names = context.computeOnClient(client -> new ArrayList<>(animations().keySet()));
 			for (String name : names) {

@@ -166,7 +166,7 @@ final class DyeAnimation implements HudAnimation {
 			graphics.pose().translate((float) Math.sin(time * 90.0F) * amount, (float) Math.cos(time * 71.0F) * amount);
 		}
 
-		drawBackground(graphics, time, cover, paint);
+		drawBackground(graphics, frame, time, cover, paint);
 		if (since < 0.0F) {
 			drawGathering(graphics, time, cover, tier);
 			if (time >= DROP_START) {
@@ -175,22 +175,22 @@ final class DyeAnimation implements HudAnimation {
 				DyeArt.fallingDrop(graphics, dye, FLASK_X, y, 4.5F, fall, time, cover);
 			}
 		} else {
-			drawReveal(graphics, font, time, since, cover, paint);
+			drawReveal(graphics, font, frame, time, since, cover, paint);
 		}
 		// The flash of the splash, in the dye's colour.
 		if (since >= 0.0F && since < 0.4F) {
-			Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
-					FxMath.argb(0.32F * (1.0F - since / 0.4F) * cover, DyeArt.shade(paint, 0.4F)));
+			frame.fill(graphics, FxMath.argb(0.32F * (1.0F - since / 0.4F) * cover, DyeArt.shade(paint, 0.4F)));
 		}
 		frame.unclip(graphics);
 		frame.pop(graphics);
 	}
 
-	/** A dark stage lit from the middle in the dye's colour, once it is there. */
-	private void drawBackground(GuiGraphicsExtractor graphics, float time, float cover, int paint) {
+	/** A stage in the dusk of the drop's tier, lit from the middle in the dye's colour once it is there. */
+	private void drawBackground(GuiGraphicsExtractor graphics, SceneFrame frame, float time, float cover, int paint) {
 		float lit = FxMath.clamp01((time - IMPACT) / 0.5F);
-		Paint.fillGradient(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(0.5F * cover, 0x07070D),
-				FxMath.argb(0.5F * cover, FxMath.mix(0x07070D, paint, 0.18F * lit)));
+		int dusk = FxMath.mix(event.tier().color(), paint, lit);
+		Paint.fillGradient(graphics, frame.seenLeft, frame.seenTop, frame.seenRight, frame.seenBottom, FxMath.argb(cover, FxMath.mix(0x0E0E1C, dusk, 0.07F)),
+				FxMath.argb(cover, FxMath.mix(0x12122A, dusk, 0.20F + 0.08F * lit)));
 		if (lit > 0.0F) {
 			Shapes.light(graphics, FLASK_X, FLASK_Y, 170.0F, FxMath.argb(0.30F * lit * cover, paint));
 		}
@@ -221,7 +221,7 @@ final class DyeAnimation implements HudAnimation {
 	}
 
 	/** From the splash on: the splash, rays, the dye arriving, the card, the name and the lines under it. */
-	private void drawReveal(GuiGraphicsExtractor graphics, Font font, float time, float since, float cover, int paint) {
+	private void drawReveal(GuiGraphicsExtractor graphics, Font font, SceneFrame frame, float time, float since, float cover, int paint) {
 		boolean head = look == DyeLook.HEAD;
 		float restY = head ? HEAD_Y : FLASK_Y;
 		float splashY = splashY();
@@ -280,7 +280,7 @@ final class DyeAnimation implements HudAnimation {
 			graphics.pose().popMatrix();
 		}
 
-		drawText(graphics, font, time, since, cover);
+		drawText(graphics, font, frame, time, since, cover);
 	}
 
 	/**
@@ -345,7 +345,7 @@ final class DyeAnimation implements HudAnimation {
 	}
 
 	/** The headline, the dye's name in its colours, where it came from, its price and the drop number. */
-	private void drawText(GuiGraphicsExtractor graphics, Font font, float time, float since, float cover) {
+	private void drawText(GuiGraphicsExtractor graphics, Font font, SceneFrame frame, float time, float since, float cover) {
 		DropTier tier = event.tier();
 		float headAlpha = cover * FxMath.clamp01((since - 0.15F) / 0.3F);
 		String tierName = Component.translatable(tier.translationKey()).getString();
@@ -370,10 +370,9 @@ final class DyeAnimation implements HudAnimation {
 		}
 		float nameY = 128.0F;
 		// A dark band behind the text so it reads over the splash.
-		Paint.fillGradient(graphics, 0, Math.round(nameY - 14.0F), Math.round(SceneFrame.WIDTH), Math.round(nameY + 6.0F),
-				FxMath.argb(0.0F, 0x05060B), FxMath.argb(0.82F * cover * nameIn, 0x05060B));
-		Paint.fill(graphics, 0, Math.round(nameY + 6.0F), Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT),
-				FxMath.argb(0.82F * cover * nameIn, 0x05060B));
+		Paint.fillGradient(graphics, frame.seenLeft, Math.round(nameY - 14.0F), frame.seenRight, Math.round(nameY + 6.0F),
+				FxMath.argb(0.0F, 0x0A0B16), FxMath.argb(0.66F * cover * nameIn, 0x0A0B16));
+		Paint.fill(graphics, frame.seenLeft, Math.round(nameY + 6.0F), frame.seenRight, frame.seenBottom, FxMath.argb(0.66F * cover * nameIn, 0x0A0B16));
 		DropAnimation.drawChars(graphics, font, name, SceneFrame.WIDTH / 2.0F - nameWidth / 2.0F, nameY, nameScale, true, cover * nameIn, 0.6F, time,
 				DyeArt.nameColors(dye, time));
 

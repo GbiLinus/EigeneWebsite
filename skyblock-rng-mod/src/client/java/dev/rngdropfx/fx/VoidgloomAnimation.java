@@ -580,8 +580,9 @@ final class VoidgloomAnimation implements HudAnimation {
 		}
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		SceneFrame frame = SceneFrame.fit(width, height, fullscreen);
-		FilmWindow window = FilmWindow.of(graphics, frame, cover, VOID);
+		SceneFrame fitted = SceneFrame.fit(width, height, fullscreen);
+		FilmWindow window = FilmWindow.of(graphics, fitted, cover, VOID);
+		SceneFrame frame = fitted.picture(graphics);
 		if (clock.partAt(t) == BLACK) {
 			window.black(graphics);
 			return;
@@ -599,13 +600,13 @@ final class VoidgloomAnimation implements HudAnimation {
 			}
 		};
 		if (FilmWindow.staged(preview) && FilmStage.INSTANCE.render(graphics, scene, t, window)) {
-			letterbox(graphics, frame, cover);
+			letterbox(graphics, fitted, cover);
 		} else {
 			window.plain(graphics, () -> {
 				for (FilmStage.Layer layer : FilmStage.Layer.values()) {
 					drawLayer(graphics, font, confetti, t, frame, width, layer);
 				}
-				letterbox(graphics, frame, 1.0F);
+				letterbox(graphics, fitted, 1.0F);
 			});
 		}
 		if (!preview && clock.partAt(t) < PARTS.length - 1) {
@@ -629,16 +630,18 @@ final class VoidgloomAnimation implements HudAnimation {
 					// The focus moves from the island to the drop: everything behind it goes soft and dark.
 					drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
 					float dim = 0.45F * FxMath.clamp01(clock.sinceReveal(t) / 0.5F);
-					Paint.fill(graphics, 0, 0, Math.round(SceneFrame.WIDTH), Math.round(SceneFrame.HEIGHT), FxMath.argb(dim, 0x05020A));
+					frame.fill(graphics, FxMath.argb(dim, 0x05020A));
 				}
 			}
 			case SCENE -> {
 				if (revealing) {
+					frame.pushWhole(graphics);
 					if (great) {
 						drawGreatReveal(graphics, font, confetti, t, frame, width);
 					} else {
 						drawShortReveal(graphics, font, camera, t, confetti, frame, width);
 					}
+					graphics.pose().popMatrix();
 				} else {
 					drawScene(graphics, font, confetti, minecraft, camera, t, part, you, frame, width);
 				}
@@ -694,7 +697,9 @@ final class VoidgloomAnimation implements HudAnimation {
 		VoidSepulture.drawMotes(graphics, camera, t);
 		drawEffects(graphics, font, camera, t, part, you, bx, confetti, frame);
 		if (part == OTS) {
+			frame.pushWhole(graphics);
 			drawTitle(graphics, font, t);
+			graphics.pose().popMatrix();
 		}
 		drawFlashes(graphics, t, part);
 	}
@@ -1117,16 +1122,9 @@ final class VoidgloomAnimation implements HudAnimation {
 
 	/** Wide-screen bars over and under the picture. */
 	private void letterbox(GuiGraphicsExtractor graphics, SceneFrame frame, float alpha) {
-		int bar = Math.round(LETTERBOX);
-		if (bar <= 0) {
-			return;
-		}
-		int w = Math.round(SceneFrame.WIDTH);
-		int h = Math.round(SceneFrame.HEIGHT);
 		frame.push(graphics);
 		frame.clip(graphics);
-		Paint.fill(graphics, 0, 0, w, bar, FxMath.argb(alpha, 0x000000));
-		Paint.fill(graphics, 0, h - bar, w, h, FxMath.argb(alpha, 0x000000));
+		frame.bars(graphics, LETTERBOX, alpha);
 		frame.unclip(graphics);
 		frame.pop(graphics);
 	}

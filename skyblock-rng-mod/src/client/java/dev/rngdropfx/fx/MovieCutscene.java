@@ -41,7 +41,9 @@ final class MovieCutscene implements HudAnimation {
 	private static final String PRODUCER = "RNG Drop FX";
 	/** Film grain changes 24 times a second, like the frames of a film. */
 	private static final float GRAIN_FPS = 24.0F;
-	private static final int BLACK = 0x050505;
+	/** The ground of the title cards and the credits: the sky after dusk, no black hole in the film. */
+	private static final int NIGHT_HIGH = 0x171434;
+	private static final int NIGHT_LOW = 0x2A1D4C;
 	private static final int LEADER_BACKGROUND = 0x26231E;
 	private static final int LEADER_SWEEP = 0x48433A;
 	private static final int LEADER_LINES = 0xD8D0BE;
@@ -327,7 +329,9 @@ final class MovieCutscene implements HudAnimation {
 		RngConfig config = RngConfig.get();
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
-		int fullBar = MovieTimeline.barHeight(width, height);
+		// The footer and the skip hint stand where the bars are, whether these are drawn or not.
+		int lane = MovieTimeline.barHeight(width, height);
+		int fullBar = Math.round(SceneFrame.bar(lane));
 		int bar = Math.round(fullBar * FxMath.easeOutCubic(timeline.bars(t)));
 		int top = fullBar;
 		int bottom = height - fullBar;
@@ -356,7 +360,7 @@ final class MovieCutscene implements HudAnimation {
 
 		float black = timeline.blackness(t);
 		if (black > 0.002F) {
-			Paint.fill(graphics, 0, 0, width, height, FxMath.argb(black, BLACK));
+			night(graphics, width, 0, height, black, accent);
 		}
 		if (phase == MovieTimeline.Phase.TITLE) {
 			drawTitleCard(graphics, font, width, top, bottom, t);
@@ -379,16 +383,22 @@ final class MovieCutscene implements HudAnimation {
 			// Bars last, so rays, sparkles and grain never spill into them.
 			Paint.fill(graphics, 0, 0, width, bar, 0xFF000000);
 			Paint.fill(graphics, 0, height - bar, width, height, 0xFF000000);
-			if (phase == MovieTimeline.Phase.REVEAL) {
-				drawFooter(graphics, font, width, height, bar, accent);
-			}
 			if (Theme.hudThemed()) {
 				float edge = 0.35F * timeline.bars(t) * (1.0F - black);
 				UiDraw.glowLine(graphics, 0, width, bar, edge, Theme.accent());
 				UiDraw.glowLine(graphics, 0, width, height - bar - 1, edge, Theme.accent());
 			}
-			drawSkipHint(graphics, font, width, bar, t);
 		}
+		if (phase == MovieTimeline.Phase.REVEAL) {
+			drawFooter(graphics, font, width, height, lane, accent);
+		}
+		drawSkipHint(graphics, font, width, lane, t);
+	}
+
+	/** The ground for everything that is only text: a sky after dusk with a touch of the drop's colour in the middle. */
+	private static void night(GuiGraphicsExtractor graphics, int width, int top, int bottom, float alpha, int accent) {
+		Paint.fillGradient(graphics, 0, top, width, bottom, FxMath.argb(alpha, NIGHT_HIGH), FxMath.argb(alpha, FxMath.mix(NIGHT_LOW, accent, 0.10F)));
+		Shapes.light(graphics, width / 2.0F, (top + bottom) / 2.0F, 0.75F * (bottom - top), FxMath.argb(0.20F * alpha, accent));
 	}
 
 	/** An anamorphic lens flare at the moment of impact: a long horizontal streak with a blue tint and a few ghosts. */
@@ -424,7 +434,7 @@ final class MovieCutscene implements HudAnimation {
 		}
 	}
 
-	/** Two title cards on black with wide letter spacing, a slow push-in and a little flicker. */
+	/** Two title cards on the night sky with wide letter spacing, a slow push-in and a little flicker. */
 	private void drawTitleCard(GuiGraphicsExtractor graphics, Font font, int width, int top, int bottom, float t) {
 		int card = timeline.titleCardAt(t);
 		if (card < 0) {
@@ -528,7 +538,7 @@ final class MovieCutscene implements HudAnimation {
 			credits = buildCredits();
 		}
 		float fadeIn = FxMath.clamp01((t - timeline.creditsStart()) / 0.8F);
-		Paint.fill(graphics, 0, top, width, bottom, FxMath.argb(0.76F * fadeIn, BLACK));
+		Paint.fillGradient(graphics, 0, top, width, bottom, FxMath.argb(0.80F * fadeIn, NIGHT_HIGH), FxMath.argb(0.80F * fadeIn, NIGHT_LOW));
 
 		float cx = width / 2.0F;
 		float labelGap = 4.0F;

@@ -367,7 +367,7 @@ final class PhoenixRebirth implements HudAnimation {
 			CinemaStage.Look look = new CinemaStage.Look();
 			boolean flash = RngConfig.get().screenFlash;
 			float scale = frame.scale;
-			look.bars = frame.top + grownBars() * scale;
+			look.bars = SceneFrame.bar(grownBars()) * scale;
 			look.colour = 1.06F;
 			look.violet = 0.0F;
 			look.bloom = 0.38F;
@@ -876,13 +876,16 @@ final class PhoenixRebirth implements HudAnimation {
 			if (!plain) {
 				return;
 			}
-			// Without the stage there is no flash and there are no bars.
+			// The stage makes the flash and the bars; here they are drawn.
 			on(graphics);
 			if (part == NOVA && RngConfig.get().screenFlash) {
 				Paint.fill(graphics, -200, 0, (int) W + 200, (int) H, FxMath.argb(0.85F * (1.0F - FxMath.clamp01(s / 0.4F)), 0xFFF3DC));
 			}
 			off(graphics);
-			int bar = Math.round(grownBars() * frame.scale);
+			int bar = Math.round(SceneFrame.bar(grownBars()) * frame.scale);
+			if (bar <= 0) {
+				return;
+			}
 			Paint.fill(graphics, (int) area[0], (int) area[1], (int) area[2], Math.round(frame.top) + bar, 0xFF000000);
 			Paint.fill(graphics, (int) area[0], Math.round(frame.top + H * frame.scale) - bar, (int) area[2], (int) area[3], 0xFF000000);
 		}

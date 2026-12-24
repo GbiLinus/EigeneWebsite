@@ -55,8 +55,7 @@ public final class AnimationManager {
 	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 */
 	public void trigger(DropEvent event, int dropNumber) {
-		// The price is loaded while the animation builds up to the drop.
-		PriceTag.prefetch(event);
+		prepare(event);
 		RngConfig settings = RngConfig.get();
 		if (settings.phoenix && PhoenixPet.isPhoenix(event.itemName()) && !settings.isAntiDowntime(event.category())) {
 			triggerPhoenix(event, dropNumber);
@@ -110,6 +109,12 @@ public final class AnimationManager {
 		banner(event, dropNumber);
 	}
 
+	/** Loads the price and the picture of the drop while the animation builds up to it. */
+	private static void prepare(DropEvent event) {
+		PriceTag.prefetch(event);
+		dev.rngdropfx.items.ItemImages.cube(SceneReveal.imageName(event));
+	}
+
 	/** Plays the scene that belongs to the drop's area, if it has one and the drop is rare enough. */
 	private boolean scene(RngConfig settings, DropEvent event, int dropNumber) {
 		switch (event.category()) {
@@ -154,7 +159,7 @@ public final class AnimationManager {
 
 	/** Queues a cutscene, whatever the tier settings say; a film if MovieMode is on. Used by the test buttons and commands. */
 	public void triggerCutscene(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		if (RngConfig.get().movieMode) {
 			triggerMovie(event, dropNumber);
 			return;
@@ -164,19 +169,19 @@ public final class AnimationManager {
 
 	/** Queues a MovieMode film, even if MovieMode is off. Used by the test buttons and commands. */
 	public void triggerMovie(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		enqueue(AnimationKind.MOVIE, () -> new MovieCutscene(event, dropNumber, RngConfig.get()));
 	}
 
 	/** Queues the Phoenix flight, whatever the settings say. Used for the Phoenix pet, the test buttons and commands. */
 	public void triggerPhoenix(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		triggerPhoenix(event, dropNumber, RngConfig.get().phoenixSingularity);
 	}
 
 	/** The same with one of the two films: the long one with the singularity, or the flight. */
 	public void triggerPhoenix(DropEvent event, int dropNumber, boolean singularity) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		enqueue(AnimationKind.PHOENIX, () -> phoenixFilm(event, dropNumber, singularity, false));
 	}
 
@@ -191,13 +196,13 @@ public final class AnimationManager {
 
 	/** Queues the dungeon slot machine, whatever the settings say. Used for dungeon loot, the test buttons and commands. */
 	public void triggerSlots(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		enqueue(AnimationKind.SLOTS, () -> new SlotMachineAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/** Queues the Voidgloom Seraph kill, whatever the settings say. Used for Voidgloom drops, the test buttons and commands. */
 	public void triggerVoidgloom(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		enqueue(AnimationKind.VOIDGLOOM, () -> voidgloomFilm(event, dropNumber, false));
 	}
 
@@ -217,13 +222,13 @@ public final class AnimationManager {
 	 * @param good the head falls off and the drop rolls out; otherwise the blade gets stuck and green sauce runs down
 	 */
 	public void triggerRevenant(DropEvent event, int dropNumber, boolean good) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		enqueue(AnimationKind.REVENANT, () -> new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/** Queues the Scatha gemstone wall, whatever the settings say. Used for the Scatha pet, the test buttons and commands. */
 	public void triggerScatha(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		enqueue(AnimationKind.SCATHA, () -> new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
 	}
 
@@ -232,7 +237,7 @@ public final class AnimationManager {
 	 * The tower climbs as high as the drop: one row for Bobbin' Scriptures up to all four for the Aquamarine Dye.
 	 */
 	public void triggerTiki(DropEvent event, int dropNumber) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		int level = Math.max(1, WikiTiki.level(event.itemName()));
 		enqueue(AnimationKind.TIKI, () -> new TikiAnimation(event, dropNumber, level, RngConfig.get().durationMultiplierValue(), false));
 	}
@@ -244,7 +249,7 @@ public final class AnimationManager {
 	 * @param eyes the Summoning Eyes to show first, 1 to 8
 	 */
 	public void triggerCrash(DropEvent event, int eyes) {
-		PriceTag.prefetch(event);
+		prepare(event);
 		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
 		if (kind == null) {
 			crash(event, DragonLoot.Kind.PET_LEGENDARY, DragonLoot.multiplierForTier(event.tier()), eyes);

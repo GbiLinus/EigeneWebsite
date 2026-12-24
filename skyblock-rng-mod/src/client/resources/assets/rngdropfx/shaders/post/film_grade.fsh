@@ -54,6 +54,9 @@ void main() {
 
     float edge = length(centred * vec2(1.0, 0.82));
     color *= 1.0 - Vignette * smoothstep(0.25, 0.78, edge);
+    // Even the darkest pillar keeps a breath of light: the film has no holes.
+    float toe = 1.0 - clamp(dot(color, LUMA) * 2.5, 0.0, 1.0);
+    color += vec3(0.055, 0.040, 0.095) * toe * toe;
 
     float noise = hash(texCoord * InSize + vec2(GameTime * 7919.0, GameTime * 4241.0)) - 0.5;
     color += noise * Grain * (1.2 - luma);
