@@ -4,15 +4,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from render import Studio, look_at, perspective
 import film
-from titles import overlay, SMALL
+from titles import overlay, before, SMALL
 W, H = 1280, 720
 OUT = "page/"
 os.makedirs(OUT, exist_ok=True)
-SHOT = [(1, 1.06), (2, 3.28), (3, 5.40), (4, 7.42), (5, 10.15), (6, 12.35), (7, 13.52), (8, 15.42), (9, 17.72), (10, 22.6), (11, 26.70)]
-jobs = [(f"s{n:02d}_{st}", t, "B", st) for n, t in SHOT for st in (0, 1, 4)]
+SHOT = [(1, 0.50), (2, 3.95), (3, 5.45), (4, 7.42), (5, 10.15), (6, 12.35), (7, 13.52), (8, 15.42), (9, 17.72), (10, 22.6), (11, 26.70)]
+jobs = [(f"s{n:02d}_{st}", t, "B", st) for n, t in SHOT for st in (0, 4)]
 jobs += [(f"stufe_{st}", 18.93, "B", st) for st in (0, 1, 2, 3, 4)]
-jobs += [(f"grad_{g}_{st}", 3.28, g, st) for g in "ABC" for st in (0, 4)]
-jobs += [("ruhe", 14.52, "B", 4), ("fluegel", 18.93, "B", 4), ("poster", 19.25, "B", 4), ("seite", 5.40, "B", 4)]
+jobs += [(f"grad_{g}_{st}", 5.45, g, st) for g in "ABC" for st in (0, 4)]
+jobs += [("poster", 19.25, "B", 4), ("seite", 5.45, "B", 4)]
 # The same amount of work for everyone.
 def cost(j):
     t = j[1]
@@ -57,16 +57,27 @@ def guides(im, t):
     return np.asarray(big.resize((W, H), Image.LANCZOS))
 
 
+CLOSE = (107, 62)          # the bird alone, 1.775 times as large: corner of the part that is shown
 s = Studio(W, H, cosmos=2, scale=1.0)
 a = time.time()
 for name, t, grade, st in bins[i]:
+    if name.startswith("grad_") or name == "seite":
+        big = Studio(2272, 1278, cosmos=0, scale=1.0)
+        im = big.read(film.picture(big, t, grade, st))[CLOSE[1]:CLOSE[1] + H, CLOSE[0]:CLOSE[0] + W].copy()
+        if st == 0:
+            room = np.linspace(0.155, 0.085, H)[:, None, None] * np.array([255, 236, 226]); m = np.clip(im.astype(float).max(2, keepdims=True) / 24, 0, 1)
+            im = (im * m + room * (1 - m)).astype(np.uint8)
+        Image.fromarray(im).save(f"{OUT}{name}.webp", quality=84, method=6)
+        continue
     im = s.read(film.picture(s, t, grade, st)).copy()
-    if st == 0:
+    if name == "s01_0":                 # before the first picture there is only the game
+        im = before(im, 1.0)
+    elif st == 0:
         # Not on black: a raw model stands in an empty room.
         room = np.linspace(0.155, 0.085, H)[:, None, None] * np.array([255, 236, 226])
         m = np.clip(im.astype(float).max(2, keepdims=True) / 24, 0, 1)
         im = guides((im * m + room * (1 - m)).astype(np.uint8), t)
     elif st >= 2:
-        im = overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.02)
+        im = before(overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.02), film.game(t))
     Image.fromarray(im).save(f"{OUT}{name}.webp", quality=84, method=6)
 print(i, len(bins[i]), "pictures", round(time.time() - a), "s")

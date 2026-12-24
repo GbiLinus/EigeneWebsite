@@ -6,5 +6,5 @@ mkdir -p page
 ls -v out/film_[0-9]*.mkv | sed "s|out/\(.*\)|file '\1'|" > out/list.txt
 ffmpeg -loglevel error -y -f concat -safe 0 -i out/list.txt -i music/phoenix.wav -filter_complex "
 [0:v]tpad=stop_mode=clone:stop_duration=2.0,scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=tv:out_range=tv,format=yuv420p[v];
-[1:a]afade=t=out:st=29.6:d=0.9[s]" -map "[v]" -map "[s]" -t 30.5 -r 30 -c:v libx264 -preset slow -crf 20 -maxrate 7M -bufsize 10M \
+[1:a]afade=t=out:st=29.8:d=0.7[s]" -map "[v]" -map "[s]" -t 30.5 -r 30 -c:v libx264 -preset slow -crf 20 -maxrate 7M -bufsize 10M \
   -profile:v high -pix_fmt yuv420p -color_range tv -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 224k -movflags +faststart page/film.mp4

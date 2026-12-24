@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image
 from render import Studio
 import film
-from titles import overlay
+from titles import overlay, before
 out, W, grade, stage = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
 ts = [float(x) for x in sys.argv[5].split(",")]
 cols = int(sys.argv[6]) if len(sys.argv) > 6 else 4
@@ -15,7 +15,7 @@ for t in ts:
     a = time.time()
     tex = film.picture(s, t, grade, stage)
     im = s.read(tex).copy()
-    tiles.append(overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.25) if stage >= 2 else im)
+    tiles.append(before(overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.25), film.game(t)) if stage >= 2 else im)
     print(t, round(time.time() - a, 2), end="  ", flush=True)
 while len(tiles) % cols:
     tiles.append(np.zeros_like(tiles[0]))

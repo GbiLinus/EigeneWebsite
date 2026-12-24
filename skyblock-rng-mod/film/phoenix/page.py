@@ -3,64 +3,64 @@ import json, html
 loud = json.load(open("music/fine.json"))
 
 SHOTS = [
- ("funke", 1, 0.0, 2.0, "Der Funke",
-  "Schwarz. Ein einzelner glühender Würfel leuchtet auf, dreht sich langsam und treibt nach rechts. Er schlägt wie ein Herz: Bei 0 und bei 1 Sekunde wird er weiß und fällt dann zurück ins Orange. Um ihn glimmen die ersten Funken auf. Bei 1,5 Sekunden erscheint weit hinten ein Licht.",
-  "Steht fast still und treibt nur einen Hauch nach vorn.",
-  "Zwei Herzschläge, ein hoher Glockenton, tiefe Streicher aus dem Nichts."),
- ("tiefe", 2, 2.0, 4.0, "Aus der Tiefe",
-  "Das Licht bekommt Flügel. Der Phönix kommt frontal auf dich zu, erst winzig, dann bildfüllend. Kurz vor der Linse steht die Zeit fast still: Die Schwingen sind ganz offen, jede Feder ist als Block zu sehen, dazu Gesicht, Schnabel und Kamm. Hinter ihm stieben glühende Würfel davon. Dann schießt er über die Kamera hinweg.",
-  "Blickt ihm entgegen und folgt ihm. Zeitlupe von 2,9 bis 3,5 s, dann ein Ruck, wenn er vorbeifliegt.",
-  "Ein leiser Puls der Streicher, der Chor schwillt in der Zeitlupe an, ein Wirbel der großen Trommeln, das Feuer rauscht als Windstoß vorbei."),
- ("flug", 3, 4.0, 7.0, "Durchs Bild",
-  "Der schwarze Anfang, den du behalten wolltest. Schnitt auf den ersten großen Schlag: Er fliegt einmal quer durch das Schwarz, von links nach rechts, fünf lange Schweifbänder hinter sich. Um 5,5 s wieder Zeitlupe, er schaut kurz in die Kamera, Flammen lecken über die Federn. Bei 6,1 s ein Schrei und ein harter Flügelschlag, dann ist er rechts hinaus.",
-  "Fährt neben ihm her und dreht sich dabei von schräg hinten nach schräg vorn um ihn herum.",
-  "Das Thema zum ersten Mal, in Moll: Hörner und Posaunen, darunter kurze Streicherstriche und die großen Trommeln."),
+ ("schwarz", 1, 0.0, 1.6, "Schwarz",
+  "Du bist noch im Spiel. Bevor irgendetwas passiert, wird das Bild in gut einer halben Sekunde ganz schwarz. Dann kommt eine knappe Sekunde lang nichts.",
+  "Steht still.",
+  "Stille."),
+ ("fluegel", 2, 1.6, 4.0, "Flügelschläge",
+  "Es bleibt schwarz, aber du hörst ihn kommen: drei Flügelschläge, jeder näher als der davor. Nach dem dritten weht der Wind von links die ersten Funken ins Bild, und am Rand wird es warm.",
+  "Steht still und wartet.",
+  "Nur die Flügel, erst dumpf und weit weg, dann immer klarer. Zum dritten Schlag setzt ganz leise ein tiefer Streicherton ein."),
+ ("flug", 3, 4.0, 7.0, "Einmal durchs Bild",
+  "Der Phönix kommt links herein und fliegt genau einmal durch das Schwarz, rechts wieder hinaus. Ein ruhiger Zug, keine Zeitlupe, kein Umkehren. Fünf lange Schweifbänder wehen hinter ihm her, Flammen lecken über die Federn, in der Mitte schaut er kurz herüber. Seine Glut bleibt hinter ihm in der Luft hängen.",
+  "Fährt ruhig neben ihm her, hebt sich leicht und dreht sich mit ihm mit.",
+  "Jeder Flügelschlag klingt genau dann, wenn die Schwingen nach unten schlagen, und wandert mit ihm von links nach rechts. Darunter leise das Thema in Moll: Hörner, Bratschen, Harfe."),
  ("glut", 4, 7.0, 8.5, "Die Glut bleibt",
   "Der Phönix ist weg, seine Spur hängt noch in der Luft: 3.000 glühende Würfel, die langsam abkühlen. Ab 7,5 s zieht etwas in der Mitte daran. Die Spur biegt sich, die Würfel ziehen sich lang, in der Mitte sammelt sich ein Lichtpunkt.",
   "Hebt sich langsam und weitet auf, bis die Mitte frei liegt.",
-  "Nur noch Nachhall, ein Chorton, einzelne Glocken. Dann ein Sog, der anschwillt."),
+  "Die Flügel verklingen in der Ferne. Ein leiser Chorton, einzelne Glocken, dann ein sanfter Sog."),
  ("singularitaet", 5, 8.5, 11.0, "Die Singularität",
   "Der Punkt klappt nach innen: ein Loch, schwärzer als der Raum. Die Glut läuft in einer Spirale hinein. Bei 9,0 s zündet der Ring auf einen Schlag und flutet das Bild mit Feuerlicht. Das Licht biegt sich um das Loch. Keine Galaxie, keine Sterne, nur Schwarz und Feuer.",
   "Kreist langsam und senkt sich auf die Höhe des Rings.",
-  "Ein tiefer Schlag beim Öffnen, ein großer Blechakkord beim Zünden. Danach fast nur ein tiefer Ton und das Thema weit weg in den Posaunen."),
+  "Ein weicher, tiefer Schlag beim Öffnen. Beim Zünden schwillt ein dunkler Akkord an, ohne Knall. Danach fast nur ein tiefer Ton und das Thema weit weg in einem Horn."),
  ("frisst", 6, 11.0, 13.0, "Sie frisst",
   "Schnitt auf Ringhöhe. Alles rast jetzt flach auf das Loch zu, immer schneller und heißer. Oben und unten brechen zwei dünne Strahlen heraus. Das Loch wächst, das Bild beginnt zu zittern.",
   "Ganz nah, tief und leicht gekippt. Sie rückt weiter vor, das Zittern nimmt zu.",
-  "Trommeln und Streicher setzen wieder ein und werden immer dichter, die Geigen steigen Stufe um Stufe nach oben."),
+  "Gezupfte Streicher und ein leiser Paukenwirbel werden langsam dichter, die Geigen steigen Stufe um Stufe nach oben."),
  ("kollaps", 7, 13.0, 15.0, "Kollaps und Stille",
-  "Der Ring fällt in 0,8 Sekunden in sich zusammen, auf einen einzigen weißen Punkt. Dann nichts mehr. Schwarz, ein Punkt, zwei Herzschläge: dieselben wie beim Würfel am Anfang.",
+  "Der Ring fällt in 0,8 Sekunden in sich zusammen, auf einen einzigen weißen Punkt, und reißt alles mit, was noch um ihn kreist. Dann nichts mehr. Schwarz, ein Punkt, zwei Herzschläge.",
   "Zieht zur Mitte und steht dann still.",
-  "Die ganze Musik bleibt stehen wie ein angehaltenes Tonband und sackt in die Tiefe. Echte Stille. Zwei Herzschläge bei 14,0 und 14,5 s."),
+  "Die ganze Musik bleibt stehen wie ein angehaltenes Tonband und sackt in die Tiefe. Echte Stille. Zwei leise Herzschläge bei 14,0 und 14,5 s."),
  ("explosion", 8, 15.0, 16.5, "Explosion",
   "Weiß. Dann Orange, dann Rot, und mittendrin 2.600 Würfel, die in alle Richtungen schießen. Eine Druckwelle verbiegt das Bild. Zurück bleibt eine rote Feuerwolke, in ihrer Mitte leuchten die ersten Blöcke des neuen Phönix.",
   "Wird zurückgeworfen, wackelt und fängt sich.",
-  "Der größte Schlag des Films: Chor und Blech mit vollem Akkord, dann wird es schnell leiser."),
+  "Tief und breit statt hart: eine große weiche Trommel, ein Chorakkord, ein langes Grollen. Dann wird es schnell wieder still."),
  ("wiedergeburt", 9, 16.5, 20.5, "Wiedergeburt",
   "Schnitt ganz nah heran. Der Phönix baut sich Block für Block selbst zusammen, vom Herzen nach außen: Körper, Kopf, Schweif, zuletzt die Schwingen. Jeder Block fliegt weißglühend an seinen Platz, rastet ein und kühlt ins Orange ab. Bei 18,5 s reißt er die Flügel hoch zum V aus 4.3. Ein Feuerstoß fegt alles aus dem Bild, er hebt den Kopf und schreit.",
   "Kreist von schräg unten nach vorn und weicht dabei zurück, bis der ganze Vogel im Bild steht.",
-  "Jeder Block klickt, erst einzeln, dann als Schauer. Die Hörner rufen, und auf den Flügelschlag kommt das Thema in Dur mit vollem Orchester."),
+  "Jeder Block klickt leise, erst einzeln, dann als Schauer. Ein Horn ruft, und auf den Flügelschlag kommt das Thema in Dur: Geigen, Hörner und Chor, warm statt laut."),
  ("drop", 10, 20.5, 26.5, "Der Drop",
   "Zwischen den Flügeln springt das Pet heraus, wirbelt herum und zeigt dann sein Gesicht. Um es herum schließt sich der Kranz aus goldenen Perlen wie in 4.3. Ab 21,2 s laufen die Titel ein: PET DROP!, der Name, der Satz, der Preis. Die Flügel atmen, Lichtstrahlen fallen nach unten.",
   "Schwebt kaum merklich hin und her und rückt langsam näher. Nichts fliegt vor die Titel.",
-  "Das Thema steigt in die Trompeten, Glocken läuten, wenn das Pet erscheint."),
+  "Das Thema steigt in den Geigen nach oben, darunter Harfe und ein weicher Trommelschlag pro Sekunde. Kleine Glocken, wenn das Pet erscheint."),
  ("abflug", 11, 26.5, 28.5, "Abflug",
   "Ein Flügelschlag, ein letzter Feuerstoß, und er steigt senkrecht aus dem Bild. Die Glut hängt noch einen Moment und erlischt. Schwarz, dann bist du zurück im Spiel.",
   "Hebt den Blick hinter ihm her und bleibt zurück.",
-  "Schlussakkord in D-Dur, der in Ruhe ausklingt."),
+  "Ein letzter Flügelschlag, dann der Schlussakkord in D-Dur, der in Ruhe ausklingt."),
 ]
 STAGES = [("Blöcke", "Das reine Modell: 416 einzelne Kästen, echt dreidimensional."), ("Farben", "Hitze von Weiß bis Dunkelrot, Pixel für Pixel auf jedem Block."), ("Licht", "Glut von unten, Gegenlicht, Schatten. Dunkles Gelb wird orange, nie grünlich."),
           ("Feuer", "Die Feuer-Aura leckt um jede Feder, wie im jetzigen Film."), ("Entwurf", "Strahlen, Leuchten, Linse und Filmkorn. So weit ist der Film oben.")]
 GRADES = [("A", "Fein", "748 Blöcke", "Dünne Federn, am nächsten an 4.3, aber weniger Minecraft."), ("B", "Blockig", "416 Blöcke", "Klar aus Blöcken, die Figur bleibt elegant. Mein Vorschlag, so läuft der Film oben."), ("C", "Sehr blockig", "204 Blöcke", "Wie ein großes Minecraft-Mob. Kräftig, aber im Flug gröber.")]
-MARKS = [(0.0, "Zwei Herzschläge"), (4.0, "Thema in Moll"), (9.0, "Der Ring zündet"), (13.84, "Stille"), (15.0, "Explosion"), (18.5, "Thema in Dur"), (26.5, "Schlussakkord")]
+MARKS = [(1.6, "Erster Flügelschlag"), (4.0, "Thema in Moll"), (9.0, "Der Ring zündet"), (13.84, "Stille"), (15.0, "Explosion"), (18.5, "Thema in Dur"), (26.5, "Schlussakkord")]
 
 e = html.escape
 def num(t): return (f"{t:.1f}").replace(".", ",")
-def wipe(a, b, alt, x=44, lazy=True):
+def wipe(a, b, alt, x=44, lazy=True, raw="Rohmodell"):
     l = ' loading="lazy"' if lazy else ""
-    return f'''<div class="wipe" style="--x:{x}%"><img src="{b}.webp" width="1280" height="720" alt="{e(alt)}, Entwurf"{l}><img class="raw" src="{a}.webp" width="1280" height="720" alt="{e(alt)}, Rohmodell"{l}><i></i><input type="range" min="0" max="100" value="{x}" aria-label="{e(alt)}: Rohmodell und Entwurf vergleichen"></div>'''
+    return f'''<div class="wipe" style="--x:{x}%"><img src="{b}.webp" width="1280" height="720" alt="{e(alt)}, Entwurf"{l}><img class="raw" src="{a}.webp" width="1280" height="720" alt="{e(alt)}, {raw}"{l}><i></i><input type="range" min="0" max="100" value="{x}" aria-label="{e(alt)}: {raw} und Entwurf vergleichen"></div>'''
 
 strip = "".join(f'<button type="button" data-t="{a if n > 1 else 0}" data-end="{b}"><img src="t{n:02d}.webp" width="320" height="180" alt=""><span>{e(name)}</span><small>{num(a)} s</small></button>' for (_, n, a, b, name, *_r) in SHOTS)
-story = "".join(f'''<article id="{i}">{wipe(f"s{n:02d}_0", f"s{n:02d}_4", name, {1: 20, 7: 40, 10: 26}.get(n, 44), n > 1)}<div><h3>{e(name)}</h3><p class="when"><button type="button" data-t="{a}">{num(a)} bis {num(b)} s ansehen</button></p><p>{e(pic)}</p><dl><dt>Kamera</dt><dd>{e(cam)}</dd><dt>Ton</dt><dd>{e(snd)}</dd></dl></div></article>''' for (i, n, a, b, name, pic, cam, snd) in SHOTS)
+story = "".join(f'''<article id="{i}">{wipe(f"s{n:02d}_0", f"s{n:02d}_4", name, {2: 3, 7: 40, 10: 26}.get(n, 44), n > 1, "Spielbild" if n == 1 else "Rohmodell")}<div><h3>{e(name)}</h3><p class="when"><button type="button" data-t="{a}">{num(a)} bis {num(b)} s ansehen</button></p><p>{e(pic)}</p><dl><dt>Kamera</dt><dd>{e(cam)}</dd><dt>Ton</dt><dd>{e(snd)}</dd></dl></div></article>''' for (i, n, a, b, name, pic, cam, snd) in SHOTS)
 stages = "".join(f'<button type="button" aria-pressed="{"true" if k == 4 else "false"}" data-s="{k}"><img src="stufe_{k}.webp" width="1280" height="720" alt="Der Phönix in Stufe {k + 1}: {e(a)}" loading="lazy"><b>{e(a)}</b><span>{e(b)}</span></button>' for k, (a, b) in enumerate(STAGES))
 grades = "".join(f'<figure{" class=pick" if g == "B" else ""}>{wipe(f"grad_{g}_0", f"grad_{g}_4", f"Variante {g}", 50)}<figcaption><b>{g}: {e(a)}</b> <span>{e(c)}</span><p>{e(t)}</p></figcaption></figure>' for g, a, c, t in GRADES)
 marks = "".join(f'<li><button type="button" data-t="{t}">{num(t)} s</button> {e(x)}</li>' for t, x in MARKS)
@@ -76,18 +76,18 @@ page = f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Phönix-Film Konzept</title>
-<meta name="claude:search" content="Konzept und Storyboard für den neuen Phönix-Film der Minecraft-Mod RNG Drop FX. Oben läuft ein Entwurfsfilm mit neuer Orchestermusik, darunter stehen alle elf Einstellungen mit Bild, Kamera und Ton. Ein Schieber zeigt an jedem Bild das rohe Blockmodell und den Entwurf. Schwarz, Feuerrot und Gold; auch Animatic, Previs oder Regiebuch genannt.">
+<meta name="claude:search" content="Konzept und Storyboard für den neuen Phönix-Film der Minecraft-Mod RNG Drop FX. Oben läuft der zweite Entwurfsfilm mit Flügelschlägen und ruhiger Orchestermusik, darunter stehen alle elf Einstellungen mit Bild, Kamera und Ton. Ein Schieber zeigt an jedem Bild das rohe Blockmodell und den Entwurf. Schwarz, Feuerrot und Gold; auch Animatic, Previs oder Regiebuch genannt.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+25&family=Rubik:wght@400;500;600&display=swap">
 <style>
 :root{{color-scheme:dark;--bg:#0b0403;--ink:#fdeee2;--soft:#d9baa8;--hot:#ffc83d;--ember:#b8230a;--cream:#ffe2b3;--deep:#200804}}
 *{{box-sizing:border-box;min-width:0}}
 html{{scroll-behavior:smooth}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}}
 img,video{{display:block;max-width:100%;height:auto}}
-h1,h2,h3{{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;font-variant-ligatures:none;line-height:1.05;margin:0;text-wrap:balance}}
-h1{{font-size:clamp(38px,4.6vw,52px)}}h2{{font-size:clamp(32px,3.6vw,44px)}}h3{{font-size:28px}}
+h1,h2,h3{{font-family:"Jersey 25",Rubik,sans-serif;font-weight:400;font-variant-ligatures:none;line-height:1;margin:0;text-wrap:balance}}
+h1{{font-size:clamp(46px,5.4vw,62px)}}h2{{font-size:clamp(38px,4.3vw,53px)}}h3{{font-size:34px}}
 p{{margin:0 0 14px;max-width:66ch}}
 .band{{padding:clamp(36px,5vw,76px) max(4vw,16px)}}
 .in{{max-width:1240px;margin-inline:auto}}
@@ -125,10 +125,10 @@ dl{{margin:0}}article dt{{font-weight:600;color:var(--hot);font-size:15px}}artic
 .steps{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}}
 .steps button{{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;background:none;border:0;border-top:4px solid #5a2114;padding:0 0 8px;font-size:15px;line-height:1.4;color:var(--soft)}}
 .steps button[aria-pressed=true]{{border-color:var(--hot)}}
-.steps b{{display:block;font:700 22px/1.2 "Pixelify Sans",sans-serif;color:var(--ink);margin:10px 0 4px}}
+.steps b{{display:block;font:400 27px/1.1 "Jersey 25",sans-serif;color:var(--ink);margin:10px 0 4px}}
 
 .pair{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px)}}
-figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font:700 24px/1.1 "Pixelify Sans",sans-serif}}figcaption p{{margin:4px 0 0;font-size:16px}}
+figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font:400 30px/1.05 "Jersey 25",sans-serif}}figcaption p{{margin:4px 0 0;font-size:16px}}
 .keep{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:26px}}
 .keep ul,.game{{list-style:none;margin:10px 0 0;padding:0}}.keep li,.game li{{position:relative;margin-bottom:9px;padding-left:24px;max-width:62ch}}.keep li::before,.game li::before{{content:"";position:absolute;left:0;top:.5em;width:11px;height:11px;background:var(--hot)}}
 .three{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px)}}
@@ -142,7 +142,7 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 .marks{{list-style:none;margin:0;padding:0}}.marks li{{display:grid;grid-template-columns:5.2em 1fr;align-items:baseline;border-bottom:1px solid #d9553d}}
 .marks button{{border:0;color:var(--cream);font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:4px;padding:8px 0}}
 .tune{{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 18px;padding:0;height:118px}}
-.tune li{{align-self:end;margin-bottom:calc(var(--p)*6px);height:40px;display:grid;place-items:center;background:var(--deep);color:#fff;font:600 20px/1 "Pixelify Sans",sans-serif}}
+.tune li{{align-self:end;margin-bottom:calc(var(--p)*6px);height:40px;display:grid;place-items:center;background:var(--deep);color:#fff;font:400 26px/1 "Jersey 25",sans-serif}}
 .tune .new{{background:var(--hot);color:var(--deep)}}
 .music h3{{margin-bottom:8px}}
 
@@ -159,8 +159,8 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <header class="band top"><div class="in">
 <div class="hero">
 <div>
-<h1>Phönix: das Konzept</h1>
-<p>Entwurfsfilm mit Ton, noch nicht fertig gerendert. Alles darin ist echtes 3D aus Blöcken, die Musik ist neu geschrieben.</p>
+<h1>Phönix: Entwurf&nbsp;2</h1>
+<p>Der Anfang ist neu: Erst wird das Bild schwarz, dann hörst du die Flügel, dann fliegt er einmal von links nach rechts. Die Musik ist deutlich ruhiger, der Rest läuft wie vorher.</p>
 <dl class="facts"><dt>Sekunden</dt><dd>28,5</dd><dt>Einstellungen</dt><dd>11</dd><dt>Blöcke im Vogel</dt><dd>416</dd></dl>
 <p><a href="#entscheiden">Was ich von dir brauche</a></p>
 </div>
@@ -171,7 +171,7 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <main>
 <section class="band" id="ablauf"><div class="in">
 <h2>So läuft der Film ab</h2>
-<p class="lead">Links vom Regler das rohe Blockmodell, rechts der Entwurf. Zieh den Regler, um beides ganz zu sehen.</p>
+<p class="lead">Neu sind die ersten drei Einstellungen. Links vom Regler das rohe Blockmodell, rechts der Entwurf. Zieh den Regler, um beides ganz zu sehen.</p>
 {story}
 </div></section>
 <section class="band" id="stufen"><div class="in">
@@ -190,15 +190,15 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 </div></section>
 <section class="band" id="blockig"><div class="in">
 <h2>Wie blockig soll er sein?</h2>
-<p class="lead">Dreimal derselbe Moment. Links vom Regler das rohe Modell.</p>
+<p class="lead">Dreimal derselbe Moment aus dem Flug, nah herangeholt. Links vom Regler das rohe Modell.</p>
 <div class="three">{grades}</div>
 </div></section>
 <section class="band music" id="musik"><div class="in">
 <h2>Die Musik</h2>
-<p class="lead">Neu und eigens für diesen Film geschrieben: Orchester, Chor und große Trommeln, 120 Schläge pro Minute. Jeder Schnitt liegt auf einem Schlag.</p>
+<p class="lead">Eigens für diesen Film geschrieben und jetzt deutlich ruhiger: Streicher, Hörner, Harfe und Chor, dazu nur noch wenige weiche Trommelschläge. Vor dem ersten Flügelschlag ist es ganz still.</p>
 <audio src="musik.mp3" controls preload="none" aria-label="Die Musik ohne Bild"></audio>
-<svg id="loud" role="img" aria-label="Lautstärke der Musik über den Film: leiser Anfang, Höhepunkte bei 4, 9, 15, 18,5 und 26,5 Sekunden, Stille bei 14 Sekunden"></svg>
-<p id="say" aria-live="off">So laut ist die Musik über die Zeit. Der tiefe Einschnitt ist die Stille vor der Explosion.</p>
+<svg id="loud" role="img" aria-label="Lautstärke über den Film: Stille bis 1,6 Sekunden, dann einzelne Flügelschläge bis 7 Sekunden, Stille um 14 Sekunden, Höhepunkte bei 15, 18,5 und 26,5 Sekunden"></svg>
+<p id="say" aria-live="off">So laut ist der Film über die Zeit. Die ersten Zacken sind die Flügelschläge, der tiefe Einschnitt ist die Stille vor der Explosion.</p>
 <div class="two"><div><h3>Stellen zum Anspringen</h3><ul class="marks">{marks}</ul></div>
 <div><h3>Ein Ton macht den Unterschied</h3><p>Im Flug steht das Thema in Moll. Nach der Wiedergeburt kommt es wieder, nur ein Ton liegt einen halben Schritt höher: Aus F wird Fis, aus düster wird strahlend.</p>
 <p><b>Flug, d-Moll</b></p><ul class="tune">{notes(minor)}</ul><p><b>Wiedergeburt, D-Dur</b></p><ul class="tune">{notes(major, 2)}</ul></div></div>
@@ -206,7 +206,7 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <section class="band" id="spiel"><div class="in">
 <h2>Was im Spiel noch besser wird</h2>
 <ul class="game"><li>Kein Video: Das Spiel rechnet den Film live. Er wird so scharf wie dein Fenster und so flüssig wie deine Bildrate. Der Entwurf hier hat 1280 × 720 Bildpunkte und 30 Bilder pro Sekunde.</li>
-<li>Das Pet ist hier ein Platzhalter. Im Spiel steht dort der echte Kopf, Name und Preis kommen von deinem Drop.</li>
+<li>Spielbild und Pet sind hier Platzhalter. Im Spiel wird genau das Bild schwarz, das du gerade siehst, und am Ende stehen der echte Kopf, der Name und der Preis deines Drops.</li>
 <li>Bricht deine Bildrate ein, schaltet der Film von selbst Effekte herunter, bevor es ruckelt.</li>
 <li>Er ersetzt den jetzigen Singularitäts-Film, der rund 25 Sekunden dauert. Der kurze Flug bleibt über den Schalter wählbar und bekommt denselben neuen Vogel.</li>
 <li>Überspringen geht wie bisher mit der Rücktaste.</li></ul>
@@ -214,8 +214,8 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <section class="band end" id="entscheiden"><div class="in">
 <h2>Was ich von dir brauche</h2>
 <p class="lead">Danach baue ich den Film fertig ins Spiel.</p>
-<ul class="ask"><li><h3>Wie blockig?</h3><p>A, B oder C. Ich empfehle B.</p></li><li><h3>Passt der Ablauf?</h3><p>Sag mir jede Einstellung, die länger, kürzer oder anders sein soll. Der Name oder die Sekunde reicht.</p></li><li><h3>Passt die Musik?</h3><p>Sag mir zum Beispiel, ob sie düsterer, wuchtiger oder ruhiger sein soll.</p></li></ul>
-<p class="answer">Wenn alles passt, reicht im Chat: „B,&nbsp;go“.</p>
+<ul class="ask"><li><h3>Passt der neue Anfang?</h3><p>Schwarz, Flügelschläge, ein Flug von links nach rechts. Sag mir, wenn etwas davon länger, kürzer oder anders sein soll.</p></li><li><h3>Ruhig genug?</h3><p>Die Musik kann noch leiser werden oder mit weniger Instrumenten auskommen, die Flügel können lauter oder leiser sein.</p></li><li><h3>Wie blockig?</h3><p>A, B oder C. Sagst du nichts dazu, nehme ich B.</p></li></ul>
+<p class="answer">Wenn alles passt, reicht im Chat: „go“.</p>
 </div></section>
 </main>
 <script>
@@ -263,7 +263,7 @@ function draw(){{
 }}
 const watch=new ResizeObserver(draw);watch.observe(svg);
 svg.addEventListener('pointermove',e=>{{if(!geo)return;const r=svg.getBoundingClientRect(),t=Math.min(30.8,Math.max(0,(e.clientX-r.left)/geo.w*31)),hair=svg.querySelector('#hair');hair.setAttribute('x1',t/31*geo.w);hair.setAttribute('x2',t/31*geo.w);hair.setAttribute('visibility','visible');
-  const s=SHOTS.find(s=>t>=s[0]&&t<s[1]),v=LOUD[Math.min(LOUD.length-1,Math.round(t*20))];say.textContent=t.toFixed(1).replace('.',',')+' s, '+(s?s[2]:'Ausklang')+': '+(v<-28?'fast still':v<-22?'leise':v<-16?'mittel':v<-12?'laut':'volle Wucht')}});
+  const s=SHOTS.find(s=>t>=s[0]&&t<s[1]),v=LOUD[Math.min(LOUD.length-1,Math.round(t*20))];say.textContent=t.toFixed(1).replace('.',',')+' s, '+(s?s[2]:'Ausklang')+': '+(v<-40?'still':v<-26?'sehr leise':v<-20?'leise':v<-14?'mittel':'laut')}});
 svg.addEventListener('pointerleave',()=>{{const h=svg.querySelector('#hair');if(h)h.setAttribute('visibility','hidden');say.textContent=rest}});
 svg.addEventListener('click',e=>{{const r=svg.getBoundingClientRect(),t=(e.clientX-r.left)/geo.w*31;if(t<28.4)go(t)}});
 }}

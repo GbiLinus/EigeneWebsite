@@ -78,3 +78,17 @@ def overlay(picture, t, start, end):
     base = Image.alpha_composite(base, Image.fromarray((np.asarray(glow) * np.array([1, 0.6, 0.3, 0.45])).astype(np.uint8)))
     base = Image.alpha_composite(base, ink)
     return np.asarray(base.convert("RGB"))
+
+
+GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "spiel.png")
+_game = {}
+
+
+def before(picture, much):
+    """The game's own picture under the film: at the very start it is all there is, then it turns black. A screenshot stands in for it."""
+    if much <= 0 or not os.path.exists(GAME):
+        return picture
+    h, w = picture.shape[:2]
+    if w not in _game:
+        _game[w] = np.asarray(Image.open(GAME).convert("RGB").resize((w, h), Image.LANCZOS)).astype(float)
+    return np.clip(picture + _game[w] * much, 0, 255).astype(np.uint8)

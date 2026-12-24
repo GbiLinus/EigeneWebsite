@@ -32,15 +32,20 @@ def curve(t, keys):
     return v if len(v) > 1 else float(v[0])
 
 
-# The beat of the wings: faster in the flight, slow while time stands still.
-GRID = np.arange(0, END + 1, 1 / 240)
-RATE = np.interp(GRID, [0, 2.6, 2.95, 3.5, 3.7, 4.0, 4.7, 5.05, 5.95, 6.2, 7.2], [2.0, 2.0, 0.55, 0.55, 1.9, 1.7, 1.7, 0.50, 0.50, 1.9, 2.1])
-PHASE = np.cumsum(RATE) / 240 * 2 * np.pi
+# The beat of the wings, the same all the way. BEATS are the moments at which they strike down hardest:
+# three are only heard in the dark, with the fourth the phoenix comes into the picture.
+BEAT, ENTER = 0.75, 4.0
+BEATS = [ENTER + BEAT * i for i in range(-3, 5)]
 
 
 def phase(t):
-    p = float(np.interp(t, GRID, PHASE))
+    p = 2 * np.pi * (t - ENTER) / BEAT + 3.379
     return p + 0.32 * np.sin(p + 0.6)      # down with force, up with less
+
+
+def stroke(t):
+    """1 when the wings strike down, 0 in between."""
+    return max(bump(t, at, 0.10, 0.24) for at in BEATS)
 
 
 def shake(t, much, seed=0.0):
@@ -48,35 +53,21 @@ def shake(t, much, seed=0.0):
 
 
 # ----- Where the phoenix is -----
-def coming(t):
-    """Out of the depth, straight at the lens, a breath of slow motion, and past it."""
-    d = curve(t, [(1.5, 60), (2.2, 24), (2.75, 5.2), (3.45, 3.0), (3.72, 1.9), (4.02, -2.6)])
-    x = curve(t, [(1.5, -5.0), (2.4, -1.6), (3.1, -0.10), (3.6, 0.25), (4.02, 1.25)])
-    z = curve(t, [(1.5, -2.2), (2.4, -0.95), (3.1, -0.08), (3.6, 0.10), (4.02, 0.72)])
-    return np.array([x, -6.0 + d, z])
-
-
 def crossing(t):
-    """Once through the whole picture, slow in the middle."""
-    x = curve(t, [(3.94, -5.15), (4.70, -1.70), (6.0, 1.15), (6.35, 3.2), (7.05, 13.0)])
+    """Once through the whole picture, from the left to the right, at one speed. Outside it hurries off."""
+    x = curve(t, [(1.5, -11.0), (4.0, -3.95), (6.55, 3.05), (7.0, 4.9), (7.5, 8.6), (8.3, 16.0)])
     return np.array([x, 0.10 * np.sin(x * 0.8), 0.16 + 0.10 * np.sin(x * 0.9 + 0.8)])
 
 
 def bird(t):
     """The phoenix's place, the pose it holds and how much of it exists, or None."""
-    f = phase(t)
-    if 1.5 <= t < 4.0:
-        p = coming(t); v = coming(t + 0.01) - coming(t - 0.01)
-        slow = bump(t, 3.2, 0.42, 0.36)
-        to = unit(np.array([0.0, -6.0, 0.0]) - p)
-        fwd = unit(mix(unit(v), unit(to + np.array([0.20, 0, 0.95])), min(1.0, 1.25 * slow)))
-        pose = Pose(flap=f, time=t, sweep=0.42 - 0.34 * slow, lift=8 + 6 * slow, beat=1.0 - 0.25 * slow, mouth=0.9 * bump(t, 3.45, 0.18, 0.2), look=(0, -0.62 * slow))
-        return p, fwd, 0.25 * np.sin(t * 1.9), pose, 2.0
-    if 4.0 <= t < 7.1:
+    if 3.0 <= t < 7.4:
+        f = phase(t)
         p = crossing(t); v = crossing(t + 0.01) - crossing(t - 0.01)
-        slow = bump(t, 5.5, 0.55, 0.5)
-        pose = Pose(flap=f, time=t, sweep=0.58 - 0.16 * slow, lift=9, beat=1.0, look=(-0.55 * bump(t, 5.55, 0.35, 0.35), 0.0), mouth=0.7 * bump(t, 6.12, 0.15, 0.22))
-        return p, unit(v), -0.10 - 0.22 * slow, pose, 2.0
+        # Every stroke lifts it a little, and once it glances over.
+        p = p + np.array([0, 0, 0.045 * np.cos(f)])
+        pose = Pose(flap=f, time=t, sweep=0.50, lift=9, beat=1.0, look=(-0.45 * bump(t, 5.45, 0.42, 0.42), 0.0))
+        return p, unit(v), -0.12, pose, 2.0
     if t >= NOVA + 0.9:
         grow = ramp(t, NOVA + 0.95, WINGS - 0.15)
         up_ = ss(t, WINGS - 0.6, WINGS)
@@ -108,25 +99,17 @@ def around(down, turn, dist, at=(0, 0, 0)):
     return np.asarray(at, float) + dist * np.array([np.sin(a) * np.cos(b), -np.cos(a) * np.cos(b), np.sin(b)])
 
 
-SHOTS = [("Der Funke", 0.0, 2.0), ("Aus der Tiefe", 2.0, 4.0), ("Durchs Bild", 4.0, 7.0), ("Die Glut bleibt", 7.0, OPEN), ("Die Singularität", OPEN, NEAR), ("Sie frisst", NEAR, FALL),
+SHOTS = [("Schwarz", 0.0, 1.6), ("Flügelschläge", 1.6, 4.0), ("Einmal durchs Bild", 4.0, 7.0), ("Die Glut bleibt", 7.0, OPEN), ("Die Singularität", OPEN, NEAR), ("Sie frisst", NEAR, FALL),
          ("Kollaps und Stille", FALL, NOVA), ("Explosion", NOVA, BIRTH), ("Wiedergeburt", BIRTH, DROP), ("Der Drop", DROP, LEAVE), ("Abflug", LEAVE, END)]
 
 
 def camera(t):
-    if t < 4.0:
-        eye = np.array([0.25 * np.sin(t * 0.7), -6.0 + 0.10 * t, 0.02 + 0.05 * np.sin(t * 0.9)])
-        to = eye + np.array([-0.02, 1.0, -0.005])
-        if t > 1.9:
-            p = coming(min(t, 3.55))
-            d = unit(p - eye)
-            to = eye + unit(mix([-0.02, 1.0, -0.005], d, 0.80 * ss(t, 1.9, 2.7)))
-        return eye + shake(t, 0.05 * ss(t, 3.55, 3.95)), to, 44, 0.05 * np.sin(t * 0.8)
     if t < 7.0:
-        x = crossing(t)[0]
-        turn = curve(t, [(4.0, -34), (4.9, -20), (6.0, 30), (6.5, 38), (7.0, 30)])
-        mid = np.array([curve(t, [(4.0, -2.4), (4.9, -1.35), (6.0, 0.70), (6.4, 1.1), (7.0, 0.0)]), 0, 0.12 * (1 - ss(t, 6.4, 7.0))])
-        dist = curve(t, [(4.0, 5.6), (5.0, 3.9), (5.9, 3.7), (6.5, 4.6), (7.0, 5.4)])
-        return around(curve(t, [(4.0, 2), (5.5, 9), (7.0, 6)]), turn, dist, mid) + shake(t, 0.035 * bump(t, 6.45, 0.15, 0.3)), mid, 40, -0.05 + 0.03 * np.sin(t)
+        # Beside the way and a little below; it rises, turns after the phoenix and settles.
+        turn = curve(t, [(2.5, -13), (4.0, -11), (5.4, 4), (6.5, 27), (7.0, 30)])
+        mid = np.array([curve(t, [(2.5, -0.45), (4.0, -0.40), (5.4, 0.10), (7.0, 0.0)]), 0, 0.10 * (1 - ss(t, 6.0, 7.0))])
+        dist = curve(t, [(2.5, 4.9), (4.0, 4.8), (5.4, 4.5), (7.0, 5.4)])
+        return around(curve(t, [(2.5, -20), (4.0, -18), (5.4, -9), (7.0, 6)]), turn, dist, mid), mid, 40, 0.02 * np.sin(t * 0.9) * (1 - ss(t, 6.0, 7.0))
     if t < 11.0:
         turn = curve(t, [(7.0, 30), (8.6, 14), (11.0, -16)])
         down = curve(t, [(7.0, 6), (8.4, 26), (9.6, 24), (11.0, 12)])
@@ -177,12 +160,15 @@ def ball(n):
     return v / np.linalg.norm(v, axis=1)[:, None]
 
 
-# The first sparks.
+# The first sparks: what the wind of the wings carries ahead.
 N0 = 70
-SP = dict(p=np.column_stack([R.uniform(-5, 1.5, N0), R.uniform(-4.9, 3.5, N0), R.uniform(-1.6, 1.4, N0)]), v=np.column_stack([R.uniform(0.35, 1.2, N0), R.uniform(-0.1, 0.1, N0), R.uniform(0.0, 0.25, N0)]),
+_x, _y, _z = R.uniform(0, 1, N0), R.uniform(0, 1, N0), R.uniform(0, 1, N0)
+_f, _s, _u = R.uniform(0, 1, N0), R.uniform(-1, 1, N0), R.uniform(0, 1, N0)
+_g = (_x * 37.7 + _f * 61.3) % 1.0         # as good as drawn anew: how far out a spark starts has nothing to do with how fast it is
+SP = dict(t=3.15 + 0.75 * _x, p=np.column_stack([-4.3 - 0.9 * _g, -1.5 + 2.8 * _y, -0.95 + 2.1 * _z]), v=np.column_stack([1.5 + 3.4 * _f ** 1.5, 0.25 * _s, 0.10 + 0.35 * _u]),
           s=R.uniform(0.008, 0.020, N0), a=ball(N0), w=R.uniform(1, 5, N0), q=R.uniform(0, 6.28, N0))
 
-# What the wings lose on the way: first towards the lens, then through the picture.
+# What the wings lose on the way.
 def emit(n, t0, t1, where, spread):
     tb = R.uniform(t0, t1, n)
     if where is crossing:
@@ -201,8 +187,8 @@ def emit(n, t0, t1, where, spread):
                 q=R.uniform(0, 6.28, n), life=R.uniform(0.5, 1.0, n), far=np.linalg.norm(p, axis=1), d=R.uniform(0, 1, n))
 
 
-T1 = emit(1500, 1.5, 4.0, coming, 1.15)
-T2 = emit(3000, 4.0, 7.05, crossing, 1.15)
+emit(1500, 1.5, 4.0, lambda q: np.array([q, 0.0, 0.0]), 1.15)      # an earlier opening drew these numbers: spent, so that all that follows stays as it was
+T2 = emit(3000, 3.56, 7.5, crossing, 1.15)
 
 
 def spiral(p0, t, start, dur, swirl=1.0):
@@ -279,6 +265,20 @@ def feed(t):
     heat = 0.80 - 0.62 * s ** 1.6 + 0.10 * np.sin(5 * FEED["a"])
     alpha = np.where(alive, np.clip(s * 9, 0, 1) * np.clip((r - 0.85) / 0.45, 0, 1), 0)
     return near(t, rows(q, FEED["s"], FEED["ax"], FEED["w"] * t, tint(heat), alpha, pull))
+
+
+def swallow(t, e):
+    """The collapse takes everything along that still circles around it: all of it falls into the shrinking hole."""
+    if t <= FALL or e is None:
+        return e
+    k, before = (1 - ramp(a, FALL, FALL + 0.80) ** 2.2 for a in (t, t - 0.03))
+    hole = 1 - ramp(t, FALL, FALL + 0.82) ** 2.6
+    e[:, 12:15] = e[:, 12:15] * k + e[:, 0:3] * (k - before)
+    long = np.linalg.norm(e[:, 12:15], axis=1)
+    e[:, 12:15] *= (np.minimum(long, 0.6) / np.maximum(long, 1e-6))[:, None]
+    e[:, 0:3] *= k
+    e[:, 11] *= np.clip((np.linalg.norm(e[:, 0:3], axis=1) - 0.85 * hole) / (0.45 * hole + 0.03), 0, 1)
+    return e[e[:, 11] > 0.01]
 
 
 # The bang.
@@ -361,20 +361,15 @@ BEHIND = _p + 0.75 * unit(_p - camera(WINGS + 0.12)[0]) + np.array([0, 0, 0.04])
 
 def embers(t):
     parts = []
-    if t < 4.3:
-        p = SP["p"] + SP["v"] * t * (1 + 1.2 * ss(t, 1.2, 3.0))
-        by = np.clip((np.linalg.norm(p - camera(t)[0], axis=1) - 0.35) / 0.5, 0, 1)
-        parts.append(rows(p, SP["s"], SP["a"], SP["w"] * t + SP["q"], tint(0.42 + 0.16 * np.sin(t * 6 + SP["q"])), by * ss(t, 0.25, 1.0)))
-        # The one it all begins with.
-        beat = bump(t, 0.03, 0.05, 0.28) + bump(t, 1.0, 0.05, 0.28)
-        hero = np.array([[-0.62 + 0.42 * t + 1.6 * ease_in(t, 1.3, 2.6, 2), -4.75, -0.06 + 0.05 * np.sin(t * 2)]])
-        parts.append(rows(hero, np.array([0.026 * (1 + 0.45 * beat) * ss(t, 0.0, 0.10)]), np.array([[0.5, 0.7, 0.6]]), np.array([t * 1.4]), tint(np.array([0.38 - 0.30 * min(1, beat)])), np.array([1.0])))
-    if 1.5 < t < 4.0:
-        parts.append(trail(T1, t, False))
-    if 4.0 <= t < 13.2:
+    if 3.1 < t < 7.4:
+        # The wind of the wings comes first and blows a few sparks in from the left.
+        age = np.maximum(0, t - SP["t"])
+        p = SP["p"] + SP["v"] * ((1 - np.exp(-1.15 * age)) / 1.15)[:, None] + np.column_stack([0 * age, 0 * age, 0.05 * np.sin(2.1 * age + SP["q"])])
+        parts.append(rows(p, SP["s"], SP["a"], SP["w"] * t + SP["q"], tint(0.30 + 0.16 * age / (0.6 + age) + 0.08 * np.sin(t * 7 + SP["q"])), np.clip(age * 9, 0, 1) * np.clip((3.4 - age) / 1.4, 0, 1)))
+    if 3.5 <= t < 13.2:
         parts.append(trail(T2, t, True))
-    if 8.3 < t < 13.3:
-        parts.append(feed(t))
+    if 8.3 < t < FALL + 0.82:
+        parts.append(swallow(t, feed(t)))
     if t > 15.0:
         parts.append(near(t, bang(t), 0.7))
     if t > WINGS:
@@ -394,21 +389,16 @@ def look(t, stage=4):
     k = Look(stage=stage)
     low = (0.5, -0.12, 1.0, 0.62)      # the glow from below, as in 4.3
     if t < 7.0:
-        k.glows = [(*low, 0.30, 0.045, 0.02, 0.75 * ss(t, 0.2, 2.4))]
+        # Black until the light of the phoenix reaches the edge of the picture; it swells with every stroke.
+        k.glows = [(*low, 0.30, 0.045, 0.02, 0.75 * ss(t, 3.4, 5.0))]
         b = bird(t)
         if b:
             x, y = project(t, b[0])
-            size = b[3]
-            far = max(0.6, np.linalg.norm(b[0] - camera(t)[0]))
-            r = min(1.5, 2.6 / far)
-            k.glows.append((x, y, r, r, 0.42, 0.15, 0.03, 0.55))
-            if t < 4.0:
-                k.glows.append((x, y, 0.12 + 0.2 * r, 0.12 + 0.2 * r, 1.0, 0.62, 0.22, 0.5 * (1 - ss(t, 2.4, 2.9))))
+            r = min(1.5, 2.6 / max(0.6, np.linalg.norm(b[0] - camera(t)[0])))
+            k.glows.append((x, y, r, r, 0.42, 0.15, 0.03, (0.44 + 0.20 * stroke(t)) * ss(t, 3.0, 3.6)))
         k.aura = 0.85
-        k.exposure = 0.0
-        k.flare = 0.4 + 0.5 * bump(t, 2.2, 0.5, 0.4)
-        if 6.2 < t < 7.0:
-            k.shock = (0.62, 0.52, 1.5 * ramp(t, 6.2, 6.8), 0.5 * (1 - ramp(t, 6.2, 6.8)))
+        k.flare = 0.4
+        k.black = 1 - ss(t, 2.5, 3.1)      # not even the grain of the film
     elif t < 13.0:
         k.glows = [(*low, 0.30, 0.045, 0.02, 0.75 * (1 - ss(t, 7.2, 8.6)))]
         size = 0.0
@@ -476,7 +466,7 @@ def project(t, p):
 
 def shutter(t):
     """How long the shutter stays open and how many pictures it takes."""
-    fast = max(ss(t, 3.5, 3.75) if t < 4.0 else 0, ss(t, 6.05, 6.35) * (1 - ss(t, 7.0, 7.01)), bump(t, 4.15, 0.2, 0.35) if t >= 4.0 else 0, bump(t, WINGS, 0.08, 0.2), bump(t, LEAVE + 0.3, 0.25, 0.5))
+    fast = max(ss(t, 6.55, 6.8) * (t < 7.0), bump(t, WINGS, 0.08, 0.2), bump(t, LEAVE + 0.3, 0.25, 0.5))
     return (0.028 * fast, 5) if fast > 0.12 else (0.0, 1)
 
 
@@ -511,3 +501,8 @@ def picture(studio, t, grade="B", stage=4, blur=True):
         size = 1 / (2 * np.tan(np.radians(fov) / 2) * far)
         k.aura_reach = float(np.clip(0.40 * size * (0.75 + 0.05 * min(speed, 8)), 0.015, 0.34))
     return studio.shot([moment(q, grade) for q in ts], k, t, pixel=GRADES[grade].pixel)
+
+
+def game(t):
+    """How much of the game's picture is left before the film begins: it turns black first of all."""
+    return 1 - ss(t, 0.1, 0.8)

@@ -200,6 +200,28 @@ def whoosh(rise, fall, low, high, seed=1, pan=(-0.6, 0.6), power=2.2):
     return out / np.abs(out).max()
 
 
+def wingbeat(seed=1, hard=1.0, up=1.0):
+    """One beat of a great wing; the stroke is at its hardest 0.11 s after the start. Air that is pressed away (most of it
+    between 90 and 700 Hz), the weight behind it, the flutter of the feathers, and the lighter way up."""
+    r = np.random.default_rng(seed)
+    n = int(1.15 * SR); t = np.arange(n) / SR
+    u = t / (0.11 * r.uniform(0.92, 1.08))
+    down = (u * np.exp(1 - u)) ** 1.35
+    back = np.exp(-((t - 0.49) / 0.075) ** 2)
+    air = r.normal(size=(n, 2)) * 0.55 + r.normal(size=(n, 1)) * 0.85
+    flutter = band(r.normal(size=(n, 1)), 22, 48, 1)[:, 0]; flutter = 1 + 0.42 * np.clip(flutter / flutter.std(), -1.8, 1.8)
+    out = np.zeros((n, 2))
+    for f, a_, b_ in ((62, -11, -30), (120, -1, -21), (215, 0, -14), (380, -0.5, -10), (680, -3, -9), (1200, -7, -10), (2200, -11.5, -13), (4200, -16, -17), (8200, -21, -22)):
+        x = band(air, f * 0.72, f * 1.39, 2); x /= np.sqrt((x ** 2).mean())
+        tight = 1 + 0.16 * np.log2(f / 120)         # the high parts are heard only while the wing is fast
+        shape = db(a_) * hard ** (0.15 * max(0, np.log2(f / 120))) * down ** tight + db(b_) * up * back
+        out += x * (shape * (flutter if f > 250 else 1.0))[:, None]
+    sink = 52 + 74 * np.exp(-t / 0.055)
+    weight = np.sin(2 * np.pi * np.cumsum(sink) / SR) * down ** 1.2
+    out += 0.52 * weight[:, None]
+    return out * np.minimum(1, t / 0.004)[:, None] * np.clip((1.15 - t) / 0.2, 0, 1)[:, None] / np.abs(out).max()
+
+
 def heart(hard=1.0):
     out = np.zeros((int(1.1 * SR), 2))
     put(out, boom(74, 41, 0.035, 0.13, 0.10, 1.2, 21), 0.0, 1.0 * hard)

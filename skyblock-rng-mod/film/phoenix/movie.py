@@ -9,7 +9,7 @@ import film
 total = int(film.END * FPS)
 if sys.argv[6] in ("part", "piece"):
     from render import Studio
-    from titles import overlay
+    from titles import overlay, before
     i, n = (int(sys.argv[7]), int(sys.argv[8])) if sys.argv[6] == 'part' else (0, 1)
     # By weight: some pictures take longer than others.
     ts = np.arange(total) / FPS
@@ -26,7 +26,7 @@ if sys.argv[6] in ("part", "piece"):
         t = f / FPS
         im = s.read(film.picture(s, t, grade, stage)).copy()
         if stage >= 2:
-            im = overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.02)
+            im = before(overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.02), film.game(t))
         out.stdin.write(im.tobytes())
         if k % 40 == 0:
             print(i, f"{k}/{len(mine)}", round(time.time() - a), "s", flush=True)
