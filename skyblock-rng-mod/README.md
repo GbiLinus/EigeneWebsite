@@ -276,7 +276,7 @@ Der lange Film dauert rund 30 Sekunden und ist echtes 3D. Das Spiel rechnet jede
 
 Bild und Musik sind auf den Schlag genau zueinander geschnitten. Deshalb läuft der Film immer in seinem eigenen Tempo; die Einstellung „Dauer“ ändert ihn nicht. Die Rücktaste blendet ihn jederzeit aus.
 
-Der Phönix besteht aus 416 Kästen, jeder mit eigenen Pixeln, durch die Flammen laufen. Dazu kommen bis zu 5000 Stücke Glut, die sich gegenseitig, den Vogel und das Loch richtig verdecken. Für die Singularität biegt ein Shader die Lichtstrahlen wirklich um das Loch, ein zweiter lässt die Flammen an den Federn entlangziehen. Sinkt die Bildrate, spart der Film von selbst: zuerst an Lichtreflexen und Kantenglättung, dann an Strahlen und Glut. Ist der Film-Look aus, zeichnet die Mod denselben Film ohne Shader. Musik, Flügelschläge und Schrei sind eigene Stücke. Wie der Film entstanden ist, steht in [`film/phoenix`](film/phoenix/README.md).
+Der Phönix besteht aus 416 Kästen, jeder mit eigenen Pixeln, durch die Flammen laufen. Dazu kommen bis zu 3000 Stücke Glut, die sich gegenseitig, den Vogel und das Loch richtig verdecken. Für die Singularität biegt ein Shader die Lichtstrahlen wirklich um das Loch, ein zweiter lässt die Flammen an den Federn entlangziehen. Sinkt die Bildrate, spart der Film von selbst: zuerst an Lichtreflexen und Kantenglättung, dann an Strahlen und Glut. Ist der Film-Look aus, zeichnet die Mod denselben Film ohne Shader. Musik, Flügelschläge und Schrei sind eigene Stücke. Wie der Film entstanden ist, steht in [`film/phoenix`](film/phoenix/README.md).
 
 ### Regeln
 
@@ -833,7 +833,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.5.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.6.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -844,7 +844,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.5.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.6.jar`.
 
 ### Bilder aus Blender
 
