@@ -10,7 +10,7 @@ SHOTS = [
  ("schrei", 0, 1.4, 4.2, "Schrei und Pause",
   "Im Schwarzen schreit der Phönix, ein einziges Mal. Der Schrei hallt nach und verklingt, dann ist knapp eine Sekunde lang gar nichts zu hören. Zu sehen ist hier nichts, deshalb zeigt das Bild den Ton: links der Schrei, dann die Pause, dann die ersten Flügelschläge.",
   "Steht still.",
-  "Der Schrei eines echten Bussards, langsamer und tiefer gemacht, mit einer zweiten Stimme eine Oktave darunter. So klingt er nach einem riesigen Vogel."),
+  "Ein hoher, singender Ruf: Er schwingt sich schnell hinauf, hält den Ton zitternd und sinkt langsam herab, passend zur Tonart der Musik. Der Klang kommt von einem echten Pfau, dazu die Schärfe eines Bussards und ein Schimmer wie von geriebenem Glas."),
  ("fluegel", 2, 4.2, 6.0, "Flügelschläge",
   "Es bleibt schwarz, aber jetzt kommt er: zwei Flügelschläge, der zweite näher als der erste. Dann weht der Wind von links die ersten Funken ins Bild, und am Rand wird es warm.",
   "Steht still und wartet.",
@@ -40,7 +40,7 @@ SHOTS = [
   "Wird zurückgeworfen, wackelt und fängt sich.",
   "Tief und breit statt hart: eine große weiche Trommel, ein Chorakkord, ein langes Grollen. Dann wird es schnell wieder still."),
  ("wiedergeburt", 9, 18.5, 22.5, "Wiedergeburt",
-  "Schnitt ganz nah heran. Der Phönix baut sich Block für Block selbst zusammen, vom Herzen nach außen: Körper, Kopf, Schweif, zuletzt die Schwingen. Jeder Block fliegt weißglühend an seinen Platz, rastet ein und kühlt ins Orange ab. Bei 20,5 s reißt er die Flügel hoch zum V aus 4.3. Ein Feuerstoß fegt alles aus dem Bild, er hebt den Kopf und schreit.",
+  "Schnitt ganz nah heran. Der Phönix baut sich Block für Block selbst zusammen, vom Herzen nach außen: Körper, Kopf, Schweif, zuletzt die Schwingen. Jeder Block fliegt weißglühend an seinen Platz, rastet ein und kühlt ins Orange ab. Bei 20,5 s reißt er die Flügel hoch zum V aus 4.3. Ein Feuerstoß fegt alles aus dem Bild, er hebt den Kopf und ruft noch einmal, jetzt in Dur.",
   "Kreist von schräg unten nach vorn und weicht dabei zurück, bis der ganze Vogel im Bild steht.",
   "Jeder Block klickt leise, erst einzeln, dann als Schauer. Ein Horn ruft, und auf den Flügelschlag kommt das Thema in Dur: Geigen, Hörner und Chor, warm statt laut."),
  ("drop", 10, 22.5, 28.5, "Der Drop",
@@ -54,7 +54,7 @@ SHOTS = [
 ]
 STAGES = [("Blöcke", "Das reine Modell: 416 einzelne Kästen, echt dreidimensional."), ("Farben", "Hitze von Weiß bis Dunkelrot, Pixel für Pixel auf jedem Block."), ("Licht", "Glut von unten, Gegenlicht, Schatten. Dunkles Gelb wird orange, nie grünlich."),
           ("Feuer", "Die Feuer-Aura leckt um jede Feder, wie im jetzigen Film."), ("Entwurf", "Strahlen, Leuchten, Linse und Filmkorn. So weit ist der Film oben.")]
-GRADES = [("A", "Fein", "748 Blöcke", "Dünne Federn, am nächsten an 4.3, aber weniger Minecraft."), ("B", "Blockig", "416 Blöcke", "Klar aus Blöcken, die Figur bleibt elegant. Mein Vorschlag, so läuft der Film oben."), ("C", "Sehr blockig", "204 Blöcke", "Wie ein großes Minecraft-Mob. Kräftig, aber im Flug gröber.")]
+GRADES = [("A", "Fein", "748 Blöcke", "Dünne Federn, am nächsten an 4.3, aber weniger Minecraft."), ("B", "Blockig", "416 Blöcke", "Klar aus Blöcken, die Figur bleibt elegant. So kommt er in die Mod."), ("C", "Sehr blockig", "204 Blöcke", "Wie ein großes Minecraft-Mob. Kräftig, aber im Flug gröber.")]
 MARKS = [(1.4, "Schrei"), (3.4, "Pause"), (4.3, "Erster Flügelschlag"), (6.0, "Thema in Moll"), (11.0, "Der Ring zündet"), (15.84, "Stille"), (17.0, "Explosion"), (20.5, "Thema in Dur"), (28.5, "Schlussakkord")]
 
 e = html.escape
@@ -63,7 +63,7 @@ def wipe(a, b, alt, x=44, lazy=True, raw="Rohmodell"):
     l = ' loading="lazy"' if lazy else ""
     return f'''<div class="wipe" style="--x:{x}%"><img src="{b}.webp" width="1280" height="720" alt="{e(alt)}, Entwurf"{l}><img class="raw" src="{a}.webp" width="1280" height="720" alt="{e(alt)}, {raw}"{l}><i></i><input type="range" min="0" max="100" value="{x}" aria-label="{e(alt)}: {raw} und Entwurf vergleichen"></div>'''
 
-SOUND = '<img src="ton.webp" width="1280" height="720" alt="Der Ton der ersten sechs Sekunden als Bild: ein langer, leicht fallender Schrei, eine leere Lücke, dann breite Flügelschläge" loading="lazy">'
+SOUND = '<img src="ton.webp" width="1280" height="720" alt="Der Ton der ersten sechs Sekunden als Bild: ein heller Ruf, der aufsteigt und langsam fällt, eine leere Lücke, dann breite Flügelschläge" loading="lazy">'
 strip = "".join(f'<button type="button" data-t="{a}" data-end="{b}"><img src="{f"t{n:02d}" if n else "ton_klein"}.webp" width="320" height="180" alt=""><span>{e(name)}</span><small>{num(a)} s</small></button>' for (_, n, a, b, name, *_r) in SHOTS)
 story = "".join(f'''<article id="{i}">{wipe(f"s{n:02d}_0", f"s{n:02d}_4", name, {2: 3, 7: 40, 10: 26}.get(n, 44), n > 1, "Spielbild" if n == 1 else "Rohmodell") if n else SOUND}<div><h3>{e(name)}</h3><p class="when"><button type="button" data-t="{a}">{num(a)} bis {num(b)} s ansehen</button></p><p>{e(pic)}</p><dl><dt>Kamera</dt><dd>{e(cam)}</dd><dt>Ton</dt><dd>{e(snd)}</dd></dl></div></article>''' for (i, n, a, b, name, pic, cam, snd) in SHOTS)
 stages = "".join(f'<button type="button" aria-pressed="{"true" if k == 4 else "false"}" data-s="{k}"><img src="stufe_{k}.webp" width="1280" height="720" alt="Der Phönix in Stufe {k + 1}: {e(a)}" loading="lazy"><b>{e(a)}</b><span>{e(b)}</span></button>' for k, (a, b) in enumerate(STAGES))
@@ -81,7 +81,7 @@ page = f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Phönix-Film Konzept</title>
-<meta name="claude:search" content="Konzept und Storyboard für den neuen Phönix-Film der Minecraft-Mod RNG Drop FX. Oben läuft der dritte Entwurfsfilm mit Schrei, Flügelschlägen und ruhiger Orchestermusik, darunter stehen alle zwölf Einstellungen mit Bild, Kamera und Ton. Ein Schieber zeigt an jedem Bild das rohe Blockmodell und den Entwurf. Schwarz, Feuerrot und Gold; auch Animatic, Previs oder Regiebuch genannt.">
+<meta name="claude:search" content="Konzept und Storyboard für den neuen Phönix-Film der Minecraft-Mod RNG Drop FX. Oben läuft der vierte Entwurfsfilm mit Schrei, Flügelschlägen und ruhiger Orchestermusik, darunter stehen alle zwölf Einstellungen mit Bild, Kamera und Ton. Ein Schieber zeigt an jedem Bild das rohe Blockmodell und den Entwurf. Schwarz, Feuerrot und Gold; auch Animatic, Previs oder Regiebuch genannt.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+25&family=Rubik:wght@400;500;600&display=swap">
@@ -164,10 +164,10 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <header class="band top"><div class="in">
 <div class="hero">
 <div>
-<h1>Phönix: Entwurf&nbsp;3</h1>
-<p>Neu ist der Ton: Im Schwarzen schreit der Phönix, dann kommt eine kurze Pause, dann fliegt er ins Bild. Die Flügelschläge sind ganz neu gemacht. Bilder und Musik sind geblieben.</p>
+<h1>Phönix: Entwurf&nbsp;4</h1>
+<p>Neu ist der Schrei: hell, singend und klagend statt rau. Alles andere ist geblieben, wie es war.</p>
 <dl class="facts"><dt>Sekunden</dt><dd>30,5</dd><dt>Einstellungen</dt><dd>12</dd><dt>Blöcke im Vogel</dt><dd>416</dd></dl>
-<p><a href="#entscheiden">Was ich von dir brauche</a></p>
+<p><a href="#entscheiden">So geht es weiter</a></p>
 </div>
 <video id="film" src="film.mp4" poster="poster.webp" controls playsinline preload="metadata" width="1280" height="720" aria-label="Entwurfsfilm mit Ton"></video>
 </div>
@@ -194,7 +194,7 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <div><h3>Kommt neu dazu</h3><ul><li>Echtes 3D: Die Kamera fliegt um ihn herum, nichts ist ein flaches Bild</li><li>Er baut sich nach der Explosion Block für Block selbst zusammen</li><li>Die Feuer-Aura aus dem jetzigen Film, passend zu jeder Bewegung</li><li>Seine Spur wird zum Futter der Singularität und die Singularität zu ihm</li></ul></div></div>
 </div></section>
 <section class="band" id="blockig"><div class="in">
-<h2>Wie blockig soll er sein?</h2>
+<h2>Wie blockig er ist</h2>
 <p class="lead">Dreimal derselbe Moment aus dem Flug, nah herangeholt. Links vom Regler das rohe Modell.</p>
 <div class="three">{grades}</div>
 </div></section>
@@ -217,10 +217,9 @@ figure{{margin:0}}figcaption{{margin-top:10px;font-size:16px}}figcaption b{{font
 <li>Überspringen geht wie bisher mit der Rücktaste.</li></ul>
 </div></section>
 <section class="band end" id="entscheiden"><div class="in">
-<h2>Was ich von dir brauche</h2>
-<p class="lead">Danach baue ich den Film fertig ins Spiel.</p>
-<ul class="ask"><li><h3>Passt der Schrei?</h3><p>Er kann höher, tiefer, länger oder leiser sein, und auch die Pause danach lässt sich kürzer oder länger machen.</p></li><li><h3>Klingen die Flügel richtig?</h3><p>Sag mir, ob sie schwerer, luftiger, lauter oder leiser sein sollen.</p></li><li><h3>Wie blockig?</h3><p>A, B oder C. Sagst du nichts dazu, nehme ich B.</p></li></ul>
-<p class="answer">Wenn alles passt, reicht im Chat: „go“.</p>
+<h2>So geht es weiter</h2>
+<p class="lead">Ablauf, Flügel und Musik passen, der Vogel hat 416 Blöcke. Jetzt baue ich den Film in die Mod ein.</p>
+<ul class="ask"><li><h3>Der Schrei</h3><p>Er kann noch höher, tiefer, länger oder leiser werden. Sag es im Chat, das geht auch nach dem Einbau.</p></li></ul>
 </div></section>
 </main>
 <script>

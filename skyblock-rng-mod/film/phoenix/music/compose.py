@@ -281,8 +281,8 @@ if WHICH == "C":
     put(x, band(riser(1.5, 9, 261.6, 1.0), None, 3600, 1), 17.0, 0.13)
     put(x, crash(2.4, 900, 57)[::-1][-int(1.35 * SR):], 17.15, 0.12)
     put(x, boom(110, 36.7, 0.10, 0.9, 0.10, 1.2, 47), 18.5, 0.44); put(x, crash(3.4, 800, 58), 18.5, 0.13)
-    call = band(np.vstack([voices.scream(0.60), np.zeros((SR, 2))]), 420, 4200, 1)
-    put(x, 0.35 * call + wash(call, HALL) * 0.5, 18.62, 0.085)                # the same voice as at the beginning, from far away
+    call = band(np.vstack([voices.scream(voices.JOY), np.zeros((SR, 2))]), 420, 4200, 1)
+    put(x, 0.35 * call + wash(call, HALL) * 0.5, 18.62, 0.085)                # the same call as at the beginning, now in major, from far away
     bell_run(split("F5 A5 C6 F6"), 20.5, 0.07, x, 0.05); bell_run(split("D6 G6 B6 D7"), 22.5, 0.09, x, 0.035)
     put(x, crash(2.8, 850, 60), 22.5, 0.07); put(x, crash(2.6, 900, 61)[::-1][-int(1.3 * SR):], 25.2, 0.13)
     put(x, boom(110, 36.7, 0.13, 1.3, 0.10, 1.2, 48), 26.5, 0.50); put(x, crash(3.8, 700, 62), 26.5, 0.15); put(x, tamtam(5.0, 93), 26.5, 0.15)

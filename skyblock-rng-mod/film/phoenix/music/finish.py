@@ -95,7 +95,7 @@ if __name__ == "__main__":
     out["A"] = limit(out["A"] + wings * (T < 10.0)[:, None], -1.2); out["C"] = limit(out["C"] + wings * (T > 15.0)[:, None], -1.2)
     total = limit(sum(out.values()), -1.0)
     # The film stands still in the black: there the phoenix cries, and then for a moment there is nothing at all.
-    call = voices.cry_in(hall(3.4, 0.6, 31, 0.045, 1.5)); call *= db(CALL - moment_(np.vstack([call, np.zeros((SR, 2))]), 0.3).max())
+    call = voices.cry_in(hall(3.4, 0.45, 31, 0.045, 1.5)); call *= db(CALL - moment_(np.vstack([call, np.zeros((SR, 2))]), 0.3).max())
     at = int(film.HOLD * SR); total = np.vstack([total[:at], np.zeros((int(film.WAIT * SR), 2)), total[at:]])
     put(total, call, film.CRY); total = limit(total, -1.0)
     end = 31.0 + film.WAIT; cut = int(end * SR)

@@ -1,5 +1,5 @@
 """The phoenix's wings and its cry. Both are put together out of real recordings that are in the public domain (CC0, see
-recordings/README.md): heavy cloth swung like a wing, and the call of a red-tailed hawk, slowed down until it is huge."""
+recordings/README.md): heavy cloth swung like a wing, and the calls of a peacock and a hawk, which sing a melody of their own."""
 import os
 import subprocess
 import tempfile
@@ -76,13 +76,22 @@ def wing(i, near=1.0, back=1.0, big=1.0):
     return out
 
 
-def pitched(x, share):
-    """The same sound at another pitch and as long as before."""
+def stretched(x, share):
+    """The same sound at the same pitch, so many times as long."""
     a, b = tempfile.mktemp(suffix=".wav"), tempfile.mktemp(suffix=".wav")
     soundfile.write(a, x / np.abs(x).max() * 0.8, SR, subtype="FLOAT")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", a, "-af", f"rubberband=pitch={share}:formant=shifted:transients=smooth", "-c:a", "pcm_f32le", b], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", a, "-af", f"rubberband=tempo={1 / share}:transients=smooth:window=long", "-c:a", "pcm_f32le", b], check=True)
     y = soundfile.read(b)[0]; os.unlink(a); os.unlink(b)
-    return y[:len(x)] if len(y) >= len(x) else np.pad(y, (0, len(x) - len(y)))
+    return y
+
+
+def pitch_of(x, low, high, hop=480, n=4096):
+    """The keynote of a clear voice, a hundred times a second."""
+    f = np.fft.rfftfreq(n * 4, 1 / SR); near = (f > low) & (f < high); out = []
+    for c in range(0, len(x), hop):
+        s = np.pad(x, n)[c + n // 2:c + n // 2 + n] * np.hanning(n)
+        out.append(f[near][np.abs(np.fft.rfft(s, n * 4))[near].argmax()])
+    return np.arange(len(out)) * hop / SR, signal.medfilt(out, 9)
 
 
 def even(x, much=0.55, long=0.05):
@@ -91,24 +100,55 @@ def even(x, much=0.55, long=0.05):
     return x / (e / e.max() + 0.03) ** much
 
 
-def scream(rate=0.56):
-    """The cry of the phoenix, dry: about one and a third seconds, from high up slowly falling."""
-    n = int(0.90 * SR); hawk = recording("hawk")
-    main = ends(even(slower(hawk[n:2 * n], rate)), 0.03, 0.30)
-    other = ends(even(slower(hawk[2 * n:3 * n], rate * 0.985)), 0.05, 0.35)      # a second throat, a little beside the first
-    far = ends(even(band(slower(recording("hawk_far"), rate * 1.18), 1100, None, 2)), 0.05, 0.4)
-    deep = pitched(main, 0.5)
+def sung(x, low, high, tune, t):
+    """Lets a bird sing another melody: its voice runs faster or slower from moment to moment, until it has the pitch `tune`."""
+    at, have = pitch_of(x, low, high)
+    where, out = 0.12, np.empty(len(t)); step = 48                 # a thousand times a second
+    for i in range(0, len(t), step):
+        out[i:i + step] = where + np.arange(min(step, len(t) - i)) / SR * (speed := tune[i] / np.interp(where, at, have))
+        where += step / SR * speed
+    return np.interp(out * SR, np.arange(len(x)), x, 0, 0)
+
+
+# What it sings: (seconds, hertz). Out of the depth up to a high note, held, then falling slowly: a lament in D minor.
+# After the rebirth it is the same call in D major, and it ends higher than it began.
+LAMENT = [(0.0, 740), (0.07, 988), (0.17, 1397), (0.62, 1397), (0.86, 1319), (1.16, 1175), (1.62, 880)]
+JOY = [(0.0, 880), (0.07, 1175), (0.17, 1480), (0.50, 1480), (0.66, 1319), (0.86, 1319), (1.02, 1480), (1.62, 1760)]
+
+
+def scream(song=LAMENT):
+    """The cry of the phoenix, dry: a clear, high, singing call, more a lament than a screech. Its body is the call of a
+    peacock, the edge that of a hawk, and a few tones like rubbed glass make it something that no bird can sing."""
+    from scipy.interpolate import PchipInterpolator
+    long = song[-1][0]; t = np.arange(int((long + 0.02) * SR)) / SR
+    tune = np.exp(PchipInterpolator([p[0] for p in song], np.log([p[1] for p in song]))(np.minimum(t, long)))
+    r = np.random.default_rng(77)
+    slow = lambda f: (lambda x: x / np.abs(x).max())(band(r.normal(size=(len(t), 1)), None, f, 1)[:, 0])
+    breath = slow(7)
+    much = np.interp(t, [0.22, 0.55, long], [0, 1, 1])
+    tune = tune * 2 ** ((much * 0.48 * np.sin(2 * np.pi * np.cumsum(5.6 + 0.8 * t) / SR) + 0.22 * slow(9)) / 12)       # it trembles while it holds the note, and is never quite still
+    shape = np.interp(t, [0, 0.03, 0.09, 0.18, 0.60, 1.15, long], [0, 0.62, 0.86, 1.0, 0.90, 0.60, 0.0]) ** 1.15 * (1 + 0.16 * slow(11))
     level = lambda x: x / (np.sqrt((x ** 2).mean()) + 1e-9)
-    out = np.zeros((int(1.75 * SR), 2))
-    add(out, level(main), 0.02, 1.0)
-    add(out, level(other), 0.035, 0.30, -0.5); add(out, level(far), 0.03, 0.22, 0.5)
-    add(out, level(band(deep, 180, 2600, 1)), 0.02, 0.62)                                # an octave lower: the size of the bird
-    out = np.tanh(out * 0.55) / 0.55
-    out = shelf(bell(bell(out, 2900, -4.0, 0.9), 700, 2.0, 0.8), 5200, -5.0)             # full instead of shrill
+    bird = band(stretched(recording("peacock"), 5.6), 420, None, 2)
+    voice = level(even(sung(bird, 560, 900, tune, t), 0.8) * shape)
+    n = int(0.90 * SR); hawk = stretched(recording("hawk")[n:2 * n], 3.2)
+    edge = level(band(even(sung(hawk, 1100, 1750, tune * 1.0, t), 0.8), 1800, 9000, 1) * shape * np.interp(t, [0, 0.12, 0.5, long], [1.0, 1.0, 0.45, 0.3]))
+    out = np.zeros((int((long + 0.35) * SR), 2))
+    add(out, voice, 0.02, 1.0); add(out, edge, 0.02, 0.17)
+    # The same voice a hair beside itself on both sides: wide, and as if several throats sang.
+    for side, cents, late in ((-0.8, -9, 0.013), (0.8, 8, 0.019)):
+        add(out, level(even(sung(bird, 560, 900, tune * 2 ** (cents / 1200), t), 0.8) * shape), 0.02 + late, 0.26, side)
+    # Rubbed glass: a few pure tones above the voice that come in late and stay longest.
+    for k, much, side in ((1, 0.20, 0.0), (2, 0.24, -0.5), (3, 0.12, 0.5), (4, 0.06, -0.2)):
+        p = 2 * np.pi * np.cumsum(tune * k * (1 + 0.0012 * side)) / SR
+        glow = np.interp(t, [0.08, 0.45, 1.25, long], [0, 0.8, 0.8, 0]) * (1 + 0.25 * breath)
+        add(out, np.sin(p) * glow, 0.02, much * np.sqrt(2), side)
+    out = shelf(bell(bell(band(out, 380, None, 2), 1450, -2.0, 1.0), 3400, -1.5, 0.9), 7500, -3.0)
+    out = np.tanh(out * 0.30) / 0.30
     return out / np.abs(out).max()
 
 
-def cry_in(room, x=None, dry=1.0, answer=0.34, echo=0.16, still=2.2):
+def cry_in(room, x=None, dry=1.0, answer=0.46, echo=0.16, still=2.3):
     """The cry in a wide dark space: its hall and two far walls that throw it back. After `still` seconds it is silent."""
     x = scream() if x is None else x
     y = np.vstack([x, np.zeros((int(1.6 * SR), 2))])
