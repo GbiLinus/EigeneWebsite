@@ -21,6 +21,7 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import dev.rngdropfx.RngDropFxClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
 
 /**
@@ -50,6 +51,9 @@ public final class Atlas {
 	private static final Map<String, Flipbook> BOOKS = new HashMap<>();
 	private static final Map<String, Plate> PLATES = new HashMap<>();
 	private static final Page COMMON;
+	/** Set once the sheet that everything uses was asked for. */
+	private static boolean started;
+	/** Whether the pipelines are ready. The game throws them away each time it reads its resources. */
 	private static boolean warm;
 	private static final ExecutorService READER = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "RNG Drop FX pictures");
@@ -260,10 +264,16 @@ public final class Atlas {
 
 	/** Hands sheets that were read to the graphics card (one per call) and takes back those not used for long. Render thread. */
 	public static void tick() {
-		if (!warm) {
+		if (!started) {
+			started = true;
+			COMMON.request();
+		}
+		// The mod's own shaders can be compiled once the loading screen has gone, and have to be again after the next one.
+		if (Minecraft.getInstance().gui.overlay() != null) {
+			warm = false;
+		} else if (!warm) {
 			warm = true;
 			Paint.warmUp();
-			COMMON.request();
 		}
 		boolean uploaded = false;
 		long now = System.nanoTime();
