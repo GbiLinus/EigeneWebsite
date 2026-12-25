@@ -1,6 +1,8 @@
-# Der neue Phönix-Film: Entwurf und Konzept
+# Der lange Phönix-Film: Entwurf und Konzept
 
-Hier entsteht der nächste Phönix-Film, bevor er in die Mod kommt. Das Spielbild wird schwarz, es ist kurz still, dann schreit der Phönix im Dunkeln. Nach einer knappen Sekunde Pause hört man seine Flügel näher kommen. Ein Phönix aus Blöcken nach dem Vorbild von 4.3 fliegt genau einmal von links nach rechts durchs Bild. Seine Glut bleibt in der Luft hängen, eine Singularität frisst sie, fällt in sich zusammen und explodiert, und er baut sich Block für Block wieder auf. Der Entwurf ist echtes 3D und nutzt die Shader der Mod. Was er zeigt, lässt sich also ins Spiel übertragen.
+Hier ist der lange Phönix-Film der Mod entstanden, zuerst als Entwurf in Python. Das Spielbild wird schwarz, es ist kurz still, dann schreit der Phönix im Dunkeln. Nach einer knappen Sekunde Pause hört man seine Flügel näher kommen. Ein Phönix aus Blöcken nach dem Vorbild von 4.3 fliegt genau einmal von links nach rechts durchs Bild. Seine Glut bleibt in der Luft hängen, eine Singularität frisst sie, fällt in sich zusammen und explodiert, und er baut sich Block für Block wieder auf. Der Entwurf ist echtes 3D und nutzt die Shader der Mod.
+
+Im Spiel rechnet die Mod denselben Film live. `PhoenixModel`, `PhoenixStory` und `PhoenixEmbers` sind Übertragungen von `model.py` und `film.py`, `PhoenixStudio` filmt sie mit Shadern, `PhoenixPainter` malt sie ohne. `PhoenixRebirthTest` vergleicht beide Fassungen mit den Zahlen aus `reference.py`. Wer hier an Kamera, Vogel oder Glut etwas ändert, muss es also dort nachziehen und die Zahlen neu schreiben.
 
 Nichts aus diesem Ordner landet in der Jar.
 
@@ -8,7 +10,9 @@ Nichts aus diesem Ordner landet in der Jar.
 | --- | --- |
 | `model.py` | Der Phönix als Kästen, in drei Stufen: A 748 Blöcke, B 416, C 204 |
 | `film.py` | Der ganze Film als Funktion der Zeit: Kamera, Flug, Glut, Licht |
-| `render.py` | Kleine Kopie des Filmstudios der Mod (moderngl). In `patch()` steht jede Änderung, die die Shader der Mod dafür brauchen |
+| `render.py` | Kleine Kopie des Filmstudios der Mod (moderngl), mit den Shadern der Mod |
+| `reference.py` | Schreibt `src/test/resources/phoenix_film.txt`: Kamera, Vogel, Licht und Glut zu 18 Zeiten, gegen die der Test der Mod prüft |
+| `sheets.py` | Filmt den Phönix für den kurzen Flug: einen Flügelschlag und einen Atemzug, als Bilder für `blender/pack.py` |
 | `titles.py` | Die Titel des Drops und das Spielbild am Anfang |
 | `shots.py` | Einzelne Momente als Bogen |
 | `stills.py` | Die Bilder der Konzeptseite |

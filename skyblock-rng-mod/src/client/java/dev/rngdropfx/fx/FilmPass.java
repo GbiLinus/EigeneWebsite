@@ -3,6 +3,7 @@ package dev.rngdropfx.fx;
 import java.nio.ByteBuffer;
 import java.util.Optional;
 
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
@@ -53,14 +54,23 @@ final class FilmPass {
 	 * @param blend how the result is laid over what the other picture already holds, or null to replace it
 	 */
 	FilmPass(String name, BlendFunction blend) {
+		this(name, name, blend, GpuFormat.RGBA8_UNORM);
+	}
+
+	/**
+	 * @param name   of the step itself, if its shader is used by several
+	 * @param shader of the fragment shader in {@code shaders/core}
+	 * @param format of the pictures it writes
+	 */
+	FilmPass(String name, String shader, BlendFunction blend, GpuFormat format) {
 		this.name = name;
 		pipeline = RenderPipeline.builder()
 				.withLocation(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "pipeline/" + name))
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 				.withVertexShader(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/film"))
-				.withFragmentShader(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/" + name))
+				.withFragmentShader(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/" + shader))
 				.withBindGroupLayout(NUMBERS)
-				.withColorTargetState(blend == null ? ColorTargetState.DEFAULT : new ColorTargetState(blend))
+				.withColorTargetState(new ColorTargetState(Optional.ofNullable(blend), format, ColorTargetState.WRITE_ALL))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)
 				.build();

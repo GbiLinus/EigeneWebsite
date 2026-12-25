@@ -90,7 +90,7 @@ public final class MenuShots implements FabricClientGameTest {
 							menu(client).preview().playPhoenix(dev.rngdropfx.command.RngCommands.phoenixSample(), 1, true);
 						});
 						context.waitTicks(20);
-						for (float time : new float[] {3.9F, 12.0F, 17.5F}) {
+						for (float time : new float[] {7.45F, 12.15F, 24.6F}) {
 							now.set(1_000_000_000L + (long) (time * 1.0E9F));
 							context.waitTicks(2);
 							context.takeScreenshot("menu-singularity-" + time);

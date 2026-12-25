@@ -2298,20 +2298,22 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			+ "\"extra\":[{\"text\":\"Ender Dragon\",\"color\":\"gold\",\"bold\":false},"
 			+ "{\"text\":\" (+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
 
-	/** The server's line for a Phoenix pet find, coloured roughly like Hypixel's. */
 	/** The long Phoenix film: off until its switch is on, then your drop plays it from the flight to the pet. */
 	private static void singularity(ClientGameTestContext context, TestSingleplayerContext world, String self) {
 		context.runOnClient(client -> {
-			check(!new RngConfig().phoenixSingularity, "the new Phoenix film is on before anybody chose it");
+			check(!new RngConfig().phoenixSingularity, "the long Phoenix film is on before anybody chose it");
 			RngConfig.get().setFullscreen(AnimationKind.PHOENIX, true);
 			RngConfig.get().phoenixSingularity = true;
 		});
 		world.getServer().runCommand(phoenixLine(self));
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(3);
-		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the switch did not choose the new Phoenix film");
+		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the switch did not choose the long Phoenix film");
+		// First the picture turns black and stays so until the phoenix has cried and its wings come near.
+		waitForPhase(context, "WINGS");
+		checkBlack(context.takeScreenshot("rngdropfx-40a-singularity-dark"));
 		waitForPhase(context, "FLIGHT");
-		context.waitTicks(64);
+		context.waitTicks(29);
 		checkNotBlack(context.takeScreenshot("rngdropfx-40b-singularity-flight"), IN_BLACK_SPACE);
 		waitForPhase(context, "BIRTH");
 		context.waitTicks(30);
@@ -2335,7 +2337,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
 			context.waitTicks(2);
 		}
-		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the new Phoenix film did not end");
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the long Phoenix film did not end");
 		// Its test command plays the film it names; the skip key ends it.
 		context.runOnClient(client -> client.player.connection.sendCommand("rngmation phoenix flight"));
 		context.waitTicks(4);
@@ -2346,12 +2348,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			client.player.connection.sendCommand("rngmation phoenix singularity");
 		});
 		waitForPhase(context, "FLIGHT");
-		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the command did not play the new film");
+		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the command did not play the long film");
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
-		context.waitTicks(3);
-		check("OUTRO".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the skip key did not end the new Phoenix film");
-		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
-		context.waitTicks(2);
+		// It fades out where it is, in half a second.
+		waitMillis(context, 900L);
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skip key did not end the long Phoenix film");
 	}
 
 	/** The mod speaks the language its button says, whatever the game speaks; and every area has a page. */

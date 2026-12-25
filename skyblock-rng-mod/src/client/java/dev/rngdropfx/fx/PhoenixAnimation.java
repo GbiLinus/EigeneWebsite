@@ -17,10 +17,10 @@ import net.minecraft.world.item.Items;
 /**
  * The Phoenix pet drop: the screen goes black and a burning phoenix flies across it, wings beating,
  * a long flame tail and a trail of embers behind it. The embers gather and catch fire, and the pet
- * rises from the flames between two wings of fire.
+ * rises from the flames before the breast of the phoenix, which was born again with it.
  *
- * <p>The phoenix is a film of one wing beat, modelled in Blender feather by feather; so are the two
- * wings behind the pet, the flames around it and the fireball it rises from.
+ * <p>It is the phoenix of the long film, {@link PhoenixRebirth}, made of the same boxes: one beat of its wings and one
+ * breath of it upright were filmed with {@code film/phoenix/sheets.py}, so this flight costs next to nothing.
  */
 final class PhoenixAnimation implements HudAnimation {
 	/** Fire colours from the hottest to the coolest. */
@@ -30,14 +30,21 @@ final class PhoenixAnimation implements HudAnimation {
 	private static final int EMBERS = 110;
 	private static final float EMBER_LIFE = 1.7F;
 	/** The picture of the phoenix: how wide it is for a phoenix of size 1, and where in it the bird's breast is. */
-	private static final float PICTURE_WIDTH = 2.35F;
-	private static final float PICTURE_HEIGHT = PICTURE_WIDTH * 15.0F / 16.0F;
-	private static final float BREAST_X = 0.585F;
-	private static final float BREAST_Y = 0.602F;
+	private static final float PICTURE_WIDTH = 2.8F;
+	private static final float PICTURE_HEIGHT = PICTURE_WIDTH * 880.0F / 1040.0F;
+	private static final float BREAST_X = 0.726F;
+	private static final float BREAST_Y = 0.604F;
+	/** The picture of it upright: its height as a share of the screen, its shape, and how far down in it the pet hangs. */
+	private static final float REBORN_HEIGHT = 0.92F;
+	private static final float REBORN_SHAPE = 1120.0F / 1080.0F;
+	private static final float REBORN_PET = 0.45F;
+	/** Breaths a second. */
+	private static final float BREATH = 1.0F / 3.3F;
+	/** Behind the letters: a dark red. The game would take a dark tone of their own, and that of gold is olive. */
+	private static final int SHADOW = 0x1E0400;
 
 	private static final Atlas.Flipbook PHOENIX = Atlas.book("phoenix");
-	private static final Atlas.Flipbook WINGS = Atlas.book("wings");
-	private static final Atlas.Flipbook FLAME = Atlas.book("flame");
+	private static final Atlas.Flipbook REBORN = Atlas.book("reborn");
 	private static final Atlas.Flipbook FIREBALL = Atlas.book("fireball");
 
 	private final DropEvent event;
@@ -67,6 +74,11 @@ final class PhoenixAnimation implements HudAnimation {
 		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.PHOENIX);
+	}
+
+	/** Reads its sheets in the background; the long film needs none. */
+	static void prepare() {
+		Atlas.prepare("phoenix", "fire", "reborn");
 	}
 
 	@Override
@@ -328,7 +340,7 @@ final class PhoenixAnimation implements HudAnimation {
 		Shapes.spark(graphics, cx, cy, unit * (0.1F + 0.7F * grow) * flicker, t * 0.7F, FxMath.argb(alpha, FIRE[0]));
 	}
 
-	/** The pet between two wings of fire, a ring of flames, rising sparks and the texts. */
+	/** The pet before the phoenix that was born again, rising sparks and the texts. */
 	private void drawReveal(GuiGraphicsExtractor graphics, Font font, float t, float since, float cx, float cy, float unit, float alpha,
 			boolean rays) {
 		if (alpha <= 0.01F) {
@@ -343,24 +355,16 @@ final class PhoenixAnimation implements HudAnimation {
 		}
 		Shapes.light(graphics, cx, cy, unit * 0.62F * in, FxMath.argb(0.38F * alpha, FIRE[4]));
 
-		// Flames that shoot up behind it, like a tail spread out.
-		int flames = 9;
-		for (int i = 0; i < flames; i++) {
-			float fan = i / (float) (flames - 1) * 2.0F - 1.0F;
-			float angle = fan * 1.25F + 0.05F * (float) Math.sin(t * 1.3F + i);
-			float tall = unit * (0.34F - 0.09F * fan * fan) * in * (0.94F + 0.06F * (float) Math.sin(t * 5.0F + i * 1.9F));
-			float reach = unit * 0.03F + tall * 0.42F;
-			Paint.sprite(graphics, FLAME.loop(t * 1.4F + i * 0.37F), cx + (float) Math.sin(angle) * reach, cy - (float) Math.cos(angle) * reach, tall * 0.62F, tall,
-					angle, FxMath.argb(alpha * 0.75F, 0xFFFFFF), false);
-		}
-
-		// Two wings of fire, slowly beating, opened from the middle.
-		float wingWidth = unit * 1.115F * (0.35F + 0.65F * FxMath.easeOutBack(FxMath.clamp01(since / 0.7F)));
-		float wingHeight = wingWidth / 2.0F;
-		float wingTop = cy - wingHeight * 0.658F;
-		Paint.film(graphics, WINGS, t * 0.42F, cx - wingWidth / 2.0F, wingTop, cx + wingWidth / 2.0F, wingTop + wingHeight, FxMath.argb(alpha * in, 0xFFFFFF));
-		// Darker where the texts will be.
-		Shapes.shadow(graphics, cx, cy + unit * 0.24F, unit * 0.5F, unit * 0.2F, 0.75F * alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F));
+		// The phoenix, reborn: it grows out of the flames around the pet, throws its wings open and breathes.
+		float tall = unit * REBORN_HEIGHT * (0.35F + 0.65F * FxMath.easeOutBack(FxMath.clamp01(since / 0.7F)));
+		float wide = tall * REBORN_SHAPE;
+		float top = cy - tall * REBORN_PET;
+		Paint.film(graphics, REBORN, since * BREATH, cx - wide / 2.0F, top, cx + wide / 2.0F, top + tall, FxMath.argb(alpha * in, 0xFFFFFF));
+		// Darker where the texts will be; first red, because darkened yellow is olive.
+		float bed = alpha * FxMath.clamp01((since - TotemReveal.TEXT) / 0.35F);
+		Shapes.shadow(graphics, cx, cy + unit * 0.23F, unit * 0.62F, unit * 0.29F, FxMath.argb(bed, 0x8A2000));
+		Shapes.shadow(graphics, cx, cy + unit * 0.25F, unit * 0.62F, unit * 0.27F, 0.85F * bed);
+		Shapes.shadow(graphics, cx, cy + unit * 0.23F, unit * 0.48F, unit * 0.20F, 0.70F * bed);
 
 		// The fireball the pet comes out of.
 		if (since < 1.3F) {
@@ -398,8 +402,10 @@ final class PhoenixAnimation implements HudAnimation {
 		String name = event.itemName();
 		float nameScale = Math.max(1.6F, unit / 140.0F);
 		float nameWidth = DropAnimation.textWidth(font, name, true) * nameScale;
+		DropAnimation.drawChars(graphics, font, name, cx - nameWidth / 2.0F + nameScale, y + nameScale, nameScale, true, 0.9F * textAlpha, 0.8F, t,
+				(index, charCenter) -> SHADOW, false);
 		DropAnimation.drawChars(graphics, font, name, cx - nameWidth / 2.0F, y, nameScale, true, textAlpha, 0.8F, t,
-				(index, charCenter) -> fire(0.15F + 0.35F * (0.5F + 0.5F * (float) Math.sin(t * 3.0F - index * 0.7F))));
+				(index, charCenter) -> fire(0.15F + 0.35F * (0.5F + 0.5F * (float) Math.sin(t * 3.0F - index * 0.7F))), false);
 		y += 9.0F * nameScale + 5.0F;
 		drawCentered(graphics, font, Component.translatable("rngdropfx.phoenix.subtitle").getString(), cx, y, 1.0F,
 				FxMath.argb(textAlpha * 0.9F, 0xFFD9B0), true);
@@ -428,7 +434,10 @@ final class PhoenixAnimation implements HudAnimation {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(centerX - font.width(text) * scale / 2.0F, y);
 		graphics.pose().scale(scale, scale);
-		graphics.text(font, text, 0, 0, argb, shadow);
+		if (shadow) {
+			graphics.text(font, text, 1, 1, FxMath.argb(0.9F * (argb >>> 24) / 255.0F, SHADOW), false);
+		}
+		graphics.text(font, text, 0, 0, argb, false);
 		graphics.pose().popMatrix();
 	}
 }

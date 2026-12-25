@@ -1,7 +1,0 @@
-// The error function: how much of a bell curve lies on one side.
-float hill(float x) {
-    float s = x * x;
-    return sign(x) * sqrt(max(0.0, 1.0 - exp(-s * (1.27324 + 0.147 * s) / (1.0 + 0.147 * s))));
-}
-
-// What one ray brings to the eye.

@@ -231,41 +231,10 @@ void main() {
 }"""
 
 
-def patch(name, source):
-    """What the final film will change in the mod's own shaders."""
-    if name == "cosmos.fsh":
-        here = os.path.dirname(os.path.abspath(__file__))
-        i = source.index("        if (power.b > 0.004) {"); j = source.index("        p = q;\n", i)
-        source = source[:i] + open(here + "/cosmos_beam.txt").read() + source[j:]
-        source = source.replace("// What one ray brings to the eye.\n", open(here + "/cosmos_hill.txt").read())
-    if name == "cine_shock.fsh":
-        # The front of the wave in the colour of the fire.
-        a = source
-        source = source.replace("vec3(0.80, 0.66, 1.0)", "vec3(1.0, 0.42, 0.10)")
-        b = source
-        # Its fringes are red outside and never blue.
-        source = source.replace("push * 0.86", "push * 1.12").replace("push * 1.14", "push")
-        assert a != b != source
-    if name == "cine_grade.fsh":
-        # A third film stock for fire (alpha 0): its shadows are neutral, and yellow that gets darker turns into orange
-        # instead of olive.
-        a = source
-        source = source.replace("    color *= mix(cold, warm, smoothstep(0.08, 0.80, luma));\n", """    float fire = clamp(1.0 - vertexColor.a * 2.0, 0.0, 1.0);
-    cold = mix(cold, vec3(0.99, 0.96, 0.99), fire);
-    color *= mix(cold, warm, smoothstep(0.08, 0.80, luma));
-    float yellow = smoothstep(0.12, 0.50, (color.g - color.b) / max(color.g, 0.001));
-    float most = color.r * mix(0.46, GOLD, smoothstep(0.28, 0.97, color.r));
-    color.g = mix(color.g, min(color.g, most), yellow * fire);
-    color.g = mix(color.g, min(color.g, color.r), fire);      // the fringes of the lens stay in the colours of fire
-    color.b = mix(color.b, min(color.b, color.g), fire);
-""")
-        source = source.replace("vec3(0.018, 0.013, 0.036), violet) * toe * toe;", "vec3(0.018, 0.013, 0.036), violet) * toe * toe * (1.0 - fire) + vec3(0.013, 0.010, 0.013) * fire * toe * toe;")
-        assert source.count("fire") >= 5
-        # Grain without rows: the old one repeats every fifty pixels.
-        i = source.index("    p = fract(p * vec2(123.34, 456.21));"); j = source.index("}", i)
-        source = source[:i] + "    vec3 q = fract(vec3(p.xyx) * 0.1031);\n    q += dot(q, q.yzx + 33.33);\n    return fract((q.x + q.y) * q.z);\n" + source[j:]
-        source = source.replace("GOLD", "0.86")
-    return source
+def shader(name):
+    """A shader of the mod. The numbers that the game hands over in a block are plain ones here."""
+    source = open(CORE + name).read().replace("#moj_import <minecraft:globals.glsl>", "uniform float GameTime;")
+    return source.replace("layout(std140) uniform FilmNumbers {\n    vec4 Numbers;\n};", "uniform vec4 Numbers;")
 
 
 def unit(v):
@@ -337,11 +306,10 @@ class Studio:
         self.c = moderngl.create_standalone_context(backend="egl", require=330)
         self.w, self.h, self.samples, self.cosmos_quality, self.cosmos_scale = width, height, samples, cosmos, scale
         c = self.c
-        read = lambda n: patch(n, open(CORE + n).read().replace("#moj_import <minecraft:globals.glsl>", "uniform float GameTime;"))
         self.quad = c.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], np.float32).tobytes())
         self.programs = {}
-        for name, source in {"cosmos": read("cosmos.fsh"), "aura": read("fire_aura.fsh"), "grade": read("cine_grade.fsh"), "flare": read("cine_flare.fsh"),
-                             "shafts": read("cine_shafts.fsh"), "shock": read("cine_shock.fsh"), "blur": BLUR_FS, "bright": BRIGHT_FS, "copy": COPY_FS,
+        for name, source in {"cosmos": shader("cosmos.fsh"), "aura": shader("fire_aura.fsh"), "grade": shader("cine_grade.fsh"), "flare": shader("cine_flare.fsh"),
+                             "shafts": shader("cine_shafts.fsh"), "shock": shader("cine_shock.fsh"), "blur": BLUR_FS, "bright": BRIGHT_FS, "copy": COPY_FS,
                              "glow": GLOW_FS}.items():
             p = c.program(vertex_shader=QUAD_VS, fragment_shader=source)
             self.programs[name] = (p, c.vertex_array(p, [(self.quad, "2f", "at")]))
@@ -514,7 +482,7 @@ class Studio:
             half, half_t = self.target("half", self.w // 2, self.h // 2)
             soft, soft_t = self.target("soft", self.w // 2, self.h // 2)
             self.run("bright", half, [film_t], low=0.55)
-            self.run("shafts", soft, [half_t], u_power=((look.shaft_at[0] + 0.25) / 1.5, (look.shaft_at[1] + 0.25) / 1.5, look.shaft_clear, look.shafts))
+            self.run("shafts", soft, [half_t], Numbers=(*look.shaft_at, look.shaft_clear, look.shafts))
             self.run("copy", film, [soft_t], blend=self.ADD, tint=(1, 1, 1, 1))
         # 4. The glass.
         if look.bloom > 0.01:
@@ -539,16 +507,16 @@ class Studio:
         other, other_t = self.target("other")
         if look.flare > 0.01:
             half, half_t = self.target("half", self.w // 2, self.h // 2)
-            self.run("flare", half, [film_t], u_power=(look.flare, 1.0, 0, 1))
+            self.run("flare", half, [film_t], Numbers=(look.flare, 1.0, 0, 0))
             self.run("copy", film, [half_t], blend=self.ADD, tint=(1, 1, 1, 0))
         if look.shock and look.shock[3] > 0.01:
             x, y, r, s = look.shock
-            self.run("shock", other, [film_t], u_power=(x, y, r / 1.6, s))
+            self.run("shock", other, [film_t], Numbers=(x, y, r, -s))
             self.run("copy", film, [other_t], tint=(1, 1, 1, 1))
         if look.white > 0.003 or look.black > 0.003:
             v = look.white
             self.run("glow", film, blend=self.ADD, spot=(0.5, 0.5, 9.0, 9.0), tint=(v, 0.95 * v ** 2.7, 0.85 * v ** 4.6, 1.0), aspect=aspect)
-        self.run("grade", other, [film_t], u_power=(0.501960784 + look.exposure / 4, look.colour, look.bars * 4, 0.0), GameTime=(seconds * 0.05) % 1.0)
+        self.run("grade", other, [film_t], Numbers=(look.exposure, look.colour, look.bars, -1.0), GameTime=(seconds * 0.05) % 1.0)
         if look.black > 0.003:
             k = 1 - look.black
             self.run("copy", film, [other_t], tint=(k, k, k, 1))

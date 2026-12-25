@@ -186,12 +186,12 @@ public final class AnimationManager {
 	}
 
 	static HudAnimation phoenixFilm(DropEvent event, int dropNumber, boolean singularity, boolean preview) {
-		float duration = RngConfig.get().durationMultiplierValue();
 		if (singularity) {
 			PhoenixRebirth.prepare();
-			return new PhoenixRebirth(event, dropNumber, duration, preview);
+			return new PhoenixRebirth(event, dropNumber, preview);
 		}
-		return new PhoenixAnimation(event, dropNumber, duration, preview);
+		PhoenixAnimation.prepare();
+		return new PhoenixAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), preview);
 	}
 
 	/** Queues the dungeon slot machine, whatever the settings say. Used for dungeon loot, the test buttons and commands. */

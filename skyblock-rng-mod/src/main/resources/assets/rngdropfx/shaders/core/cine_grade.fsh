@@ -3,7 +3,7 @@
 // The laboratory: exposure, the soft shoulder and deep toe of film stock, cold shadows against warm lights,
 // halation around bright edges, a vignette, a trace of lens fringes and moving grain. x: exposure in stops, 0 as it was
 // shot, 2 four times as bright; y: how much colour is left, 1 for all; z: height of each wide-screen bar as a share of
-// the picture; w: the film stock, 0 with the blue shadows of a night on earth, 1 with violet.
+// the picture; w: the film stock, 0 with the blue shadows of a night on earth, 1 with violet, -1 for fire.
 
 #moj_import <minecraft:globals.glsl>
 
@@ -20,9 +20,9 @@ out vec4 fragColor;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
 }
 
 vec3 film(vec3 x) {
@@ -56,12 +56,21 @@ void main() {
     color = pow(color, vec3(1.0 / 2.2));
     float luma = dot(color, LUMA);
     color = mix(vec3(luma), color, Numbers.y * 1.12);
-    vec3 cold = mix(vec3(0.90, 0.98, 1.08), vec3(0.90, 0.92, 1.14), Numbers.w);
-    vec3 warm = mix(vec3(1.05, 1.0, 0.93), vec3(1.05, 0.995, 0.955), Numbers.w);
+    float violet = clamp(Numbers.w, 0.0, 1.0);
+    float fire = clamp(-Numbers.w, 0.0, 1.0);
+    vec3 cold = mix(mix(vec3(0.90, 0.98, 1.08), vec3(0.90, 0.92, 1.14), violet), vec3(0.99, 0.96, 0.99), fire);
+    vec3 warm = mix(vec3(1.05, 1.0, 0.93), vec3(1.05, 0.995, 0.955), violet);
     color *= mix(cold, warm, smoothstep(0.08, 0.80, luma));
+    // On the stock for fire yellow that gets darker turns into orange instead of olive, and the fringes of the lens stay
+    // in the colours of fire.
+    float yellow = smoothstep(0.12, 0.50, (color.g - color.b) / max(color.g, 0.001));
+    float most = color.r * mix(0.46, 0.86, smoothstep(0.28, 0.97, color.r));
+    color.g = mix(color.g, min(color.g, most), yellow * fire);
+    color.g = mix(color.g, min(color.g, color.r), fire);
+    color.b = mix(color.b, min(color.b, color.g), fire);
     // Even the darkest corner keeps a breath of light: the film has no holes.
     float toe = 1.0 - luma;
-    color += mix(vec3(0.010, 0.014, 0.026), vec3(0.018, 0.013, 0.036), Numbers.w) * toe * toe;
+    color += mix(mix(vec3(0.010, 0.014, 0.026), vec3(0.018, 0.013, 0.036), violet), vec3(0.013, 0.010, 0.013), fire) * toe * toe;
 
     color *= 1.0 - 0.30 * smoothstep(0.30, 0.82, length(centred * vec2(1.0, 0.80)));
     float noise = hash(texCoord0 * size + vec2(GameTime * 7919.0, GameTime * 4241.0)) - 0.5;

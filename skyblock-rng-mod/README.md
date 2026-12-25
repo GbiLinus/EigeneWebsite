@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt; auf Wunsch entsteht danach eine **Singularität**, aus deren Explosion er neu geboren wird. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt; auf Wunsch entsteht in einem halbminütigen 3D-Film aus seiner Glut eine **Singularität**, aus deren Explosion er Block für Block neu geboren wird. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -251,24 +251,32 @@ Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst geset
 
 ## Phönix-Pet
 
-Für das Phoenix Pet gibt es zwei Filme: den **Flug** (Standard) und die **Singularität**. Der Schalter „Neuer Film: Singularität“ (Menü → Szenen → Phönix) wählt, welcher bei deinem Drop läuft. Ansehen kannst du beide jederzeit auf derselben Seite, ohne etwas umzustellen.
+Für das Phoenix Pet gibt es zwei Filme: den kurzen **Flug** (Standard) und die lange **Singularität**. Der Schalter „Langer Film: Singularität“ (Menü → Szenen → Phönix) wählt, welcher bei deinem Drop läuft. Ansehen kannst du beide jederzeit auf derselben Seite, ohne etwas umzustellen. In beiden fliegt derselbe Phönix aus 416 Blöcken.
 
 ### Flug
 
-Findest du ein **Phoenix Pet**, wird es Nacht, am unteren Rand glüht es wie von Glut, und ein brennender Phönix fliegt in einem Bogen durchs Bild, mit schlagenden Flügeln, langem Flammenschweif und Glut, die hinter ihm herabregnet. Danach sammelt sich das Feuer in der Mitte zu einem Feuerball, der aufflammt: Das Pet-Bild erscheint vor Feuerflügeln, einem Flammenkranz und Lichtstrahlen, darunter „Aus der Asche wiedergeboren“. Die ganze Szene dauert etwa 11 Sekunden; die Rücktaste beendet sie früher.
+Findest du ein **Phoenix Pet**, wird es Nacht, am unteren Rand glüht es wie von Glut, und ein brennender Phönix fliegt in einem Bogen durchs Bild, mit schlagenden Flügeln, langem Schweif und Glut, die hinter ihm herabregnet. Danach sammelt sich das Feuer in der Mitte zu einem Feuerball, der aufflammt: Das Pet erscheint vor dem wiedergeborenen Phönix, darunter „Aus der Asche wiedergeboren“. Die ganze Szene dauert etwa 11 Sekunden; die Rücktaste beendet sie früher.
 
 ### Singularität
 
-Der lange Film, rund 25 Sekunden im Kino-Format:
+Der lange Film dauert rund 30 Sekunden und ist echtes 3D. Das Spiel rechnet jedes Bild live, so scharf wie dein Fenster und so flüssig wie deine Bildrate:
 
-1. **Flug:** Das Bild ist schwarz. Aus einem Licht in der Ferne wird der Phönix, von Kopf bis Schweif in Flammen. Er fliegt einmal durchs Bild und lässt seine Glut stehen.
-2. **Stille:** Die Glut hält an und beginnt, um etwas zu kreisen, das man nicht sieht.
-3. **Geburt:** In der Mitte öffnet sich die Singularität, und die Glut fällt in einen Feuerring um sie herum. Sonst ist nichts zu sehen, keine Sterne und keine Galaxie.
-4. **Hunger:** Die Kamera sinkt an die Kante des Rings, er wird weißglühend, Strahlen schießen aus den Polen.
-5. **Kollaps und Explosion:** Alles stürzt in einen Punkt, für einen Moment ist es still, dann explodiert er.
-6. **Wiedergeburt:** Aus der Feuerwolke steigt der Phönix, öffnet die Flügel und schreit; vor ihm erscheint das Pet mit Preis.
+1. **Schwarz:** Das Spielbild wird schwarz, und es ist still.
+2. **Schrei:** Irgendwo im Dunkeln schreit ein Phönix. Dann eine knappe Sekunde Pause.
+3. **Flügel:** Man hört seine Flügel näher kommen.
+4. **Flug:** Er fliegt einmal von links nach rechts durchs Bild und verliert dabei Glut.
+5. **Glut:** Sie bleibt in der Luft hängen, bis etwas an ihr zieht.
+6. **Geburt:** In der Mitte öffnet sich die Singularität, und ihr Ring fängt Feuer. Sonst ist nichts zu sehen, keine Sterne und keine Galaxie.
+7. **Hunger:** Die Kamera sinkt an die Kante des Rings, Strahlen schießen aus den Polen.
+8. **Kollaps:** Alles stürzt in einen Punkt. Es ist still, bis auf zwei Herzschläge.
+9. **Explosion:** Der Punkt zerreißt.
+10. **Wiedergeburt:** Der Phönix baut sich Block für Block aus dem Feuer auf, reißt die Flügel auf und schreit.
+11. **Drop:** Vor seiner Brust erscheint das Pet, darunter Name und Preis.
+12. **Abflug:** Mit einem Flügelschlag ist er weg, und du bist wieder im Spiel.
 
-Singularität und Explosion berechnet ein eigener Shader bei jedem Bild neu, der die Lichtstrahlen wirklich um das Loch biegt, in der höchsten Filmqualität mit vier Strahlen für jeden Bildpunkt; auf schwächeren Grafikkarten rechnet er mit weniger. Ein zweiter Shader lässt die Flammen an den Federn entlangziehen. Der Phönix selbst ist in Blender Feder für Feder gebaut. Die Musik in drei Teilen stammt aus einem Skript der Mod (`music/phoenix_singularity.py`). Die Rücktaste beendet den Film früher.
+Bild und Musik sind auf den Schlag genau zueinander geschnitten. Deshalb läuft der Film immer in seinem eigenen Tempo; die Einstellung „Dauer“ ändert ihn nicht. Die Rücktaste blendet ihn jederzeit aus.
+
+Der Phönix besteht aus 416 Kästen, jeder mit eigenen Pixeln, durch die Flammen laufen. Dazu kommen bis zu 5000 Stücke Glut, die sich gegenseitig, den Vogel und das Loch richtig verdecken. Für die Singularität biegt ein Shader die Lichtstrahlen wirklich um das Loch, ein zweiter lässt die Flammen an den Federn entlangziehen. Sinkt die Bildrate, spart der Film von selbst: zuerst an Lichtreflexen und Kantenglättung, dann an Strahlen und Glut. Ist der Film-Look aus, zeichnet die Mod denselben Film ohne Shader. Musik, Flügelschläge und Schrei sind eigene Stücke. Wie der Film entstanden ist, steht in [`film/phoenix`](film/phoenix/README.md).
 
 ### Regeln
 
@@ -840,16 +848,17 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 
 ### Bilder aus Blender
 
-Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, der Ender-Drache aus Blöcken mit eigenen Pixel-Texturen, Phönix und Flügel, Münzen, Hebel, Kugeln und Slot-Automat, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms, der Friedhof und die Klinge des Revenant-Films, die Kristallhöhle und die Kugel des Scatha-Films. Die Skripte dazu stehen in `blender/`. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
+Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, der Ender-Drache aus Blöcken mit eigenen Pixel-Texturen, Münzen, Hebel, Kugeln und Slot-Automat, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms, der Friedhof und die Klinge des Revenant-Films, die Kristallhöhle und die Kugel des Scatha-Films. Die Skripte dazu stehen in `blender/`. Die beiden Bilderbögen des Phönix für den kurzen Flug kommen aus `film/phoenix/sheets.py`, dem Entwurfsprogramm des langen Films. Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
 
 ```bash
 pip install bpy numpy scipy pillow     # Blender als Python-Paket
 cd blender
 python bake.py                         # alles neu rendern und auf die Bögen packen
 python bake.py --quick fire            # nur ein Skript, klein und körnig zum Ausprobieren
+python ../film/phoenix/sheets.py       # der Phönix des kurzen Flugs; danach python pack.py
 ```
 
-Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jedes Bild ist auf seinen Inhalt zugeschnitten, und große Bögen liegen als JPEG mit einem grauen Bild für die Deckkraft bei; Jeder Bogen hat dazu zwei kleinere Fassungen, damit klein gezeichnete Bilder ruhig aussehen. Zusammen brauchen die Bögen so rund 40 % weniger Grafikspeicher als in 5.3; nur der Drache braucht mehr, weil er mehr als doppelt so hoch aufgelöst ist. Die gemalten Kulissen der Filme liegen als `plates/` daneben, mit den Zahlen ihrer Kamera in `atlas.json`.
+Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jedes Bild ist auf seinen Inhalt zugeschnitten, und große Bögen liegen als JPEG mit einem grauen Bild für die Deckkraft bei. Jeder Bogen hat dazu zwei kleinere Fassungen, damit klein gezeichnete Bilder ruhig aussehen. Zusammen brauchen die Bögen so rund 40 % weniger Grafikspeicher als in 5.3; nur der Drache braucht mehr, weil er mehr als doppelt so hoch aufgelöst ist. Die gemalten Kulissen der Filme liegen als `plates/` daneben, mit den Zahlen ihrer Kamera in `atlas.json`.
 
 ## Befehle
 

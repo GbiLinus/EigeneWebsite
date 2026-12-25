@@ -152,12 +152,19 @@ final class FilmDrop {
 		String from = great ? place : tier.toUpperCase(Locale.ROOT) + "  ·  " + place;
 		credit(graphics, font, from, 160.0F, y + 4.0F, 0.6F, 2.0F, shown - 0.35F, great ? placeColor : event.tier().color(), 0.95F * visible);
 		PriceTag.draw(graphics, font, event, 160.0F, y + 13.0F, 0.75F, visible * FxMath.clamp01((shown - 0.6F) / 0.4F), 0.0F, W);
-		String footer = Component.translatable("rngdropfx.hud.footer", tier, dropNumber).getString();
-		if (!event.bonus().isEmpty()) {
-			footer = footer + "  ·  " + event.bonus();
-		}
-		SceneReveal.fitted(graphics, font, footer, 160.0F, y + 22.5F, 0.5F, FxMath.argb(0.7F * visible * FxMath.clamp01((shown - 0.75F) / 0.4F), 0xD4CCE4),
+		SceneReveal.fitted(graphics, font, footer(event, dropNumber), 160.0F, y + 22.5F, 0.5F, FxMath.argb(0.7F * visible * FxMath.clamp01((shown - 0.75F) / 0.4F), 0xD4CCE4),
 				false);
+	}
+
+	/** How rare it is, which one it is, and the Magic Find. */
+	static String footer(DropEvent event, int dropNumber) {
+		String footer = Component.translatable("rngdropfx.hud.footer", Component.translatable(event.tier().translationKey()).getString(), dropNumber).getString();
+		return event.bonus().isEmpty() ? footer : footer + "  ·  " + event.bonus();
+	}
+
+	/** The colour of a letter by its place in the line, 0 for the first and 1 for the last. */
+	interface Letters {
+		int color(float place);
 	}
 
 	/**
@@ -167,6 +174,12 @@ final class FilmDrop {
 	 */
 	static void credit(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, float wide, float since, int color,
 			float alpha) {
+		credit(graphics, font, text, x, y, scale, wide, since, place -> color, -1, alpha);
+	}
+
+	/** @param shadow the colour behind the letters, or -1 for the game's: a dark tone of their own, which is olive for gold */
+	static void credit(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, float wide, float since, Letters colors,
+			int shadow, float alpha) {
 		if (since < 0.0F || alpha <= 0.02F || text.isEmpty()) {
 			return;
 		}
@@ -186,9 +199,13 @@ final class FilmDrop {
 			String letter = Character.toString(letters[i]);
 			float seen = FxMath.clamp01((since - 0.35F * i / letters.length) / 0.22F);
 			if (seen > 0.02F) {
+				int color = colors.color(letters.length < 2 ? 0.5F : i / (letters.length - 1.0F));
 				graphics.pose().pushMatrix();
 				graphics.pose().translate(at, 0.0F);
-				graphics.text(font, letter, 0, 0, FxMath.argb(alpha * seen, FxMath.mix(0xFFFFFF, color, FxMath.clamp01(since * 2.5F - 0.5F))), true);
+				if (shadow >= 0) {
+					graphics.text(font, letter, 1, 1, FxMath.argb(0.9F * alpha * seen, shadow), false);
+				}
+				graphics.text(font, letter, 0, 0, FxMath.argb(alpha * seen, FxMath.mix(0xFFFFFF, color, FxMath.clamp01(since * 2.5F - 0.5F))), shadow < 0);
 				graphics.pose().popMatrix();
 			}
 			at += font.width(letter) + space;

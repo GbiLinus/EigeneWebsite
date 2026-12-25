@@ -156,6 +156,12 @@ vec3 cloud(vec3 from, vec3 along, float radius, float light, inout float clear) 
     return glow * mix(vec3(1.0, 0.42, 0.10), vec3(1.0), smoothstep(0.35, 1.5, glow.r));
 }
 
+// The error function: how much of a bell curve lies on one side.
+float hill(float x) {
+    float s = x * x;
+    return sign(x) * sqrt(max(0.0, 1.0 - exp(-s * (1.27324 + 0.147 * s) / (1.0 + 0.147 * s))));
+}
+
 // What one ray brings to the eye.
 vec3 follow(vec2 towards) {
     float size = hole.x;
@@ -203,13 +209,27 @@ vec3 follow(vec2 towards) {
         float haze = exp(-abs(q.y) / size * 2.4) * smoothstep(1.9, 3.2, flat_) * (1.0 - smoothstep(3.0, 9.5, flat_));
         light += clear * fire(0.50 - 0.05 * flat_) * haze * stride / size * 0.022 * power.r;
         if (power.b > 0.004) {
-            float high = abs(q.y) / size;
-            float thick = 0.10 + 0.022 * high;
-            float line = dot(q.xz, q.xz) / (size * size * thick * thick);
-            if (line < 9.0) {
-                // Long threads that rush outwards, not clouds.
-                float knots = 0.80 + 1.5 * noise(vec3(q.xz / size * 11.0, high * 0.7 - time * 9.0)) * (0.5 + noise(vec3(q.xz / size * 26.0, high * 1.5 - time * 15.0)));
-                beams += clear * exp(-line) * stride / size / thick * knots * exp(-high * 0.075) * smoothstep(0.7, 1.5, high) * 0.19;
+            // How much of the beam this step crosses, worked out instead of sampled: samples would leave a chain of beads.
+            vec2 from2 = p.xz / size;
+            vec2 way2 = q.xz / size - from2;
+            float across = max(length(way2), 0.0001);
+            float nearest = -dot(from2, way2) / across;
+            float miss = length(from2 + way2 / across * nearest);
+            vec3 c = mix(p, q, clamp(nearest / across, 0.0, 1.0));
+            float high = abs(c.y) / size;
+            float thick = 0.105 + 0.020 * high;
+            if (miss < 3.2 * thick) {
+                float share = 0.5 * (hill((across - nearest) / thick) - hill(-nearest / thick));
+                float core = 0.5 * (hill((across - nearest) / (thick * 0.36)) - hill(-nearest / (thick * 0.36)));
+                float sheer = length(q - p) / size / across;
+                // Threads that rush outwards, twisted around the axis.
+                float turn = atan(c.z, c.x) + high * 1.1 - time * 7.0;
+                float flow = noise(vec3(cos(turn) * 1.6, high * 0.55 - time * 6.0, sin(turn) * 1.6));
+                float fine_ = noise(vec3(cos(turn) * 3.4, high * 1.7 - time * 12.0, sin(turn) * 3.4));
+                float gas = 0.50 + 0.95 * flow * (0.55 + 0.9 * fine_);
+                float fade = exp(-high * 0.085) * smoothstep(0.9, 1.7, high);
+                beams += clear * fade * sheer * (exp(-miss * miss / (thick * thick)) * share * gas * 0.30
+                        + exp(-miss * miss / (thick * thick * 0.13)) * core * (0.30 + 0.35 * flow) * 0.85);
             }
         }
         p = q;

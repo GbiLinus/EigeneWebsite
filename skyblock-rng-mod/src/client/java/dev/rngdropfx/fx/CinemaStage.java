@@ -9,7 +9,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import dev.rngdropfx.ui.FxPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.render.TextureSetup;
 import org.joml.Matrix3x2f;
 
 /**
@@ -36,11 +35,11 @@ final class CinemaStage {
 	private static final FilmPass LIGHT = new FilmPass("cine_light", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
 	private static final RenderPipeline SHADE = FxPipelines.quads("cine_shade", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "cine_shade");
 	private static final FilmPass SPOT = new FilmPass("cine_spot", BlendFunction.TRANSLUCENT);
-	private static final FilmPass SHAFTS = new FilmPass("cine_shafts", BlendFunction.TRANSLUCENT);
-	private static final FilmPass FLARE = new FilmPass("cine_flare", BlendFunction.TRANSLUCENT);
-	private static final FilmPass SHOCK = new FilmPass("cine_shock", BlendFunction.TRANSLUCENT);
+	static final FilmPass SHAFTS = new FilmPass("cine_shafts", BlendFunction.TRANSLUCENT);
+	static final FilmPass FLARE = new FilmPass("cine_flare", BlendFunction.TRANSLUCENT);
+	static final FilmPass SHOCK = new FilmPass("cine_shock", BlendFunction.TRANSLUCENT);
 	private static final FilmPass SPLIT = new FilmPass("cine_split", BlendFunction.TRANSLUCENT);
-	private static final FilmPass GRADE = new FilmPass("cine_grade", BlendFunction.TRANSLUCENT);
+	static final FilmPass GRADE = new FilmPass("cine_grade", BlendFunction.TRANSLUCENT);
 
 	/** The colours of a {@link Lamp}; what lies between two neighbours is a mixture of them. */
 	static final float MOON = 0.0F;
@@ -137,15 +136,6 @@ final class CinemaStage {
 		default void between(GuiGraphicsExtractor graphics) {
 		}
 
-		/**
-		 * What an actor's own outline gives off, such as {@link FireAura}. Not asked for in a plain picture.
-		 *
-		 * @param picture the actor alone on a clear picture
-		 * @param over    false before the actor is drawn, true after it
-		 */
-		default void aura(GuiGraphicsExtractor graphics, int actor, TextureSetup picture, boolean over) {
-		}
-
 		/** Everything in front of the actors. */
 		void front(GuiGraphicsExtractor graphics);
 
@@ -153,6 +143,11 @@ final class CinemaStage {
 	}
 
 	private CinemaStage() {
+	}
+
+	/** Whether the graphics card takes the steps that the {@link PhoenixStudio} uses as well. */
+	static boolean glassWorks() {
+		return FilmPass.works(SHAFTS, FLARE, SHOCK, GRADE);
 	}
 
 	/**
@@ -262,9 +257,6 @@ final class CinemaStage {
 			boolean taken = false;
 			for (int i = 0; i < cast.length; i++) {
 				Lamp lamp = lit ? actors.get(i).lamp() : null;
-				TextureSetup own = FilmStage.texture(cast[i]);
-				scene.aura(graphics, i, own, false);
-				graphics.nextStratum();
 				if (lamp != null) {
 					if (taken) {
 						// The actors are lit on the same picture one after the other: the last one must be in the film by now.
@@ -275,10 +267,6 @@ final class CinemaStage {
 				}
 				stage.blit(lamp != null ? stage.frame : cast[i], FxPipelines.LAYER, 0xFFFFFFFF);
 				graphics.nextStratum();
-				if (level < 2) {
-					scene.aura(graphics, i, own, true);
-					graphics.nextStratum();
-				}
 				if (i == 0) {
 					scene.between(graphics);
 					graphics.nextStratum();

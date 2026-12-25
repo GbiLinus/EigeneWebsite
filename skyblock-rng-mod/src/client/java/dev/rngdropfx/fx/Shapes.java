@@ -98,7 +98,12 @@ final class Shapes {
 
 	/** A soft shadow on the ground, {@code rx} and {@code ry} wide and high from its middle. */
 	static void shadow(GuiGraphicsExtractor graphics, float cx, float cy, float rx, float ry, float strength) {
-		Paint.sprite(graphics, glowSprite(), cx - rx, cy - ry, cx + rx, cy + ry, FxMath.argb(strength, 0x000000));
+		shadow(graphics, cx, cy, rx, ry, FxMath.argb(strength, 0x000000));
+	}
+
+	/** The same in a colour: something soft that covers what is below. */
+	static void shadow(GuiGraphicsExtractor graphics, float cx, float cy, float rx, float ry, int argb) {
+		Paint.sprite(graphics, glowSprite(), cx - rx, cy - ry, cx + rx, cy + ry, argb);
 	}
 
 	/** How many screen pixels one unit is in the current pose, before the GUI scale. */
