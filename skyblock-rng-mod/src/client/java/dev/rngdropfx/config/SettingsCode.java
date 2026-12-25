@@ -35,7 +35,7 @@ public final class SettingsCode {
 	public static final String PREFIX = "RNGFX1-";
 	/** Settings that stay on this computer. */
 	static final Set<String> LOCAL = Set.of("clips", "clipMic", "clipMicDevice", "ffmpegPath", "internetAccess", "chatLog", "customTriggers",
-			"commandKeys", "commandKeyList", "sharedSettings", "savedAt", "forgeHotm", "forgeQuick", "shardsLookupOnly", "tikiFilm", "albumTestsCleaned");
+			"commandKeys", "commandKeyList", "sharedSettings", "savedAt", "forgeHotm", "forgeQuick", "shardsLookupOnly", "tikiFilm", "albumTestsCleaned", "filmFault");
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 	private static final int MAX_JSON = 256 * 1024;
 	private static final String BACKUP_FILE = "rngdropfx-before-import.json";

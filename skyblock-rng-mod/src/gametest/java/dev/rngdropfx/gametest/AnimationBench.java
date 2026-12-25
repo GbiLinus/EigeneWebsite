@@ -15,6 +15,7 @@ import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.GreenVeil;
 import dev.rngdropfx.fx.SceneTime;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.perf.ModProfiler;
@@ -27,7 +28,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
  * {@code -Drngdropfx.bench=all} or a comma-separated list of names, e.g. {@code crash,dye_head}. Each result is
  * one line that starts with BENCH; see {@link FrameCost}. With {@code -Drngdropfx.bench.shots=<ticks>} it also
  * takes a screenshot every so many ticks; with {@code -Drngdropfx.bench.times=0.5,1.2} it measures nothing and only
- * takes pictures of these moments of each animation, in seconds since its start.
+ * takes pictures of these moments of each animation, in seconds since its start. {@code -Drngdropfx.bench.veil=film} or
+ * {@code screen} lays a green veil over the finished film or over the whole screen, see {@link GreenVeil}.
  */
 public class AnimationBench implements FabricClientGameTest {
 	private static DropEvent drop(DropTier tier, DropCategory category, String name) {
@@ -213,6 +215,8 @@ public class AnimationBench implements FabricClientGameTest {
 			config.onlyOnHypixel = false;
 			config.filmQuality = System.getProperty("rngdropfx.bench.film", "HIGH");
 			client.options.guiScale().set(Integer.getInteger("rngdropfx.bench.scale", 2));
+			GreenVeil.inFilm = System.getProperty("rngdropfx.bench.veil", "").equals("film");
+			GreenVeil.onScreen = System.getProperty("rngdropfx.bench.veil", "").equals("screen");
 		});
 		List<FrameCost.Result> results = new ArrayList<>();
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {

@@ -401,6 +401,12 @@ Der klassische Voidgloom-Film wird nicht direkt auf den Bildschirm gezeichnet, s
 
 Die Kamera wackelt bei Treffern je nach Wucht (sanft bei kleinen, stark bei großen), Treffer halten die Handlung für einen Moment an, und der Kill läuft in Zeitlupe. Geht beim Film-Look etwas schief, schaltet er sich selbst ab, und die Szene läuft schlicht weiter.
 
+#### Farbprüfung: kein Grünstich
+
+Bis Version 6.3 lag auf manchen Computern ein grüner Schleier über den Filmen, aber nur im Spiel und nie in der Vorschau im Menü. Der wahrscheinliche Grund: Jeder Arbeitsschritt des Film-Looks bekam seine Werte (Helligkeit, Farbstärke, Balken) als Farbe der vier Bildecken. Färbt ein Computer den fertigen Film mit dieser Farbe, statt sie als Werte zu lesen, bleibt vom Rot die Hälfte, vom Grün alles und vom Blau nichts. Nachstellen ließ sich der Fehler nur künstlich. Seit Version 6.4 gibt es diese Ecken nicht mehr: Die Werte gehen als Zahlen an die Grafikkarte.
+
+Außerdem vergleicht die Mod am Anfang jedes Films und danach alle anderthalb Sekunden drei winzige Bilder desselben Moments: die Szene ohne Film-Look, den fertigen Film und den Bildschirm. Ist der Film zweimal hintereinander deutlich grüner als seine Szene, zeichnet die Mod die Filme ab da schlicht, so wie in der Vorschau, und merkt sich das für diese Grafikkarte und diesen Treiber. Ist der Bildschirm auch dann noch grün, kommt der Schleier nicht von den Filmen, und sie behalten ihren Look. Was die Prüfung ergeben hat, steht im Menü unter dem Schalter **Film-Look** (Cutscenes → Voidgloom Seraph), im Log und im [Prüfbericht](#prüfbericht). Film-Look aus- und wieder einschalten startet einen neuen Versuch.
+
 ### 45 bis 60 FPS
 
 Die **Filmqualität** (Cutscenes → Voidgloom Seraph) steht auf **Automatisch**: Die Mod misst, wie lange die Bilder brauchen, und hält die Szene zwischen 45 und 60 FPS. Werden zu viele Bilder langsamer als 45 FPS, lässt sie den teuersten Teil des Film-Looks weg, Schritt für Schritt:
@@ -806,7 +812,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.3.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.4.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -817,7 +823,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.3.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.4.jar`.
 
 ### Bilder aus Blender
 
@@ -921,6 +927,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `voidgloomStyle` | `ANIME` | Fassung des Voidgloom-Films: `ANIME`, `CINEMA` oder `CLASSIC` |
 | `filmLook` | `true` | Film-Look für die 3D-Szenen: Tiefen- und Bewegungsunschärfe, Glühen, Farblook |
 | `filmQuality` | `AUTO` | `AUTO` hält die 3D-Szenen bei 45 bis 60 FPS; `HIGH`, `MEDIUM`, `LOW` legen die Stufe fest |
+| `filmFault` | leer | schreibt die Farbprüfung: Grafikkarte und Treiber, auf denen die Filme grün herauskamen; leer heißt alles in Ordnung |
 | `revenant` | `true` | Guillotine für Revenant-Drops |
 | `revenantMinTier` | `VERY_RARE` | Guillotine ab dieser Stufe |
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
@@ -1031,7 +1038,7 @@ Verpasst die Mod einen Drop, hilft der **Chat-Mitschnitt** (Menü → Allgemein 
 
 ### Prüfbericht
 
-Erkennt die Mod etwas anderes falsch, etwa dein Item im Planer, den Bereich, die Purse, die Sacks oder eine Max-Verzauberung, nimm das Item in die Hand und tippe `/rngfx report` (oder Menü → Allgemein → Fehlersuche → Prüfbericht). Der Bericht stellt nebeneinander, was Hypixel schickt und was die Mod daraus liest: Tab-Liste und Scoreboard, Bereich, Slayer, Purse, das Item mit Text und Daten, die letzte Sacks-Zeile mit Tooltip und die letzten 30 Zeilen, die nach Drops aussehen. Er liegt danach in der Zwischenablage und in `.minecraft/rngdropfx/report.txt`. Namen von Spielern und die Nummern von Items und Spielern werden entfernt, von Item-Daten, die die Mod nicht liest, steht nur der Name darin, und nichts wird von selbst verschickt.
+Erkennt die Mod etwas anderes falsch, etwa dein Item im Planer, den Bereich, die Purse, die Sacks oder eine Max-Verzauberung, nimm das Item in die Hand und tippe `/rngfx report` (oder Menü → Allgemein → Fehlersuche → Prüfbericht). Der Bericht stellt nebeneinander, was Hypixel schickt und was die Mod daraus liest: Tab-Liste und Scoreboard, Bereich, Slayer, Purse, das Item mit Text und Daten, die letzte Sacks-Zeile mit Tooltip und die letzten 30 Zeilen, die nach Drops aussehen. Dazu kommt, womit die Filme gezeichnet werden, falls einer falsch aussieht: Ergebnis der Farbprüfung, Grafikkarte und Treiber, Fenstergröße, Ressourcenpakete und die Liste der Mods. Er liegt danach in der Zwischenablage und in `.minecraft/rngdropfx/report.txt`. Namen von Spielern und die Nummern von Items und Spielern werden entfernt, von Item-Daten, die die Mod nicht liest, steht nur der Name darin, und nichts wird von selbst verschickt.
 
 ## Wie die Erkennung arbeitet
 
@@ -1040,13 +1047,13 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 474 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich); mit Screenshots
+./gradlew test                 # 524 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
 
-Der Client-Test besteht aus fünf Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants`).
+Der Client-Test besteht aus sechs Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
 
 ## Statistik
 

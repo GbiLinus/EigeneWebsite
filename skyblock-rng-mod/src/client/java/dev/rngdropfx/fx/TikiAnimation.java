@@ -1111,7 +1111,7 @@ final class TikiAnimation implements HudAnimation {
 				on(graphics);
 				actors(graphics);
 				off(graphics);
-			}, CinemaStage.UNLIT, blur, null, 0.0F, null, 0.0F));
+			}, null, blur, null, 0.0F, null, 0.0F));
 		}
 
 		/** The tower as it comes out of the water, or the blocks of the rows this shot sees. */

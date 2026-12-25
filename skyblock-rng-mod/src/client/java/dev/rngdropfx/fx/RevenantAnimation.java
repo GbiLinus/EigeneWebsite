@@ -739,7 +739,7 @@ final class RevenantAnimation implements HudAnimation {
 			}
 			boolean low = LOW.equals(set);
 			// The game's lamps light them; the stage adds the thin cold edge of the moon.
-			int moon = CinemaStage.lamp(2.36F, 0.30F, 0.0F, CinemaStage.FROST);
+			CinemaStage.Lamp moon = new CinemaStage.Lamp(2.36F, 0.30F, 0.0F, CinemaStage.FROST);
 			CinemaStage.Actor far = new CinemaStage.Actor(low ? this::drawFar : this::drawBody, moon, low ? 0.30F : 0.0F, null, 0.0F, null, 0.0F);
 			return List.of(far, new CinemaStage.Actor(this::drawHeadActor, moon, 0.0F, null, 0.0F, null, 0.0F));
 		}

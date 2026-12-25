@@ -831,7 +831,7 @@ final class ScathaAnimation implements HudAnimation {
 				return List.of(CinemaStage.Actor.plain(this::ball));
 			}
 			// The game's lamps light it; the stage adds a thin edge of light from above.
-			int edge = CinemaStage.lamp(LAIR.equals(set) ? 1.1F : 2.0F, 0.34F, 0.0F, CinemaStage.MOON);
+			CinemaStage.Lamp edge = new CinemaStage.Lamp(LAIR.equals(set) ? 1.1F : 2.0F, 0.34F, 0.0F, CinemaStage.MOON);
 			return List.of(new CinemaStage.Actor(this::wormActor, edge, 0.0F, null, 0.0F, null, 0.0F));
 		}
 

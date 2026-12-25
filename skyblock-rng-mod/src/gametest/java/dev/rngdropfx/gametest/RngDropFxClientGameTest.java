@@ -13,7 +13,9 @@ import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.FilmColours;
 import dev.rngdropfx.fx.FilmStage;
+import dev.rngdropfx.fx.GreenVeil;
 import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
@@ -100,6 +102,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				clipsToolsAndHud(context, world);
 			}
 			if (part(6)) {
+				filmColours(context);
 				profit(context, world);
 			}
 			if (part(5)) {
@@ -2563,6 +2566,77 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		check(done.isDone(), "the resource packs did not load");
 		context.waitTicks(40);
+	}
+
+	/**
+	 * The mod looks at its films as the player sees them. Here a green veil lies over a film on purpose. One that comes
+	 * from the film's shaders is gone at once, because the film is then drawn plainly. One that comes from somewhere else
+	 * is told apart, and the films keep their look.
+	 */
+	private static void filmColours(ClientGameTestContext context) {
+		float[] right = playUntil(context, false, false, FilmColours.RIGHT);
+		check(right[0] < 1.15F, "a film is " + right[0] + " times as green as its scene");
+		check(Math.abs(right[1] - 1.0F) < 0.08F, "a grey of the film is " + right[1] + " times as green on the screen");
+		context.waitTicks(20);
+		checkNotGreen(context.takeScreenshot("rngdropfx-101-film-colours"));
+
+		playUntil(context, true, false, FilmColours.TINTED);
+		check(context.computeOnClient(client -> !RngConfig.get().filmFault.isEmpty()), "the green films were not written down for the next start");
+		// Now it looks at the film that is drawn plainly.
+		context.waitTicks(60);
+		check(context.computeOnClient(client -> FilmStage.colours()) == FilmColours.TINTED, "the films got their shaders back though they are green");
+		checkNotGreen(context.takeScreenshot("rngdropfx-102-film-drawn-plainly"));
+
+		playUntil(context, false, true, FilmColours.VEILED);
+		check(context.computeOnClient(client -> RngConfig.get().filmFault.isEmpty()), "the films were blamed for a veil that is not theirs");
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			GreenVeil.onScreen = false;
+			FilmStage.tryAgain();
+		});
+		context.waitTicks(4);
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the film stage failed while its colours were checked");
+	}
+
+	/** Plays a film, with a green veil or without, until the mod has made up its mind about the colours. */
+	private static float[] playUntil(ClientGameTestContext context, boolean veilInFilm, boolean veilOnScreen, FilmColours expected) {
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig.get().filmLook = true;
+			RngConfig.get().filmQuality = "HIGH";
+			RngConfig.get().setFullscreen(AnimationKind.SCATHA, true);
+			GreenVeil.inFilm = veilInFilm;
+			GreenVeil.onScreen = veilOnScreen;
+			FilmStage.tryAgain();
+			AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), 1);
+		});
+		for (int i = 0; i < 200; i++) {
+			context.waitTicks(1);
+			if (context.computeOnClient(client -> FilmStage.colours() == expected && !Float.isNaN(FilmStage.lastCheck()[1]))) {
+				return context.computeOnClient(client -> FilmStage.lastCheck());
+			}
+		}
+		throw new AssertionError("the check of the colours says " + context.computeOnClient(client -> String.join("; ", FilmStage.report())) + ", not " + expected);
+	}
+
+	/** The Scatha's cave is violet: green lies between red and blue in it, never above them. */
+	private static void checkNotGreen(Path screenshot) {
+		long red = 0L;
+		long green = 0L;
+		long blue = 0L;
+		try (InputStream in = Files.newInputStream(screenshot); NativeImage image = NativeImage.read(in)) {
+			for (int y = 0; y < image.getHeight(); y += 4) {
+				for (int x = 0; x < image.getWidth(); x += 4) {
+					int color = image.getPixel(x, y);
+					red += color >> 16 & 255;
+					green += color >> 8 & 255;
+					blue += color & 255;
+				}
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		check(green * 2L < red + blue, "a green veil over " + screenshot.getFileName());
 	}
 
 	/** The pause between the kill of the Voidgloom and its drop: nothing at all on the whole screen. */

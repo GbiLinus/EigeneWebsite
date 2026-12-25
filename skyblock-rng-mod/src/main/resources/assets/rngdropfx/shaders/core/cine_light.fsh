@@ -2,14 +2,17 @@
 
 // Puts the actors into the light of the scene. The game draws them evenly lit; here they get a lamp behind them:
 // a soft bright edge where the light grazes them, a dark side, and the dusk of the place everywhere else.
-// Red: where the lamp is (a full turn, 0 to the right, against the clock); green: how strong it is; blue: how dark
-// the side towards the camera is; alpha: its colour, a quarter each from the void's moonlight over its fire to the red
-// of Ferocity, then to the moonlight of a cold night and to a lantern.
+// x: where the lamp is (radians, 0 to the right, against the clock); y: how strong it is; z: how dark the side towards
+// the camera is; w: its colour, a step each from the void's moonlight over its fire to the red of Ferocity, then to
+// the moonlight of a cold night and to a lantern, which is 4.
+
+layout(std140) uniform FilmNumbers {
+    vec4 Numbers;
+};
 
 uniform sampler2D Sampler0;
 
 in vec2 texCoord0;
-in vec4 vertexColor;
 
 out vec4 fragColor;
 
@@ -20,8 +23,7 @@ void main() {
     }
     vec2 size = vec2(textureSize(Sampler0, 0));
     vec2 px = vec2(size.y / size.x, 1.0) / 1080.0;
-    float angle = vertexColor.r * 6.2831853;
-    vec2 lamp = vec2(cos(angle), sin(angle));
+    vec2 lamp = vec2(cos(Numbers.x), sin(Numbers.x));
     // How soon the figure ends on the way to the lamp, and on the way away from it.
     float open = 0.0;
     float closed = 0.0;
@@ -45,17 +47,17 @@ void main() {
     vec3 blood = vec3(1.0, 0.25, 0.30);
     vec3 frost = vec3(0.62, 0.82, 1.0);
     vec3 lantern = vec3(1.0, 0.70, 0.36);
-    float at = vertexColor.a * 4.0;
+    float at = Numbers.w;
     vec3 light = at < 2.0 ? mix(mix(moon, fire, min(at, 1.0)), blood, max(at - 1.0, 0.0))
             : mix(mix(blood, frost, min(at - 2.0, 1.0)), lantern, max(at - 3.0, 0.0));
     // The void is violet, a graveyard is not.
     float earth = smoothstep(2.2, 2.8, at);
     // Dusk: less light, more of it blue. The darkest tones are lifted so black skin keeps its shape.
-    float dark = vertexColor.b;
+    float dark = Numbers.z;
     vec3 dusk = mix(mix(vec3(0.92, 0.88, 1.0), vec3(0.96, 0.96, 0.98), earth), mix(vec3(0.20, 0.15, 0.30), vec3(0.15, 0.20, 0.27), earth), dark);
     vec3 lit = body * dusk * (1.0 - 0.45 * closed) + mix(vec3(0.016, 0.008, 0.036), vec3(0.008, 0.014, 0.020), earth) * (1.0 - 0.6 * dark);
     float rim = smoothstep(0.10, 0.95, open) + 0.30 * grazing;
-    vec3 edge = light * (0.30 + 0.85 * body) * rim * vertexColor.g * 1.7;
+    vec3 edge = light * (0.30 + 0.85 * body) * rim * Numbers.y * 1.7;
     lit = lit + edge;
     // What glows on its own keeps glowing.
     float own = smoothstep(0.55, 0.9, max(body.r, body.b) - body.g);

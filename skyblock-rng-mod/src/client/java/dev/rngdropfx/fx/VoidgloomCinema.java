@@ -590,7 +590,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 			return MOONLIGHT;
 		}
 
-		private int lampFor(boolean boss, float[] place) {
+		private CinemaStage.Lamp lampFor(boolean boss, float[] place) {
 			float[] from = light(place);
 			float[] view = new float[3];
 			camera.view(camera.targetX + from[0], camera.targetY + from[1], camera.targetZ + from[2], view);
@@ -641,7 +641,7 @@ final class VoidgloomCinema extends VoidgloomDuel {
 				dark = 0.55F;
 				color = 0.45F;
 			}
-			return CinemaStage.lamp(angle, strength, dark, color);
+			return new CinemaStage.Lamp(angle, strength, dark, color);
 		}
 
 		private void drawDrop(GuiGraphicsExtractor graphics) {

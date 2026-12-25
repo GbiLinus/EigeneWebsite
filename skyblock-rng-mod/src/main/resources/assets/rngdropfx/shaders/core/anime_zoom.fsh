@@ -1,19 +1,22 @@
 #version 330
 
-// Streaks away from a point, as if the camera rushed at it, and colours that drift apart. Red and green: the
-// point; blue: how far the streaks reach; alpha: how far red and blue drift apart.
+// Streaks away from a point, as if the camera rushed at it, and colours that drift apart. x and y: the
+// point; z: how far the streaks reach; w: how far red and blue drift apart.
+
+layout(std140) uniform FilmNumbers {
+    vec4 Numbers;
+};
 
 uniform sampler2D Sampler0;
 
 in vec2 texCoord0;
-in vec4 vertexColor;
 
 out vec4 fragColor;
 
 void main() {
-    vec2 way = vertexColor.rg - texCoord0;
-    float reach = vertexColor.b * 0.35;
-    float drift = vertexColor.a * 0.03;
+    vec2 way = Numbers.xy - texCoord0;
+    float reach = Numbers.z * 0.35;
+    float drift = Numbers.w * 0.03;
     vec3 sum = vec3(0.0);
     float weights = 0.0;
     for (int i = 0; i < 12; i++) {

@@ -192,6 +192,11 @@ public final class RngConfig {
 	 */
 	public String filmQuality = FilmQuality.AUTO.name();
 	/**
+	 * The computer on which the filmed scenes came out green, as the check wrote it down: there they are drawn plainly.
+	 * Empty where they come out right. Another graphics card, another driver or another version of the mod tries again.
+	 */
+	public String filmFault = "";
+	/**
 	 * Plays the Tiki Tiki song from the player's resource pack: a few seconds when a Wiki Tiki is
 	 * fished up, and the intro when the Tiki tower begins.
 	 */
@@ -953,6 +958,9 @@ public final class RngConfig {
 		}
 		if (filmQuality == null) {
 			filmQuality = FilmQuality.AUTO.name();
+		}
+		if (filmFault == null) {
+			filmFault = "";
 		}
 		if (dropSound == null) {
 			dropSound = DropSound.CRYSTAL.name();

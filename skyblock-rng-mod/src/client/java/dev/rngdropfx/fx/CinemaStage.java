@@ -10,7 +10,6 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import dev.rngdropfx.ui.FxPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import org.joml.Matrix3x2f;
 
 /**
@@ -32,41 +31,54 @@ import org.joml.Matrix3x2f;
  * slow, first the streak and the reflections go, then the lens and the beams, then the smear.
  */
 final class CinemaStage {
-	private static final RenderPipeline BOKEH = FxPipelines.quads("cine_bokeh", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "cine_bokeh");
-	private static final RenderPipeline PAN = FxPipelines.quads("cine_pan", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "cine_pan");
-	private static final RenderPipeline LIGHT = FxPipelines.quads("cine_light", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "cine_light");
+	private static final FilmPass BOKEH = new FilmPass("cine_bokeh", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
+	private static final FilmPass PAN = new FilmPass("cine_pan", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
+	private static final FilmPass LIGHT = new FilmPass("cine_light", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
 	private static final RenderPipeline SHADE = FxPipelines.quads("cine_shade", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "cine_shade");
-	private static final RenderPipeline SPOT = FxPipelines.quads("cine_spot", BlendFunction.TRANSLUCENT, "cine_spot");
-	private static final RenderPipeline SHAFTS = FxPipelines.quads("cine_shafts", BlendFunction.TRANSLUCENT, "cine_shafts");
-	private static final RenderPipeline FLARE = FxPipelines.quads("cine_flare", BlendFunction.TRANSLUCENT, "cine_flare");
-	private static final RenderPipeline SHOCK = FxPipelines.quads("cine_shock", BlendFunction.TRANSLUCENT, "cine_shock");
-	private static final RenderPipeline SPLIT = FxPipelines.quads("cine_split", BlendFunction.TRANSLUCENT, "cine_split");
-	private static final RenderPipeline GRADE = FxPipelines.quads("cine_grade", BlendFunction.TRANSLUCENT, "cine_grade");
+	private static final FilmPass SPOT = new FilmPass("cine_spot", BlendFunction.TRANSLUCENT);
+	private static final FilmPass SHAFTS = new FilmPass("cine_shafts", BlendFunction.TRANSLUCENT);
+	private static final FilmPass FLARE = new FilmPass("cine_flare", BlendFunction.TRANSLUCENT);
+	private static final FilmPass SHOCK = new FilmPass("cine_shock", BlendFunction.TRANSLUCENT);
+	private static final FilmPass SPLIT = new FilmPass("cine_split", BlendFunction.TRANSLUCENT);
+	private static final FilmPass GRADE = new FilmPass("cine_grade", BlendFunction.TRANSLUCENT);
 
-	/** The colours of a {@link #lamp}; what lies between two neighbours is a mixture of them. */
+	/** The colours of a {@link Lamp}; what lies between two neighbours is a mixture of them. */
 	static final float MOON = 0.0F;
 	static final float FIRE = 0.5F;
 	static final float BLOOD = 1.0F;
 	static final float FROST = 1.5F;
 	static final float LANTERN = 2.0F;
 
-	/** A lamp that is not switched on: the actor is shown as it was drawn. */
-	static final int UNLIT = 0;
+	/**
+	 * A lamp behind an {@link Actor}.
+	 *
+	 * @param angle    where it is around the actor as seen on the picture, in radians against the clock from the right
+	 * @param strength how bright the edge towards it is, 0 to 1
+	 * @param dark     how dark the side towards the camera is, 0 to 1
+	 * @param color    {@link #MOON} to {@link #LANTERN}
+	 */
+	record Lamp(float angle, float strength, float dark, float color) {
+		/** Lights a picture of an actor and puts it on an empty one. */
+		private void light(RenderTarget actor, RenderTarget to) {
+			FilmStage.clear(to, 0.0F);
+			LIGHT.run(actor, to, angle, FxMath.clamp01(strength), FxMath.clamp01(dark), 4.0F * FxMath.clamp01(color / LANTERN));
+		}
+	}
 
 	/**
 	 * Someone or something in front of the set, on a picture of its own.
 	 *
 	 * @param draw       draws it, in GUI units, the same as on the screen
-	 * @param lamp       how it is lit, see {@link #lamp}, or {@link #UNLIT}
+	 * @param lamp       how it is lit, or null to show it as it was drawn
 	 * @param blur       how far it is out of focus, 0 to 1
 	 * @param shadow     moves its outline to where its shadow falls, or null for none
 	 * @param shadowed   how dark the shadow is, 0 to 1
 	 * @param mirror     moves its picture to where the floor mirrors it, or null for none
 	 * @param mirrored   how clear the reflection is, 0 to 1
 	 */
-	record Actor(Consumer<GuiGraphicsExtractor> draw, int lamp, float blur, Matrix3x2f shadow, float shadowed, Matrix3x2f mirror, float mirrored) {
+	record Actor(Consumer<GuiGraphicsExtractor> draw, Lamp lamp, float blur, Matrix3x2f shadow, float shadowed, Matrix3x2f mirror, float mirrored) {
 		static Actor plain(Consumer<GuiGraphicsExtractor> draw) {
-			return new Actor(draw, UNLIT, 0.0F, null, 0.0F, null, 0.0F);
+			return new Actor(draw, null, 0.0F, null, 0.0F, null, 0.0F);
 		}
 	}
 
@@ -144,19 +156,6 @@ final class CinemaStage {
 	}
 
 	/**
-	 * A lamp for {@link Actor}.
-	 *
-	 * @param angle    where it is around the actor as seen on the picture, in radians against the clock from the right
-	 * @param strength how bright the edge towards it is, 0 to 1
-	 * @param dark     how dark the side towards the camera is, 0 to 1
-	 * @param color    {@link #MOON} to {@link #LANTERN}
-	 */
-	static int lamp(float angle, float strength, float dark, float color) {
-		float turn = angle / ((float) Math.PI * 2.0F);
-		return channels(turn - (float) Math.floor(turn), Math.max(0.004F, strength), dark, color / LANTERN);
-	}
-
-	/**
 	 * Films the scene, which fills the stage {@code from}, and shows it.
 	 *
 	 * @return false if the stage does not work or the frame rate asks for the plain scene
@@ -167,7 +166,7 @@ final class CinemaStage {
 		float top = whole ? window.y0() : from.top;
 		float right = whole ? window.x1() : from.left + SceneFrame.WIDTH * from.scale;
 		float bottom = whole ? window.y1() : from.top + SceneFrame.HEIGHT * from.scale;
-		return FilmStage.INSTANCE.film(screen, left, top, right, bottom, window, (stage, level) -> draw(stage, scene, level));
+		return FilmStage.INSTANCE.film(screen, left, top, right, bottom, window, graphics -> plain(graphics, scene), (stage, level) -> draw(stage, scene, level));
 	}
 
 	/** The scene without any shader, straight onto the screen. */
@@ -192,34 +191,31 @@ final class CinemaStage {
 		List<Actor> actors = scene.actors();
 		float width = stage.guiWidth();
 		float height = stage.guiHeight();
-		boolean lens = level < 2 && look.blur > 0.01F && FilmStage.works(BOKEH);
-		float panX = look.panX / width;
-		float panY = look.panY / height;
-		boolean pan = level < 3 && Math.abs(panX) + Math.abs(panY) > 0.004F && FilmStage.works(PAN);
+		boolean lens = level < 2 && look.blur > 0.01F && FilmPass.works(BOKEH);
+		float panX = quarter(look.panX / width);
+		float panY = quarter(look.panY / height);
+		boolean pan = level < 3 && Math.abs(panX) + Math.abs(panY) > 0.004F && FilmPass.works(PAN);
 		boolean shaded = FilmStage.works(SHADE);
-		boolean lit = FilmStage.works(LIGHT);
+		boolean lit = FilmPass.works(LIGHT);
 
 		// 1. The set, and the same out of focus and smeared at half the size.
 		FilmStage.clear(stage.sharp);
 		stage.draw(stage.sharp, scene::scenery);
 		if (lens) {
 			// In two goes: a small disc first, which fills the gaps between the taps of the big one.
-			float focus = 1.0F - look.focusY / height;
-			float range = look.focusRange / height;
+			float focus = FxMath.clamp01(1.0F - look.focusY / height);
+			float range = FxMath.clamp01(look.focusRange / height);
 			FilmStage.clear(stage.glow, 0.0F);
-			stage.draw(stage.glow, graphics -> stage.blit(stage.sharp, BOKEH, channels(look.blur * 0.22F, focus, range, 0.0F)));
+			BOKEH.run(stage.sharp, stage.glow, FxMath.clamp01(look.blur * 0.22F), focus, range, 0.0F);
 			FilmStage.clear(stage.background, 0.0F);
-			stage.draw(stage.background, graphics -> stage.blit(stage.glow, BOKEH, channels(look.blur, focus, range, 1.0F)));
+			BOKEH.run(stage.glow, stage.background, FxMath.clamp01(look.blur), focus, range, 1.0F);
 		}
 		if (pan) {
 			FilmStage.clear(stage.nearSoft, 0.0F);
-			stage.draw(stage.nearSoft, graphics -> {
-				stage.blit(stage.sharp, PAN, channels(half(panX), half(panY), 0.0F, 1.0F));
-				if (lens) {
-					graphics.nextStratum();
-					stage.blit(stage.background, PAN, channels(half(panX), half(panY), 0.0F, 1.0F));
-				}
-			});
+			PAN.run(stage.sharp, stage.nearSoft, panX, panY, 0.0F, 0.0F);
+			if (lens) {
+				PAN.run(stage.background, stage.nearSoft, panX, panY, 0.0F, 0.0F);
+			}
 		}
 
 		// 2. Each actor on a clear picture, out of focus where the shot asks for it.
@@ -230,11 +226,11 @@ final class CinemaStage {
 			FilmStage.clear(own, 0.0F);
 			stage.draw(own, actor.draw());
 			cast[i] = own;
-			if (level < 2 && actor.blur() > 0.02F && FilmStage.works(BOKEH)) {
+			if (level < 2 && actor.blur() > 0.02F && FilmPass.works(BOKEH)) {
 				FilmStage.clear(stage.glow, 0.0F);
-				stage.draw(stage.glow, graphics -> stage.blit(own, BOKEH, channels(actor.blur(), 0.0F, 0.0F, 0.0F)));
+				BOKEH.run(own, stage.glow, FxMath.clamp01(actor.blur()), 0.0F, 0.0F, 0.0F);
 				FilmStage.clear(own, 0.0F);
-				stage.draw(own, graphics -> stage.blit(stage.glow, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				stage.draw(own, graphics -> stage.blit(stage.glow, FxPipelines.LAYER, 0xFFFFFFFF));
 			}
 		}
 
@@ -242,13 +238,12 @@ final class CinemaStage {
 		RenderTarget film = stage.film;
 		RenderTarget other = stage.frame;
 		FilmStage.clear(film);
+		FilmStage.COPY.run(stage.sharp, film);
 		stage.draw(film, graphics -> {
-			stage.blit(stage.sharp, FxPipelines.COPY, 0xFFFFFFFF);
-			graphics.nextStratum();
 			if (pan) {
-				stage.blit(stage.nearSoft, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF);
+				stage.blit(stage.nearSoft, FxPipelines.LAYER, 0xFFFFFFFF);
 			} else if (lens) {
-				stage.blit(stage.background, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF);
+				stage.blit(stage.background, FxPipelines.LAYER, 0xFFFFFFFF);
 			}
 			graphics.nextStratum();
 			for (int i = 0; i < cast.length; i++) {
@@ -264,12 +259,21 @@ final class CinemaStage {
 			}
 			scene.behind(graphics);
 			graphics.nextStratum();
+			boolean taken = false;
 			for (int i = 0; i < cast.length; i++) {
-				int lamp = lit ? actors.get(i).lamp() : UNLIT;
+				Lamp lamp = lit ? actors.get(i).lamp() : null;
 				TextureSetup own = FilmStage.texture(cast[i]);
 				scene.aura(graphics, i, own, false);
 				graphics.nextStratum();
-				stage.blit(cast[i], lamp == UNLIT ? RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA : LIGHT, lamp == UNLIT ? 0xFFFFFFFF : lamp);
+				if (lamp != null) {
+					if (taken) {
+						// The actors are lit on the same picture one after the other: the last one must be in the film by now.
+						stage.flush();
+					}
+					lamp.light(cast[i], stage.frame);
+					taken = true;
+				}
+				stage.blit(lamp != null ? stage.frame : cast[i], FxPipelines.LAYER, 0xFFFFFFFF);
 				graphics.nextStratum();
 				if (level < 2) {
 					scene.aura(graphics, i, own, true);
@@ -288,13 +292,14 @@ final class CinemaStage {
 		});
 
 		// 4. The beams: only what shines, the actors black before it, dragged away from the source.
-		if (look.shafts > 0.01F && level < 2 && shaded && FilmStage.works(SPOT, SHAFTS)) {
+		if (look.shafts > 0.01F && level < 2 && shaded && FilmPass.works(SPOT, SHAFTS)) {
+			float shaftX = look.shaftX / width;
+			float shaftY = 1.0F - look.shaftY / height;
 			FilmStage.clear(stage.glow);
+			if (look.shaftSpot > 0.0F) {
+				SPOT.run(stage.sharp, stage.glow, FxMath.clamp01(shaftX), FxMath.clamp01(shaftY), FxMath.clamp01(look.shaftSpot / height), 0.0F);
+			}
 			stage.draw(stage.glow, graphics -> {
-				if (look.shaftSpot > 0.0F) {
-					stage.blit(stage.sharp, SPOT, channels(look.shaftX / width, 1.0F - look.shaftY / height, look.shaftSpot / height, 1.0F));
-					graphics.nextStratum();
-				}
 				scene.shine(graphics);
 				graphics.nextStratum();
 				for (RenderTarget actor : cast) {
@@ -302,57 +307,48 @@ final class CinemaStage {
 				}
 			});
 			FilmStage.clear(stage.background);
-			stage.draw(stage.background, graphics -> stage.blit(stage.glow, SHAFTS, channels(source(look.shaftX / width), source(1.0F - look.shaftY / height),
-					look.shaftClear, look.shafts)));
-			stage.draw(film, graphics -> stage.blit(stage.background, FilmStage.ADD, 0xFFFFFFFF));
+			SHAFTS.run(stage.glow, stage.background, source(shaftX), source(shaftY), FxMath.clamp01(look.shaftClear), FxMath.clamp01(look.shafts));
+			FilmStage.ADD.run(stage.background, film, 1.0F, 0.0F, 0.0F, 0.0F);
 		}
 
 		// 5. What the glass adds.
 		if (look.bloom > 0.01F && level < 3) {
 			stage.bloom(film, look.bloom);
 		}
-		if (look.flare > 0.01F && level < 1 && FilmStage.works(FLARE)) {
-			FilmStage.clear(stage.background);
-			stage.draw(stage.background, graphics -> stage.blit(stage.film, FxPipelines.COPY, 0xFFFFFFFF));
+		if (look.flare > 0.01F && level < 1 && FilmPass.works(FLARE)) {
+			FilmStage.COPY.run(film, stage.background);
 			FilmStage.clear(stage.glow);
-			stage.draw(stage.glow, graphics -> stage.blit(stage.background, FLARE, channels(look.flare, look.flareWarm, 0.0F, 1.0F)));
-			stage.draw(film, graphics -> stage.blit(stage.glow, FilmStage.ADD, 0xFFFFFFFF));
+			FLARE.run(stage.background, stage.glow, FxMath.clamp01(look.flare), FxMath.clamp01(look.flareWarm), 0.0F, 0.0F);
+			FilmStage.ADD.run(stage.glow, film, 1.0F, 0.0F, 0.0F, 0.0F);
 		}
 
 		// 6. The tricks. Each reads one picture and writes the other.
-		if (look.shock > 0.01F && FilmStage.works(SHOCK)) {
-			film = pass(stage, film, other, SHOCK, channels(look.shockX / width, 1.0F - look.shockY / height, look.shockRadius / height / 1.6F, look.shock));
+		if (look.shock > 0.01F && FilmPass.works(SHOCK)) {
+			SHOCK.run(film, other, FxMath.clamp01(look.shockX / width), FxMath.clamp01(1.0F - look.shockY / height), Math.clamp(look.shockRadius / height, 0.0F, 1.6F),
+					FxMath.clamp01(look.shock));
+			film = other;
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		if ((look.split > 0.001F || look.cutGlow > 0.01F) && FilmStage.works(SPLIT)) {
-			film = pass(stage, film, other, SPLIT, channels(look.splitAngle / 180.0F + 0.5F, look.split, look.cutGlow, Math.max(0.02F, look.cutRun)));
+		if ((look.split > 0.001F || look.cutGlow > 0.01F) && FilmPass.works(SPLIT)) {
+			SPLIT.run(film, other, (float) Math.toRadians(Math.clamp(look.splitAngle, -90.0F, 90.0F)), FxMath.clamp01(look.split), FxMath.clamp01(look.cutGlow),
+					Math.clamp(look.cutRun, 0.02F, 1.0F));
+			film = other;
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		return !FilmStage.works(GRADE) ? film : pass(stage, film, other, GRADE, channels(look.exposure / 4.0F + 128.0F / 255.0F, look.colour, look.bars / height * 4.0F, 0.5F + 0.5F * look.violet));
+		if (!FilmPass.works(GRADE)) {
+			return film;
+		}
+		GRADE.run(film, other, Math.clamp(look.exposure, -2.0F, 2.0F), FxMath.clamp01(look.colour), Math.clamp(look.bars / height, 0.0F, 0.25F), FxMath.clamp01(look.violet));
+		return other;
 	}
 
-	private static RenderTarget pass(FilmStage stage, RenderTarget from, RenderTarget to, RenderPipeline pipeline, int color) {
-		FilmStage.clear(to);
-		stage.draw(to, graphics -> stage.blit(from, pipeline, color));
-		return to;
-	}
-
-	/** A share of the picture between a quarter to the left and a quarter to the right as a number from 0 to 1. */
-	private static float half(float way) {
-		return (128.0F + 127.0F * Math.max(-1.0F, Math.min(1.0F, way / 0.25F))) / 255.0F;
+	/** At most a quarter of the picture to either side. */
+	private static float quarter(float way) {
+		return Math.clamp(way, -0.25F, 0.25F);
 	}
 
 	/** The source of the beams may lie a little outside the picture. */
 	private static float source(float at) {
-		return (at + 0.25F) / 1.5F;
-	}
-
-	/** Four numbers from 0 to 1 as a colour: how the corners of a picture carry them to its shader. */
-	private static int channels(float red, float green, float blue, float alpha) {
-		return channel(alpha) << 24 | channel(red) << 16 | channel(green) << 8 | channel(blue);
-	}
-
-	private static int channel(float value) {
-		return Math.round(255.0F * FxMath.clamp01(value));
+		return Math.clamp(at, -0.25F, 1.25F);
 	}
 }

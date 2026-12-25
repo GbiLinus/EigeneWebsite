@@ -101,6 +101,17 @@ public final class MenuShots implements FabricClientGameTest {
 						context.takeScreenshot("menu-singularity-switch");
 						context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(null));
 					}
+					case "film-look" -> {
+						// The switch for the film look with what the check of the colours says below it.
+						context.runOnClient(client -> menu(client).openTab("voidgloom"));
+						context.waitTicks(10);
+						context.getInput().setCursorPos(760, 420);
+						for (int i = 1; i <= 3; i++) {
+							context.getInput().scroll(-6);
+							context.waitTicks(14);
+							context.takeScreenshot("menu-film-look-" + i);
+						}
+					}
 					case "preview-scatha", "preview-tiki" -> {
 						// The previews of two films in the menu, at moments a second apart.
 						java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_000_000_000L);

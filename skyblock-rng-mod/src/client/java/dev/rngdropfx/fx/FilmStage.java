@@ -1,6 +1,8 @@
 package dev.rngdropfx.fx;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -28,7 +30,6 @@ import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.GuiEntityRenderer;
 import net.minecraft.client.renderer.PostChain;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -72,8 +73,12 @@ public final class FilmStage {
 	private static final float TOP_V = 1.0F;
 	private static final float BOTTOM_V = 0.0F;
 
-	/** Like the GUI's textured pipeline, but it adds light instead of covering what is below. */
-	static final RenderPipeline ADD = FxPipelines.quads("film_add", BlendFunction.ADDITIVE, null);
+	/** Puts a picture in the place of another one. */
+	static final FilmPass COPY = new FilmPass("film_copy", null);
+	/** Adds the light of a picture to another one; its number says how much of it. */
+	static final FilmPass ADD = new FilmPass("film_add", BlendFunction.ADDITIVE);
+	/** The finished film on the screen: its own colours, whatever colour the corners have. */
+	private static final RenderPipeline SHOW = FxPipelines.quads("film_show", BlendFunction.TRANSLUCENT, "film_show");
 
 	private static RenderTarget override;
 
@@ -122,6 +127,7 @@ public final class FilmStage {
 
 	private final GuiRenderState state = new GuiRenderState();
 	private final FilmGovernor governor = new FilmGovernor();
+	private final FilmCheck check = new FilmCheck();
 	/** Keeps the post effects' scratch pictures from frame to frame instead of making new ones each time. */
 	private final CrossFrameResourcePool pool = new CrossFrameResourcePool(3);
 	private GuiRenderer renderer;
@@ -158,6 +164,39 @@ public final class FilmStage {
 		return INSTANCE.governor.level();
 	}
 
+	/** Whether the films have the right colours on this computer, see {@link FilmCheck}. Render thread. */
+	public static FilmColours colours() {
+		return INSTANCE.check.colours();
+	}
+
+	/** What is known about the films on this computer, for the player's report. Render thread. */
+	public static List<String> report() {
+		RngConfig config = RngConfig.get();
+		List<String> lines = new ArrayList<>();
+		lines.add("Film look: " + (config.filmLook ? "on" : "off") + ", quality: " + config.filmQualityValue() + ", level: " + autoLevel()
+				+ (isWorking() ? "" : ", the stage failed, see the log"));
+		lines.addAll(INSTANCE.check.report());
+		return lines;
+	}
+
+	/** Lets the next film go through the shaders again although the last ones came out green. */
+	public static void tryAgain() {
+		INSTANCE.check.tryAgain();
+	}
+
+	/**
+	 * How many times greener the last film was than its scene, and the screen than the film; about 1 if all is well, NaN
+	 * for what could not be told yet. Used by the client test.
+	 */
+	public static float[] lastCheck() {
+		return INSTANCE.check.last();
+	}
+
+	/** Called by the mixin at the end of every frame with what the window is about to show. */
+	public static void onFrameEnd(RenderTarget screen) {
+		INSTANCE.check.screen(screen);
+	}
+
 	/**
 	 * Films the scene at time {@code t} and shows it (the scene draws in GUI units, the same as on the screen).
 	 *
@@ -165,16 +204,21 @@ public final class FilmStage {
 	 *         draw the scene plainly
 	 */
 	boolean render(GuiGraphicsExtractor screen, Scene scene, float t, FilmWindow window) {
-		return film(screen, window, (stage, level) -> shoot(scene, t, level));
+		return film(screen, window, graphics -> {
+			for (Layer layer : Layer.values()) {
+				scene.draw(graphics, t, layer);
+			}
+		}, (stage, level) -> shoot(scene, t, level));
 	}
 
 	/**
 	 * Lets a studio make a picture and shows it.
 	 *
+	 * @param plain draws the same moment without any shader, to compare
 	 * @return false if that failed, or the frame rate asks for the plain scene; then draw the scene plainly
 	 */
-	boolean film(GuiGraphicsExtractor screen, FilmWindow window, Studio studio) {
-		return film(screen, window.x0(), window.y0(), window.x1(), window.y1(), window, studio);
+	boolean film(GuiGraphicsExtractor screen, FilmWindow window, Consumer<GuiGraphicsExtractor> plain, Studio studio) {
+		return film(screen, window.x0(), window.y0(), window.x1(), window.y1(), window, plain, studio);
 	}
 
 	/** What the graphics card said to each shader of the films when it was asked the first time. */
@@ -205,24 +249,42 @@ public final class FilmStage {
 	 * The same for a picture that fills the stage's whole target but is shown smaller: the part from ({@code fromX0},
 	 * {@code fromY0}) to ({@code fromX1}, {@code fromY1}) of it lands in the window.
 	 */
-	boolean film(GuiGraphicsExtractor screen, float fromX0, float fromY0, float fromX1, float fromY1, FilmWindow window, Studio studio) {
+	boolean film(GuiGraphicsExtractor screen, float fromX0, float fromY0, float fromX1, float fromY1, FilmWindow window, Consumer<GuiGraphicsExtractor> plain,
+			Studio studio) {
 		if (broken) {
 			return false;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
-		int auto = governor.frame(System.nanoTime(), minecraft.getFramerateLimitTracker().getFramerateLimit());
-		int fixed = RngConfig.get().filmQualityValue().fixedLevel();
-		int level = fixed >= 0 ? fixed : auto;
-		if (level >= FilmGovernor.PLAIN) {
-			return false;
+		boolean whole = window.frame().fullscreen && window.cover() >= 1.0F;
+		boolean tinted = colours() == FilmColours.TINTED;
+		int level = 0;
+		if (tinted) {
+			if (!check.wantsPlain(whole)) {
+				return false;
+			}
+		} else {
+			int auto = governor.frame(System.nanoTime(), minecraft.getFramerateLimitTracker().getFramerateLimit());
+			int fixed = RngConfig.get().filmQualityValue().fixedLevel();
+			level = fixed >= 0 ? fixed : auto;
+			if (level >= FilmGovernor.PLAIN) {
+				return false;
+			}
 		}
 		try {
 			Window screenSize = minecraft.getWindow();
 			prepareTargets(Math.max(1, screenSize.getWidth()), Math.max(1, screenSize.getHeight()));
 			guiWidth = screen.guiWidth();
 			guiHeight = screen.guiHeight();
+			if (tinted) {
+				check.plain(this, plain);
+				renderer().endFrame();
+				FilmPass.endFrame();
+				return false;
+			}
 			RenderTarget picture = studio.make(this, level);
+			check.film(this, picture, plain, whole);
 			renderer().endFrame();
+			FilmPass.endFrame();
 			pool.endFrame();
 			GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 			float u0 = fromX0 / guiWidth;
@@ -230,7 +292,7 @@ public final class FilmStage {
 			float v0 = TOP_V + (BOTTOM_V - TOP_V) * (fromY0 / guiHeight);
 			float v1 = TOP_V + (BOTTOM_V - TOP_V) * (fromY1 / guiHeight);
 			window.under(screen);
-			if (window.cover() >= 1.0F || !Paint.picture(screen, texture(picture), window.x0(), window.y0(), window.x1(), window.y1(), u0, u1, v0, v1,
+			if (!works(SHOW) || !Paint.picture(screen, SHOW, texture(picture), window.x0(), window.y0(), window.x1(), window.y1(), u0, u1, v0, v1,
 					FxMath.argb(window.cover(), 0xFFFFFF))) {
 				screen.blit(picture.getColorTextureView(), sampler, window.x0(), window.y0(), window.x1(), window.y1(), u0, u1, v0, v1);
 			}
@@ -271,7 +333,7 @@ public final class FilmStage {
 		if (layered) {
 			// Blurred at half the size: a quarter of the work, and out of focus nobody sees the difference.
 			clear(background);
-			draw(background, graphics -> blit(sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
+			draw(background, graphics -> blit(sharp, FxPipelines.COPY, 0xFFFFFFFF));
 			process(BLUR, background);
 		}
 
@@ -283,7 +345,7 @@ public final class FilmStage {
 			clear(picture);
 			draw(picture, graphics -> {
 				if (sharpOnce) {
-					blit(sharp, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF);
+					blit(sharp, FxPipelines.COPY, 0xFFFFFFFF);
 					graphics.nextStratum();
 				} else if (!layered || look.focusBlur() < 0.99F) {
 					// The sharp background under the blurred one: the focus can be pulled in between.
@@ -291,7 +353,7 @@ public final class FilmStage {
 					graphics.nextStratum();
 				}
 				if (layered) {
-					blit(background, RenderPipelines.GUI_TEXTURED, FxMath.argb(look.focusBlur(), 0xFFFFFF));
+					blit(background, FxPipelines.COPY, FxMath.argb(look.focusBlur(), 0xFFFFFF));
 				}
 				graphics.nextStratum();
 				scene.draw(graphics, sampleTime, Layer.SCENE);
@@ -305,13 +367,13 @@ public final class FilmStage {
 				clear(near, 0.0F);
 				draw(near, graphics -> scene.draw(graphics, sampleTime, Layer.FOREGROUND));
 				clear(nearSoft, 0.0F);
-				draw(nearSoft, graphics -> blit(near, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				draw(nearSoft, graphics -> blit(near, FxPipelines.LAYER, 0xFFFFFFFF));
 				process(BLUR, nearSoft);
-				draw(picture, graphics -> blit(nearSoft, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, 0xFFFFFFFF));
+				draw(picture, graphics -> blit(nearSoft, FxPipelines.LAYER, 0xFFFFFFFF));
 			}
 			if (samples > 1) {
 				int weight = i;
-				draw(film, graphics -> blit(frame, RenderPipelines.GUI_TEXTURED,
+				draw(film, graphics -> blit(frame, FxPipelines.COPY,
 						FxMath.argb(1.0F / (weight + 1.0F), 0xFFFFFF)));
 			}
 		}
@@ -328,12 +390,9 @@ public final class FilmStage {
 
 	/** Lets the bright parts of a picture glow. */
 	void bloom(RenderTarget picture, float amount) {
-		clear(glow);
-		draw(glow, graphics -> blit(picture, RenderPipelines.GUI_TEXTURED, 0xFFFFFFFF));
+		COPY.run(picture, glow);
 		process(BLOOM, glow);
-		int strength = Math.round(255.0F * Math.min(1.0F, amount));
-		int gray = 0xFF000000 | strength << 16 | strength << 8 | strength;
-		draw(picture, graphics -> blit(glow, ADD, gray));
+		ADD.run(glow, picture, Math.min(1.0F, amount), 0.0F, 0.0F, 0.0F);
 	}
 
 	/** The look with what the quality level leaves out taken away. */
@@ -388,7 +447,7 @@ public final class FilmStage {
 			Minecraft minecraft = Minecraft.getInstance();
 			// The 3D models of the scenes are drawn as pictures in the picture by the entity renderer.
 			renderer = new GuiRenderer(state, minecraft.gameRenderer.featureRenderDispatcher(),
-					java.util.List.of(new GuiEntityRenderer(minecraft.getEntityRenderDispatcher())));
+					List.of(new GuiEntityRenderer(minecraft.getEntityRenderDispatcher())));
 		}
 		return renderer;
 	}
@@ -405,8 +464,13 @@ public final class FilmStage {
 		}
 	}
 
+	/** Throws away what was recorded and not drawn because something went wrong. */
+	void forget() {
+		state.reset();
+	}
+
 	/** Renders what has been recorded so far into the target being drawn; the recording goes on. */
-	private void flush() {
+	void flush() {
 		override = recording;
 		try {
 			renderer().render();

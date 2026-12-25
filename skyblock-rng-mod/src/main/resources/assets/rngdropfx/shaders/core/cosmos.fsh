@@ -91,7 +91,7 @@ vec4 ring(vec3 at, vec3 along, float size) {
     float one = fract(cycle);
     float two = fract(cycle + 0.5);
     float flames = mix(strands(r, angle, one * 6.25, floor(cycle) * 5.3), strands(r, angle, two * 6.25, floor(cycle + 0.5) * 5.3 + 40.0), abs(1.0 - 2.0 * one));
-    float edge = smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.25, x + 0.55 * (flames - 0.5));
+    float edge = smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(0.25, 1.0, x + 0.55 * (flames - 0.5)));
     float body = edge * smoothstep(0.30, 0.78, flames + 0.24 * (1.0 - x));
     // What comes towards the eye is brighter than what flees from it.
     vec3 way = normalize(vec3(-at.z, 0.0, at.x));
@@ -127,7 +127,8 @@ vec3 cloud(vec3 from, vec3 along, float radius, float light, inout float clear) 
         vec3 d = q / max(r, 0.001);
         float bulge = noise(d * 1.9 + 5.0) - 0.5;
         float at = r - 0.42 * bulge;
-        float shell = exp(-pow((at - 0.78) / 0.15, 2.0));
+        float off = (at - 0.78) / 0.15;
+        float shell = exp(-off * off);
         if (shell < 0.01 && r > 0.6) {
             continue;
         }
@@ -199,7 +200,7 @@ vec3 follow(vec2 towards) {
         }
         // The haze over the ring, and the beams along the axis.
         float flat_ = length(q.xz) / size;
-        float haze = exp(-abs(q.y) / size * 2.4) * smoothstep(1.9, 3.2, flat_) * smoothstep(9.5, 3.0, flat_);
+        float haze = exp(-abs(q.y) / size * 2.4) * smoothstep(1.9, 3.2, flat_) * (1.0 - smoothstep(3.0, 9.5, flat_));
         light += clear * fire(0.50 - 0.05 * flat_) * haze * stride / size * 0.022 * power.r;
         if (power.b > 0.004) {
             float high = abs(q.y) / size;

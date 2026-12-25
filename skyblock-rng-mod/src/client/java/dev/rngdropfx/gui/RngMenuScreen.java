@@ -28,6 +28,7 @@ import dev.rngdropfx.detect.ItemDatabase;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.AnimationPreview;
+import dev.rngdropfx.fx.FilmStage;
 import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.gui.Rows.Button;
 import dev.rngdropfx.gui.Rows.Row;
@@ -792,7 +793,11 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Choice<>(tr("rngdropfx.menu.option.voidgloom_style"), tr("rngdropfx.menu.option.voidgloom_style.tip"),
 								Arrays.asList(VoidgloomStyle.values()), c::voidgloomStyleValue, v -> c.voidgloomStyle = v.name(),
 								v -> tr(v.translationKey()), VoidgloomStyle::color),
-						toggle("film_look", () -> c.filmLook, v -> c.filmLook = v),
+						toggle("film_look", () -> c.filmLook, v -> {
+							c.filmLook = v;
+							FilmStage.tryAgain();
+						}),
+						new Rows.StatusList(tr("rngdropfx.menu.film_colours"), RngMenuScreen::filmStatus),
 						new Rows.Choice<>(tr("rngdropfx.menu.option.film_quality"), tr("rngdropfx.menu.option.film_quality.tip"),
 								Arrays.asList(FilmQuality.values()), c::filmQualityValue, v -> c.filmQuality = v.name(),
 								v -> tr(v.translationKey()), FilmQuality::color),
@@ -1705,6 +1710,18 @@ public final class RngMenuScreen extends Screen {
 		Status state = new Status(reportState.equals("done") ? Theme.SUCCESS : reportState.equals("failed") ? Theme.DANGER : Theme.TEXT_FAINT,
 				tr("rngdropfx.menu.report_status." + reportState));
 		return reportState.equals("done") ? List.of(state, new Status(Theme.INFO, dev.rngdropfx.detect.CheckReport.file().toString())) : List.of(state);
+	}
+
+	/** Whether the films come out in the right colours on this computer. */
+	private static List<Status> filmStatus() {
+		return switch (FilmStage.colours()) {
+			case UNSEEN -> List.of(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.film_colours.unseen")));
+			case RIGHT -> List.of(new Status(Theme.SUCCESS, tr("rngdropfx.menu.film_colours.right")));
+			case TINTED -> List.of(new Status(Theme.WARNING, tr("rngdropfx.menu.film_colours.tinted")),
+					new Status(Theme.INFO, tr("rngdropfx.menu.film_colours.tinted.hint")));
+			case VEILED -> List.of(new Status(Theme.DANGER, tr("rngdropfx.menu.film_colours.veiled")),
+					new Status(Theme.INFO, tr("rngdropfx.menu.film_colours.veiled.hint")));
+		};
 	}
 
 	private static List<Status> ffmpegStatus() {

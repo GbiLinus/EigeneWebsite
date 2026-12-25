@@ -1,13 +1,10 @@
 package dev.rngdropfx.ui;
 
-import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.rngdropfx.RngDropFxClient;
 import java.lang.invoke.MethodHandle;
@@ -24,8 +21,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -56,12 +51,11 @@ import org.joml.Matrix3x2fc;
  */
 public final class Paint {
 	/** Shapes and baked pictures: the colours already multiplied with their alpha, whichever way round the corners go. */
-	private static final RenderPipeline BAKED = pipeline("paint_baked", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA);
+	private static final RenderPipeline BAKED = FxPipelines.quads("paint_baked", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, null);
 	/** Wet paint: a baked picture of its light and gloss, coloured by the corners. */
-	private static final RenderPipeline WET = pipeline("paint_wet", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA,
-			Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/paint_wet"));
+	private static final RenderPipeline WET = FxPipelines.quads("paint_wet", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "paint_wet");
 	/** Pieces of ordinary textures, their colours not multiplied. */
-	private static final RenderPipeline TEXTURED = pipeline("paint_textured", BlendFunction.TRANSLUCENT);
+	private static final RenderPipeline TEXTURED = FxPipelines.quads("paint_textured", BlendFunction.TRANSLUCENT, null);
 	/** How many things drawn in between are remembered; with more, a new batch starts. */
 	private static final int MAX_BETWEEN = 96;
 
@@ -94,16 +88,17 @@ public final class Paint {
 	/**
 	 * Draws a texture that is no picture of the {@link Atlas} (a film the mod shot itself) in a colour, or partly clear.
 	 *
+	 * @param pipeline with corners as {@link FxPipelines#quads} has them
 	 * @return false if the GUI's render state is not reachable; then nothing was drawn
 	 */
-	public static boolean picture(GuiGraphicsExtractor graphics, TextureSetup texture, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int argb) {
+	public static boolean picture(GuiGraphicsExtractor graphics, RenderPipeline pipeline, TextureSetup texture, int x0, int y0, int x1, int y1, float u0, float u1, float v0, float v1, int argb) {
 		if (STATE == null) {
 			return false;
 		}
 		try {
 			GuiRenderState state = (GuiRenderState) STATE.invokeExact(graphics);
 			ScreenRectangle scissor = (ScreenRectangle) SCISSOR.invokeExact(graphics);
-			state.addGuiElement(new BlitRenderState(RenderPipelines.GUI_TEXTURED, texture, new Matrix3x2f(graphics.pose()), x0, y0, x1, y1, u0, u1, v0, v1, argb, scissor));
+			state.addGuiElement(new BlitRenderState(pipeline, texture, new Matrix3x2f(graphics.pose()), x0, y0, x1, y1, u0, u1, v0, v1, argb, scissor));
 			return true;
 		} catch (Throwable e) {
 			return false;
@@ -152,25 +147,6 @@ public final class Paint {
 	private static float maxY;
 
 	private Paint() {
-	}
-
-	private static RenderPipeline pipeline(String name, BlendFunction blend) {
-		return pipeline(name, blend, Identifier.withDefaultNamespace("core/position_tex_color"));
-	}
-
-	private static RenderPipeline pipeline(String name, BlendFunction blend, Identifier fragmentShader) {
-		return RenderPipeline.builder()
-				.withLocation(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "pipeline/" + name))
-				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
-				.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
-				.withVertexShader("core/position_tex_color")
-				.withFragmentShader(fragmentShader)
-				.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-				.withColorTargetState(new ColorTargetState(blend))
-				.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
-				.withPrimitiveTopology(PrimitiveTopology.QUADS)
-				.withCull(false)
-				.build();
 	}
 
 	/** Prepares the pipelines before the first drop, so it does not stutter. Render thread. */

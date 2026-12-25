@@ -17,9 +17,11 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.fx.FilmStage;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.profit.ProfitTrackers;
@@ -41,8 +43,9 @@ import net.minecraft.world.item.component.ItemLore;
 
 /**
  * What Hypixel sends and what the mod makes of it, side by side in one text: the area, the sidebar, the item in the
- * hand, the last sack line and the last lines that look like drops. The player makes it with {@code /rngfx report} and
- * can send it when something is not recognised. Nothing is sent by itself, and the names of players are taken out.
+ * hand, the last sack line and the last lines that look like drops. Then what the films are drawn with: the graphics
+ * card, the resource packs and the other mods. The player makes it with {@code /rngfx report} and can send it when
+ * something is not recognised or looks wrong. Nothing is sent by itself, and the names of players are taken out.
  */
 public final class CheckReport {
 	private static final int KEPT = 30;
@@ -121,7 +124,18 @@ public final class CheckReport {
 					+ SackMessage.parseTooltip(sackTooltip)));
 			parts.put("Last lines that look like drops", List.copyOf(LINES));
 		}
+		parts.put("Films", FilmStage.report());
+		parts.put("Picture", List.of("Window: " + minecraft.getWindow().getWidth() + "x" + minecraft.getWindow().getHeight() + (minecraft.getWindow().isFullscreen()
+				? " on the whole screen" : "") + ", GUI scale: " + minecraft.getWindow().getGuiScale(), "Resource packs: " + String.join(", ",
+				minecraft.getResourcePackRepository().getSelectedIds())));
+		parts.put("Mods", List.of(mods()));
 		return layout(parts);
+	}
+
+	/** Every mod with its version, without the parts that Fabric API and others bring along inside of them. */
+	private static String mods() {
+		return FabricLoader.getInstance().getAllMods().stream().filter(mod -> mod.getContainingMod().isEmpty())
+				.map(mod -> mod.getMetadata().getId() + " " + mod.getMetadata().getVersion().getFriendlyString()).sorted().collect(Collectors.joining(", "));
 	}
 
 	/** What the item says and what the planner and the enchantment colours read from it. */

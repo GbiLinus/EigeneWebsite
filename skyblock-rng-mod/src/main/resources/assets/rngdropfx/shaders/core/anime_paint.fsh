@@ -6,7 +6,6 @@
 uniform sampler2D Sampler0;
 
 in vec2 texCoord0;
-in vec4 vertexColor;
 
 out vec4 fragColor;
 
@@ -50,7 +49,7 @@ void main() {
     float stepped = (floor(tone) + smoothstep(0.32, 0.68, fract(tone))) / 7.0;
     color *= mix(1.0, stepped / max(luma, 0.004), 0.75);
     luma = dot(color, LUMA);
-    color = mix(vec3(luma), color, 1.0 + 0.45 * vertexColor.r);
+    color = mix(vec3(luma), color, 1.45);
     // Dusk: the darker a place, the more violet.
     color *= mix(vec3(0.78, 0.66, 1.22), vec3(1.0, 0.92, 1.04), smoothstep(0.1, 0.75, luma));
     fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);

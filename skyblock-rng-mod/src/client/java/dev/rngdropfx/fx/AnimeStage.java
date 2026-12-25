@@ -30,13 +30,13 @@ import org.joml.Matrix3x2f;
  * are slow, first the glow goes, then the painted background, then the streaks; then the scene is drawn plainly.
  */
 final class AnimeStage {
-	private static final RenderPipeline PAINT = FxPipelines.quads("anime_paint", BlendFunction.TRANSLUCENT, "anime_paint");
+	private static final FilmPass PAINT = new FilmPass("anime_paint", BlendFunction.TRANSLUCENT);
 	private static final RenderPipeline CEL = FxPipelines.quads("anime_cel", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "anime_cel");
 	private static final RenderPipeline INK = FxPipelines.quads("anime_ink", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "anime_ink");
-	private static final RenderPipeline IMPACT = FxPipelines.quads("anime_impact", BlendFunction.TRANSLUCENT, "anime_impact");
-	private static final RenderPipeline ZOOM = FxPipelines.quads("anime_zoom", BlendFunction.TRANSLUCENT, "anime_zoom");
-	private static final RenderPipeline SPLIT = FxPipelines.quads("anime_split", BlendFunction.TRANSLUCENT, "anime_split");
-	private static final RenderPipeline GRADE = FxPipelines.quads("anime_grade", BlendFunction.TRANSLUCENT, "anime_grade");
+	private static final FilmPass IMPACT = new FilmPass("anime_impact", BlendFunction.TRANSLUCENT);
+	private static final FilmPass ZOOM = new FilmPass("anime_zoom", BlendFunction.TRANSLUCENT);
+	private static final FilmPass SPLIT = new FilmPass("anime_split", BlendFunction.TRANSLUCENT);
+	private static final FilmPass GRADE = new FilmPass("anime_grade", BlendFunction.TRANSLUCENT);
 
 	/**
 	 * A copy of the actors in one colour, moved (GUI units).
@@ -128,7 +128,7 @@ final class AnimeStage {
 	 * @return false if the stage does not work or the frame rate asks for the plain scene
 	 */
 	static boolean render(GuiGraphicsExtractor screen, Scene scene, FilmWindow window) {
-		return FilmStage.INSTANCE.film(screen, window, (stage, level) -> draw(stage, scene, level));
+		return FilmStage.INSTANCE.film(screen, window, graphics -> plain(graphics, scene), (stage, level) -> draw(stage, scene, level));
 	}
 
 	/** The scene without any shader, straight onto the screen. */
@@ -160,12 +160,12 @@ final class AnimeStage {
 		FilmStage.clear(film);
 
 		// 1. The set, painted at half the size: strokes twice as wide for a quarter of the work.
-		if (level < 2) {
+		boolean painted = level < 2 && FilmPass.works(PAINT);
+		if (painted) {
 			FilmStage.clear(stage.sharp);
 			stage.draw(stage.sharp, scene::scenery);
-			FilmStage.clear(stage.background);
-			stage.draw(stage.background, graphics -> stage.blit(stage.sharp, FxPipelines.COPY, 0xFFFFFFFF));
-			stage.draw(stage.nearSoft, graphics -> stage.blit(stage.background, PAINT, 0xFFFFFFFF));
+			FilmStage.COPY.run(stage.sharp, stage.background);
+			PAINT.run(stage.background, stage.nearSoft);
 		}
 
 		// 2. The actors alone on a clear picture.
@@ -174,7 +174,7 @@ final class AnimeStage {
 
 		// 3. All of it together.
 		stage.draw(film, graphics -> {
-			if (level < 2) {
+			if (painted) {
 				stage.blit(stage.nearSoft, FxPipelines.COPY, 0xFFFFFFFF);
 				graphics.nextStratum();
 			} else {
@@ -213,34 +213,26 @@ final class AnimeStage {
 		if (look.bloom() > 0.01F && level < 1) {
 			stage.bloom(film, look.bloom());
 		}
-		if ((look.zoom() > 0.01F || look.drift() > 0.01F) && level < 3) {
-			int color = channels(look.zoomX() / stage.guiWidth(), 1.0F - look.zoomY() / stage.guiHeight(), look.zoom(), look.drift());
-			film = pass(stage, film, other, ZOOM, color);
+		if ((look.zoom() > 0.01F || look.drift() > 0.01F) && level < 3 && FilmPass.works(ZOOM)) {
+			ZOOM.run(film, other, FxMath.clamp01(look.zoomX() / stage.guiWidth()), FxMath.clamp01(1.0F - look.zoomY() / stage.guiHeight()), FxMath.clamp01(look.zoom()),
+					FxMath.clamp01(look.drift()));
+			film = other;
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		if (look.split() > 0.001F || look.cutGlow() > 0.01F) {
-			film = pass(stage, film, other, SPLIT, channels(look.splitAngle() / 180.0F + 0.5F, look.split(), look.cutGlow(), 1.0F));
+		if ((look.split() > 0.001F || look.cutGlow() > 0.01F) && FilmPass.works(SPLIT)) {
+			SPLIT.run(film, other, (float) Math.toRadians(Math.clamp(look.splitAngle(), -90.0F, 90.0F)), FxMath.clamp01(look.split()), FxMath.clamp01(look.cutGlow()), 0.0F);
+			film = other;
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		if (look.impact() > 0.01F) {
-			film = pass(stage, film, other, IMPACT, channels(look.impact(), look.threshold(), look.inverted() ? 1.0F : 0.0F, 1.0F));
+		if (look.impact() > 0.01F && FilmPass.works(IMPACT)) {
+			IMPACT.run(film, other, FxMath.clamp01(look.impact()), FxMath.clamp01(look.threshold()), look.inverted() ? 1.0F : 0.0F, 0.0F);
+			film = other;
 			other = film == stage.film ? stage.frame : stage.film;
 		}
-		return pass(stage, film, other, GRADE, 0xFFFFFFFF);
-	}
-
-	private static RenderTarget pass(FilmStage stage, RenderTarget from, RenderTarget to, RenderPipeline pipeline, int color) {
-		FilmStage.clear(to);
-		stage.draw(to, graphics -> stage.blit(from, pipeline, color));
-		return to;
-	}
-
-	/** Four numbers from 0 to 1 as a colour: how the corners of a picture carry them to its shader. */
-	private static int channels(float red, float green, float blue, float alpha) {
-		return channel(alpha) << 24 | channel(red) << 16 | channel(green) << 8 | channel(blue);
-	}
-
-	private static int channel(float value) {
-		return Math.round(255.0F * FxMath.clamp01(value));
+		if (!FilmPass.works(GRADE)) {
+			return film;
+		}
+		GRADE.run(film, other);
+		return other;
 	}
 }
