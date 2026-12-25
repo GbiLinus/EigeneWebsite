@@ -833,7 +833,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 - Die Mod liest dafür das Namensschild über dem Mob. Tot ist es, wenn dort 0 Leben steht oder das Schild in deiner Nähe verschwindet.
 - Bringt der Kill selbst einen Drop mit eigenem Film, läuft nur dieser.
-- Stirbst du, verlässt du die Insel oder verschwindet das Mob nach 6 Minuten von selbst, kommt kein Film. Gezählt ist der Spawn trotzdem.
+- Stirbst du und wachst weit weg auf, wartet der Film, bis du das Mob wieder siehst und es stirbt. Verlässt du die Insel oder verschwindet das Mob nach 6 Minuten von selbst, kommt kein Film. Gezählt ist der Spawn trotzdem.
 - Findet die Mod 15 Sekunden lang kein Namensschild, zeigt sie nur das Banner. Wie das Schild wirklich aussah, steht dann im Bericht von `/rngfx report` unter „Last rare mob“. Das genaue Format ist noch nicht auf Hypixel geprüft.
 
 ## Installation
