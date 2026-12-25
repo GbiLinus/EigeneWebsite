@@ -1,5 +1,7 @@
 """Joins the three pieces: the collapse, the loudness of every moment, the last hand of the desk."""
 from score import *
+import film
+import voices
 from concurrent.futures import ProcessPoolExecutor
 SPACE = hall(5.2, 0.75, 13, 0.04, 1.4)
 WANT = [(20, -4.0), (45, -1.0), (90, 0.0), (180, -3.0), (360, -5.0), (720, -7.0), (1450, -10.0), (2900, -13.5), (5800, -18.0), (11500, -24.0), (18000, -34.0)]     # power per octave
@@ -56,6 +58,9 @@ RIDE = {"A": [(3.0, -44, 0, .3), (3.6, -36, 0, .3), (4.05, -27, 0, .4), (4.6, -2
 BREATH = {"A": [], "B": [], "C": [(18.5, 0.55), (26.5, 0.55)]}
 
 
+CALL = -16.5        # how loud the cry is: it comes out of silence, so it needs no more
+
+
 def breathe(x, at):
     g = np.ones(N)
     for t, low in at:
@@ -85,11 +90,15 @@ if __name__ == "__main__":
             out[key] = y; print(text)
     # The wings are not touched by the hand on the fader: they are as loud as they are near.
     wings = np.load("raw_W.npy").astype(float)
-    print("beats of the wings:", " ".join(f"{t:g}: {moment_(wings, 0.3)[int((t - 0.03) * SR):int((t + 0.12) * SR)].max():.1f}" for t in (1.75, 2.5, 3.25, 4.0, 4.75, 5.5, 6.25, 7.0, 7.75, 18.5, 26.57)),
+    print("beats of the wings:", " ".join(f"{t:g}: {moment_(wings, 0.3)[int((t - 0.03) * SR):int((t + 0.12) * SR)].max():.1f}" for t in (2.5, 3.25, 4.0, 4.75, 5.5, 6.25, 7.0, 7.75, 18.5, 26.57)),
           "| music there:", " ".join(f"{moment_(out['A'], 0.3)[int((t - 0.03) * SR):int((t + 0.12) * SR)].max():.1f}" for t in (3.25, 4.0, 4.75, 5.5, 6.25, 7.0)))
     out["A"] = limit(out["A"] + wings * (T < 10.0)[:, None], -1.2); out["C"] = limit(out["C"] + wings * (T > 15.0)[:, None], -1.2)
     total = limit(sum(out.values()), -1.0)
-    end = 31.0; cut = int(end * SR)
+    # The film stands still in the black: there the phoenix cries, and then for a moment there is nothing at all.
+    call = voices.cry_in(hall(3.4, 0.6, 31, 0.045, 1.5)); call *= db(CALL - moment_(np.vstack([call, np.zeros((SR, 2))]), 0.3).max())
+    at = int(film.HOLD * SR); total = np.vstack([total[:at], np.zeros((int(film.WAIT * SR), 2)), total[at:]])
+    put(total, call, film.CRY); total = limit(total, -1.0)
+    end = 31.0 + film.WAIT; cut = int(end * SR)
     total = total[:cut] * np.clip((end - np.arange(cut) / SR) / 1.6, 0, 1)[:, None]
     soundfile.write("phoenix.wav", total, SR, subtype="PCM_24")
     for key, a_, b_ in (("A", 0, 10.5), ("B", 7.0, 15.0), ("C", 15.0, 31.0)):

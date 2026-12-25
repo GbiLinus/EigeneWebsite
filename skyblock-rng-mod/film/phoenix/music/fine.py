@@ -6,6 +6,6 @@ p = (ear(x) ** 2).sum(1)
 n = int(0.1 * sr); w = np.hanning(n); w /= w.sum()
 p = np.convolve(p, w, "same")
 step = sr // 20
-out = [round(float(-0.691 + 10 * np.log10(p[i] + 1e-9)), 1) for i in range(0, 31 * sr, step)]
+out = [round(float(-0.691 + 10 * np.log10(p[i] + 1e-9)), 1) for i in range(0, 33 * sr, step)]
 json.dump(out, open("fine.json", "w"))
-print(x.shape, len(out), "silence 13.75-14.1", out[275:283], "14.2-15.0", out[284:301], "max", max(out))
+print(x.shape, len(out), "silence 15.75-16.1", out[315:323], "16.2-17.0", out[324:341], "max", max(out))

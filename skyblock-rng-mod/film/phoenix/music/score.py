@@ -200,28 +200,6 @@ def whoosh(rise, fall, low, high, seed=1, pan=(-0.6, 0.6), power=2.2):
     return out / np.abs(out).max()
 
 
-def wingbeat(seed=1, hard=1.0, up=1.0):
-    """One beat of a great wing; the stroke is at its hardest 0.11 s after the start. Air that is pressed away (most of it
-    between 90 and 700 Hz), the weight behind it, the flutter of the feathers, and the lighter way up."""
-    r = np.random.default_rng(seed)
-    n = int(1.15 * SR); t = np.arange(n) / SR
-    u = t / (0.11 * r.uniform(0.92, 1.08))
-    down = (u * np.exp(1 - u)) ** 1.35
-    back = np.exp(-((t - 0.49) / 0.075) ** 2)
-    air = r.normal(size=(n, 2)) * 0.55 + r.normal(size=(n, 1)) * 0.85
-    flutter = band(r.normal(size=(n, 1)), 22, 48, 1)[:, 0]; flutter = 1 + 0.42 * np.clip(flutter / flutter.std(), -1.8, 1.8)
-    out = np.zeros((n, 2))
-    for f, a_, b_ in ((62, -11, -30), (120, -1, -21), (215, 0, -14), (380, -0.5, -10), (680, -3, -9), (1200, -7, -10), (2200, -11.5, -13), (4200, -16, -17), (8200, -21, -22)):
-        x = band(air, f * 0.72, f * 1.39, 2); x /= np.sqrt((x ** 2).mean())
-        tight = 1 + 0.16 * np.log2(f / 120)         # the high parts are heard only while the wing is fast
-        shape = db(a_) * hard ** (0.15 * max(0, np.log2(f / 120))) * down ** tight + db(b_) * up * back
-        out += x * (shape * (flutter if f > 250 else 1.0))[:, None]
-    sink = 52 + 74 * np.exp(-t / 0.055)
-    weight = np.sin(2 * np.pi * np.cumsum(sink) / SR) * down ** 1.2
-    out += 0.52 * weight[:, None]
-    return out * np.minimum(1, t / 0.004)[:, None] * np.clip((1.15 - t) / 0.2, 0, 1)[:, None] / np.abs(out).max()
-
-
 def heart(hard=1.0):
     out = np.zeros((int(1.1 * SR), 2))
     put(out, boom(74, 41, 0.035, 0.13, 0.10, 1.2, 21), 0.0, 1.0 * hard)
@@ -268,24 +246,6 @@ def riser(long, seed=8, low=220.0, up=2.0):
     tones /= np.abs(tones).max()
     beat = 0.72 + 0.28 * np.sin(2 * np.pi * np.cumsum(4 + 14 * u ** 2) / SR)
     return (0.75 * out + 0.45 * np.column_stack([tones, tones]) * beat[:, None]) * (u ** 2.1)[:, None]
-
-
-def cry(long=1.0, high=1.0, seed=4):
-    """The call of the phoenix: a bird of prey, but bigger than any."""
-    r = np.random.default_rng(seed)
-    n = int((long + 0.25) * SR); t = np.arange(n) / SR
-    f = np.interp(t, [0, 0.05, 0.13, 0.45 * long, long, long + 0.25], [1250, 1980, 2240, 1960, 1500, 1180]) * high
-    f = f * (1 + 0.012 * np.sin(2 * np.pi * (6.5 * t + 2 * t * t)) + 0.004 * band(r.normal(size=(n, 1)), None, 60, 1)[:, 0] * 20)
-    p = 2 * np.pi * np.cumsum(f) / SR
-    rough = 0.70 + 0.30 * np.sin(2 * np.pi * np.cumsum(76 + 18 * np.sin(5 * t)) / SR)
-    x = np.zeros(n)
-    for k, a in ((0.5, 0.42), (1, 1.0), (1.5, 0.18), (2, 0.62), (3, 0.36), (4, 0.16), (5, 0.08)):
-        x += a * np.sin(k * p + r.uniform(0, 6.28))
-    breath = band(r.normal(size=(n, 1)), 1800, 5200, 1)[:, 0]
-    x = np.tanh(x * 0.9) * rough + 0.55 * breath * (0.5 + 0.5 * rough)
-    shape = np.interp(t, [0, 0.03, 0.12, 0.5 * long, long, long + 0.25], [0, 0.8, 1.0, 0.78, 0.35, 0.0])
-    x = x * shape
-    return np.column_stack([x, np.roll(x, int(0.0004 * SR))]) / np.abs(x).max()
 
 
 def bell_run(notes, start, step, out, force=1.0):

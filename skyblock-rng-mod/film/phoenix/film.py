@@ -33,9 +33,22 @@ def curve(t, keys):
 
 
 # The beat of the wings, the same all the way. BEATS are the moments at which they strike down hardest:
-# three are only heard in the dark, with the fourth the phoenix comes into the picture.
+# two are only heard in the dark, with the third the phoenix comes into the picture.
 BEAT, ENTER = 0.75, 4.0
-BEATS = [ENTER + BEAT * i for i in range(-3, 5)]
+BEATS = [ENTER + BEAT * i for i in range(-2, 5)]
+# Before the wings one hears its voice: a cry in the black, then a short pause. For that the film stands still in the black,
+# at HOLD, for WAIT seconds. Every time in this file, and in the music, counts without them; CRY is a time of the finished film.
+HOLD, WAIT, CRY = 1.0, 2.0, 1.45
+
+
+def shown(t):
+    """When a moment of this file is seen in the finished film."""
+    return t if t < HOLD else t + WAIT
+
+
+def told(s):
+    """Which moment of this file is seen after so many seconds of the finished film."""
+    return s if s < HOLD else max(HOLD, s - WAIT)
 
 
 def phase(t):

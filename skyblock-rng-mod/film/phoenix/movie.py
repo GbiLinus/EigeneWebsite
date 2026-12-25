@@ -4,15 +4,14 @@ import numpy as np
 W, grade, stage, q, name = int(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 H = W * 9 // 16
 FPS = 30
-LONG = 30.0            # the last chord may ring in the dark
 import film
-total = int(film.END * FPS)
+total = int((film.END + film.WAIT) * FPS)
 if sys.argv[6] in ("part", "piece"):
     from render import Studio
     from titles import overlay, before
     i, n = (int(sys.argv[7]), int(sys.argv[8])) if sys.argv[6] == 'part' else (0, 1)
     # By weight: some pictures take longer than others.
-    ts = np.arange(total) / FPS
+    ts = np.array([film.told(f / FPS) for f in range(total)])
     cost = np.array([0.16 + 0.10 * (film.bird(t) is not None) + 0.13 * (film.shutter(t)[1] - 1) + 0.10 * (8.5 < t < 13.9) + 0.15 * (15 < t < 18.4) for t in ts])
     edge = np.searchsorted(np.cumsum(cost) / cost.sum(), np.linspace(0, 1, n + 1)); edge[0], edge[-1] = 0, total
     mine = range(edge[i], edge[i + 1])
@@ -23,7 +22,7 @@ if sys.argv[6] in ("part", "piece"):
                             "-threads", "1", f"{name}_{i}.mkv"], stdin=subprocess.PIPE)
     a = time.time()
     for k, f in enumerate(mine):
-        t = f / FPS
+        t = film.told(f / FPS)
         im = s.read(film.picture(s, t, grade, stage)).copy()
         if stage >= 2:
             im = before(overlay(im, t, film.DROP + 0.7, film.LEAVE + 0.02), film.game(t))

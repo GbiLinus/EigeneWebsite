@@ -3,6 +3,7 @@ Calm on purpose: no groove, no snare; the drums only underline, the strings carr
 import os, sys, time
 from score import *
 WHICH = sys.argv[1]
+import voices
 import film                       # where the bird is, so that its fire can be heard there
 
 VC, VA, V2, V1, CB = (40, 48, MS), (30, 48, MS), (25, 48, MS), (20, 48, MS), (50, 48, MS)
@@ -116,7 +117,7 @@ for bank, preset, font, level, pan, seed, only in ((0, 57, MS, -24.5, 0.32, 60, 
 for bank, preset, font, level, pan, seed, pick_ in ((50, 49, MS, -20.0, 0.40, 80, "b"), (40, 49, MS, -21.0, 0.30, 81, "c"), (30, 49, MS, -23.0, 0.10, 82, "m"), (0, 49, FR, -23.0, -0.1, 83, "m"), (25, 49, MS, -23.5, -0.2, 84, "t")):
     use = {"b": (0,), "c": (0, 1), "m": (1, 2, 3), "t": (-1, -2)}[pick_]
     bus = "low" if pick_ in "bc" else "strings"
-    # Out of the silence: one deep note under the third beat of the wings.
+    # Out of the silence: one deep note under the second beat of the wings.
     p = loud(Part(bank, preset, font, "strings", 0.015, seed), [(2.9, 0.0), (3.5, 0.22), (4.0, 0.55), (5.0, 0.8), (6.3, 1.0), (6.9, 0.8), (7.7, 0.25), (8.3, 0.0)])
     if pick_ in "bc":
         p.note(2.95, 1.10, "D2" if pick_ == "b" else "A2", 64)
@@ -280,8 +281,8 @@ if WHICH == "C":
     put(x, band(riser(1.5, 9, 261.6, 1.0), None, 3600, 1), 17.0, 0.13)
     put(x, crash(2.4, 900, 57)[::-1][-int(1.35 * SR):], 17.15, 0.12)
     put(x, boom(110, 36.7, 0.10, 0.9, 0.10, 1.2, 47), 18.5, 0.44); put(x, crash(3.4, 800, 58), 18.5, 0.13)
-    call = band(np.vstack([cry(1.05, 0.94, 62), np.zeros((SR, 2))]), 700, 4200, 1)
-    put(x, 0.35 * call + wash(call, HALL) * 0.5, 18.62, 0.085)                # the call: from far away
+    call = band(np.vstack([voices.scream(0.60), np.zeros((SR, 2))]), 420, 4200, 1)
+    put(x, 0.35 * call + wash(call, HALL) * 0.5, 18.62, 0.085)                # the same voice as at the beginning, from far away
     bell_run(split("F5 A5 C6 F6"), 20.5, 0.07, x, 0.05); bell_run(split("D6 G6 B6 D7"), 22.5, 0.09, x, 0.035)
     put(x, crash(2.8, 850, 60), 22.5, 0.07); put(x, crash(2.6, 900, 61)[::-1][-int(1.3 * SR):], 25.2, 0.13)
     put(x, boom(110, 36.7, 0.13, 1.3, 0.10, 1.2, 48), 26.5, 0.50); put(x, crash(3.8, 700, 62), 26.5, 0.15); put(x, tamtam(5.0, 93), 26.5, 0.15)
@@ -296,7 +297,7 @@ if WHICH == "W":
         n = len(x); ts = np.linspace(0, n / SR, 24)
         far = np.array([where(t0 + q) for q in ts]); d = np.maximum(1.0, far[:, 0]); side = np.clip((far[:, 1] - 0.5) * 1.45, -0.88, 0.88)
         gain = np.interp(np.arange(n) / SR, ts, (4.5 / d) ** 1.75); a = (np.interp(np.arange(n) / SR, ts, side) + 1) * np.pi / 4
-        x = band(x, None, float(np.clip(15000 * (4.5 / d[3]) ** 2.3, 900, 18000)), 1)
+        x = band(x, None, float(np.clip(15000 * (4.5 / d[4]) ** 2.0, 1300, 18000)), 1)
         m, s = x.mean(1), (x[:, 0] - x[:, 1]) / 2
         near = np.column_stack([m * np.cos(a) + 0.5 * s, m * np.sin(a) - 0.5 * s]) * np.sqrt(2) * gain[:, None]
         return near, near * float(np.clip(0.14 * (d[3] / 4.5) ** 1.2, 0.14, 0.34))
@@ -306,22 +307,24 @@ if WHICH == "W":
         return float(np.linalg.norm(p - c)), float(x)
     dry, wet = np.zeros((N, 2)), np.zeros((N, 2))
     beats = list(film.BEATS) + [film.BEATS[-1] + film.BEAT]
-    LOUD = (-24.5, -22.5, -20.5, -17.5, -15.5, -15.0, -16.0, -19.0, -27.0)      # three in the dark, five in the picture, one gone
+    LOUD = (-22.0, -19.5, -17.0, -15.5, -15.0, -16.0, -19.0, -27.0)      # two in the dark, five in the picture, one gone
     for i, b in enumerate(beats):
-        a_, b_ = heard(wingbeat(201 + i, 1.0, 1.0), b - 0.11, passing)
+        a_, b_ = heard(voices.wing(i), b - voices.LEAD, passing)
         k = db(LOUD[i] - moment_(np.vstack([a_, np.zeros((SR, 2))]), 0.3).max()); a_, b_ = a_ * k, b_ * k
-        put(dry, a_, b - 0.11); put(wet, b_, b - 0.11)
+        put(dry, a_, b - voices.LEAD); put(wet, b_, b - voices.LEAD)
     # The fire around it, and once more the wings: when they open after the birth, and at the last stroke.
     flame = noise(LENGTH, None, None, 71)
-    flame = band(flame, 80, 620, 1) + band(flame, 1200, 5200, 1) * 0.12
+    flame = band(flame, 80, 620, 1) + band(flame, 1200, 5200, 1) * 0.05
     flick = np.abs(band(np.random.default_rng(72).normal(size=(N, 1)), None, 9, 1)[:, 0]); flick = 0.55 + 0.9 * flick / flick.max()
     ts = np.arange(3.0, 8.3, 0.02); w = np.array([passing(t) for t in ts])
     g = np.interp(T, ts, (4.5 / np.maximum(1, w[:, 0])) ** 2.0, 0, 0) * env([(3.0, 0), (3.8, 1), (7.4, 1), (8.2, 0)]); a = (np.interp(T, ts, np.clip((w[:, 1] - 0.5) * 1.45, -0.88, 0.88)) + 1) * np.pi / 4
     m = flame.mean(1) / np.abs(flame).max() * flick * g
     fire = np.column_stack([m * np.cos(a), m * np.sin(a)]) * np.sqrt(2)
-    for at, seed, much in ((film.WINGS - 0.12, 231, -18.5), (film.LEAVE - 0.04, 232, -17.5)):
-        x = wingbeat(seed, 1.1, 0.25); x = x * db(much - moment_(np.vstack([x, np.zeros((SR, 2))]), 0.3).max()); put(dry, x, at); put(wet, x, at, 0.35)
-    fire *= db(-29.0 - moment_(fire, 0.4)[int(4.0 * SR):int(6.5 * SR)].max())
+    for at, seed, much in ((film.WINGS, 9, -18.0), (film.LEAVE + 0.07, 12, -17.0)):
+        x = voices.wing(seed, 1.0, 0.0, 1.12); at -= voices.LEAD; x = x * db(much - moment_(np.vstack([x, np.zeros((SR, 2))]), 0.3).max()); put(dry, x, at); put(wet, x, at, 0.35)
+    fire *= db(-31.0 - moment_(fire, 0.4)[int(4.0 * SR):int(6.5 * SR)].max())
+    for b in beats:
+        fire *= (1 - 0.6 * np.interp(T, [b - 0.22, b - 0.05, b + 0.18, b + 0.40], [0, 1, 1, 0]))[:, None]      # the beat of the wings blows it down
     np.save("raw_W.npy", (dry + fire + wash(band(wet, 150, None, 1), OPENAIR) * 0.9).astype(np.float32))
     print("W", round(time.process_time()), "s ", beats)
     os._exit(0)
