@@ -53,42 +53,44 @@ public final class AnimationManager {
 	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the gemstone wall for the Scatha pet, the Tiki tower for Wiki Tiki drops, the Dragon Crash for
 	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom and Revenant scenes for
 	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
+	 *
+	 * @return true for a scene of any kind, false if only the banner plays or nothing
 	 */
-	public void trigger(DropEvent event, int dropNumber) {
+	public boolean trigger(DropEvent event, int dropNumber) {
 		prepare(event);
 		RngConfig settings = RngConfig.get();
 		if (settings.phoenix && PhoenixPet.isPhoenix(event.itemName()) && !settings.isAntiDowntime(event.category())) {
 			triggerPhoenix(event, dropNumber);
-			return;
+			return true;
 		}
 		if (settings.scatha && ScathaPet.isScatha(event.itemName()) && !settings.isAntiDowntime(event.category())
 				&& !settings.isAntiDowntime(DropCategory.MINING)) {
 			triggerScatha(event, dropNumber);
-			return;
+			return true;
 		}
 		if (settings.tiki && WikiTiki.level(event.itemName()) > 0 && wanted(settings, AnimationKind.TIKI, event, true)
 				&& !settings.isAntiDowntime(event.category())
 				&& !settings.isAntiDowntime(DropCategory.FISHING)) {
 			triggerTiki(event, dropNumber);
-			return;
+			return true;
 		}
 		DragonLoot.Kind kind = DragonLoot.classify(event.itemName(), event.itemColor());
 		if (kind != null) {
 			// Dragon loot only counts with a Summoning Eye of your own in this fight.
 			int eyes = SummoningEyes.INSTANCE.eyes(System.currentTimeMillis());
 			if (settings.dragonNeedsEye && eyes < 1) {
-				return;
+				return false;
 			}
 			// Dragon loot belongs to The End, even the pet that drops with "PET DROP!".
 			if (settings.isAntiDowntime(DropCategory.END)) {
 				banner(event, dropNumber);
-				return;
+				return false;
 			}
 			if (settings.dragonCrash) {
 				float multiplier = DragonLoot.multiplier(kind, SceneTime.nanos() ^ event.itemName().hashCode());
 				if (wanted(settings, AnimationKind.CRASH, event, multiplier >= settings.dragonCrashMinValue())) {
 					crash(event, kind, multiplier, eyes);
-					return;
+					return true;
 				}
 			}
 		}
@@ -96,17 +98,18 @@ public final class AnimationManager {
 			Dyes.Dye dye = Dyes.find(event.itemName());
 			if (dye != null) {
 				enqueue(AnimationKind.DYE, () -> new DyeAnimation(event, dye, dropNumber, RngConfig.get().durationMultiplierValue()));
-				return;
+				return true;
 			}
 		}
 		if (!settings.isAntiDowntime(event.category()) && scene(settings, event, dropNumber)) {
-			return;
+			return true;
 		}
 		if (settings.wantsCutscene(event.tier(), event.category())) {
 			triggerCutscene(event, dropNumber);
-			return;
+			return true;
 		}
 		banner(event, dropNumber);
+		return false;
 	}
 
 	/** Loads the price and the picture of the drop while the animation builds up to it. */
@@ -153,7 +156,8 @@ public final class AnimationManager {
 		return drop == null ? byTier : settings.sceneDropOn(kind, drop);
 	}
 
-	private void banner(DropEvent event, int dropNumber) {
+	/** Queues the banner, whatever the settings say. */
+	public void banner(DropEvent event, int dropNumber) {
 		enqueue(AnimationKind.BANNER, () -> new DropAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue()));
 	}
 

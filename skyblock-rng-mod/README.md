@@ -829,6 +829,13 @@ Banner, Cutscene und Plinko zeigen das echte Bild des Items. Die Quelle stellst 
 
 Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der Itemliste. Golden Goblin, Diamond Goblin und Minos Inquisitor bekommen ihren eigenen Kopf (Texturen aus dem NotEnoughUpdates-REPO). Der Vanquisher bekommt einen Wither-Skelett-Schädel, der Special Zealot eine Ender-Truhe.
 
+Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titanoboa, Lord Jawbus oder Wiki Tiki), stört kein Film den Kampf: Die Cutscene startet erst, wenn das Mob tot ist. Das Gleiche gilt für den Minos Inquisitor und für jeden anderen seltenen Spawn, wenn du seinen Bereich auf Cutscene stellst. Reine Banner kommen wie bisher sofort.
+
+- Die Mod liest dafür das Namensschild über dem Mob. Tot ist es, wenn dort 0 Leben steht oder das Schild in deiner Nähe verschwindet.
+- Bringt der Kill selbst einen Drop mit eigenem Film, läuft nur dieser.
+- Stirbst du, verlässt du die Insel oder verschwindet das Mob nach 6 Minuten von selbst, kommt kein Film. Gezählt ist der Spawn trotzdem.
+- Findet die Mod 15 Sekunden lang kein Namensschild, zeigt sie nur das Banner. Wie das Schild wirklich aussah, steht dann im Bericht von `/rngfx report` unter „Last rare mob“. Das genaue Format ist noch nicht auf Hypixel geprüft.
+
 ## Installation
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
@@ -965,7 +972,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `plinkoSounds` | `true` | Klicken der Kugeln an den Stiften |
 | `showGoodCatch` | `false` | auch normale GOOD CATCH-Schätze feiern |
 | `trophyFishMinRank` | `GOLD` | ab welchem Rang Trophäenfische zählen |
-| `spawnEvents` | `true` | seltene Spawns (Inquisitor, Vanquisher, Special Zealot, Seeungeheuer, Goblins) |
+| `spawnEvents` | `true` | seltene Spawns (Inquisitor, Vanquisher, Special Zealot, Seeungeheuer, Goblins); eine Cutscene dafür wartet auf den Kill |
 | `themeAccent` | `#6482D2` | Akzentfarbe von Menü und HUD als Hex-Code |
 | `themeRainbow` | `false` | Akzentfarbe wandert durch alle Farbtöne |
 | `hudThemed` | `true` | Banner, Plinko und Cutscene-Balken im Menü-Design |

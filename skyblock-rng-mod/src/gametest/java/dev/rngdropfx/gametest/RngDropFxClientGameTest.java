@@ -1144,6 +1144,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		tikiMusic(context);
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		context.waitTicks(10);
+		rareMob(context, world);
 
 		// Anti Downtime still wins: dungeon loot then only shows the banner.
 		context.runOnClient(client -> {
@@ -2298,6 +2299,31 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			+ "\"extra\":[{\"text\":\"Ender Dragon\",\"color\":\"gold\",\"bold\":false},"
 			+ "{\"text\":\" (+312% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
 
+	/** A Titanoboa on the hook: its cutscene leaves you alone until the boa is dead. */
+	private static void rareMob(ClientGameTestContext context, TestSingleplayerContext world) {
+		String line = "tellraw @a {\"text\":\"A massive Titanoboa surfaces. Its body stretches as far as the eye can see.\",\"color\":\"red\",\"bold\":true}";
+		int before = context.computeOnClient(client -> DropStats.sessionTotal());
+		world.getServer().runCommand(line);
+		world.getServer().runCommand("execute at @p run summon minecraft:armor_stand ~4 ~ ~4 {Tags:[\"boa\"],Invisible:1b,NoGravity:1b,CustomNameVisible:1b,"
+				+ "CustomName:\"[Lv176] Titanoboa 20/20❤\"}");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 4_000L);
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 1, "the Titanoboa was not counted");
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()), "an animation plays while the Titanoboa is still alive");
+		context.takeScreenshot("rngdropfx-81a-titanoboa-alive");
+		world.getServer().runCommand("data merge entity @e[type=minecraft:armor_stand,tag=boa,limit=1] {CustomName:\"[Lv176] Titanoboa 0/20❤\"}");
+		world.getServer().runCommand("kill @e[type=minecraft:armor_stand,tag=boa]");
+		for (long end = System.currentTimeMillis() + 10_000L; System.currentTimeMillis() < end
+				&& !context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()); ) {
+			context.waitTicks(2);
+		}
+		check("Cutscene".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no cutscene after the Titanoboa died");
+		context.waitTicks(30);
+		context.takeScreenshot("rngdropfx-81b-titanoboa-dead");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(10);
+	}
+
 	/** The long Phoenix film: off until its switch is on, then your drop plays it from the flight to the pet. */
 	private static void singularity(ClientGameTestContext context, TestSingleplayerContext world, String self) {
 		context.runOnClient(client -> {
@@ -2350,8 +2376,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForPhase(context, "FLIGHT");
 		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the command did not play the long film");
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
-		// It fades out where it is, in half a second.
-		waitMillis(context, 900L);
+		// It fades out where it is, long before its end.
+		for (long end = System.currentTimeMillis() + 8_000L; System.currentTimeMillis() < end
+				&& !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); ) {
+			context.waitTicks(2);
+		}
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skip key did not end the long Phoenix film");
 	}
 

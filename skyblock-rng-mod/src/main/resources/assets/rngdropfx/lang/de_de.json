@@ -114,7 +114,7 @@
   "rngdropfx.menu.option.totem": "Totem-Animation",
   "rngdropfx.menu.option.totem.tip": "Das Item springt wie ein Totem in die Bildschirmmitte.",
   "rngdropfx.menu.option.spawn_events": "Seltene Spawns",
-  "rngdropfx.menu.option.spawn_events.tip": "Minos Inquisitor, Vanquisher, Special Zealot, legendäre Seekreaturen, Goblins.",
+  "rngdropfx.menu.option.spawn_events.tip": "Minos Inquisitor, Vanquisher, Special Zealot, legendäre Seekreaturen, Goblins. Eine Cutscene startet erst, wenn das Mob tot ist.",
   "rngdropfx.menu.option.good_catch": "GOOD CATCH",
   "rngdropfx.menu.option.good_catch.tip": "Auch die häufigen GOOD-CATCH-Schätze beim Angeln feiern.",
   "rngdropfx.menu.option.trophy_rank": "Trophäenfisch ab",

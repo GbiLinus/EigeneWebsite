@@ -1,15 +1,18 @@
 package dev.rngdropfx;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import dev.rngdropfx.clips.ClipRecorder;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.ChatLog;
 import dev.rngdropfx.detect.CheckReport;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.KillWatch;
 import dev.rngdropfx.detect.PhoenixPet;
 import dev.rngdropfx.detect.StyledText;
 import dev.rngdropfx.detect.SummoningEyes;
@@ -19,9 +22,12 @@ import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.profit.ProfitTrackers;
 import dev.rngdropfx.stats.DropStats;
+import dev.rngdropfx.stats.Trophies;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 
 /** Chat line in, animation out. */
 public final class DropPipeline {
@@ -34,6 +40,20 @@ public final class DropPipeline {
 	private static String lastText = "";
 	private static long lastNanos;
 	private static final Map<String, Long> SUPPRESSED = new HashMap<>();
+
+	/** Rare mobs whose film waits for the kill. */
+	private static final KillWatch<Waiting> KILLS = new KillWatch<>();
+	/** The film of a kill's loot stands for the kill: the mob's own does not follow it. */
+	private static final long LOOT_MILLIS = 4_000L;
+	/** Ticks between two looks at the name tags. */
+	private static final int LOOK_EVERY = 4;
+	private static ClientLevel killLevel;
+	private static int lookIn;
+	private static long lastFilmMillis;
+
+	/** A rare spawn that is counted already and still has to be celebrated. */
+	private record Waiting(DropEvent event, int number, Trophies.Trophy trophy) {
+	}
 
 	private DropPipeline() {
 	}
@@ -97,6 +117,7 @@ public final class DropPipeline {
 
 	/** Called every client tick: hands a finished Crystal Nucleus loot bundle to the Plinko board. */
 	public static void tick() {
+		watchKills(Minecraft.getInstance());
 		NucleusLoot.tick();
 		List<NucleusReward> rewards = NucleusLoot.takeFinished();
 		if (rewards.isEmpty() || !RngConfig.get().enabled) {
@@ -164,7 +185,10 @@ public final class DropPipeline {
 		AnimationManager.INSTANCE.trigger(event, DropStats.next(event));
 	}
 
-	/** A real drop: counts it, puts it in the album, clips it if wanted, and starts its animation. */
+	/**
+	 * A real drop: counts it, puts it in the album, clips it if wanted, and starts its animation. The film of a rare mob
+	 * would be in the way of the fight, so it waits for the kill; a banner is not and comes at once.
+	 */
 	public static void play(DropEvent event) {
 		// A Wiki Tiki on the hook: a few seconds of the Tiki Tiki song, if a resource pack brings it.
 		if ("RARE SPAWN!".equals(event.headline()) && event.itemName().equalsIgnoreCase("Wiki Tiki")) {
@@ -172,10 +196,68 @@ public final class DropPipeline {
 		}
 		int number = DropStats.record(event);
 		boolean item = dev.rngdropfx.fx.PriceTag.isItem(event);
-		dev.rngdropfx.stats.Trophies.Trophy trophy = dev.rngdropfx.stats.Trophies.record(event, number,
+		Trophies.Trophy trophy = Trophies.record(event, number,
 				item ? dev.rngdropfx.fx.PriceTag.priceName(event) : null, item ? dev.rngdropfx.fx.PriceTag.petRarity(event) : null);
-		AnimationManager.INSTANCE.trigger(event, number);
-		dev.rngdropfx.clips.ClipRecorder.INSTANCE.onDrop(event, trophy);
+		if (!item && RngConfig.get().wantsCutscene(event.tier(), event.category())) {
+			killLevel = Minecraft.getInstance().level;
+			KILLS.watch(event.itemName(), new Waiting(event, number, trophy), System.currentTimeMillis());
+			return;
+		}
+		if (AnimationManager.INSTANCE.trigger(event, number)) {
+			lastFilmMillis = System.currentTimeMillis();
+		}
+		ClipRecorder.INSTANCE.onDrop(event, trophy);
+	}
+
+	/** Looks for the name tags of the rare mobs and celebrates those that are dead. */
+	private static void watchKills(Minecraft minecraft) {
+		if (KILLS.isEmpty()) {
+			return;
+		}
+		if (minecraft.level == null || minecraft.player == null || minecraft.level != killLevel) {
+			KILLS.clear();
+			return;
+		}
+		if (--lookIn > 0) {
+			return;
+		}
+		lookIn = LOOK_EVERY;
+		List<KillWatch.Sight> tags = new ArrayList<>();
+		for (Entity entity : minecraft.level.entitiesForRendering()) {
+			Component name = entity.getCustomName();
+			if (name == null) {
+				continue;
+			}
+			String text = StyledText.of(name).text();
+			if (KILLS.concerns(text)) {
+				tags.add(new KillWatch.Sight(entity.getId(), text, entity.getX(), entity.getY(), entity.getZ(), entity.tickCount * 50L));
+			}
+		}
+		long now = System.currentTimeMillis();
+		for (KillWatch.Verdict<Waiting> over : KILLS.look(now, minecraft.player.getX(), minecraft.player.getY(), minecraft.player.getZ(), tags)) {
+			Waiting waiting = over.what();
+			if (over.end() == KillWatch.End.GONE || !RngConfig.get().enabled) {
+				continue;
+			}
+			if (over.end() == KillWatch.End.UNSEEN) {
+				// Nobody can tell when it dies, so the fight gets no film at all.
+				AnimationManager.INSTANCE.banner(waiting.event(), waiting.number());
+			} else if (now - lastFilmMillis > LOOT_MILLIS) {
+				AnimationManager.INSTANCE.trigger(waiting.event(), waiting.number());
+			}
+			ClipRecorder.INSTANCE.onDrop(waiting.event(), waiting.trophy());
+		}
+	}
+
+	/** Leaving a server: its mobs are gone. */
+	public static void reset() {
+		KILLS.clear();
+		killLevel = null;
+	}
+
+	/** What the last rare mob's name tag looked like and how it ended, for {@code /rngfx report}. */
+	public static List<String> killReport() {
+		return KILLS.report();
 	}
 
 	/** Your own name, to tell your Summoning Eyes from the others'. */

@@ -160,6 +160,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			AnimationManager.INSTANCE.clear();
 			AreaDetector.reset();
 			NucleusLoot.reset();
+			DropPipeline.reset();
 			dev.rngdropfx.profit.ProfitTrackers.resetSeen();
 			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.reset();
 			SummoningEyes.INSTANCE.reset();

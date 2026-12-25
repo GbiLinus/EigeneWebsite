@@ -114,7 +114,7 @@
   "rngdropfx.menu.option.totem": "Totem animation",
   "rngdropfx.menu.option.totem.tip": "The item pops up in the middle of the screen like a totem.",
   "rngdropfx.menu.option.spawn_events": "Rare spawns",
-  "rngdropfx.menu.option.spawn_events.tip": "Minos Inquisitor, Vanquisher, special Zealot, legendary sea creatures, goblins.",
+  "rngdropfx.menu.option.spawn_events.tip": "Minos Inquisitor, Vanquisher, special Zealot, legendary sea creatures, goblins. A cutscene waits until the mob is dead.",
   "rngdropfx.menu.option.good_catch": "GOOD CATCH",
   "rngdropfx.menu.option.good_catch.tip": "Also celebrate the frequent GOOD CATCH treasure while fishing.",
   "rngdropfx.menu.option.trophy_rank": "Trophy fish from",
