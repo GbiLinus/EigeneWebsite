@@ -74,6 +74,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 			long measured = dev.rngdropfx.perf.ModProfiler.start();
 			try {
 				dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis());
+				String plain = net.minecraft.ChatFormatting.stripFormatting(message.getString());
+				dev.rngdropfx.tools.PickaxeAbility.INSTANCE.onChat(plain == null ? "" : plain.trim(), System.currentTimeMillis());
 				DropPipeline.onGameMessage(message);
 				dev.rngdropfx.profit.ProfitTrackers.onChat(message);
 			} catch (RuntimeException e) {
@@ -108,6 +110,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.STATS, dev.rngdropfx.hud.StatsHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "profit"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PROFIT, dev.rngdropfx.hud.ProfitHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "pickaxe"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PICKAXE, dev.rngdropfx.hud.PickaxeHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "plan"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PLAN, dev.rngdropfx.hud.PlanHud::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"),
@@ -157,6 +161,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			AreaDetector.reset();
 			NucleusLoot.reset();
 			dev.rngdropfx.profit.ProfitTrackers.resetSeen();
+			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.reset();
 			SummoningEyes.INSTANCE.reset();
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.reset();
 			dev.rngdropfx.hud.NetStats.reset();
@@ -352,6 +357,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 				AreaDetector.tick(minecraft);
 			}
 			dev.rngdropfx.profit.ProfitTrackers.tick(minecraft);
+			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.tick(minecraft);
 			AnimationManager.INSTANCE.tick(minecraft);
 		} catch (RuntimeException e) {
 			if (!tickErrorLogged) {

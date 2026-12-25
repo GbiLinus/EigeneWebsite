@@ -1,5 +1,6 @@
 package dev.rngdropfx.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -126,5 +127,16 @@ class HudLayoutTest {
 		assertEquals(1, StatsHud.parts(config, 60, 300, 20.0F).size());
 		assertEquals(Theme.DANGER, StatsHud.pingColor(300));
 		assertEquals(Theme.WARNING, StatsHud.tpsColor(15.0F));
+	}
+
+	@Test
+	void thePickaxeBarSitsAtTheProfitTracker() {
+		// Above it, since the tracker's list grows downwards.
+		assertArrayEquals(new float[] {4, 51}, HudLayout.pickaxeHome(new float[] {4, 79, 200, 120}, 640, 360, 200, 25));
+		// No room above: below.
+		assertArrayEquals(new float[] {4, 123}, HudLayout.pickaxeHome(new float[] {4, 0, 200, 120}, 640, 360, 200, 25));
+		// Down where the tracker grows upwards it goes below too, if it fits.
+		assertArrayEquals(new float[] {400, 323}, HudLayout.pickaxeHome(new float[] {400, 220, 200, 100}, 640, 360, 200, 25));
+		assertArrayEquals(new float[] {400, 212}, HudLayout.pickaxeHome(new float[] {400, 240, 200, 120}, 640, 360, 200, 25));
 	}
 }

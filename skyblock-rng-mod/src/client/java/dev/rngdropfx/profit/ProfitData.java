@@ -233,6 +233,62 @@ final class ProfitData {
 		return day;
 	}
 
+	/** Hears of booked sessions that were put right. */
+	interface Corrected {
+		void corrected(ProfitSession before, ProfitSession after);
+	}
+
+	/**
+	 * Takes the drills out of everything that was counted. Until 6.4 one that was put into the inventory could count as
+	 * found, with all it is worth. A booked session is booked anew without it, under a number of its own.
+	 *
+	 * @return how many sessions were put right
+	 */
+	int dropDrills(Corrected listener) {
+		int corrected = 0;
+		for (Record record : new ArrayList<>(trackers.values())) {
+			for (ProfitSession session : new ArrayList<>(record.history)) {
+				if (session.items.keySet().stream().noneMatch(OwnGear::neverDrops) || !unbook(session)) {
+					continue;
+				}
+				ProfitSession right = session.copy();
+				right.id = session.id + "d";
+				dropDrills(right);
+				book(right);
+				listener.corrected(session, right);
+				corrected++;
+			}
+		}
+		// Sessions too old for the list still stand in the totals and on their days.
+		trackers.values().forEach(record -> dropDrills(record.total));
+		for (Map<String, Day> rows : days.values()) {
+			for (Day day : rows.values()) {
+				day.items.entrySet().removeIf(entry -> {
+					if (!OwnGear.neverDrops(entry.getKey())) {
+						return false;
+					}
+					day.auction = Math.max(0L, day.auction - entry.getValue().value);
+					return true;
+				});
+			}
+		}
+		for (ProfitSession session : open.values()) {
+			corrected += dropDrills(session);
+		}
+		for (List<ProfitSession> list : List.of(settling, saved)) {
+			for (ProfitSession session : list) {
+				corrected += dropDrills(session);
+			}
+		}
+		corrected += custom == null ? 0 : dropDrills(custom);
+		corrected += pendingSave == null ? 0 : dropDrills(pendingSave);
+		return corrected;
+	}
+
+	private static int dropDrills(ProfitSession session) {
+		return session.items.keySet().removeIf(OwnGear::neverDrops) ? 1 : 0;
+	}
+
 	void skip(String what, long amount, String why, long now) {
 		if (amount <= 0) {
 			return;

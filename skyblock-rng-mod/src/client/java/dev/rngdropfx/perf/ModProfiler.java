@@ -20,7 +20,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 public final class ModProfiler {
 	/** The measured parts of the mod. */
 	public enum Part {
-		ANIMATIONS, SIDEBAR, HOTBAR, INVENTORY, STATS, PROFIT, PLAN, DON, FORGE, MENU, CLIPS, TICK, CHAT;
+		ANIMATIONS, SIDEBAR, HOTBAR, INVENTORY, STATS, PROFIT, PICKAXE, PLAN, DON, FORGE, MENU, CLIPS, TICK, CHAT;
 
 		public String translationKey() {
 			return "rngdropfx.perf.part." + name().toLowerCase(Locale.ROOT);

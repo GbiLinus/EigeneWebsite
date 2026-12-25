@@ -233,6 +233,7 @@ public final class HudLayout {
 			case STATS -> new float[] {MARGIN, MARGIN};
 			case PLAN -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.62F, 0.0F, screenHeight - height - MARGIN))};
 			case PROFIT -> new float[] {MARGIN, Math.round(clamp(screenHeight * 0.22F, 0.0F, screenHeight - height))};
+			case PICKAXE -> pickaxeHome(place(HudPart.PROFIT, config, screenWidth, screenHeight), screenWidth, screenHeight, width, height);
 			case DON_TIMER -> new float[] {screenWidth - width - 6, 6};
 			case FORGE -> new float[] {screenWidth - width - 6, 24};
 			case SIDEBAR -> sidebarHome(config, screenWidth, screenHeight, width, height);
@@ -274,6 +275,29 @@ public final class HudLayout {
 		return new float[] {Math.round(x), Math.round(clamp(y, 0.0F, screenHeight - height))};
 	}
 
+	/** Where the profit tracker is: left, top, width and height. */
+	private static float[] place(HudPart part, RngConfig config, int screenWidth, int screenHeight) {
+		float scale = scale(part, config);
+		float width = ProfitHud.WIDTH * scale;
+		float height = baseHeight(part) * scale;
+		HudPlacement placement = config.hudLayout.get(part.id());
+		float[] at = placement == null ? defaultPosition(part, config, screenWidth, screenHeight, width, height)
+				: place(placement, screenWidth, screenHeight, width, height);
+		return new float[] {at[0], at[1], width, height};
+	}
+
+	/**
+	 * On top of the profit tracker, whose lower edge moves with its list. In the lower third of the screen it is the upper
+	 * edge that moves, so there it goes below, if there is room.
+	 */
+	static float[] pickaxeHome(float[] profit, int screenWidth, int screenHeight, float width, float height) {
+		float above = profit[1] - height - 3;
+		float below = profit[1] + profit[3] + 3;
+		boolean low = anchor(profit[1] + profit[3] / 2.0F, screenHeight) == 1.0F;
+		float y = above < 0.0F || low && below + height <= screenHeight ? below : above;
+		return new float[] {Math.round(clamp(profit[0], 0.0F, screenWidth - width)), Math.round(clamp(y, 0.0F, screenHeight - height))};
+	}
+
 	/** Where the hotbar group is at its default place: the game draws it there. */
 	static float[] hotbarHome(int screenWidth, int screenHeight) {
 		return new float[] {screenWidth / 2 - HOTBAR_WIDTH / 2, screenHeight - HOTBAR_HEIGHT};
@@ -284,6 +308,10 @@ public final class HudLayout {
 			return config.hudScaleValue();
 		}
 		HudPlacement placement = config.hudLayout.get(part.id());
+		if (placement == null && part == HudPart.PICKAXE) {
+			// One piece with the profit tracker.
+			return scale(HudPart.PROFIT, config);
+		}
 		return placement == null ? 1.0F : Math.max(MIN_SCALE, Math.min(MAX_SCALE, placement.scale));
 	}
 
@@ -296,6 +324,7 @@ public final class HudLayout {
 			case BANNER -> BANNER_WIDTH;
 			case SIDEBAR -> SidebarHud.width(minecraft);
 			case PROFIT -> ProfitHud.WIDTH;
+			case PICKAXE -> PickaxeHud.WIDTH;
 			case PLAN -> PlanHud.WIDTH;
 			case FORGE -> ForgeHud.WIDTH;
 		};
@@ -310,6 +339,7 @@ public final class HudLayout {
 			case BANNER -> BANNER_HEIGHT;
 			case SIDEBAR -> SidebarHud.height(Minecraft.getInstance());
 			case PROFIT -> ProfitHud.height();
+			case PICKAXE -> PickaxeHud.HEIGHT;
 			case PLAN -> PlanHud.height();
 			case FORGE -> ForgeHud.height();
 		};

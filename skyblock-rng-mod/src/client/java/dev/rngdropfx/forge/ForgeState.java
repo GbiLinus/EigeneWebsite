@@ -135,7 +135,7 @@ public final class ForgeState {
 	/**
 	 * "1d 6h", "5h 23m 10s", "45s": the time in milliseconds and its smallest unit; null if the text is no time.
 	 */
-	static long[] time(String text) {
+	public static long[] time(String text) {
 		Matcher matcher = TIME.matcher(text);
 		long total = 0L;
 		long step = 0L;

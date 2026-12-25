@@ -102,6 +102,7 @@ public final class AreaDetector {
 		List<String> sidebar = sidebarLines(minecraft);
 		List<String> tab = tabLines(minecraft);
 		dev.rngdropfx.forge.ForgeState.onTab(tab);
+		dev.rngdropfx.tools.PickaxeAbility.INSTANCE.onTab(tab);
 
 		String sidebarText = String.join("\n", sidebar).toLowerCase(Locale.ROOT);
 		StringBuilder areaBuilder = new StringBuilder();

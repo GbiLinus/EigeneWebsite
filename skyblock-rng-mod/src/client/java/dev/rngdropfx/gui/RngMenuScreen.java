@@ -863,6 +863,7 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("profit_settings"), List.of(
 						toggle("profit_tracker", () -> c.profitTracker, v -> c.profitTracker = v),
 						toggle("profit_hud", () -> c.profitHud, v -> c.profitHud = v),
+						toggle("pickaxe_hud", () -> c.pickaxeHud, v -> c.pickaxeHud = v),
 						toggle("profit_only_active", () -> c.profitOnlyActive, v -> c.profitOnlyActive = v),
 						slider("profit_hide_after", 10, 180, 5, () -> c.profitHideAfter, v -> c.profitHideAfter = (int) Math.round(v),
 								v -> (int) Math.round(v) + " s"),

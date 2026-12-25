@@ -25,6 +25,8 @@ final class ProfitBook {
 	static final long SESSION_GAP_MS = 10L * 60_000L;
 	/** Items of a bundle or chest picked up within this time are not counted a second time. */
 	static final long EXPECT_MS = 5L * 60_000L;
+	/** Items that left the sacks wait this long for what a compactor made of them. */
+	private static final long EARLY_MS = 5_000L;
 	/** Nucleus runs with a shorter break than this between them are shown together. */
 	static final long RUN_GAP_MS = 2L * 60L * 60_000L;
 	/** So long after its end a session waits for the price of an item no market has shown yet. */
@@ -48,6 +50,13 @@ final class ProfitBook {
 	private final Map<String, long[]> expected = new HashMap<>();
 	/** Items that left the inventory in a menu: if the sacks report them now, they were only moved there. */
 	private final Map<String, long[]> movedInMenu = new HashMap<>();
+	/** What came in lately and may have been made of other items by a compactor. */
+	private final Compactor compactor = new Compactor();
+	/** Items that left the sacks before what they became was seen: how many and since when. */
+	private final Map<String, long[]> leftEarly = new HashMap<>();
+	/** Shares of a compacted item that were made of items not counted here, until they make a whole one. */
+	private final Map<String, Double> notFound = new HashMap<>();
+	private final Map<String, Double> notFoundCustom = new HashMap<>();
 	private Set<String> off = Set.of();
 	private ProfitArea place;
 	private ProfitArea slayer;
@@ -307,6 +316,7 @@ final class ProfitBook {
 		if (left <= 0) {
 			return;
 		}
+		compactor.cameIn(key, left, now);
 		if (booksToCome > 0 && key.startsWith("ENCHANTMENT_") && now - lastRunAt < EXPECT_MS) {
 			ProfitSession run = lastRun();
 			if (run != null && !data.isBooked(run)) {
@@ -339,7 +349,94 @@ final class ProfitBook {
 		if (custom != null) {
 			customLedger.gain(custom, key, id, name, left, now);
 		}
+		for (String of : Compactor.madeOf(key)) {
+			long[] early = leftEarly.remove(of);
+			if (early != null && now - early[1] < EARLY_MS) {
+				compacted(of, early[0], now);
+			}
+		}
 		changed = true;
+	}
+
+	/** Items went into the sacks ({@code count} above 0) or left them. */
+	record SackChange(String key, String id, String name, long count) {
+	}
+
+	/**
+	 * Books a sack line. What left the sacks only matters if a compactor made something of it that came in: then what
+	 * was counted before comes off. What was taken out or sold stays counted, it was found all the same.
+	 */
+	void sacks(List<SackChange> changes, long now) {
+		for (SackChange change : changes) {
+			if (change.count() > 0) {
+				gain(change.key(), change.id(), change.name(), change.count(), true, now);
+			}
+		}
+		// What was compacted twice shows only where it began: the highest tier first.
+		List<SackChange> gone = new ArrayList<>(changes.stream().filter(change -> change.count() < 0).toList());
+		gone.sort(java.util.Comparator.comparingInt((SackChange change) -> Compactor.tier(change.key())).reversed());
+		for (SackChange change : gone) {
+			long rest = compacted(change.key(), -change.count(), now);
+			if (rest > 0) {
+				leftEarly.put(change.key(), new long[] {rest, now});
+			}
+		}
+	}
+
+	/**
+	 * Items left: those a compactor made into something that came in lately come off again. Were they never counted
+	 * (they lay in the sacks before), what was made of them is no find either.
+	 *
+	 * @return how many of them left for another reason
+	 */
+	private long compacted(String key, long count, long now) {
+		List<Compactor.Used> used = compactor.left(key, count, now);
+		long all = Math.min(count, Math.round(used.stream().mapToDouble(Compactor.Used::amount).sum()));
+		if (all <= 0) {
+			return count;
+		}
+		takeBack(key, all, used, notFound, this::uncount);
+		ProfitSession custom = custom();
+		if (custom != null) {
+			takeBack(key, all, used, notFoundCustom, custom::remove);
+		}
+		changed = true;
+		return count - all;
+	}
+
+	/** Takes up to so many of an item off again; returns how many had been counted. */
+	private interface Remover {
+		long remove(String key, long count);
+	}
+
+	private static void takeBack(String key, long count, List<Compactor.Used> used, Map<String, Double> shares, Remover from) {
+		double old = count - from.remove(key, count);
+		for (Compactor.Used part : used) {
+			double share = Math.min(old, part.amount());
+			if (share <= 0.0) {
+				break;
+			}
+			old -= share;
+			double sum = shares.getOrDefault(part.out(), 0.0) + share / part.per();
+			long whole = Math.round(sum);
+			if (whole > 0L) {
+				from.remove(part.out(), whole);
+			}
+			shares.put(part.out(), sum - whole);
+		}
+	}
+
+	/** Takes items off the running sessions, the last used first; returns how many were counted there. */
+	private long uncount(String key, long count) {
+		long left = count;
+		List<ProfitSession> sessions = new ArrayList<>(data.open.values());
+		sessions.sort((a, b) -> Long.compare(b.lastGainAt, a.lastGainAt));
+		for (ProfitSession session : sessions) {
+			if (left > 0) {
+				left -= session.remove(key, left);
+			}
+		}
+		return count - left;
 	}
 
 	private void own(TrackerId owner, long now) {
@@ -349,16 +446,16 @@ final class ProfitBook {
 		}
 	}
 
-	/** Items went out without a menu: used up, eaten, dropped or made into something else by a compactor. */
-	void loss(String key, String name, long count, long now) {
-		long left = count;
-		List<ProfitSession> sessions = new ArrayList<>(data.open.values());
-		sessions.sort((a, b) -> Long.compare(b.lastGainAt, a.lastGainAt));
-		for (ProfitSession session : sessions) {
-			if (left > 0) {
-				left -= session.remove(key, left);
-			}
+	/**
+	 * Items went out without a menu: used up, eaten, dropped or made into something else by a compactor. What came in
+	 * at the same time has to be told first.
+	 */
+	void loss(String key, String name, long lost, long now) {
+		long count = compacted(key, lost, now);
+		if (count <= 0) {
+			return;
 		}
+		long left = count - uncount(key, count);
 		boolean cost = place == ProfitArea.CRYSTAL_HOLLOWS && RunCosts.isCost(key);
 		if (left > 0) {
 			ledger.gone(key, left, now);
@@ -781,5 +878,6 @@ final class ProfitBook {
 	void worldChanged() {
 		detector.pause();
 		movedInMenu.clear();
+		leftEarly.clear();
 	}
 }

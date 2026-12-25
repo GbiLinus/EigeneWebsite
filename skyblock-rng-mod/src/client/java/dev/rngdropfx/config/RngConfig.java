@@ -91,6 +91,8 @@ public final class RngConfig {
 	public boolean profitTracker = true;
 	/** The profit tracker panel on the screen: your own tracker, or the one of what you do. */
 	public boolean profitHud = true;
+	/** The pickaxe ability at the profit tracker while you mine. */
+	public boolean pickaxeHud = true;
 	/** How many items the profit panel lists, 3 to 20. */
 	public int profitRows = 8;
 	/** Show a tracker only while you do what it counts; otherwise it stays as long as you are in the place. */

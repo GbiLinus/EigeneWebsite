@@ -30,7 +30,7 @@ import net.minecraft.network.chat.Component;
 public final class HudEditorScreen extends Screen {
 	/** Drawing order, back to front: the big banner first, so the frames of the others stay on top. */
 	private static final HudPart[] ORDER = {HudPart.BANNER, HudPart.SIDEBAR, HudPart.HOTBAR, HudPart.INVENTORY, HudPart.STATS, HudPart.DON_TIMER, HudPart.PROFIT,
-			HudPart.PLAN, HudPart.FORGE};
+			HudPart.PICKAXE, HudPart.PLAN, HudPart.FORGE};
 	private static final int TOOLBAR_WIDTH = 250;
 	private static final int TOOLBAR_HEIGHT = 66;
 	private static final int BUTTON_HEIGHT = 16;

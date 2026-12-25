@@ -59,6 +59,36 @@ class ProfitStorageTest {
 	}
 
 	@Test
+	void drillsCountedByOlderVersionsGo() throws IOException {
+		ProfitSession with = session(1, 100);
+		with.add("DIVAN_DRILL", "DIVAN_DRILL", "Divan's Drill", 1, with.startedAt);
+		with.items.get("DIVAN_DRILL").each = 1_000_000_000.0;
+		with.items.get("DIVAN_DRILL").market = "AUCTION";
+		with.endedAt = with.startedAt + 2000L;
+		ProfitData data = new ProfitData();
+		data.version = ProfitData.VERSION;
+		data.book(with);
+		data.book(session(2, 50));
+		data.savedAt = START + 3 * HOUR;
+		assertEquals(1_000_000_150L, ProfitStats.of(data, List.of(), ProfitStats.Period.ALL, java.time.LocalDate.now()).total());
+		write("profit.json", data);
+		journal().booked(with, with.endedAt);
+		assertTrue(BackgroundWriter.flush(5000L));
+		for (int start = 0; start < 2; start++) {
+			ProfitSession total = load();
+			assertEquals(150L, total.coins);
+			assertTrue(total.items.isEmpty(), "start " + start);
+			assertEquals(120_000L, total.activeMs);
+			assertTrue(BackgroundWriter.flush(5000L));
+		}
+		// The journal alone tells the same.
+		Files.delete(folder.resolve("profit.json"));
+		ProfitSession total = load();
+		assertEquals(100L, total.coins);
+		assertTrue(total.items.isEmpty());
+	}
+
+	@Test
 	void withoutAReadableFileTheJournalIsEnough() throws IOException {
 		Files.writeString(folder.resolve("profit.json"), "{\"trackers\": {\"MINING");
 		ProfitJournal journal = journal();

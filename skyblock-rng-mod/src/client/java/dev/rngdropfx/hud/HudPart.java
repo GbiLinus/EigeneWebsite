@@ -16,6 +16,8 @@ public enum HudPart {
 	SIDEBAR("sidebar"),
 	/** The profit tracker: your own, or the one of the area you are in. */
 	PROFIT("profit"),
+	/** The pickaxe ability while you mine; it sits at the profit tracker until it is moved. */
+	PICKAXE("pickaxe"),
 	/** The item plan pinned in the item planner. */
 	PLAN("plan"),
 	/** The running forges, or only the next one. */
@@ -37,6 +39,7 @@ public enum HudPart {
 			case BANNER -> 0xFFC23D;
 			case SIDEBAR -> 0xC77DFF;
 			case PROFIT -> 0xF5C542;
+			case PICKAXE -> 0x6FE3F2;
 			case PLAN -> 0xFF6BB5;
 			case FORGE -> 0xFF7A2E;
 		};
@@ -61,6 +64,7 @@ public enum HudPart {
 			case BANNER -> config.banner;
 			case SIDEBAR -> config.showSidebarHud();
 			case PROFIT -> config.customHud && config.profitHud && config.profitTracker;
+			case PICKAXE -> config.customHud && config.pickaxeHud;
 			case PLAN -> config.customHud && dev.rngdropfx.tools.ItemPlans.pinned() && dev.rngdropfx.tools.ItemPlans.kept() != null;
 			case FORGE -> config.forgeHud;
 		};

@@ -2173,7 +2173,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitMillis(context, 8000L);
 		// Being in a place shows nothing; starting to mine diamonds does.
 		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.digForTest("diamond_ore", 6));
-		world.getServer().runCommand("give @a minecraft:diamond[minecraft:custom_data={id:\"ENCHANTED_DIAMOND\"}] 12");
+		world.getServer().runCommand("give @a minecraft:diamond[minecraft:item_name=\"Enchanted Diamond\",minecraft:custom_data={id:\"ENCHANTED_DIAMOND\"}] 12");
 		world.getConnection().waitForClientboundPackets();
 		waitMillis(context, 2000L);
 		check(context.computeOnClient(client -> {
@@ -2185,10 +2185,53 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		// What /gfs brings is no profit.
 		long diamonds = context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount());
 		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.onCommand("gfs ENCHANTED_DIAMOND 64"));
-		world.getServer().runCommand("give @a minecraft:diamond[minecraft:custom_data={id:\"ENCHANTED_DIAMOND\"}] 64");
+		world.getServer().runCommand("give @a minecraft:diamond[minecraft:item_name=\"Enchanted Diamond\",minecraft:custom_data={id:\"ENCHANTED_DIAMOND\"}] 64");
 		world.getConnection().waitForClientboundPackets();
 		waitMillis(context, 2000L);
 		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount()) == diamonds, "items out of the sacks were counted");
+		// The compactor in the sacks: 320 diamonds become two enchanted ones, which count once.
+		waitMillis(context, 4000L);
+		long before = context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount());
+		world.getServer().runCommand("tellraw @a [{\"text\":\"[Sacks] +400 items\",\"hover_event\":{\"action\":\"show_text\",\"value\":"
+				+ "\"Added items:\\n  +400 Diamond (Mining Sack)\"}}]");
+		world.getServer().runCommand("tellraw @a [{\"text\":\"[Sacks] \"},{\"text\":\"+2 items\",\"hover_event\":{\"action\":\"show_text\",\"value\":"
+				+ "\"Added items:\\n  +2 Enchanted Diamond (Mining Sack)\"}},{\"text\":\", \"},{\"text\":\"-320 items\",\"hover_event\":{\"action\":\"show_text\",\"value\":"
+				+ "\"Removed items:\\n  -320 Diamond (Mining Sack)\"}},{\"text\":\". (Last 30s.)\"}]");
+		// A drill put into the inventory is no find, not even one forged a moment ago.
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:prismarine_shard[minecraft:item_name=\"Titanium Drill DR-X655\","
+				+ "minecraft:custom_data={id:\"TITANIUM_DRILL_4\",uuid:\"0f0e0d0c-0b0a-4908-8706-050403020100\",timestamp:" + System.currentTimeMillis() + "L},"
+				+ "minecraft:lore=[\"Mining Speed: +1,600\",\"\",\"Ability: Mining Speed Boost  RIGHT CLICK\",\"Grants +300% Mining Speed for\",\"20s.\",\"Cooldown: 120s\"]]");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2000L);
+		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount()) == before + 82,
+				"compacted items or the drill were counted: " + before + ", then " + context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown()
+						.session().items.entrySet().stream().map(entry -> entry.getValue().count + " " + entry.getKey()).toList()));
+		// The pickaxe ability's bar comes with the first blocks, not before.
+		check(context.computeOnClient(client -> dev.rngdropfx.tools.PickaxeAbility.INSTANCE.shown() == null), "the ability bar shows without mining");
+		context.runOnClient(client -> {
+			dev.rngdropfx.profit.ProfitTrackers.digForTest("diamond_ore", 6);
+			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.digForTest();
+		});
+		context.waitTicks(10);
+		check(context.computeOnClient(client -> dev.rngdropfx.tools.PickaxeAbility.INSTANCE.shown() != null
+				&& dev.rngdropfx.tools.PickaxeAbility.INSTANCE.shown().ready()), "the ability bar is not ready: "
+						+ context.computeOnClient(client -> dev.rngdropfx.tools.PickaxeAbility.INSTANCE.report()));
+		context.takeScreenshot("rngdropfx-99z1a-pickaxe-ready");
+		world.getServer().runCommand("tellraw @a \"You used your Mining Speed Boost Pickaxe Ability!\"");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 1500L);
+		check(context.computeOnClient(client -> dev.rngdropfx.tools.PickaxeAbility.INSTANCE.shown().active()), "the ability does not run");
+		context.takeScreenshot("rngdropfx-99z1b-pickaxe-active");
+		world.getServer().runCommand("tellraw @a \"Your Mining Speed Boost has expired!\"");
+		world.getServer().runCommand("tellraw @a \"Your pickaxe ability is on cooldown for 48s.\"");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(6);
+		context.takeScreenshot("rngdropfx-99z1c-pickaxe-loading");
+		context.runOnClient(client -> client.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(null)));
+		context.waitTicks(6);
+		context.takeScreenshot("rngdropfx-99z1d-pickaxe-editor");
+		context.runOnClient(client -> client.gui.setScreen(null));
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
 		// The Rift, with its own currency; first until what comes in counts again.
 		waitMillis(context, 4000L);
 		context.runOnClient(client -> {

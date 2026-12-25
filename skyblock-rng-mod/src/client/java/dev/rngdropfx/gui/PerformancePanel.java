@@ -62,6 +62,7 @@ final class PerformancePanel {
 			case INVENTORY -> 0x79D65A;
 			case STATS -> 0x2EE6CF;
 			case PROFIT -> 0xF5C542;
+			case PICKAXE -> 0x6FE3F2;
 			case PLAN -> 0xFF6BB5;
 			case DON -> 0xFF8A3D;
 			case FORGE -> 0xFF7A2E;

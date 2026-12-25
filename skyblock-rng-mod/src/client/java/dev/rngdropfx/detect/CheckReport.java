@@ -116,6 +116,7 @@ public final class CheckReport {
 		parts.put("General", List.of("RNG Drop FX " + version + ", " + LocalDateTime.now().withNano(0), "On Hypixel: " + DropPipeline.isOnHypixel()));
 		parts.put("Place", List.of("Tab list: " + AreaDetector.areaText().replace('\n', ' '), "Drop area: " + AreaDetector.area()));
 		parts.put("Profit trackers", ProfitTrackers.report());
+		parts.put("Mining", dev.rngdropfx.tools.PickaxeAbility.INSTANCE.report());
 		parts.put("Sidebar as sent", AreaDetector.sidebarLines(minecraft));
 		parts.put("Tab list as sent", AreaDetector.tabLines(minecraft).stream().filter(line -> line.contains(":")).toList());
 		parts.put("Item in the hand", held(minecraft.player == null ? ItemStack.EMPTY : minecraft.player.getMainHandItem()));

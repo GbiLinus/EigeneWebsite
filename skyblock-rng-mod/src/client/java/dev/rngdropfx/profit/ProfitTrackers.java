@@ -10,6 +10,7 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
@@ -68,8 +69,8 @@ import net.minecraft.world.phys.HitResult;
  * the loot bundle of a Crystal Nucleus run and in the reward chests you open.
  *
  * <p>So that nothing false is counted, some of it is left out: what changes while a menu is open or just closed
- * (chests, trades, the Bazaar, the bank), what comes from your own sacks or the stash, items made longer ago than ten
- * minutes (somebody gave them to you), everything in the first seconds of another world, and jumps of the purse that
+ * (chests, trades, the Bazaar, the bank), what comes from your own sacks or the stash, your own gear (drills, items made
+ * longer ago than ten minutes or seen in a menu before), everything in the first seconds of another world, and jumps of the purse that
  * no action makes. What was left out for such a reason is listed on the statistics page.
  *
  * <p>Files: {@code config/rngdropfx-profit.json} with a copy of the day before, a copy in the shared folder, and the
@@ -79,8 +80,6 @@ public final class ProfitTrackers {
 	static final String FILE_NAME = "rngdropfx-profit.json";
 	static final String JOURNAL_FOLDER = "rngdropfx-profit";
 	public static final String CUSTOM = "CUSTOM";
-	/** An item made longer ago than this did not just drop. */
-	static final long OLD_ITEM_MS = 10L * 60_000L;
 	/** What comes in waits this long before it is booked: a line that says where it came from may be a moment late. */
 	private static final long WAIT_MS = 1_000L;
 	/** After a menu closes or the sacks were asked for something, what comes in is not counted for so long. */
@@ -253,6 +252,16 @@ public final class ProfitTrackers {
 			for (ProfitSession session : data.takeOverAreas()) {
 				journal.booked(session, now);
 			}
+			dirty = true;
+		}
+		int corrected = data.dropDrills((before, after) -> {
+			journal.deleted(before, now);
+			if (!after.isEmpty()) {
+				journal.booked(after, now);
+			}
+		});
+		if (corrected > 0) {
+			RngDropFxClient.LOGGER.info("Took drills out of {} profit sessions: they were put into the inventory, not found", corrected);
 			dirty = true;
 		}
 		data.version = ProfitData.VERSION;
@@ -453,8 +462,8 @@ public final class ProfitTrackers {
 
 	/**
 	 * What the inventory's slots held at the last look. An item's SkyBlock ID sits in its data, which is copied
-	 * whole to be read; so it is read only when a slot holds other data than before. An item that was made long ago is
-	 * left out: whoever hands it to you or drops it for you, it is no find.
+	 * whole to be read; so it is read only when a slot holds other data than before. Your own gear is left out, see
+	 * {@link OwnGear}.
 	 */
 	private static final class Scan {
 		private int size;
@@ -479,7 +488,7 @@ public final class ProfitTrackers {
 				int count = custom == null ? 0 : stack.getCount();
 				if (custom != data[slot]) {
 					data[slot] = custom;
-					String id = custom == null || isForeign(custom, System.currentTimeMillis()) ? "" : skyblockId(stack);
+					String id = custom == null || GEAR.isOwn(custom.copyTag(), System.currentTimeMillis()) ? "" : skyblockId(stack);
 					changed |= !id.equals(ids[slot]);
 					ids[slot] = id;
 				}
@@ -502,29 +511,25 @@ public final class ProfitTrackers {
 		}
 	}
 
-	/** The numbers of single items that were new when they came in: they stay counted when they get older. */
-	private static final Set<String> FRESH = new LinkedHashSet<>();
+	private static final OwnGear GEAR = new OwnGear();
+	/** The data of the items in the open menu, as they were looked at last. */
+	private static CustomData[] menuData = new CustomData[0];
 
-	/** Whether an item's data says it was made long ago and not found by you. Only single items (gear, pets) have a date and a number. */
-	private static boolean isForeign(CustomData custom, long now) {
-		CompoundTag tag = custom.copyTag();
-		long madeAt = tag.getLongOr("timestamp", 0L);
-		String number = tag.getStringOr("uuid", "");
-		if (madeAt <= 0L || number.isEmpty()) {
-			return false;
+	/** Notes the gear that lies in the open menu: when it comes into the inventory, it is yours and no find. */
+	private static void lookIntoMenu(AbstractContainerScreen<?> screen) {
+		List<Slot> slots = screen.getMenu().slots;
+		if (menuData.length != slots.size()) {
+			menuData = new CustomData[slots.size()];
 		}
-		if (!isOld(madeAt, now)) {
-			if (FRESH.size() > 500) {
-				FRESH.remove(FRESH.iterator().next());
+		for (int i = 0; i < menuData.length; i++) {
+			CustomData custom = slots.get(i).getItem().get(DataComponents.CUSTOM_DATA);
+			if (custom != menuData[i]) {
+				menuData[i] = custom;
+				if (custom != null) {
+					GEAR.seenInMenu(custom.copyTag());
+				}
 			}
-			FRESH.add(number);
-			return false;
 		}
-		return !FRESH.contains(number);
-	}
-
-	static boolean isOld(long madeAt, long now) {
-		return madeAt > 1_500_000_000_000L && now - madeAt > OLD_ITEM_MS;
 	}
 
 	/** From now on, and for this long, what comes in is not counted; neither is what just came and is not booked yet. */
@@ -564,6 +569,7 @@ public final class ProfitTrackers {
 				menu = screen;
 				menuTitle = plain(screen.getTitle().getString());
 			}
+			lookIntoMenu(screen);
 			DIFF.reset();
 			return;
 		}
@@ -635,11 +641,19 @@ public final class ProfitTrackers {
 
 	private static void bookMoves(ProfitBook book, long now) {
 		while (!MOVES.isEmpty() && now - MOVES.peekFirst().at() >= WAIT_MS) {
-			Move move = MOVES.pollFirst();
-			if (move.delta() > 0) {
-				book.gain(move.key(), move.key(), move.name(), move.delta(), false, now);
-			} else {
-				book.loss(move.key(), move.name(), -move.delta(), now);
+			// What happened at once: first what came in, then what left for it, the highest tier first.
+			long at = MOVES.peekFirst().at();
+			List<Move> together = new ArrayList<>();
+			while (!MOVES.isEmpty() && MOVES.peekFirst().at() == at) {
+				together.add(MOVES.pollFirst());
+			}
+			together.sort(Comparator.comparing((Move move) -> move.delta() < 0).thenComparing(move -> -Compactor.tier(move.key())));
+			for (Move move : together) {
+				if (move.delta() > 0) {
+					book.gain(move.key(), move.key(), move.name(), move.delta(), false, now);
+				} else {
+					book.loss(move.key(), move.name(), -move.delta(), now);
+				}
 			}
 		}
 	}
@@ -780,11 +794,9 @@ public final class ProfitTrackers {
 			return java.util.Optional.empty();
 		}, Style.EMPTY);
 		CheckReport.sacks(text, tooltips);
-		for (String tooltip : tooltips) {
-			for (SackMessage.Added added : SackMessage.parseTooltip(tooltip)) {
-				book.gain(keyFor(added.name()), idFor(added.name()), added.name(), added.count(), true, now);
-			}
-		}
+		Set<SackMessage.Change> changes = new LinkedHashSet<>();
+		tooltips.forEach(tooltip -> changes.addAll(SackMessage.parseTooltip(tooltip)));
+		book.sacks(changes.stream().map(change -> new ProfitBook.SackChange(keyFor(change.name()), idFor(change.name()), change.name(), change.count())).toList(), now);
 	}
 
 	/** A text as it stands there, only without colour codes. */

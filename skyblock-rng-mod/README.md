@@ -477,6 +477,16 @@ Der Nucleus-Tracker speichert **nur Runs**, jeden als eigenen Eintrag: das Loot-
 
 Im Rift zählen **Motes** in einer eigenen Zeile und werden nie mit Coins vermischt. Items, die das Rift verlassen dürfen und einen Preis haben, zählen in Coins; alles andere zählt mit dem Preis des Motes Grubbers (MOT). Beides steht in Hypixels eigener Item-Liste. Manche Rift-Items kauft niemand, die stehen dann ohne Wert da.
 
+### Pickaxe Ability
+
+Solange du minst, sitzt am Profit-Tracker ein Balken für deine Pickaxe Ability (Pickobulus, Mining Speed Boost, Tunnel Vision, Maniac Miner, Gemstone Infusion, Sheer Force):
+
+- **lädt**: Der Balken füllt sich, rechts stehen die restlichen Sekunden,
+- **bereit**: grün, mit einem kurzen Aufleuchten,
+- **aktiv**: gold, läuft mit der Wirkung ab.
+
+Er erscheint, sobald du mit Drill, Pickaxe oder Gauntlet Blöcke abbaust, und geht mit dem Tracker wieder (gleiche Zeit unter „Ausblenden nach“). Er läuft auch ohne Profit-Tracker. Schalter: Profit → Tracker → „Pickaxe-Ability-Balken“; Platz und Größe im HUD-Editor. Name, Ladezeit und Dauer liest er vom Werkzeug, genau wird er durch die Chat-Nachrichten und das Tab-Widget „Pickaxe Ability“, falls du es eingeschaltet hast. In einer Glacite Mineshaft ist die Ability sofort bereit.
+
 ### Statistik
 
 Unter **Profit → Statistik** (auch `/rngfx profit stats`), für heute, 7 Tage, 30 Tage oder insgesamt:
@@ -491,7 +501,10 @@ Unter **Profit → Statistik** (auch `/rngfx profit stats`), für heute, 7 Tage,
 
 - Jede Einnahme gehört zu **genau einem** Tracker. Deshalb zählt in der Statistik nichts doppelt. Dein eigener Tracker läuft daneben und ist nicht Teil der Statistik.
 - Nicht gezählt wird, was in Menüs passiert (Truhen, Bazaar, Handel, Bank, Crafting), was du mit `/gfs` aus den Sacks oder aus dem Stash holst, einzelne Items, die älter als zehn Minuten sind (die hat dir jemand gegeben), alles in den ersten Sekunden nach einem Weltwechsel und Sprünge der Purse über 5 Millionen auf einmal.
-- Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item). Was du fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles oder einer Truhe zählen nicht ein zweites Mal, wenn du sie aufhebst.
+- Was ein Tracker gezählt hat und wieder rausgeht, zählt wieder ab, z. B. Rohstoffe, die ein Compactor verdichtet (dann zählt das verdichtete Item).
+- Die **Personal Compactors** (im Menü das Crafter-Symbol) verdichten seit Herbst 2026 direkt in den Sacks. Bis Version 6.4 zählten dabei die Rohstoffe und das verdichtete Item, also doppelt. Seit 6.5 liest die Mod auch, was die Sack-Nachricht als weg meldet, und zieht die Rohstoffe ab. Lagen die Rohstoffe schon vorher in den Sacks, zählt das verdichtete Item nur zu dem Anteil, den du wirklich gefunden hast. Verkaufst du aus den Sacks oder holst etwas raus, bleibt der Profit, wie er ist.
+- **Drills und Gauntlets** zählen nie: Sie droppen nicht, sondern kommen aus der Schmiede oder einer Truhe. Auch anderes eigenes Werkzeug, das in einem geöffneten Menü lag, zählt nicht. Drills, die ältere Versionen mitgezählt haben, nimmt die Mod beim ersten Start aus Sitzungen, Summen und Statistik. Alte Doppelzählungen vom Compactor lassen sich nicht mehr trennen; dafür gibt es das Zurücksetzen.
+- Was du fallen lässt und innerhalb einer Minute wieder aufhebst, zählt nicht. Die Items eines Loot-Bundles oder einer Truhe zählen nicht ein zweites Mal, wenn du sie aufhebst.
 - Nach zehn Minuten ohne die Aktion endet eine Sitzung. Sie wird gebucht, sobald alle Preise da sind, und behält diese Preise für immer. Ohne Internet wartet sie bis zu sieben Tage darauf.
 - Ist doch etwas falsch gezählt, klickst du die Sitzung unter Profit → Alle Tracker an und löschst nur sie. Dort kannst du einen Tracker auch ausschalten, seine Sitzung beenden oder ihn ganz zurücksetzen (zweimal klicken).
 
@@ -812,7 +825,7 @@ Seltene Spawns sind Kreaturen, keine Items, und haben deshalb kein Bild in der I
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.4.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.5.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -823,7 +836,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.4.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.5.jar`.
 
 ### Bilder aus Blender
 
@@ -893,6 +906,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `dyeTotem` | `FLIGHT` | Totem-Animation der Dye: `OFF`, `FLIGHT` (Totem-Flug) oder `FULL` (dazu Minecrafts Totem-Animation) |
 | `profitTracker` | `true` | Profit-Tracker für jede Aktion und den eigenen Tracker |
 | `profitHud` | `true` | Tracker-Panel auf dem Bildschirm |
+| `pickaxeHud` | `true` | Balken der Pickaxe Ability am Tracker, nur während du minst |
 | `profitOnlyActive` | `true` | Tracker nur zeigen, während du die Aktion machst |
 | `profitHideAfter` | `30` | Sekunden nach dem letzten Zeichen der Aktion bis zum Ausblenden (10 bis 180) |
 | `profitRows` | `8` | Items im Panel (3 bis 20) |
@@ -985,7 +999,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `shardsLookupOnly` | `true` | intern: der Bereich Shards wurde einmal ausgeschaltet (3.8) |
 | `sharedSettings` | `true` | Einstellungen und Profile auch im gemeinsamen Ordner speichern; bleibt immer lokal |
 | `savedAt` | Zeitpunkt | wann die Datei gespeichert wurde; die jüngere Kopie gewinnt beim Start |
-| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `sidebar`, `don_timer`, `banner`); fehlt ein Teil, sitzt er an seinem Standardplatz |
+| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `sidebar`, `don_timer`, `banner`, `profit`, `pickaxe`, `plan`, `forge`); fehlt ein Teil, sitzt er an seinem Standardplatz |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |
@@ -1047,7 +1061,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 524 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew test                 # 538 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 

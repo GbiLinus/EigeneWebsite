@@ -300,6 +300,127 @@ class ProfitBookTest {
 		assertEquals(3, count(DIAMOND, "ENCHANTED_DIAMOND"));
 	}
 
+	private static ProfitBook.SackChange sack(String id, long count) {
+		return new ProfitBook.SackChange(id, id, id, count);
+	}
+
+	@Test
+	void whatIsCompactedInTheSacksCountsOnce() {
+		data.custom = new ProfitSession(ProfitTrackers.CUSTOM, "", now);
+		data.customRunning = true;
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 500)), now);
+		// The compactor takes 480 of them for three enchanted ones, while 100 more come in: the line shows the sum.
+		book.sacks(List.of(sack("DIAMOND", -380), sack("ENCHANTED_DIAMOND", 3)), now += 30_000L);
+		assertEquals(120, count(DIAMOND, "DIAMOND"));
+		assertEquals(3, count(DIAMOND, "ENCHANTED_DIAMOND"));
+		assertEquals(120, data.custom.items.get("DIAMOND").count);
+		assertEquals(3, data.custom.items.get("ENCHANTED_DIAMOND").count);
+		// Sold or taken out: they were found all the same.
+		book.sacks(List.of(sack("DIAMOND", -120), sack("ENCHANTED_DIAMOND", -3)), now += 60_000L);
+		assertEquals(120, count(DIAMOND, "DIAMOND"));
+		assertEquals(3, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void whatLayInTheSacksBeforeIsNoFindWhenItIsCompacted() {
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 320)), now);
+		// 16,000 at once, for the compactor was just switched on: only two of the hundred are made of what was found.
+		book.sacks(List.of(sack("DIAMOND", -16_000), sack("ENCHANTED_DIAMOND", 100)), now += 5_000L);
+		assertEquals(0, count(DIAMOND, "DIAMOND"));
+		assertEquals(2, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void compactedTwiceWithinOneLine() {
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 25_700)), now);
+		book.sacks(List.of(sack("DIAMOND", -25_600), sack("ENCHANTED_DIAMOND_BLOCK", 1)), now += 5_000L);
+		assertEquals(100, count(DIAMOND, "DIAMOND"));
+		assertEquals(1, count(DIAMOND, "ENCHANTED_DIAMOND_BLOCK"));
+		// The enchanted ones show too when some of them lay there before.
+		book.sacks(List.of(sack("DIAMOND", 9_600)), now += 60_000L);
+		book.sacks(List.of(sack("DIAMOND", -9_600), sack("ENCHANTED_DIAMOND", -100), sack("ENCHANTED_DIAMOND_BLOCK", 1)), now += 5_000L);
+		assertEquals(100, count(DIAMOND, "DIAMOND"));
+		assertEquals(0, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void compactedItemsMayGoIntoTheInventory() {
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 200)), now);
+		// No room in the sacks for enchanted ones: it is in the inventory long before the sacks report.
+		book.gain("ENCHANTED_DIAMOND", "ENCHANTED_DIAMOND", "Enchanted Diamond", 1, false, now += 1_000L);
+		book.sacks(List.of(sack("DIAMOND", -160)), now += 25_000L);
+		assertEquals(40, count(DIAMOND, "DIAMOND"));
+		assertEquals(1, count(DIAMOND, "ENCHANTED_DIAMOND"));
+		// Or the sacks are a moment faster.
+		book.sacks(List.of(sack("DIAMOND", 200)), now += 60_000L);
+		book.sacks(List.of(sack("DIAMOND", -160)), now += 30_000L);
+		book.gain("ENCHANTED_DIAMOND", "ENCHANTED_DIAMOND", "Enchanted Diamond", 1, false, now += 1_000L);
+		assertEquals(80, count(DIAMOND, "DIAMOND"));
+		assertEquals(2, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void oldItemsCompactedInTheInventoryAreNoFind() {
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.gain("DIAMOND", "DIAMOND", "Diamond", 60, false, now);
+		// 260 lay there before.
+		book.gain("ENCHANTED_DIAMOND", "ENCHANTED_DIAMOND", "Enchanted Diamond", 2, false, now);
+		book.loss("DIAMOND", "Diamond", 320, now);
+		assertEquals(0, count(DIAMOND, "DIAMOND"));
+		assertEquals(0, count(DIAMOND, "ENCHANTED_DIAMOND"));
+		// And they do not come back: what is mined next counts.
+		book.gain("DIAMOND", "DIAMOND", "Diamond", 50, false, now += 1_000L);
+		assertEquals(50, count(DIAMOND, "DIAMOND"));
+	}
+
+	@Test
+	void everyRecipeOfTheCompactorsIsThere() {
+		assertEquals(0, Compactor.tier("COAL"));
+		assertEquals(1, Compactor.tier("ENCHANTED_COAL"));
+		assertEquals(2, Compactor.tier("ENCHANTED_COAL_BLOCK"));
+		assertEquals(2, Compactor.tier("FINE_JADE_GEM"));
+		assertEquals(List.of("ENCHANTED_HARD_STONE"), Compactor.madeOf("CONCENTRATED_STONE"));
+		assertEquals(1, Compactor.tier("ENCHANTED_MITHRIL"));
+	}
+
+	private static net.minecraft.nbt.CompoundTag gear(String id, String number, long madeAt) {
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+		tag.putString("id", id);
+		tag.putString("uuid", number);
+		tag.putLong("timestamp", madeAt);
+		return tag;
+	}
+
+	@Test
+	void yourOwnGearIsNoFind() {
+		OwnGear gear = new OwnGear();
+		assertTrue(gear.isOwn(gear("TITANIUM_DRILL_4", "a", now), now), "not even one forged a moment ago");
+		assertTrue(gear.isOwn(gear("DIVAN_DRILL", "b", now), now));
+		assertFalse(OwnGear.neverDrops("DRILL_ENGINE"));
+		assertFalse(gear.isOwn(gear("HYPERION", "c", now), now), "just found");
+		gear.seenInMenu(gear("HYPERION", "c", now));
+		assertFalse(gear.isOwn(gear("HYPERION", "c", now), now + 3_600_000L), "a find stays one");
+		gear.seenInMenu(gear("PICKONIMBUS", "d", now));
+		assertTrue(gear.isOwn(gear("PICKONIMBUS", "d", now), now), "out of a chest");
+		assertTrue(gear.isOwn(gear("HYPERION", "e", now - 86_400_000L), now));
+		net.minecraft.nbt.CompoundTag old = gear("HYPERION", "f", 0L);
+		old.putString("timestamp", "6/15/20 5:34 PM");
+		assertTrue(gear.isOwn(old, now), "with the time as text");
+		net.minecraft.nbt.CompoundTag coal = new net.minecraft.nbt.CompoundTag();
+		coal.putString("id", "ENCHANTED_COAL");
+		gear.seenInMenu(coal);
+		assertFalse(gear.isOwn(coal, now));
+	}
+
 	@Test
 	void yourOwnTrackerIsOnlyAnExtraView() {
 		data.custom = new ProfitSession("CUSTOM", "mine", now);
@@ -355,9 +476,9 @@ class ProfitBookTest {
 		assertNull(ProfitTrackers.skillOf("+5 Enchanting (1/2)"));
 		assertTrue(ProfitTrackers.isRefusal("You don't have enough coins!"));
 		assertFalse(ProfitTrackers.isRefusal("You opened the chest."));
-		assertFalse(ProfitTrackers.isOld(0L, now));
-		assertFalse(ProfitTrackers.isOld(now - 60_000L, now));
-		assertTrue(ProfitTrackers.isOld(now - 86_400_000L, now));
+		assertFalse(OwnGear.isOld(0L, now));
+		assertFalse(OwnGear.isOld(now - 60_000L, now));
+		assertTrue(OwnGear.isOld(now - 86_400_000L, now));
 		assertNotNull(TrackerId.parse("RIFT/TIMITE"));
 		assertNull(TrackerId.parse("MINING/NOTHING"));
 		assertEquals(Gather.DIAMOND, Gather.ofItem("ENCHANTED_DIAMOND_BLOCK"));

@@ -69,8 +69,8 @@ class ProfitTest {
 	void sackTooltip() {
 		String tooltip = "Added items:\n  +1,280 Enchanted Coal (Mining Sack)\n  +64 Mithril (Mining Sack)\n"
 				+ "Removed items:\n  -32 Coal (Mining Sack)\nThis message can be disabled in the settings.";
-		List<SackMessage.Added> added = SackMessage.parseTooltip(tooltip);
-		assertEquals(List.of(new SackMessage.Added("Enchanted Coal", 1280), new SackMessage.Added("Mithril", 64)), added);
+		assertEquals(List.of(new SackMessage.Change("Enchanted Coal", 1280), new SackMessage.Change("Mithril", 64), new SackMessage.Change("Coal", -32)),
+				SackMessage.parseTooltip(tooltip));
 		assertTrue(SackMessage.isSackLine("[Sacks] +1,344 items. (Last 30s.)"));
 		assertFalse(SackMessage.isSackLine("[MVP+] Steve: [Sacks] +1 items"));
 		assertTrue(SackMessage.parseTooltip(null).isEmpty());
