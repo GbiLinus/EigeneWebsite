@@ -125,9 +125,11 @@ public final class CheckReport {
 			parts.put("Last lines that look like drops", List.copyOf(LINES));
 		}
 		parts.put("Films", FilmStage.report());
+		// The files a mod brings along count as a pack too; those are in the list of mods.
+		String packs = minecraft.getResourcePackRepository().getSelectedIds().stream().filter(id -> !FabricLoader.getInstance().isModLoaded(id))
+				.collect(Collectors.joining(", "));
 		parts.put("Picture", List.of("Window: " + minecraft.getWindow().getWidth() + "x" + minecraft.getWindow().getHeight() + (minecraft.getWindow().isFullscreen()
-				? " on the whole screen" : "") + ", GUI scale: " + minecraft.getWindow().getGuiScale(), "Resource packs: " + String.join(", ",
-				minecraft.getResourcePackRepository().getSelectedIds())));
+				? " on the whole screen" : "") + ", GUI scale: " + minecraft.getWindow().getGuiScale(), "Resource packs: " + packs));
 		parts.put("Mods", List.of(mods()));
 		return layout(parts);
 	}

@@ -148,7 +148,9 @@ final class FilmCheck {
 
 	/** The same in words, with the graphics card. */
 	List<String> report() {
-		return List.of("Colours: " + colours() + (blind ? ", cannot be checked here" : ""), "Last film: " + numbers(colours() == FilmColours.TINTED), computer());
+		boolean none = Float.isNaN(inFilm.greener) && Float.isNaN(onScreen.greener);
+		return List.of("Colours: " + colours() + (blind ? ", cannot be checked here" : ""),
+				"Last film: " + (none ? "none since the game was started" : numbers(colours() == FilmColours.TINTED)), computer());
 	}
 
 	/**
@@ -333,8 +335,12 @@ final class FilmCheck {
 	}
 
 	private String numbers(boolean plain) {
-		return plain ? String.format(Locale.ROOT, "a grey of the scene is %.2f times as green on the screen", onScreen.greener)
-				: String.format(Locale.ROOT, "the film is %.2f times as green as its scene, a grey of it %.2f times as green on the screen", inFilm.greener, onScreen.greener);
+		return plain ? "a grey of the scene is " + times(onScreen.greener) + " times as green on the screen"
+				: "the film is " + times(inFilm.greener) + " times as green as its scene, a grey of it " + times(onScreen.greener) + " times as green on the screen";
+	}
+
+	private static String times(float greener) {
+		return Float.isNaN(greener) ? "?" : String.format(Locale.ROOT, "%.2f", greener);
 	}
 
 	/** What decides whether the films come out right: the graphics card, its driver, what the game draws with, and this version of the mod. */
