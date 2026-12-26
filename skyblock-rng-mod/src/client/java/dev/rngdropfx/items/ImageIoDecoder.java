@@ -5,6 +5,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
 import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
@@ -14,7 +15,8 @@ final class ImageIoDecoder {
 	}
 
 	static NativeImage decode(byte[] bytes, int maxSize) throws IOException {
-		BufferedImage buffered = ImageIO.read(new ByteArrayInputStream(bytes));
+		// From the memory: ImageIO would write the bytes into a file first.
+		BufferedImage buffered = ImageIO.read(new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes)));
 		if (buffered == null) {
 			throw new IOException("Unknown picture format");
 		}

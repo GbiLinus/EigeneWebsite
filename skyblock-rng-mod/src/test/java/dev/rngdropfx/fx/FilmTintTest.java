@@ -56,9 +56,12 @@ class FilmTintTest {
 		return through(rgb, (channel, value) -> (int) Math.round(value * (1.0 - alpha) + (color >> 16 - 8 * channel & 255) * alpha));
 	}
 
-	/** The colours of the films' pictures: Scatha, Tiki by night and by lantern light, Revenant, the Voidgloom films, the Phoenix. */
+	/**
+	 * The colours of the films' pictures: Scatha, Tiki by night and by lantern light, Revenant, the Voidgloom films, the
+	 * Phoenix, the Tarantula in her cave and when the cocoon bursts.
+	 */
 	@ParameterizedTest
-	@CsvSource({"122,97,167", "69,53,93", "94,122,145", "108,86,56", "88,80,90", "72,55,70", "133,81,164", "118,60,40"})
+	@CsvSource({"122,97,167", "69,53,93", "94,122,145", "108,86,56", "88,80,90", "72,55,70", "133,81,164", "118,60,40", "62,63,94", "149,105,98"})
 	void theVeilIsSeenOnEveryFilm(int red, int green, int blue) {
 		int[] scene = scene(red, green, blue);
 		// Half of the red, all of the green, none of the blue: what the players saw.

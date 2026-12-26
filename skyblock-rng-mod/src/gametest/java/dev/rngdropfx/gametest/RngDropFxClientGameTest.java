@@ -47,12 +47,16 @@ import java.util.concurrent.CompletableFuture;
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
  * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
  * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, the dungeon slot
- * machine, the Voidgloom film, the Revenant guillotine, client commands,
+ * machine, the Voidgloom film, the Revenant guillotine, the Tarantula film, client commands,
  * the settings menu and its preview. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
  */
 public class RngDropFxClientGameTest implements FabricClientGameTest {
+	/** The clock of the animations, in ticks of the game; it can stand still. */
+	private static volatile long ticks;
+	private static volatile boolean clockStopped;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()
@@ -62,9 +66,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		// The animations play by the game's ticks here and not by the clock on the wall: a computer that is busy
 		// with four of these tests at once then still takes the same pictures.
-		java.util.concurrent.atomic.AtomicLong ticks = new java.util.concurrent.atomic.AtomicLong();
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> ticks.incrementAndGet());
-		context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(() -> 1_000_000_000L + ticks.get() * 50_000_000L));
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (!clockStopped) {
+				ticks++;
+			}
+		});
+		context.runOnClient(client -> dev.rngdropfx.fx.SceneTime.setSourceForTest(() -> 1_000_000_000L + ticks * 50_000_000L));
 		// Outside Hypixel the mod ignores chat; let it listen in the test world.
 		context.runOnClient(client -> RngConfig.get().onlyOnHypixel = false);
 		// The area scenes get their own step (19); until then the classic cutscene and film tests run as before.
@@ -73,6 +80,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.slots = false;
 			config.voidgloom = false;
 			config.revenant = false;
+			config.tarantula = false;
 			// Software rendering in this test is far below 45 frames per second, so the automatic film
 			// quality would leave the film look out. The screenshots show the full look; the frame rate
 			// governor gets a check of its own after the Voidgloom film.
@@ -111,6 +119,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			if (part(5)) {
 				newFilms(context, world);
+				tarantula(context, world);
 			}
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
@@ -158,6 +167,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				preview -> preview.playSlots(RngCommands.slotsSample(), 1),
 				preview -> preview.playVoidgloom(RngCommands.voidgloomSample(), 1),
 				preview -> preview.playRevenant(RngCommands.revenantSample(true), 1, true),
+				preview -> preview.playTarantula(RngCommands.tarantulaSample("eye"), 1),
 				preview -> preview.playScatha(RngCommands.scathaSample(), 1),
 				preview -> preview.playTiki(RngCommands.tikiSample(3), 1),
 				preview -> preview.playCrash(RngCommands.dragonSample(dev.rngdropfx.detect.DragonLoot.Kind.PET_LEGENDARY), 4));
@@ -606,6 +616,185 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(60);
 		context.takeScreenshot("rngdropfx-" + number + "l-" + name + "-window-plain");
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed at low quality in the film " + kind);
+	}
+
+	/** The parts of the Tarantula film. */
+	private static final String[] TARANTULA = {"EYES", "SHADOW", "DESCENT", "BLOW", "FALL", "COCOON", "TEAR", "REVEAL", "OUTRO"};
+
+	/**
+	 * Part 5: the Tarantula film from the chat line to the drop, then the same film shot beforehand for computers that cannot
+	 * film it, the window, the menu and the switches.
+	 */
+	private static void tarantula(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig fresh = new RngConfig();
+			check(fresh.tarantula && fresh.isFullscreen(AnimationKind.TARANTULA), "a fresh install does not play the Tarantula film over the whole screen");
+			RngConfig config = RngConfig.get();
+			config.tarantula = true;
+			config.setFullscreen(AnimationKind.TARANTULA, true);
+			config.filmLook = true;
+			config.filmQuality = "HIGH";
+			config.durationMultiplier = 1.0F;
+		});
+		world.getServer().runCommand(slayerLine("RARE DROP!", "blue", "Toxic Arrow Poison", "green"));
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check(!"TarantulaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a common drop played the Tarantula film");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(10);
+
+		// The cave is dark on purpose, but there is always something to see.
+		Object[][] shots = {{"EYES", 34, "eyes", 5}, {"SHADOW", 16, "shadow", 5}, {"DESCENT", 27, "descent", 5}, {"BLOW", 14, "blow", 20}, {"FALL", 12, "fall", 20},
+				{"COCOON", 14, "cocoon", 10}, {"TEAR", 32, "tear", 20}, {"REVEAL", 4, "burst", 20}, {"REVEAL", 44, "reveal", 20}, {"OUTRO", 8, "outro", 5}};
+		Path[] filmed = new Path[shots.length];
+		world.getServer().runCommand(slayerLine("CRAZY RARE DROP!", "light_purple", "Digested Mosquito", "gold"));
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check("TarantulaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "Digested Mosquito did not play the Tarantula film");
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Tarantula film");
+		for (int i = 0; i < shots.length; i++) {
+			waitForShot(context, TARANTULA, (String) shots[i][0]);
+			context.waitTicks((Integer) shots[i][1]);
+			filmed[i] = context.takeScreenshot("rngdropfx-103" + (char) ('a' + i) + "-tarantula-" + shots[i][2]);
+			checkNotBlack(filmed[i], (Integer) shots[i][3]);
+			checkNotGreen(filmed[i]);
+		}
+		waitForNothing(context, "the Tarantula film did not end");
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Tarantula film");
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the Tarantula film and switched itself off");
+
+		// Without the film look the same film plays that was shot beforehand: the same pictures at the same moments.
+		context.runOnClient(client -> {
+			RngConfig.get().filmLook = false;
+			client.player.connection.sendCommand("rngmation tarantula mosquito");
+		});
+		context.waitTicks(3);
+		for (int i = 0; i < shots.length; i++) {
+			waitForShot(context, TARANTULA, (String) shots[i][0]);
+			context.waitTicks((Integer) shots[i][1]);
+			// Without the shaders this test runs faster than any clock, and the pictures of the reel come one after the other.
+			clockStopped = true;
+			for (int tries = 0; tries < 400 && context.computeOnClient(client -> FilmStage.reelIsLate()); tries++) {
+				context.waitTick();
+				pause(10);
+			}
+			check(!context.computeOnClient(client -> FilmStage.reelIsLate()), "the reel never showed the picture of " + shots[i][2]);
+			Path reel = context.takeScreenshot("rngdropfx-104" + (char) ('a' + i) + "-tarantula-reel-" + shots[i][2]);
+			clockStopped = false;
+			checkSameScene(filmed[i], reel);
+		}
+		waitForNothing(context, "the Tarantula film shot beforehand did not end");
+
+		// In the window, and ended by the skip key: it fades out where it is.
+		context.runOnClient(client -> {
+			RngConfig config = RngConfig.get();
+			config.filmLook = true;
+			config.filmQuality = "LOW";
+			config.setFullscreen(AnimationKind.TARANTULA, false);
+			client.player.connection.sendCommand("rngfx tarantula eye");
+		});
+		context.waitTicks(3);
+		waitForShot(context, TARANTULA, "DESCENT");
+		context.waitTicks(20);
+		context.takeScreenshot("rngdropfx-105a-tarantula-window");
+		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+		context.waitTicks(14);
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skip key did not end the Tarantula film");
+
+		// Its page in the menu with the preview.
+		context.runOnClient(client -> {
+			RngConfig config = RngConfig.get();
+			config.filmQuality = "HIGH";
+			config.setFullscreen(AnimationKind.TARANTULA, true);
+			client.player.connection.sendCommand("rngmation");
+		});
+		context.waitTicks(6);
+		context.runOnClient(client -> {
+			menu(client).openTab("tarantula");
+			menu(client).preview().playTarantula(RngCommands.tarantulaSample("swatter"), 3);
+		});
+		for (int i = 0; i < 300 && !"TEAR".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+			context.waitTick();
+		}
+		context.waitTicks(30);
+		context.takeScreenshot("rngdropfx-105b-menu-tarantula");
+		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the Tarantula film's preview failed to render");
+		context.runOnClient(client -> menu(client).preview().stop());
+		context.getInput().setCursorPos(760, 420);
+		context.getInput().scroll(-9);
+		context.waitTicks(14);
+		context.takeScreenshot("rngdropfx-105c-menu-tarantula-switches");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(3);
+
+		// Switched off, the drop gets what every other drop gets.
+		context.runOnClient(client -> RngConfig.get().tarantula = false);
+		world.getServer().runCommand(slayerLine("CRAZY RARE DROP!", "light_purple", "Vial of Venom", "dark_purple"));
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check(!List.of("", "TarantulaAnimation").contains(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+				"with the Tarantula film switched off a drop played it, or nothing at all");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(10);
+	}
+
+	/** The line of a slayer drop as Hypixel writes it. */
+	private static String slayerLine(String headline, String color, String item, String itemColor) {
+		return "tellraw @a {\"text\":\"" + headline + "  \",\"color\":\"" + color + "\",\"bold\":true,"
+				+ "\"extra\":[{\"text\":\"(\",\"color\":\"gray\",\"bold\":false},{\"text\":\"" + item + "\",\"color\":\"" + itemColor + "\",\"bold\":false},"
+				+ "{\"text\":\") \",\"color\":\"gray\",\"bold\":false},{\"text\":\"(+263% ✯ Magic Find)\",\"color\":\"aqua\",\"bold\":false}]}";
+	}
+
+	private static void waitForNothing(ClientGameTestContext context, String message) {
+		for (int i = 0; i < 200 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
+			context.waitTicks(2);
+		}
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), message);
+	}
+
+	private static void pause(long milliseconds) {
+		try {
+			Thread.sleep(milliseconds);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	/** Two pictures of the same moment, made in two ways: seen from far away they are one. */
+	private static void checkSameScene(Path one, Path other) {
+		int across = 16;
+		int down = 9;
+		double[] a = seenFromAfar(one, across, down);
+		double[] b = seenFromAfar(other, across, down);
+		double sum = 0.0;
+		for (int i = 0; i < a.length; i++) {
+			sum += Math.abs(a[i] - b[i]);
+		}
+		check(sum / a.length < 9.0, other.getFileName() + " shows something else than " + one.getFileName() + ": " + sum / a.length + " apart");
+	}
+
+	private static double[] seenFromAfar(Path screenshot, int across, int down) {
+		double[] sums = new double[across * down * 3];
+		int[] counts = new int[across * down];
+		try (InputStream in = Files.newInputStream(screenshot); NativeImage image = NativeImage.read(in)) {
+			for (int y = 0; y < image.getHeight(); y += 2) {
+				for (int x = 0; x < image.getWidth(); x += 2) {
+					int at = y * down / image.getHeight() * across + x * across / image.getWidth();
+					int color = image.getPixel(x, y);
+					for (int k = 0; k < 3; k++) {
+						sums[at * 3 + k] += color >> 16 - 8 * k & 255;
+					}
+					counts[at]++;
+				}
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		for (int i = 0; i < sums.length; i++) {
+			sums[i] /= counts[i / 3];
+		}
+		return sums;
 	}
 
 	/** Part 2: the Dragon Crash, scenes per area, the preview and the Phoenix. */
@@ -2502,7 +2691,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				check("Options".equals(Component.translatable("menu.options").getString().replace("...", "")), "the language of the game changed too");
 			});
 		}
-		for (String area : List.of("tarantula", "sven", "inferno", "riftstalker", "kuudra", "crimson_isle", "zealots", "diana", "fishing", "trophy_fishing", "mining",
+		for (String area : List.of("sven", "inferno", "riftstalker", "kuudra", "crimson_isle", "zealots", "diana", "fishing", "trophy_fishing", "mining",
 				"garden", "rift", "pets")) {
 			context.runOnClient(client -> menu(client).openTab(area));
 			context.waitTicks(2);

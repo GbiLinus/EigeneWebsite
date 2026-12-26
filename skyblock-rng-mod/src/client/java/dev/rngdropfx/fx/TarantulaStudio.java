@@ -66,6 +66,8 @@ final class TarantulaStudio {
 	private static final Identifier STUFF = Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "textures/film/tarantula.png");
 	/** So many boxes that move there is room for per picture; there are never more, see {@code TarantulaFilmTest}. */
 	static final int ACTORS = 2600;
+	/** And for so many of the cave. */
+	static final int CAVE = 4300;
 	private static final int BYTES = BoxList.ROW * Float.BYTES;
 
 	/**
@@ -105,7 +107,7 @@ final class TarantulaStudio {
 	private static MappableRingBuffer boxes;
 	/** All boxes of the cave, for the lamps. */
 	private static GpuBuffer cave;
-	private static final BoxSight SIGHT = new BoxSight(4300);
+	private static final BoxSight SIGHT = new BoxSight(CAVE);
 	private static TarantulaActors actors;
 	private static boolean slim;
 

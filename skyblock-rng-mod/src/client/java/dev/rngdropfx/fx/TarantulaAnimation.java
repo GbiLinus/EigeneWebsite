@@ -49,6 +49,9 @@ final class TarantulaAnimation implements HudAnimation {
 	/** The light in the cocoon. */
 	private static final int GOLD = 0xFFB052;
 	private static final int PLACE_COLOR = 0xFFC9A8;
+	/** Where the cocoon hangs, and the drop after it, on the stage. */
+	private static final float DROP_X = 160.0F;
+	private static final float DROP_Y = 70.0F;
 	/** How bright that light is for each tier. */
 	private static final double[] RARE = {0.45, 0.60, 0.80, 1.00, 1.30};
 
@@ -66,6 +69,7 @@ final class TarantulaAnimation implements HudAnimation {
 	private boolean revealed;
 	private ItemStack fallback;
 	private MusicClip music;
+	private final FilmReel reel = new FilmReel("tarantula");
 
 	/**
 	 * @param preview true in the menu preview: no skip hint
@@ -107,6 +111,7 @@ final class TarantulaAnimation implements HudAnimation {
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		startNanos = SceneTime.nanos();
 		fallback = Stacks.of(Items.SPIDER_EYE);
+		reel.open();
 		music = MusicClip.play(minecraft, MUSIC);
 	}
 
@@ -116,7 +121,7 @@ final class TarantulaAnimation implements HudAnimation {
 		if (!revealed && t >= clock.start(REVEAL) && skippedAt == Float.MAX_VALUE) {
 			revealed = true;
 			// In the film's own sound the cocoon bursts and a great chord is struck. Without it: what the other scenes play.
-			if (music == null) {
+			if (music == null && RngConfig.get().sounds) {
 				SoundScheduler.playTotemReveal(minecraft);
 			}
 		}
@@ -141,6 +146,7 @@ final class TarantulaAnimation implements HudAnimation {
 			music = null;
 		}
 		TarantulaStudio.close();
+		reel.close();
 	}
 
 	private boolean isDone(float t) {
@@ -225,9 +231,12 @@ final class TarantulaAnimation implements HudAnimation {
 			return;
 		}
 		double moment = story(clock, hurriedAt, t);
+		if (!staged || FilmStage.mayFail()) {
+			reel.roll(moment);
+		}
 		FilmDrop drop = new FilmDrop(event, dropNumber, fallback, font, clock, t, great, 0.04F, GOLD, "TARANTULA BROODFATHER", PLACE_COLOR);
 		if (!staged || !film(graphics, window, moment, drop)) {
-			window.plain(graphics, () -> plain(graphics, frame, window, moment, drop));
+			window.plain(graphics, () -> plain(graphics, frame, moment, drop));
 		}
 		if (moment >= TarantulaStory.BURST) {
 			frame.push(graphics);
@@ -250,16 +259,26 @@ final class TarantulaAnimation implements HudAnimation {
 		float top = whole ? 0.0F : stage.top;
 		float shown = (window.x1() - window.x0()) / (width - 2.0F * left) * graphics.pose().m00();
 		return FilmStage.INSTANCE.film(graphics, left, top, width - left, height - top, window,
-				plain -> plain(plain, stage, FilmWindow.of(plain, stage, 1.0F, GOLD), moment, drop),
-				(film, level) -> TarantulaStudio.shoot(film, stage, moment, glow, level, shown, picture -> drop(picture, stage, moment, drop, false)));
+				plain -> plain(plain, stage, moment, drop),
+				(film, level) -> TarantulaStudio.shoot(film, stage, moment, glow, level, shown, picture -> drop(picture, stage, moment, drop)));
 	}
 
-	private void plain(GuiGraphicsExtractor graphics, SceneFrame frame, FilmWindow window, double moment, FilmDrop drop) {
-		drop(graphics, frame, moment, drop, true);
+	/** The same film, shot beforehand: so big that it covers all that can be seen, with the cocoon where the drop comes out. */
+	private void plain(GuiGraphicsExtractor graphics, SceneFrame frame, double moment, FilmDrop drop) {
+		float right = SceneFrame.WIDTH - DROP_X;
+		float below = SceneFrame.HEIGHT - DROP_Y;
+		float big = Math.max(Math.max((DROP_X - frame.seenLeft) / DROP_X, (frame.seenRight - DROP_X) / right),
+				Math.max((DROP_Y - frame.seenTop) / DROP_Y, (frame.seenBottom - DROP_Y) / below));
+		frame.push(graphics);
+		frame.clip(graphics);
+		reel.draw(graphics, moment, DROP_X * (1.0F - big), DROP_Y * (1.0F - big), DROP_X + right * big, DROP_Y + below * big);
+		frame.unclip(graphics);
+		frame.pop(graphics);
+		drop(graphics, frame, moment, drop);
 	}
 
 	/** The drop where the cocoon hung, its light and its sparks, and a dark bed for the titles. */
-	private void drop(GuiGraphicsExtractor graphics, SceneFrame frame, double moment, FilmDrop drop, boolean plain) {
+	private void drop(GuiGraphicsExtractor graphics, SceneFrame frame, double moment, FilmDrop drop) {
 		if (moment < TarantulaStory.BURST) {
 			return;
 		}
@@ -268,7 +287,7 @@ final class TarantulaAnimation implements HudAnimation {
 		// The floor of the cave is pale: the titles get something dark to stand on.
 		double bed = PhoenixStory.ss(moment, TarantulaStory.NAME, TarantulaStory.NAME + 0.6) * (1.0 - PhoenixStory.ss(moment, TarantulaStory.LEAVE, TarantulaStory.LEAVE + 0.7));
 		Shapes.shadow(graphics, 160.0F, great ? 138.0F : 127.0F, 190.0F, 58.0F, FxMath.argb((float) (0.66 * bed), 0x0B0510));
-		drop.behind(graphics, plain);
+		drop.behind(graphics, false);
 		drop.draw(graphics);
 		frame.unclip(graphics);
 		frame.pop(graphics);

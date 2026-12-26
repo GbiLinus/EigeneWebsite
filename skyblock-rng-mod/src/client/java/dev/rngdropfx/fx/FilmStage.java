@@ -166,6 +166,17 @@ public final class FilmStage {
 		return INSTANCE.governor.level();
 	}
 
+	/** Whether the next picture of a film may have to do without the stage: then another one should be at hand. Render thread. */
+	static boolean mayFail() {
+		int fixed = RngConfig.get().filmQualityValue().fixedLevel();
+		return !isWorking() || colours() == FilmColours.TINTED || (fixed >= 0 ? fixed >= FilmGovernor.PLAIN : autoLevel() >= FilmGovernor.PLAIN - 2);
+	}
+
+	/** Whether a film that was shot beforehand still waits for the picture of this moment. Used by the client test. */
+	public static boolean reelIsLate() {
+		return FilmReel.isLate();
+	}
+
 	/** Whether the films have the right colours on this computer, see {@link FilmCheck}. Render thread. */
 	public static FilmColours colours() {
 		return INSTANCE.check.colours();

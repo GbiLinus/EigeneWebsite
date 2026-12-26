@@ -1,0 +1,285 @@
+package dev.rngdropfx.fx;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** The film of the Tarantula Broodfather, as far as it can be worked out without a graphics card. */
+class TarantulaFilmTest {
+	private static final Path ASSETS = Path.of("src/main/resources/assets/rngdropfx");
+
+	private static SceneClock clock() {
+		return new SceneClock(TarantulaAnimation.PARTS, TarantulaAnimation.lengths(), TarantulaAnimation.REVEAL, 2.4F);
+	}
+
+	@Test
+	void thePartsFitTheStory() {
+		SceneClock clock = clock();
+		double[][] starts = {{0, 0.0}, {1, TarantulaStory.SHADOW}, {2, TarantulaStory.DESCENT}, {3, TarantulaStory.BLOW}, {4, TarantulaStory.BEHIND}, {5, TarantulaStory.COCOON},
+				{6, TarantulaStory.CLOSER}, {TarantulaAnimation.REVEAL, TarantulaStory.BURST}, {TarantulaAnimation.OUTRO, TarantulaStory.LEAVE}};
+		assertEquals(TarantulaAnimation.PARTS.length, starts.length);
+		for (double[] start : starts) {
+			int part = (int) start[0];
+			assertEquals(start[1], TarantulaAnimation.story(clock, Float.MAX_VALUE, clock.start(part)), 1.0E-4, TarantulaAnimation.PARTS[part]);
+			assertEquals(TarantulaAnimation.PARTS[part], clock.phaseAt(clock.start(part) + 0.01F));
+		}
+		assertFalse(clock.isDone((float) TarantulaStory.END - 0.05F));
+		assertTrue(clock.isDone((float) TarantulaStory.END + 0.05F));
+	}
+
+	@Test
+	void theStoryNeverRunsBackwards() {
+		SceneClock clock = clock();
+		double before = 0.0;
+		for (float t = 0.0F; t < TarantulaStory.END; t += 0.02F) {
+			double now = TarantulaAnimation.story(clock, Float.MAX_VALUE, t);
+			assertTrue(now >= before && now - before < 0.05, "at " + t);
+			before = now;
+		}
+	}
+
+	@Test
+	void aHurriedRevealRunsFasterToTheSameEnd() {
+		SceneClock clock = clock();
+		float hurried = clock.start(TarantulaAnimation.REVEAL) + 1.0F;
+		clock.hurry(hurried);
+		float leave = clock.start(TarantulaAnimation.OUTRO);
+		assertTrue(leave < clock.start(TarantulaAnimation.REVEAL) + 3.0F);
+		double before = TarantulaAnimation.story(clock, hurried, hurried - 0.02F);
+		for (float t = hurried; t < leave + 1.0F; t += 0.02F) {
+			double now = TarantulaAnimation.story(clock, hurried, t);
+			assertTrue(now >= before && now - before < 0.12, "it jumps at " + t + " from " + before + " to " + now);
+			before = now;
+		}
+		assertEquals(TarantulaStory.LEAVE, TarantulaAnimation.story(clock, hurried, leave), 1.0E-4);
+	}
+
+	/** The last page of a sound file says how many samples there are. */
+	@Test
+	void itsSoundIsThereAndLongEnough() throws IOException {
+		byte[] sound = Files.readAllBytes(ASSETS.resolve("sounds/" + TarantulaAnimation.MUSIC + ".ogg"));
+		int page = sound.length - 27;
+		while (page > 0 && !(sound[page] == 'O' && sound[page + 1] == 'g' && sound[page + 2] == 'g' && sound[page + 3] == 'S')) {
+			page--;
+		}
+		double seconds = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN).getLong(page + 6) / 48000.0;
+		assertTrue(seconds > TarantulaStory.END && seconds < TarantulaStory.END + 3.0, seconds + " seconds");
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void thereIsRoomForEveryBox(boolean slim) {
+		assertTrue(TarantulaCave.set().count <= TarantulaStudio.CAVE, TarantulaCave.set().count + " boxes in the cave");
+		TarantulaActors actors = new TarantulaActors(slim);
+		for (double much : new double[] {0.45, 1.30}) {
+			for (double t = 0.0; t < TarantulaStory.END; t += 0.02) {
+				BoxList boxes = actors.build(t, TarantulaStory.Glow.gold(much));
+				assertTrue(boxes.count > 100 && boxes.count <= TarantulaStudio.ACTORS, boxes.count + " boxes at " + t);
+				assertTrue(actors.solid > 0 && actors.solid <= boxes.count, actors.solid + " of " + boxes.count + " at " + t);
+				float sum = 0.0F;
+				for (int i = 0; i < boxes.count * BoxList.ROW; i++) {
+					sum += Math.abs(boxes.rows[i]);
+				}
+				assertTrue(Float.isFinite(sum), "a box is nowhere at " + t);
+			}
+		}
+	}
+
+	/** Between two cuts nothing may jump: not the camera, not the player and not the spider. */
+	@Test
+	void nothingJumpsWithinAShot() {
+		double step = 1.0 / 120.0;
+		int cuts = 0;
+		for (double t = step; t < TarantulaStory.END; t += step) {
+			if (TarantulaStory.cut(t) != TarantulaStory.cut(t - step)) {
+				cuts++;
+				continue;
+			}
+			PhoenixStory.Camera a = TarantulaStory.camera(t - step);
+			PhoenixStory.Camera b = TarantulaStory.camera(t);
+			assertTrue(far(a.eye(), b.eye()) < 0.08, "the camera at " + t + ": " + far(a.eye(), b.eye()));
+			assertTrue(far(a.target(), b.target()) < 0.15, "what the camera looks at, at " + t + ": " + far(a.target(), b.target()));
+			TarantulaStory.Hero c = TarantulaStory.hero(t - step);
+			TarantulaStory.Hero d = TarantulaStory.hero(t);
+			assertTrue(far(new double[] {c.x(), c.y(), c.z()}, new double[] {d.x(), d.y(), d.z()}) < 0.20, "the player at " + t);
+			for (int i = 0; i < TarantulaHero.ANGLES; i++) {
+				assertTrue(Math.abs(c.pose()[i] - d.pose()[i]) < 15.0, "angle " + i + " of the player at " + t + ": " + c.pose()[i] + " and " + d.pose()[i]);
+			}
+			TarantulaStory.Spider e = TarantulaStory.spider(t - step);
+			TarantulaStory.Spider f = TarantulaStory.spider(t);
+			assertEquals(e == null, f == null, "the spider comes or goes before the eyes of all at " + t);
+			if (e != null) {
+				assertTrue(far(e.at, f.at) < 0.35, "the spider at " + t);
+			}
+		}
+		assertEquals(8, cuts);
+	}
+
+	private static double far(double[] a, double[] b) {
+		double sum = 0.0;
+		for (int i = 0; i < 3; i++) {
+			sum += (a[i] - b[i]) * (a[i] - b[i]);
+		}
+		return Math.sqrt(sum);
+	}
+
+	/** The light in the cocoon has the colour of the drop's name, but never one that makes the player think of a fault: green. */
+	@Test
+	void theLightIsNeverGreen() {
+		Random random = new Random(5L);
+		List<Integer> names = new ArrayList<>(List.of(0, 0xFFFFFF, 0x55FF55, 0x00AA00, 0x5555FF, 0xAA00AA, 0xFFAA00, 0xFF55FF, 0x55FFFF, 0x00AAAA, 0xFF5555, 0xAAAAAA));
+		for (int i = 0; i < 2000; i++) {
+			names.add(random.nextInt(0x1000000));
+		}
+		for (int name : names) {
+			TarantulaStory.Glow glow = TarantulaStory.Glow.of(1.0, name);
+			for (double[] colour : new double[][] {glow.warm(), glow.core()}) {
+				assertTrue(colour[1] <= Math.max(colour[0], colour[2]) * 1.05, Integer.toHexString(name) + " shines " + Arrays.toString(colour));
+			}
+			double bright = 0.2126 * glow.warm()[0] + 0.7152 * glow.warm()[1] + 0.0722 * glow.warm()[2];
+			assertTrue(bright > 0.25 && bright < 2.5, Integer.toHexString(name) + " is " + bright + " bright");
+		}
+		assertTrue(TarantulaStory.Glow.of(1.0, 0xAA00AA).warm()[2] > TarantulaStory.Glow.of(1.0, 0xAA00AA).warm()[1], "an epic drop shines violet");
+	}
+
+	// ----- What the camera sees -----
+
+	@Test
+	void nothingThatCanBeSeenIsLeftOut() {
+		BoxList cave = TarantulaCave.set();
+		BoxSight sight = new BoxSight(16);
+		for (double t = 0.05; t < TarantulaStory.END; t += 0.4) {
+			PhoenixStory.Camera camera = TarantulaStory.camera(t);
+			double high = camera.tangent();
+			double wide = high * 16.0 / 9.0;
+			int count = sight.seen(cave.rows, 0, cave.count, camera, wide, high, 0.0);
+			Set<Integer> seen = new HashSet<>();
+			for (int i = 0; i < count; i++) {
+				assertTrue(seen.add(sight.order[i]), "twice");
+			}
+			assertTrue(count < cave.count, "something lies behind the camera");
+			for (int i = 0; i < cave.count; i++) {
+				if (inside(cave.rows, i * BoxList.ROW, camera, wide, high)) {
+					assertTrue(seen.contains(i), "box " + i + " is missing at " + t);
+				}
+			}
+		}
+	}
+
+	/** Whether a corner or the middle of a box lies in the picture. */
+	private static boolean inside(float[] rows, int row, PhoenixStory.Camera camera, double wide, double high) {
+		double[] b = camera.basis();
+		for (int corner = 0; corner < 9; corner++) {
+			double[] p = new double[3];
+			for (int k = 0; k < 3; k++) {
+				p[k] = rows[row + k] - camera.eye()[k];
+				for (int axis = 0; axis < 3 && corner < 8; axis++) {
+					p[k] += ((corner >> axis & 1) * 2 - 1) * rows[row + 3 + axis * 3 + k];
+				}
+			}
+			double far = -(b[6] * p[0] + b[7] * p[1] + b[8] * p[2]);
+			if (far > 0.05 && Math.abs(b[0] * p[0] + b[1] * p[1] + b[2] * p[2]) < wide * far && Math.abs(b[3] * p[0] + b[4] * p[1] + b[5] * p[2]) < high * far) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Test
+	void whatIsNearComesFirst() {
+		BoxList boxes = new TarantulaActors(false).build(7.2, TarantulaStory.Glow.gold(1.0));
+		double[] eye = TarantulaStory.camera(7.2).eye();
+		BoxSight sight = new BoxSight(16);
+		int from = 10;
+		int count = sight.near(boxes.rows, from, boxes.count, eye);
+		assertEquals(boxes.count - from, count);
+		assertEquals(count, Arrays.stream(sight.order, 0, count).distinct().count());
+		double before = 0.0;
+		for (int i = 0; i < count; i++) {
+			int row = sight.order[i] * BoxList.ROW;
+			assertTrue(sight.order[i] >= from);
+			double reach = 0.0;
+			for (int k = row + 3; k < row + 12; k++) {
+				reach += boxes.rows[k] * boxes.rows[k];
+			}
+			double far = far(new double[] {boxes.rows[row], boxes.rows[row + 1], boxes.rows[row + 2]}, eye) - Math.sqrt(reach);
+			assertTrue(far > before - 0.08, "box " + i + " at " + far + " after one at " + before);
+			before = Math.max(before, far);
+		}
+	}
+
+	// ----- The film that was shot beforehand -----
+
+	/** All of it is unpacked, in stretches at the same time, and compared with what the pictures looked like before. */
+	@Test
+	void theFilmShotBeforehandIsTheSameOne() throws IOException {
+		FilmReel.Head head;
+		byte[][] pictures;
+		try (DataInputStream from = new DataInputStream(new BufferedInputStream(Files.newInputStream(ASSETS.resolve("film/tarantula.reel"))))) {
+			head = FilmReel.Head.read(from);
+			pictures = head.pictures(from);
+			assertEquals(-1, from.read(), "there is more in the file");
+		}
+		assertEquals(TarantulaStory.END, pictures.length / head.perSecond(), 0.02);
+		int[] starts = IntStream.range(0, pictures.length).filter(i -> ReelCodec.first(pictures[i])).toArray();
+		for (int i = 1; i < pictures.length; i++) {
+			if (TarantulaStory.cut((i + 0.5) / head.perSecond()) != TarantulaStory.cut((i - 0.5) / head.perSecond())) {
+				assertTrue(ReelCodec.first(pictures[i]), "after the cut before picture " + i + " the film does not start anew");
+			}
+		}
+		assertEquals(0, starts[0]);
+		IntStream.range(0, starts.length).parallel().forEach(stretch -> {
+			ReelCodec codec = new ReelCodec(head.width(), head.height());
+			int[] shown = new int[head.width() * head.height()];
+			int until = stretch + 1 < starts.length ? starts[stretch + 1] : pictures.length;
+			assertTrue(until - starts[stretch] <= 4.0 * head.perSecond(), "who comes in late waits too long before picture " + until);
+			for (int i = starts[stretch]; i < until; i++) {
+				codec.read(pictures[i]);
+				codec.show(shown, head.width(), head.height(), i);
+				long[] sum = new long[3];
+				for (int p : shown) {
+					sum[0] += p & 0xFF;
+					sum[1] += p >> 8 & 0xFF;
+					sum[2] += p >> 16 & 0xFF;
+				}
+				for (int k = 0; k < 3; k++) {
+					assertEquals(head.means()[i] >> 16 - 8 * k & 0xFF, sum[k] / (double) shown.length, 2.5, "colour " + k + " of picture " + i);
+				}
+			}
+		});
+	}
+
+	/** Who holds a damaged file sees nonsense, but the game goes on. */
+	@Test
+	void nonsenseDoesNoHarm() {
+		Random random = new Random(11L);
+		ReelCodec codec = new ReelCodec(320, 180);
+		int[] shown = new int[320 * 180];
+		for (int i = 0; i < 60; i++) {
+			byte[] bytes = new byte[1 + random.nextInt(6000)];
+			random.nextBytes(bytes);
+			assertDoesNotThrow(() -> codec.read(bytes));
+			assertDoesNotThrow(() -> codec.show(shown, 320, 180, 3));
+		}
+	}
+}

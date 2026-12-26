@@ -33,7 +33,7 @@ class SceneDropsTest {
 	@Test
 	void theScenesWithDropsListThemAndTheOthersDoNot() {
 		for (AnimationKind kind : List.of(AnimationKind.CRASH, AnimationKind.SLOTS, AnimationKind.VOIDGLOOM,
-				AnimationKind.REVENANT, AnimationKind.TIKI)) {
+				AnimationKind.REVENANT, AnimationKind.TARANTULA, AnimationKind.TIKI)) {
 			assertTrue(SceneDrops.hasList(kind), kind.name());
 			Set<String> keys = new HashSet<>();
 			for (SceneDrops.Drop drop : SceneDrops.of(kind)) {
@@ -53,6 +53,8 @@ class SceneDropsTest {
 		named(AnimationKind.SLOTS, "Giant's Sword");
 		named(AnimationKind.REVENANT, "Shredded Sinew");
 		named(AnimationKind.REVENANT, "Smite VI");
+		named(AnimationKind.TARANTULA, "Digested Mosquito");
+		named(AnimationKind.TARANTULA, "Bane of Arthropods VI");
 		named(AnimationKind.VOIDGLOOM, "Judgement Core");
 		named(AnimationKind.CRASH, "Ender Dragon (Legendary)");
 		named(AnimationKind.CRASH, "Ender Dragon (Epic)");
@@ -85,6 +87,14 @@ class SceneDropsTest {
 				drop("Some New Item", DropTier.PRAY_RNGESUS, DropCategory.END, 0xFFAA00)));
 		assertNull(SceneDrops.find(AnimationKind.BANNER,
 				drop("Warden Heart", DropTier.PRAY_RNGESUS, DropCategory.SLAYER_REVENANT, 0xFFAA00)));
+	}
+
+	@Test
+	void theCocoonHoldsTheBiggerDrops() {
+		RngConfig config = new RngConfig();
+		assertTrue(config.sceneDropOn(AnimationKind.TARANTULA, named(AnimationKind.TARANTULA, "Primordial Eye")));
+		assertTrue(config.sceneDropOn(AnimationKind.TARANTULA, named(AnimationKind.TARANTULA, "Fly Swatter")));
+		assertFalse(config.sceneDropOn(AnimationKind.TARANTULA, named(AnimationKind.TARANTULA, "Toxic Arrow Poison")));
 	}
 
 	@Test

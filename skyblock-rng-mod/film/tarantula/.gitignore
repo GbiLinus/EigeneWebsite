@@ -1,3 +1,4 @@
+out/
 music/cache/
 music/*.npz
 music/*.wav

@@ -204,6 +204,10 @@ public class AnimationBench implements FabricClientGameTest {
 		for (String time : times) {
 			now.set(1_000_000_000L + (long) (Float.parseFloat(time.trim()) * 1.0E9F));
 			context.waitTicks(1);
+			// A film that was shot beforehand is unpacked in the background, and here its clock jumps.
+			for (int i = 0; i < 400 && context.computeOnClient(client -> dev.rngdropfx.fx.FilmStage.reelIsLate()); i++) {
+				context.waitTicks(1);
+			}
 			context.takeScreenshot("at-" + name + "-" + time.trim());
 		}
 		context.runOnClient(client -> {

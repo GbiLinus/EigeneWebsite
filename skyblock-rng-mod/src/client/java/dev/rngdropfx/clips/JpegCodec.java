@@ -14,6 +14,8 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 /**
  * Compresses screen pictures to JPEG and back, with the JDK's own codec. One instance per thread: it
@@ -49,7 +51,8 @@ public final class JpegCodec {
 			param.setCompressionQuality(jpegQuality);
 		}
 		ByteArrayOutputStream out = new ByteArrayOutputStream(64 * 1024);
-		try (ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {
+		// ImageIO's own streams would write every picture into a file first.
+		try (ImageOutputStream stream = new MemoryCacheImageOutputStream(out)) {
 			writer.setOutput(stream);
 			writer.write(null, new IIOImage(canvas, null, null), param);
 		}
@@ -62,7 +65,7 @@ public final class JpegCodec {
 	 * @return width, height and the pixels, or null if the picture cannot be read
 	 */
 	public static Decoded decode(byte[] jpeg) throws IOException {
-		try (ImageInputStream stream = ImageIO.createImageInputStream(new ByteArrayInputStream(jpeg))) {
+		try (ImageInputStream stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(jpeg))) {
 			Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
 			if (!readers.hasNext()) {
 				return null;
