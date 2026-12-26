@@ -115,7 +115,10 @@ final class TarantulaAnimation implements HudAnimation {
 		float t = time();
 		if (!revealed && t >= clock.start(REVEAL) && skippedAt == Float.MAX_VALUE) {
 			revealed = true;
-			SoundScheduler.playTotemReveal(minecraft);
+			// In the film's own sound the cocoon bursts and a great chord is struck. Without it: what the other scenes play.
+			if (music == null) {
+				SoundScheduler.playTotemReveal(minecraft);
+			}
 		}
 		// A hurried film is over before its music.
 		if (music != null && hurriedAt < Float.MAX_VALUE && clock.partAt(t) >= OUTRO) {

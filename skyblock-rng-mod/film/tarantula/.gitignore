@@ -1,0 +1,4 @@
+music/cache/
+music/*.npz
+music/*.wav
+__pycache__/
