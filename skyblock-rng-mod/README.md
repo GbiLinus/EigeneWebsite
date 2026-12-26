@@ -547,7 +547,7 @@ Unter dem Album zeigt **„Deine Clips“** jede Aufnahme als Karte mit Bild aus
 
 - **Clips pro Item**: Im Abschnitt „Clips pro Item“ hat jedes Item einen eigenen Schalter. Oben wählst du die Liste: deine eigenen Drops oder die bekannten RNG-Drops eines Bereichs. An heißt immer clippen, aus heißt nie. Ein blasser Schalter folgt „Clip ab Stufe“; Rechtsklick auf den Schalter gibt ihn dorthin zurück. Auch ein Rechtsklick auf eine Trophäe schaltet ihr Item um. „Alle an“, „Alle aus“ und „Alle zurücksetzen“ wirken auf die gezeigte Liste beziehungsweise auf alle Items.
 - Einstellbar: Sekunden vor dem Drop (3 bis 30), Bildgröße (480p, 720p, 1080p), Bildrate (20, 30, 60 FPS) und Platz für Clips (Standard 3 GB). Darüber werden die ältesten Clips gelöscht; ihre Trophäen bleiben.
-- Das Bild wird wie bei einem Screenshot von der Grafikkarte gelesen, ohne auf sie zu warten. Verkleinert und als JPEG gepackt wird es auf zwei Hintergrund-Threads. Kommt der Rechner nicht mit, werden Bilder übersprungen statt das Spiel zu bremsen. Das Menü zeigt dann, wie viele.
+- Die Grafikkarte verkleinert das fertige Bild auf die Größe des Clips; dann wird es wie bei einem Screenshot gelesen, ohne auf sie zu warten. Als JPEG gepackt wird es auf zwei Hintergrund-Threads. Kommt der Rechner nicht mit, werden Bilder übersprungen statt das Spiel zu bremsen. Das Menü zeigt dann, wie viele.
 - **Mikrofon** (eigener Schalter, aus ab Werk): Deine Stimme kommt mit in den Clip. Gerät und Lautstärke sind wählbar, ein Pegel zeigt, ob das Mikrofon dich hört. Das Mikrofon läuft nur, solange Clips und dieser Schalter an sind. Gespeichert werden nur die Sekunden um einen Drop.
 - Den Spielsound nimmt die Mod nicht auf; Minecraft gibt ihn an keiner Stelle heraus. Ohne Kopfhörer hört das Mikrofon ihn über die Lautsprecher mit.
 - Clips sind AVI-Dateien (Motion JPEG, Ton als PCM) in `.minecraft/rngdropfx/clips`. VLC und der Windows-Filmplayer spielen sie ab. Ist **ffmpeg** installiert (im PATH oder über `ffmpegPath`), speichert der Player mit „Als MP4“ eine Kopie für Discord und andere Seiten in `clips/mp4`. Die Mod bringt kein ffmpeg mit.
@@ -669,6 +669,7 @@ Vieles kostet nur beim ersten Mal Zeit: Java liest eine Klasse, wenn sie gebrauc
 - **Bazaar-Preise:** Die Antwort (rund 4 MB, alle 10 Minuten) wird in einem Durchgang gelesen, statt dreimal ganz in den Speicher zu wandern: 3,5 statt 142 MB, die Java danach aufräumen muss.
 - **Item-Bilder** werden nur neu nachgeschlagen, wenn sich die Item-Liste oder die Ressourcenpakete ändern, statt alle drei Sekunden alle auf einmal.
 - **Items von Hypixel** (Bohrer mit jedem Block neu, volle Rucksäcke) liest die Mod, ohne ihre Daten zu kopieren.
+- **Clips:** Das Bild wird schon auf der Grafikkarte verkleinert. Bei 2560 × 1440 kopiert der Haupt-Thread so 4 statt 15 MB pro Bild, 30-mal pro Sekunde.
 - **Profit-Tracker und Köpfe:** Der Tracker auf dem Bildschirm löste in jedem Bild interne Fehlermeldungen aus, die Java teuer zusammenbaut; eine Animation las die Daten ihres Kopfes in jedem Bild neu. Beides steht jetzt in einer Tabelle.
 
 Das längste Stück Arbeit der Mod am Haupt-Thread, gemessen ohne Grafikkarte, jeweils beim ersten Mal nach dem Spielstart (einzelne Messungen, ein paar Millisekunden Streuung):

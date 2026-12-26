@@ -22,15 +22,16 @@ import dev.rngdropfx.RngDropFxClient;
 
 /**
  * Takes pictures of the finished frame, the same way Minecraft takes a screenshot: the graphics card
- * copies the frame into a buffer and reports when it is done, so the game never waits for it. The
- * picture is then made smaller and compressed to JPEG on two background threads. When the computer
- * cannot keep up, pictures are skipped instead of slowing the game down.
+ * makes the frame as small as the clip will be, copies it into a buffer and reports when it is done, so
+ * the game never waits for it. The picture is then compressed to JPEG on two background threads. When the
+ * computer cannot keep up, pictures are skipped instead of slowing the game down.
  */
 final class FrameGrabber {
 	/** Pictures that may be on their way at once (copying or compressing). */
 	private static final int IN_FLIGHT = 4;
 
 	private final FrameRing ring;
+	private final SmallPicture small = new SmallPicture();
 	private final AtomicInteger inFlight = new AtomicInteger();
 	private final AtomicInteger skipped = new AtomicInteger();
 	/** Totals since the start, for the status line and tests: copies asked for, read back, compressed. */
@@ -40,7 +41,7 @@ final class FrameGrabber {
 	private final ArrayDeque<GpuBuffer> freeBuffers = new ArrayDeque<>();
 	private final List<GpuBuffer> allBuffers = new ArrayList<>();
 	private final ThreadLocal<JpegCodec> codecs = ThreadLocal.withInitial(JpegCodec::new);
-	/** Pixel arrays are reused: a full HD frame is 8 MB, thirty times a second. */
+	/** Pixel arrays are reused: a frame of a 720p clip is 4 MB, thirty times a second. */
 	private final ConcurrentLinkedQueue<int[]> pixelPool = new ConcurrentLinkedQueue<>();
 	private ExecutorService encoders;
 	private int bufferWidth;
@@ -53,7 +54,7 @@ final class FrameGrabber {
 	}
 
 	/** Called at the end of every frame on the render thread. */
-	void capture(RenderTarget target, int fps, int maxHeight, float quality) {
+	void capture(RenderTarget frame, int fps, int maxHeight, float quality) {
 		if (failed) {
 			return;
 		}
@@ -64,17 +65,14 @@ final class FrameGrabber {
 		}
 		// Keep an even rhythm; after a pause start again from now.
 		nextCapture = now - nextCapture > interval * 2 ? now + interval : nextCapture + interval;
-		GpuTexture texture = target.getColorTexture();
-		if (texture == null || target.width <= 0 || target.height <= 0) {
+		if (frame.getColorTexture() == null || frame.width <= 0 || frame.height <= 0) {
 			return;
 		}
 		if (inFlight.get() >= IN_FLIGHT) {
 			skipped.incrementAndGet();
 			return;
 		}
-		int width = target.width;
-		int height = target.height;
-		int blockSize = texture.getFormat().blockSize();
+		int blockSize = frame.getColorTexture().getFormat().blockSize();
 		if (blockSize != 4) {
 			// Only 8-bit RGBA frames are understood, the format Minecraft's screenshots use too.
 			failed = true;
@@ -82,6 +80,10 @@ final class FrameGrabber {
 			return;
 		}
 		try {
+			RenderTarget target = small.of(frame, maxHeight);
+			GpuTexture texture = target.getColorTexture();
+			int width = target.width;
+			int height = target.height;
 			GpuBuffer buffer = takeBuffer(width, height, blockSize);
 			if (buffer == null) {
 				skipped.incrementAndGet();
@@ -207,6 +209,7 @@ final class FrameGrabber {
 			allBuffers.remove(buffer);
 		}
 		freeBuffers.clear();
+		small.release();
 		bufferWidth = 0;
 		bufferHeight = 0;
 		nextCapture = 0L;
