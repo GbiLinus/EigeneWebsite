@@ -208,7 +208,7 @@ final class TarantulaStory {
 	private static final double[] AWAKE = {5.62, 5.74, 5.48, 5.36};
 
 	static Spider spider(double t) {
-		if (t < SHADOW || t >= BURST + 0.04) {
+		if (t < SHADOW || t >= BURST) {
 			return null;
 		}
 		Spider s = new Spider();

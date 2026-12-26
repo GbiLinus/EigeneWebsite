@@ -2,6 +2,7 @@ package dev.rngdropfx.fx;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -37,21 +38,35 @@ final class FilmReel {
 	/** The thread that unpacks them ends when it had nothing to do for this long, in seconds. */
 	private static final int IDLE = 5;
 
-	/** What is known of a film before its pictures are read. */
+	/**
+	 * What is known of a film before its pictures are read. A resource pack can put another file in the place of the mod's:
+	 * nothing in it is taken on trust, and it gets no more memory than a film needs.
+	 */
 	record Head(int width, int height, double perSecond, int[] means, int[] sizes) {
+		private static final int WIDEST = 1920;
+		private static final int HIGHEST = 1080;
+		private static final int MOST_PICTURES = 20_000;
+		private static final int BIGGEST_PICTURE = 1 << 20;
+		private static final long BIGGEST_FILM = 64L << 20;
+
 		static Head read(DataInputStream from) throws IOException {
 			int width = from.readUnsignedShort();
 			int height = from.readUnsignedShort();
 			double perSecond = from.readInt() / 100.0;
 			int count = from.readInt();
-			if (width == 0 || height == 0 || perSecond <= 0.0 || count <= 0 || count > 100_000) {
+			if (width == 0 || width > WIDEST || height == 0 || height > HIGHEST || perSecond < 1.0 || perSecond > 240.0 || count <= 0 || count > MOST_PICTURES) {
 				throw new IOException("Not a film: " + width + " x " + height + ", " + perSecond + " per second, " + count + " pictures");
 			}
 			int[] means = new int[count];
 			int[] sizes = new int[count];
+			long all = 0;
 			for (int i = 0; i < count; i++) {
 				means[i] = from.readUnsignedByte() << 16 | from.readUnsignedShort();
 				sizes[i] = from.readInt();
+				all += sizes[i];
+				if (sizes[i] <= 0 || sizes[i] > BIGGEST_PICTURE || all > BIGGEST_FILM) {
+					throw new IOException("Not a film: picture " + i + " has " + sizes[i] + " bytes, all up to it " + all);
+				}
 			}
 			return new Head(width, height, perSecond, means, sizes);
 		}
@@ -60,8 +75,10 @@ final class FilmReel {
 		byte[][] pictures(DataInputStream from) throws IOException {
 			byte[][] all = new byte[sizes.length][];
 			for (int i = 0; i < all.length; i++) {
-				all[i] = new byte[sizes[i]];
-				from.readFully(all[i]);
+				all[i] = from.readNBytes(sizes[i]);
+				if (all[i].length < sizes[i]) {
+					throw new EOFException("The film ends in picture " + i);
+				}
 			}
 			return all;
 		}
@@ -162,6 +179,9 @@ final class FilmReel {
 				try (DataInputStream from = file()) {
 					packed = Head.read(from).pictures(from);
 				}
+				if (packed.length != film.sizes().length) {
+					throw new IOException("The file changed while it was read");
+				}
 				codec = new ReelCodec(film.width(), film.height());
 				position = -1;
 			}
@@ -192,7 +212,7 @@ final class FilmReel {
 					}
 				}
 			}
-		} catch (IOException | RuntimeException | LinkageError e) {
+		} catch (IOException | RuntimeException | LinkageError | OutOfMemoryError e) {
 			RngDropFxClient.LOGGER.warn("The film {} cannot be shown", name, e);
 			synchronized (this) {
 				// It goes on with a plain colour.

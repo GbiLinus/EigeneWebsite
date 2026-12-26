@@ -3,10 +3,14 @@ package dev.rngdropfx.fx;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -267,6 +271,41 @@ class TarantulaFilmTest {
 				}
 			}
 		});
+	}
+
+	/** A resource pack can put another file in its place: what cannot be a film is refused before it costs any memory. */
+	@Test
+	void whatIsNoFilmIsRefused() throws IOException {
+		assertEquals(2, FilmReel.Head.read(head(960, 540, 3000, 100, 200)).sizes().length);
+		for (byte[] file : new byte[][] {bytes(65535, 65535, 3000, 100), bytes(0, 540, 3000, 100), bytes(960, 540, 0, 100), bytes(960, 540, -5, 100), bytes(960, 540, 3000),
+				bytes(960, 540, 3000, -1), bytes(960, 540, 3000, 0), bytes(960, 540, 3000, Integer.MAX_VALUE), bytes(960, 540, 3000, IntStream.generate(() -> 1 << 20).limit(65).toArray())}) {
+			assertThrows(IOException.class, () -> FilmReel.Head.read(new DataInputStream(new ByteArrayInputStream(file))));
+		}
+		byte[] endless = bytes(960, 540, 3000, 100);
+		ByteBuffer.wrap(endless).putInt(8, Integer.MAX_VALUE);
+		assertThrows(IOException.class, () -> FilmReel.Head.read(new DataInputStream(new ByteArrayInputStream(endless))));
+		// The file ends before its pictures do.
+		DataInputStream cut = head(960, 540, 3000, 100);
+		FilmReel.Head head = FilmReel.Head.read(cut);
+		assertThrows(IOException.class, () -> head.pictures(cut));
+	}
+
+	private static DataInputStream head(int width, int height, int perHundredSeconds, int... sizes) throws IOException {
+		return new DataInputStream(new ByteArrayInputStream(bytes(width, height, perHundredSeconds, sizes)));
+	}
+
+	private static byte[] bytes(int width, int height, int perHundredSeconds, int... sizes) throws IOException {
+		ByteArrayOutputStream to = new ByteArrayOutputStream();
+		DataOutputStream out = new DataOutputStream(to);
+		out.writeShort(width);
+		out.writeShort(height);
+		out.writeInt(perHundredSeconds);
+		out.writeInt(sizes.length);
+		for (int size : sizes) {
+			out.write(new byte[3]);
+			out.writeInt(size);
+		}
+		return to.toByteArray();
 	}
 
 	/** Who holds a damaged file sees nonsense, but the game goes on. */
