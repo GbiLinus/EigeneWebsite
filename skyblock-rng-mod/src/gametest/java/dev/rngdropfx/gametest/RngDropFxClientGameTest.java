@@ -1290,6 +1290,31 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 	}
 
+	/** A clip that was made smaller on the graphics card has its size, stands upright and is not black. */
+	private static void clipShowsTheSkyAboveTheGround(java.nio.file.Path clip) {
+		try (AviReader reader = AviReader.open(clip)) {
+			check(reader.width() == 852 && reader.height() == 480, "the clip from the big window is " + reader.width() + "x" + reader.height());
+			var picture = dev.rngdropfx.clips.JpegCodec.decode(reader.frame(reader.frameCount() / 2));
+			int sky = blue(picture, 0.06F, 0.12F);
+			int ground = blue(picture, 0.56F, 0.62F);
+			check(sky > 120 && sky > ground + 50, "the clip does not show the sky above the ground: " + sky + " and " + ground);
+			System.out.println("RNG Drop FX test: clip from 1280x720 " + reader.width() + "x" + reader.height() + ", sky " + sky + ", ground " + ground);
+		} catch (java.io.IOException e) {
+			throw new AssertionError("the clip cannot be read", e);
+		}
+	}
+
+	/** How blue the rows of a picture are on average, from 0 to 255. */
+	private static int blue(dev.rngdropfx.clips.JpegCodec.Decoded picture, float top, float bottom) {
+		long sum = 0;
+		int first = (int) (picture.height() * top) * picture.width();
+		int last = (int) (picture.height() * bottom) * picture.width();
+		for (int i = first; i < last; i++) {
+			sum += picture.abgr()[i] >> 16 & 0xFF;
+		}
+		return (int) (sum / (last - first));
+	}
+
 	/** Part 4: clips, tools, the HUD, and the album. */
 	private static void clipsToolsAndHud(ClientGameTestContext context, TestSingleplayerContext world) {
 		if (!part(1)) {
@@ -1386,7 +1411,16 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(4);
 
-		// A clip saved by hand, then clips off: recording stops.
+		// A clip saved by hand, from a window bigger than the clip: the graphics card makes its pictures smaller.
+		int shrunkBefore = context.computeOnClient(client -> ClipRecorder.INSTANCE.status().shrunk());
+		context.runOnClient(client -> RngConfig.get().clips = false);
+		context.getInput().resizeWindow(1280, 720);
+		context.waitTicks(5);
+		context.runOnClient(client -> RngConfig.get().clips = true);
+		for (int i = 0; i < 600 && context.computeOnClient(client -> ClipRecorder.INSTANCE.status().seconds()) <= 2.0F; i++) {
+			context.waitTick();
+		}
+		check(context.computeOnClient(client -> ClipRecorder.INSTANCE.status().shrunk()) > shrunkBefore, "the graphics card made no picture smaller");
 		int clipsBefore = context.computeOnClient(client -> Trophies.clipFiles().size());
 		context.runOnClient(client -> client.player.connection.sendCommand("rngfx clip"));
 		for (int i = 0; i < 400 && context.computeOnClient(client -> Trophies.clipFiles().size()) == clipsBefore; i++) {
@@ -1394,9 +1428,14 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		check(context.computeOnClient(client -> Trophies.clipFiles().size()) == clipsBefore + 1, "/rngfx clip saved nothing");
 		check(context.computeOnClient(client -> Trophies.all().get(0).manual), "the hand-saved clip is not marked as such");
+		String byHand = context.computeOnClient(client -> Trophies.all().get(0).clip);
+		clipShowsTheSkyAboveTheGround(ClipRecorder.folder().resolve(byHand));
+		// Then clips off: recording stops.
 		context.runOnClient(client -> RngConfig.get().clips = false);
 		context.waitTicks(5);
 		check(!context.computeOnClient(client -> ClipRecorder.INSTANCE.status().recording()), "recording went on with clips off");
+		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(5);
 
 		// 31. The chat log writes drop-like lines down with what the mod made of them, never player chat.
 		// A rune drop also gets its price: runes have their own tags and level filters on SkyCofl.

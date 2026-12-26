@@ -48,7 +48,7 @@ public final class ClipRecorder {
 
 	/** A summary for the menu. */
 	public record Status(boolean recording, boolean failed, float seconds, long bytes, int skippedPerSecond, MicState mic, float micLevel,
-			int saving, boolean pending, int requested, int readBack, int encoded) {
+			int saving, boolean pending, int requested, int readBack, int encoded, int shrunk) {
 	}
 
 	private final FrameRing frames = new FrameRing(frameMemory());
@@ -392,7 +392,7 @@ public final class ClipRecorder {
 		};
 		return new Status(active, grabber.failed(), frames.seconds(), frames.bytes(), skippedPerSecond, micState,
 				micState == MicState.RECORDING ? sound.level() : 0.0F, saving, pending != null, grabber.requested.get(), grabber.readBack.get(),
-				grabber.encoded.get());
+				grabber.encoded.get(), grabber.shrunk());
 	}
 
 	private static volatile List<String> microphones = List.of();

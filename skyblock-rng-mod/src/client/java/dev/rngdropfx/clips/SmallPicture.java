@@ -36,6 +36,7 @@ final class SmallPicture {
 	private RenderTarget small;
 	/** Whether the graphics card took the shader; null until it was asked. */
 	private Boolean works;
+	private int count;
 
 	/** The frame at the size of a clip, or the frame itself if it is no bigger or the graphics card cannot do it. Render thread. */
 	RenderTarget of(RenderTarget frame, int maxHeight) {
@@ -53,6 +54,7 @@ final class SmallPicture {
 			pass.bindTexture("Sampler0", frame.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			pass.draw(3, 1, 0, 0);
 		}
+		count++;
 		return small;
 	}
 
@@ -64,6 +66,10 @@ final class SmallPicture {
 			}
 		}
 		return works;
+	}
+
+	int count() {
+		return count;
 	}
 
 	void release() {

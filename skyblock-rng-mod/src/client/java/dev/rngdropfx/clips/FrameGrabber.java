@@ -198,6 +198,11 @@ final class FrameGrabber {
 		return skipped.getAndSet(0);
 	}
 
+	/** How many pictures the graphics card made smaller; for the tests. */
+	int shrunk() {
+		return small.count();
+	}
+
 	boolean failed() {
 		return failed;
 	}
