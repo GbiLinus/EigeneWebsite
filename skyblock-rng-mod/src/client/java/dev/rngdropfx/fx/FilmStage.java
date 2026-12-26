@@ -267,7 +267,7 @@ public final class FilmStage {
 			return false;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
-		boolean whole = window.frame().fullscreen && window.cover() >= 1.0F;
+		boolean whole = window.whole(screen);
 		boolean tinted = colours() == FilmColours.TINTED;
 		int level = 0;
 		if (tinted) {

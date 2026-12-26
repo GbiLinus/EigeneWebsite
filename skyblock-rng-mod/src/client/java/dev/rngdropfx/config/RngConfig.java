@@ -212,6 +212,11 @@ public final class RngConfig {
 	/** From this tier on the head falls off; below it the blade gets stuck and green sauce runs down. */
 	public String revenantGoodTier = "PRAY_RNGESUS";
 
+	/** Tarantula Broodfather drops: you strike her down in her cave, and your drop breaks out of a cocoon. */
+	public boolean tarantula = true;
+	/** The film plays from this tier on. */
+	public String tarantulaMinTier = "CRAZY_RARE";
+
 	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
 	public boolean scatha = true;
 
@@ -556,6 +561,7 @@ public final class RngConfig {
 			case SLOTS -> drop.tier().atLeast(slotsMinTierValue());
 			case VOIDGLOOM -> drop.tier().atLeast(voidgloomMinTierValue());
 			case REVENANT -> drop.tier().atLeast(revenantMinTierValue());
+			case TARANTULA -> drop.tier().atLeast(tarantulaMinTierValue());
 			default -> true;
 		};
 	}
@@ -570,6 +576,10 @@ public final class RngConfig {
 
 	public DropTier revenantGoodTierValue() {
 		return DropTier.parse(revenantGoodTier, DropTier.PRAY_RNGESUS);
+	}
+
+	public DropTier tarantulaMinTierValue() {
+		return DropTier.parse(tarantulaMinTier, DropTier.CRAZY_RARE);
 	}
 
 	/** The raw per-area setting: {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or a tier name. */
@@ -977,6 +987,9 @@ public final class RngConfig {
 		}
 		if (revenantGoodTier == null) {
 			revenantGoodTier = "PRAY_RNGESUS";
+		}
+		if (tarantulaMinTier == null) {
+			tarantulaMinTier = "CRAZY_RARE";
 		}
 		if (sceneDrops == null) {
 			sceneDrops = new LinkedHashMap<>();

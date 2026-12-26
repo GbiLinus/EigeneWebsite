@@ -51,6 +51,7 @@ public final class SceneDrops {
 			case SLOTS -> addListed(drops, DropCategory.DUNGEONS);
 			case VOIDGLOOM -> addListed(drops, DropCategory.SLAYER_VOIDGLOOM);
 			case REVENANT -> addListed(drops, DropCategory.SLAYER_REVENANT);
+			case TARANTULA -> addListed(drops, DropCategory.SLAYER_TARANTULA);
 			case TIKI -> {
 				DropTier[] tiers = {DropTier.VERY_RARE, DropTier.VERY_RARE,
 						DropTier.PRAY_RNGESUS, DropTier.RNGESUS_INCARNATE};

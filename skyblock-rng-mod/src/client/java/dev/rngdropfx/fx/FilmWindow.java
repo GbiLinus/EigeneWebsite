@@ -26,6 +26,19 @@ record FilmWindow(SceneFrame frame, float cover, int accent, int x0, int y0, int
 		return !preview && RngConfig.get().filmLook;
 	}
 
+	/**
+	 * The same for a film that is shot in real 3D and would be another one without them: it is filmed in the preview as
+	 * well, unless a film is playing over the game, because there is only one stage.
+	 */
+	static boolean filmed(boolean preview) {
+		return RngConfig.get().filmLook && !(preview && AnimationManager.INSTANCE.isPlaying());
+	}
+
+	/** Whether the film covers everything the player sees: not while it melts into the game, and not in the preview of the menu. */
+	boolean whole(GuiGraphicsExtractor graphics) {
+		return frame.fullscreen && cover >= 1.0F && graphics.pose().m00() == 1.0F;
+	}
+
 	/** What lies under a film that melts into the game: nothing on the whole screen, else the shadow and the frame of its window. */
 	void under(GuiGraphicsExtractor graphics) {
 		if (!frame.fullscreen) {

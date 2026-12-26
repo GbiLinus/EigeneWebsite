@@ -80,6 +80,7 @@ public class StutterBench implements FabricClientGameTest {
 		steps.add(new Step("scatha", 80, () -> manager.triggerScatha(RngCommands.scathaSample(), 1)));
 		steps.add(new Step("tiki", 80, () -> manager.triggerTiki(RngCommands.tikiSample(4), 1)));
 		steps.add(new Step("revenant", 80, () -> manager.triggerRevenant(RngCommands.revenantSample(true), 1, true)));
+		steps.add(new Step("tarantula", 80, () -> manager.triggerTarantula(RngCommands.tarantulaSample("mosquito"), 1)));
 		steps.add(new Step("voidgloom", 80, () -> manager.triggerVoidgloom(RngCommands.voidgloomSample(), 1)));
 		steps.add(new Step("crash", 60, () -> manager.triggerCrash(RngCommands.dragonSample(dev.rngdropfx.detect.DragonLoot.Kind.PET_LEGENDARY), 4)));
 		steps.add(new Step("slots", 60, () -> manager.triggerSlots(RngCommands.slotsSample(), 1)));

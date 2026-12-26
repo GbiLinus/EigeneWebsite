@@ -51,7 +51,7 @@ public final class AnimationManager {
 
 	/**
 	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the gemstone wall for the Scatha pet, the Tiki tower for Wiki Tiki drops, the Dragon Crash for
-	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom and Revenant scenes for
+	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom, Revenant and Tarantula films for
 	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 *
 	 * @return true for a scene of any kind, false if only the banner plays or nothing
@@ -138,6 +138,13 @@ public final class AnimationManager {
 				if (settings.revenant
 						&& wanted(settings, AnimationKind.REVENANT, event, event.tier().atLeast(settings.revenantMinTierValue()))) {
 					triggerRevenant(event, dropNumber, event.tier().atLeast(settings.revenantGoodTierValue()));
+					return true;
+				}
+			}
+			case SLAYER_TARANTULA -> {
+				if (settings.tarantula
+						&& wanted(settings, AnimationKind.TARANTULA, event, event.tier().atLeast(settings.tarantulaMinTierValue()))) {
+					triggerTarantula(event, dropNumber);
 					return true;
 				}
 			}
@@ -228,6 +235,12 @@ public final class AnimationManager {
 	public void triggerRevenant(DropEvent event, int dropNumber, boolean good) {
 		prepare(event);
 		enqueue(AnimationKind.REVENANT, () -> new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), false));
+	}
+
+	/** Queues the Tarantula film, whatever the settings say. Used for Tarantula drops, the test buttons and commands. */
+	public void triggerTarantula(DropEvent event, int dropNumber) {
+		prepare(event);
+		enqueue(AnimationKind.TARANTULA, () -> new TarantulaAnimation(event, dropNumber, false));
 	}
 
 	/** Queues the Scatha gemstone wall, whatever the settings say. Used for the Scatha pet, the test buttons and commands. */

@@ -106,6 +106,7 @@ public final class RngCommands {
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(voidgloomCommand())
 				.then(revenantCommand())
+				.then(tarantulaCommand())
 				.then(scathaCommand())
 				.then(tikiCommand()));
 
@@ -122,6 +123,7 @@ public final class RngCommands {
 				.then(literal("slots").executes(context -> slots(context.getSource())))
 				.then(voidgloomCommand())
 				.then(revenantCommand())
+				.then(tarantulaCommand())
 				.then(scathaCommand())
 				.then(tikiCommand()));
 	}
@@ -153,6 +155,18 @@ public final class RngCommands {
 				.executes(context -> revenant(context.getSource(), true))
 				.then(literal("good").executes(context -> revenant(context.getSource(), true)))
 				.then(literal("poor").executes(context -> revenant(context.getSource(), false)));
+	}
+
+	private static final String[] TARANTULA_DROPS = {"swatter", "mosquito", "eye"};
+
+	/** The Tarantula film: {@code mosquito} (the default), a rarer {@code eye} or a smaller {@code swatter}. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> tarantulaCommand() {
+		com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> command = literal("tarantula")
+				.executes(context -> tarantula(context.getSource(), "mosquito"));
+		for (String drop : TARANTULA_DROPS) {
+			command.then(literal(drop).executes(context -> tarantula(context.getSource(), drop)));
+		}
+		return command;
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> scathaCommand() {
@@ -207,7 +221,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "profit", "hud", "cursor", "clip", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "hud", "cursor", "clip", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -611,6 +625,13 @@ public final class RngCommands {
 		return 1;
 	}
 
+	private static int tarantula(FabricClientCommandSource source, String drop) {
+		DropEvent event = tarantulaSample(drop);
+		AnimationManager.INSTANCE.triggerTarantula(event, DropStats.next(event));
+		send(source, tr("rngdropfx.cmd.tarantula", event.itemName()));
+		return 1;
+	}
+
 	private static int scatha(FabricClientCommandSource source) {
 		DropEvent event = scathaSample();
 		AnimationManager.INSTANCE.triggerScatha(event, DropStats.next(event));
@@ -671,6 +692,19 @@ public final class RngCommands {
 		}
 		return new DropEvent(DropTier.VERY_RARE, DropCategory.SLAYER_REVENANT, "VERY RARE DROP!", "Pestilence Rune", 0x5555FF, bonus,
 				"VERY RARE DROP! (Pestilence Rune)");
+	}
+
+	/** A Tarantula Broodfather drop: {@code swatter}, {@code mosquito} or {@code eye}, each rarer than the one before. */
+	public static DropEvent tarantulaSample(String drop) {
+		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
+		return switch (drop) {
+			case "swatter" -> new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_TARANTULA, "CRAZY RARE DROP!", "Fly Swatter", 0xAA00AA, bonus,
+					"CRAZY RARE DROP! (Fly Swatter)");
+			case "eye" -> new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.SLAYER_TARANTULA, "RNGESUS INCARNATE DROP!", "Primordial Eye", 0xFFAA00, bonus,
+					"RNGESUS INCARNATE DROP! (Primordial Eye)");
+			default -> new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_TARANTULA, "PRAY TO RNGESUS DROP!", "Digested Mosquito", 0xFFAA00, bonus,
+					"PRAY TO RNGESUS DROP! (Digested Mosquito)");
+		};
 	}
 
 	/** A Scatha pet drop as Hypixel announces it: the name in white, since the Scatha drops it at Common only. */

@@ -130,12 +130,12 @@ public final class RngMenuScreen extends Screen {
 		DUNGEONS(Category.SCENES, Items.WITHER_SKELETON_SKULL, 0xE0475F),
 		VOIDGLOOM(Category.SCENES, Items.ENDER_PEARL, 0xC64DFF),
 		REVENANT(Category.SCENES, Items.ROTTEN_FLESH, 0x5FBF4A),
+		TARANTULA(Category.SCENES, Items.SPIDER_EYE, 0xE0475F),
 		SCATHA(Category.SCENES, Items.AMETHYST_SHARD, 0xE070FF),
 		TIKI(Category.SCENES, Items.TROPICAL_FISH, 0x3FA9F5),
 		PLINKO(Category.SCENES, Items.AMETHYST_CLUSTER, 0xE86BFF),
 		DYES(Category.SCENES, Items.DYE.magenta(), 0xFF6BB5),
 		// The areas that have no scene of their own yet: see areaPage.
-		TARANTULA(Category.AREAS, Items.SPIDER_EYE, 0xE0475F),
 		SVEN(Category.AREAS, Items.BONE, 0xC9D3E0),
 		INFERNO(Category.AREAS, Items.BLAZE_ROD, 0xFF8A3D),
 		RIFTSTALKER(Category.AREAS, Items.REDSTONE, 0xE0203F),
@@ -588,7 +588,6 @@ public final class RngMenuScreen extends Screen {
 	private void listPages() {
 		RngConfig c = RngConfig.get();
 
-		makers.put(Tab.TARANTULA, () -> areaPage(c, DropCategory.SLAYER_TARANTULA));
 		makers.put(Tab.SVEN, () -> areaPage(c, DropCategory.SLAYER_SVEN));
 		makers.put(Tab.INFERNO, () -> areaPage(c, DropCategory.SLAYER_INFERNO));
 		makers.put(Tab.RIFTSTALKER, () -> areaPage(c, DropCategory.SLAYER_RIFTSTALKER));
@@ -718,7 +717,8 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.preview.kind.revenant"), false, () -> preview.playRevenant(
 										RngCommands.revenantSample(true), DropStats.next(RngCommands.revenantSample(true)), true)),
 								new Button(tr("rngdropfx.menu.preview.kind.revenant_poor"), false, () -> preview.playRevenant(
-										RngCommands.revenantSample(false), DropStats.next(RngCommands.revenantSample(false)), false)))),
+										RngCommands.revenantSample(false), DropStats.next(RngCommands.revenantSample(false)), false)),
+								new Button(tr("rngdropfx.menu.preview.kind.tarantula"), false, () -> previewTarantula("mosquito")))),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.more"), tr("rngdropfx.menu.preview.more.tip"), List.of(
 								new Button(tr("rngdropfx.menu.preview.kind.scatha"), false, () -> preview.playScatha(
 										RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))),
@@ -842,6 +842,24 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.next(RngCommands.revenantSample(false)),
 												false)))))))));
+		makers.put(Tab.TARANTULA, () -> List.of(
+				new Section(section("watch"), List.of(
+						new Rows.PreviewStage(section("watch"), preview),
+						new Rows.Buttons(tr("rngdropfx.menu.tarantula.watch"), tr("rngdropfx.menu.tarantula.watch.tip"), List.of(
+								new Button(tr(DropTier.CRAZY_RARE.translationKey()), false, () -> previewTarantula("swatter")),
+								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), true, () -> previewTarantula("mosquito")),
+								new Button(tr("rngdropfx.menu.max_short"), false, () -> previewTarantula("eye")),
+								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))))),
+				new Section(section("tarantula"), List.of(
+						toggle("tarantula", () -> c.tarantula, v -> c.tarantula = v),
+						tierChoice("tarantula_tier", c::tarantulaMinTierValue, v -> c.tarantulaMinTier = v.name()),
+						new Rows.Note(tr("rngdropfx.menu.tarantula.note")),
+						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
+						sceneDropGrid(c, AnimationKind.TARANTULA, DropCategory.SLAYER_TARANTULA.icon()),
+						new Rows.Buttons(tr("rngdropfx.menu.test_tarantula"), tr("rngdropfx.menu.test_tarantula.tip"), List.of(
+								tarantulaButton("swatter", DropTier.CRAZY_RARE.translationKey(), false),
+								tarantulaButton("mosquito", DropTier.PRAY_RNGESUS.translationKey(), true),
+								tarantulaButton("eye", "rngdropfx.menu.max_short", false)))))));
 		makers.put(Tab.SCATHA, () -> List.of(
 				scenePreview(() -> preview.playScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))),
 				new Section(section("scatha"), List.of(
@@ -1620,6 +1638,20 @@ public final class RngMenuScreen extends Screen {
 				new Rows.Buttons(tr("rngdropfx.menu.preview.this"), tr("rngdropfx.menu.preview.this.tip"), List.of(
 						new Button(tr("rngdropfx.menu.preview.play"), true, play),
 						new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop)))));
+	}
+
+	/** Plays the Tarantula film in the menu, with a drop of the test command. */
+	private void previewTarantula(String drop) {
+		DropEvent sample = RngCommands.tarantulaSample(drop);
+		preview.playTarantula(sample, DropStats.next(sample));
+	}
+
+	/** The same in the game, from a test button. */
+	private Button tarantulaButton(String drop, String name, boolean primary) {
+		return new Button(tr(name), primary, () -> closeAndRun(() -> {
+			DropEvent sample = RngCommands.tarantulaSample(drop);
+			AnimationManager.INSTANCE.triggerTarantula(sample, DropStats.next(sample));
+		}));
 	}
 
 	/** A dye drop for the test buttons. */
