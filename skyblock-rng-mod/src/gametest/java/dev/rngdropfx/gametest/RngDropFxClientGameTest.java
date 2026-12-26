@@ -119,6 +119,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			if (part(5)) {
 				newFilms(context, world);
+			}
+			if (part(7)) {
 				tarantula(context, world);
 			}
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
@@ -126,7 +128,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * Whether this run does part 1 to 6 of the test: all of them, or only those in the property
+	 * Whether this run does part 1 to 7 of the test: all of them, or only those in the property
 	 * {@code rngdropfx.gametest.parts} (e.g. "1,3"), so that several clients can share the work.
 	 */
 	private static boolean part(int number) {
