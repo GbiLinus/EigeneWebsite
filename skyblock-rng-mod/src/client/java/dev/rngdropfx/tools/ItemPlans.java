@@ -18,6 +18,7 @@ import com.google.gson.JsonParseException;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SharedStore;
+import dev.rngdropfx.items.ItemData;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.items.ItemUpgrades;
 import dev.rngdropfx.items.SkyblockItem;
@@ -148,17 +149,15 @@ public final class ItemPlans {
 		version++;
 		Path path = path();
 		data.savedAt = System.currentTimeMillis();
-		try {
-			Files.createDirectories(path.getParent());
-			Path temp = path.resolveSibling(path.getFileName() + ".tmp");
-			Files.writeString(temp, GSON.toJson(data), StandardCharsets.UTF_8);
-			Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
+		if (file == null) {
+			// The plan on the screen follows the held item, so this happens in the middle of the game.
+			SharedStore.save(path, GSON.toJson(data), sharing());
 			return;
 		}
-		if (file == null) {
-			SharedStore.mirror(path, sharing());
+		try {
+			dev.rngdropfx.config.BackgroundWriter.writeNow(path, GSON.toJson(data));
+		} catch (IOException e) {
+			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
 		}
 	}
 
@@ -357,7 +356,7 @@ public final class ItemPlans {
 		if (custom == null || custom.isEmpty()) {
 			return;
 		}
-		follow(custom.copyTag());
+		follow(ItemData.read(custom));
 	}
 
 	static synchronized void follow(CompoundTag tag) {

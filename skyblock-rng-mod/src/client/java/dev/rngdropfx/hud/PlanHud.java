@@ -4,6 +4,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.profit.ProfitTable;
 import dev.rngdropfx.tools.ItemPlans;
 import dev.rngdropfx.tools.MaxPlan;
@@ -14,7 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
@@ -26,7 +26,6 @@ public final class PlanHud {
 	private static final int STEPS = 3;
 	/** How often the plan is added up again. */
 	private static final long REFRESH_MS = 1000L;
-	private static final ItemStack FALLBACK = new ItemStack(Items.ENCHANTED_BOOK);
 
 	private static ItemPlans.Plan plan;
 	private static ItemPlans.Summary summary;
@@ -79,7 +78,7 @@ public final class PlanHud {
 	private static void draw(GuiGraphicsExtractor graphics, Font font) {
 		int accent = Theme.accent();
 		HudStyle.panel(graphics, 0, 0, WIDTH, height(), 7);
-		ItemImages.draw(graphics, plan.name, FALLBACK, 15.0F, 15.0F, 16.0F);
+		ItemImages.draw(graphics, plan.name, Stacks.of(Items.ENCHANTED_BOOK), 15.0F, 15.0F, 16.0F);
 		boolean maxed = summary.counted() > 0 && summary.done() == summary.counted();
 		String percent = Math.round(summary.progress() * 100.0F) + "%";
 		int color = maxed ? Theme.SUCCESS : accent;

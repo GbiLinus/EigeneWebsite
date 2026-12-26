@@ -141,7 +141,7 @@ public class AnimationBench implements FabricClientGameTest {
 		return text.toString();
 	}
 
-	private static void fullHud(ClientGameTestContext context, TestSingleplayerContext world) {
+	static void fullHud(ClientGameTestContext context, TestSingleplayerContext world) {
 		var server = world.getServer();
 		server.runCommand("scoreboard objectives add bench dummy {\"text\":\"SKYBLOCK\",\"color\":\"yellow\",\"bold\":true}");
 		server.runCommand("scoreboard objectives setdisplay sidebar bench");

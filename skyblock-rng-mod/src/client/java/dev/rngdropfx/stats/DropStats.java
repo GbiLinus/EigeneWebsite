@@ -88,7 +88,14 @@ public final class DropStats {
 
 	/** Saves on the writer's thread: a drop never waits for the disk. */
 	private static void save() {
-		dev.rngdropfx.config.BackgroundWriter.write(path(), GSON.toJson(data));
+		// Only the copy is made here; what is in the history does not change any more.
+		Data copy = new Data();
+		copy.total = data.total;
+		copy.byCategory = new LinkedHashMap<>(data.byCategory);
+		copy.byTier = new LinkedHashMap<>(data.byTier);
+		copy.byItem = data.byItem == null ? null : new TreeMap<>(data.byItem);
+		copy.history = new ArrayList<>(data.history);
+		dev.rngdropfx.config.BackgroundWriter.write(path(), () -> GSON.toJson(copy));
 	}
 
 	/**

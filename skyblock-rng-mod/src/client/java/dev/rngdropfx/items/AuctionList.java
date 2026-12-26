@@ -47,6 +47,7 @@ public final class AuctionList {
 	private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "RNG Drop FX auctions");
 		thread.setDaemon(true);
+		thread.setPriority(Thread.NORM_PRIORITY - 1);
 		return thread;
 	});
 	private static final Map<String, Sales> SALES = new ConcurrentHashMap<>();

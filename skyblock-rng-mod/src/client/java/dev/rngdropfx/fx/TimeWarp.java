@@ -32,11 +32,24 @@ final class TimeWarp {
 		this.segments = List.copyOf(segments);
 		int steps = Math.max(1, (int) Math.ceil(length / STEP)) + 1;
 		this.table = new float[steps + 1];
+		// Before the first segment the story runs like the clock; no need to ask in each of the thousands of steps.
+		float first = Float.MAX_VALUE;
+		for (Segment segment : segments) {
+			first = Math.min(first, segment.start() - segment.rampIn());
+		}
 		float story = 0.0F;
 		for (int i = 1; i <= steps; i++) {
 			// The middle of the step, so a hold that starts on a step boundary is not half missed.
-			story += STEP * speed((i - 0.5F) * STEP);
+			float t = (i - 0.5F) * STEP;
+			story += t < first ? STEP : STEP * speed(t);
 			table[i] = story;
+		}
+	}
+
+	/** Lets Java see the long loop of the table once, so that it runs at full speed when a film needs one. Any thread. */
+	static void warmUp() {
+		for (int i = 0; i < 4; i++) {
+			new TimeWarp(List.of(new Segment(1.0F, 21.0F, 0.08F, 0.3F, 0.0F), Segment.hold(0.5F, 0.1F)), 16.0F);
 		}
 	}
 

@@ -2,6 +2,7 @@ package dev.rngdropfx.gui;
 
 import java.util.List;
 
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.profit.ProfitArea;
 import dev.rngdropfx.profit.ProfitStats;
 import dev.rngdropfx.profit.ProfitTable;
@@ -347,7 +348,7 @@ final class ProfitStatsPanel {
 				}
 				TrackerId tracker = byActivity ? TrackerId.parse(part.key()) : null;
 				ProfitArea place = byActivity ? null : ProfitArea.parse(part.key());
-				ItemStack icon = new ItemStack(tracker != null ? tracker.icon() : place != null ? place.icon() : Items.COMPASS);
+				ItemStack icon = Stacks.of(tracker != null ? tracker.icon() : place != null ? place.icon() : Items.COMPASS);
 				String name = tracker != null ? tracker.title() : place != null ? tr(place.translationKey()) : tr("rngdropfx.menu.profit.elsewhere");
 				graphics.item(icon, left, cursor + 3);
 				UiDraw.text(graphics, font, UiDraw.ellipsize(font, name, timeRight - 62 - left - 22), left + 22, cursor + 4, Theme.argb(1.0F, Theme.TEXT));

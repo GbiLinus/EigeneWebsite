@@ -55,7 +55,8 @@ import java.util.concurrent.CompletableFuture;
 public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()) {
+		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()
+				|| !System.getProperty("rngdropfx.stutter", "").isBlank()) {
 			// Measuring or only looking at a page instead of testing; see AnimationBench and MenuShots.
 			return;
 		}
@@ -78,6 +79,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.filmQuality = "HIGH";
 		});
 
+		if (part(6)) {
+			titleScreen(context);
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 
@@ -119,6 +123,51 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	private static boolean part(int number) {
 		String parts = System.getProperty("rngdropfx.gametest.parts", "");
 		return parts.isBlank() || java.util.Arrays.asList(parts.split(",")).contains(String.valueOf(number));
+	}
+
+	/**
+	 * Before any world: the game does not know the details of its items yet, and everything that makes an item stack then
+	 * ends with an error. Mod Menu and the button in the options open the menu here.
+	 */
+	private static void titleScreen(ClientGameTestContext context) {
+		context.waitFor(client -> dev.rngdropfx.perf.WarmUp.done(), 2400);
+		check(!context.computeOnClient(client -> dev.rngdropfx.items.Stacks.known(net.minecraft.world.item.Items.STONE)),
+				"the game knows its items before the first world, so this step tests nothing");
+		for (String tab : RngMenuScreen.tabNames()) {
+			context.runOnClient(client -> {
+				RngMenuScreen menu = new RngMenuScreen(null);
+				menu.openTab(tab);
+				client.gui.setScreen(menu);
+			});
+			context.waitTicks(tab.equalsIgnoreCase("general") || tab.equalsIgnoreCase("fishing") ? 12 : 2);
+			if (tab.equalsIgnoreCase("general") || tab.equalsIgnoreCase("fishing")) {
+				context.takeScreenshot("rngdropfx-00-title-" + tab.toLowerCase(java.util.Locale.ROOT));
+			}
+		}
+		// A preview of every kind: a scene that needs a world must stay away instead of ending the game.
+		context.runOnClient(client -> {
+			RngMenuScreen menu = new RngMenuScreen(null);
+			menu.openTab("cutscenes");
+			client.gui.setScreen(menu);
+		});
+		List<java.util.function.Consumer<dev.rngdropfx.fx.AnimationPreview>> kinds = List.of(
+				preview -> preview.playCutscene(RngCommands.sample(DropTier.PRAY_RNGESUS, DropCategory.GARDEN), 1),
+				preview -> preview.playMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS), 1),
+				preview -> preview.playPhoenix(RngCommands.phoenixSample(), 1, false),
+				preview -> preview.playPhoenix(RngCommands.phoenixSample(), 1, true),
+				preview -> preview.playSlots(RngCommands.slotsSample(), 1),
+				preview -> preview.playVoidgloom(RngCommands.voidgloomSample(), 1),
+				preview -> preview.playRevenant(RngCommands.revenantSample(true), 1, true),
+				preview -> preview.playScatha(RngCommands.scathaSample(), 1),
+				preview -> preview.playTiki(RngCommands.tikiSample(3), 1),
+				preview -> preview.playCrash(RngCommands.dragonSample(dev.rngdropfx.detect.DragonLoot.Kind.PET_LEGENDARY), 4));
+		for (java.util.function.Consumer<dev.rngdropfx.fx.AnimationPreview> kind : kinds) {
+			context.runOnClient(client -> kind.accept(menu(client).preview()));
+			context.waitTicks(30);
+		}
+		context.runOnClient(client -> client.gui.setScreen(null));
+		context.waitTicks(5);
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render on the title screen");
 	}
 
 	/** Part 1: drops from chat lines, the menu and the MovieMode film. */
@@ -1831,6 +1880,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			RngConfig.get().hudScale = 1.2F;
 			RngConfig.save();
+			dev.rngdropfx.config.BackgroundWriter.flush(5000L);
 		});
 		check(java.nio.file.Files.exists(sharedFile), "saving wrote no shared copy to " + sharedFile);
 		check(sharedHudScale(sharedFile) == 1.2F, "the shared copy does not have the saved HUD size");
@@ -1855,12 +1905,14 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			RngConfig.get().sharedSettings = false;
 			RngConfig.get().hudScale = 0.9F;
 			RngConfig.save();
+			dev.rngdropfx.config.BackgroundWriter.flush(5000L);
 		});
 		check(sharedHudScale(sharedFile) == 1.45F, "with sharing off the shared copy was still written");
 		context.runOnClient(client -> {
 			RngConfig.get().sharedSettings = true;
 			RngConfig.get().hudScale = 1.0F;
 			RngConfig.save();
+			dev.rngdropfx.config.BackgroundWriter.flush(5000L);
 		});
 		check(sharedHudScale(sharedFile) == 1.0F, "turning sharing on again did not write the shared copy");
 		context.waitTicks(3);

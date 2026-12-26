@@ -38,6 +38,11 @@ final class AnimeStage {
 	private static final FilmPass SPLIT = new FilmPass("anime_split", BlendFunction.TRANSLUCENT);
 	private static final FilmPass GRADE = new FilmPass("anime_grade", BlendFunction.TRANSLUCENT);
 
+	/** The shaders of its own besides its steps, for {@link FilmWarmUp}. */
+	static java.util.List<RenderPipeline> shaders() {
+		return java.util.List.of(CEL, INK);
+	}
+
 	/**
 	 * A copy of the actors in one colour, moved (GUI units).
 	 *

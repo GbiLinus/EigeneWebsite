@@ -112,15 +112,16 @@ public enum ProfitArea {
 		return null;
 	}
 
-	/** Reads a stored id; unknown ids give null. */
+	private static final java.util.Map<String, ProfitArea> BY_NAME = new java.util.HashMap<>();
+
+	static {
+		for (ProfitArea area : values()) {
+			BY_NAME.put(area.name(), area);
+		}
+	}
+
+	/** Reads a stored id; unknown ids give null. The tracker asks in every frame, so no exception is made for those. */
 	public static ProfitArea parse(String id) {
-		if (id == null) {
-			return null;
-		}
-		try {
-			return valueOf(id.trim().toUpperCase(Locale.ROOT));
-		} catch (IllegalArgumentException e) {
-			return null;
-		}
+		return id == null ? null : BY_NAME.get(id.trim().toUpperCase(Locale.ROOT));
 	}
 }

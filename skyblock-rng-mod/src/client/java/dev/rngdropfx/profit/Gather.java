@@ -79,6 +79,7 @@ public enum Gather {
 
 	private static final Set<ProfitArea> DWARVEN = Set.of(ProfitArea.DWARVEN_MINES, ProfitArea.MINESHAFT, ProfitArea.CRYSTAL_HOLLOWS);
 	private static final Set<ProfitArea> GLACIAL = Set.of(ProfitArea.DWARVEN_MINES, ProfitArea.MINESHAFT);
+	private static final Map<String, Gather> BY_NAME = new HashMap<>();
 	private static final Map<String, Gather> BLOCKS = new HashMap<>();
 	private static final Map<String, Gather> RIFT_BLOCKS = new HashMap<>();
 	/** What an item belongs to, once looked up; items that belong to nothing too. */
@@ -86,6 +87,7 @@ public enum Gather {
 
 	static {
 		for (Gather gather : values()) {
+			BY_NAME.put(gather.name(), gather);
 			for (String block : gather.blocks) {
 				(gather.activity == Activity.RIFT ? RIFT_BLOCKS : BLOCKS).put(block, gather);
 			}
@@ -171,10 +173,6 @@ public enum Gather {
 
 	/** Reads a stored name; an unknown one gives null. */
 	public static Gather parse(String name) {
-		try {
-			return name == null ? null : valueOf(name.trim().toUpperCase(Locale.ROOT));
-		} catch (IllegalArgumentException e) {
-			return null;
-		}
+		return name == null ? null : BY_NAME.get(name.trim().toUpperCase(Locale.ROOT));
 	}
 }

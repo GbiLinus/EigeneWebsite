@@ -145,6 +145,11 @@ final class CinemaStage {
 	private CinemaStage() {
 	}
 
+	/** The shaders of its own besides its steps, for {@link FilmWarmUp}. */
+	static java.util.List<RenderPipeline> shaders() {
+		return java.util.List.of(SHADE);
+	}
+
 	/** Whether the graphics card takes the steps that the {@link PhoenixStudio} uses as well. */
 	static boolean glassWorks() {
 		return FilmPass.works(SHAFTS, FLARE, SHOCK, GRADE);

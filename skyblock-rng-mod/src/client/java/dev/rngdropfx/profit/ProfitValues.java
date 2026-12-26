@@ -173,10 +173,12 @@ public final class ProfitValues {
 	}
 
 	private static ItemPrices.Market parseMarket(String market) {
-		try {
-			return ItemPrices.Market.valueOf(market);
-		} catch (IllegalArgumentException e) {
-			return null;
+		// Items without a price have no market: an exception for each of them would cost more than the whole list.
+		for (ItemPrices.Market known : ItemPrices.Market.values()) {
+			if (known.name().equals(market)) {
+				return known;
+			}
 		}
+		return null;
 	}
 }

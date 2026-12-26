@@ -231,4 +231,23 @@ class ProfitTest {
 		coal.putString("id", "ENCHANTED_COAL");
 		assertEquals("ENCHANTED_COAL", ProfitTrackers.marketId(coal));
 	}
+
+	/** The tracker on the screen reads its key in every frame: the names come from a table, and unknown ones are no exception. */
+	@Test
+	void trackersAreReadBackFromTheirKeys() {
+		for (ProfitArea area : ProfitArea.values()) {
+			assertEquals(area, ProfitArea.parse(" " + area.name().toLowerCase(java.util.Locale.ROOT) + " "));
+			TrackerId id = new TrackerId(Activity.SLAYER, area.name());
+			assertEquals(id, TrackerId.parse(id.key()));
+			assertEquals(id, TrackerId.parse(id.key()), "the second time from the table");
+		}
+		for (Gather gather : Gather.values()) {
+			assertEquals(gather, Gather.parse(gather.name()));
+			assertEquals(TrackerId.of(gather), TrackerId.parse(TrackerId.of(gather).key()));
+		}
+		for (String unknown : new String[]{"NOTHING", "MINING/NOTHING", "/", "", null}) {
+			assertEquals(null, TrackerId.parse(unknown));
+			assertEquals(null, TrackerId.parse(unknown));
+		}
+	}
 }

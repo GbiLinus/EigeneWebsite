@@ -4,6 +4,7 @@ import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
@@ -422,7 +423,7 @@ final class PhoenixAnimation implements HudAnimation {
 
 	private ItemStack fallback() {
 		if (fallback == null) {
-			fallback = new ItemStack(Items.BLAZE_POWDER);
+			fallback = Stacks.of(Items.BLAZE_POWDER);
 		}
 		return fallback;
 	}

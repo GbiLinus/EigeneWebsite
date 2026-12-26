@@ -15,6 +15,7 @@ import java.util.function.ToIntFunction;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationPreview;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -983,7 +984,7 @@ final class Rows {
 				int lift = Math.round(hovers[i] * 2.0F);
 				UiDraw.panel(graphics, tx, ty - lift, tx + TILE, ty + TILE - lift, 5, Theme.argb(1.0F, Theme.mix(Theme.BG, Theme.HOVER, hovers[i])),
 						Theme.argb(1.0F, Theme.mix(Theme.LINE, ui.palette().accent(), hovers[i] * 0.7F)));
-				ItemImages.draw(graphics, items.get(i), new ItemStack(Items.BARRIER), tx + TILE / 2.0F, ty - lift + TILE / 2.0F, 20.0F);
+				ItemImages.draw(graphics, items.get(i), Stacks.of(Items.BARRIER), tx + TILE / 2.0F, ty - lift + TILE / 2.0F, 20.0F);
 				if (over) {
 					ui.tooltip(Component.literal(items.get(i)), mouseX, mouseY);
 				}
@@ -1475,7 +1476,7 @@ final class Rows {
 			String item = "Judgement Core";
 			int rowWidth = 18 + font.width(item);
 			int rowX = left + (bannerWidth - rowWidth) / 2;
-			ItemImages.draw(graphics, item, new ItemStack(Items.NETHER_STAR), rowX + 7.0F, top + 28.0F, 14.0F);
+			ItemImages.draw(graphics, item, Stacks.of(Items.NETHER_STAR), rowX + 7.0F, top + 28.0F, 14.0F);
 			UiDraw.text(graphics, font, item, rowX + 18, top + 24, Theme.argb(1.0F, 0xFFAA00));
 			String sub = Component.translatable("rngdropfx.category.slayer_revenant").getString();
 			UiDraw.text(graphics, font, sub, left + (bannerWidth - font.width(sub)) / 2, top + 40, Theme.argb(1.0F, Theme.TEXT_SUB));

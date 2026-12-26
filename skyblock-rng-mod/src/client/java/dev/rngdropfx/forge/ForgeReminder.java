@@ -12,6 +12,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -48,7 +49,7 @@ public final class ForgeReminder {
 	/** What stands for an item while its picture is not loaded. */
 	public static ItemStack fallback() {
 		if (fallback == null) {
-			fallback = new ItemStack(Items.LAVA_BUCKET);
+			fallback = Stacks.of(Items.LAVA_BUCKET);
 		}
 		return fallback;
 	}

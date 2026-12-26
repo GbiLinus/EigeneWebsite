@@ -42,6 +42,25 @@ public final class IconTextures {
 
 	private static final Map<String, Icon> ICONS = new ConcurrentHashMap<>();
 
+	/** A picture that was read and waits for the graphics card. */
+	private record Decoded(String id, NativeImage image) {
+	}
+
+	private static final java.util.Queue<Decoded> WAITING = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	/** How long a frame may spend on handing pictures over. */
+	private static final long UPLOAD_NANOS = 1_000_000L;
+	/** Reads pictures from the disk: a slow download must not hold up those that are there already. */
+	private static final java.util.concurrent.ExecutorService READER = java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+		Thread thread = new Thread(runnable, "RNG Drop FX icons");
+		thread.setDaemon(true);
+		thread.setPriority(Thread.NORM_PRIORITY - 1);
+		return thread;
+	});
+	private static final long COUNT_NANOS = 5_000_000_000L;
+	private static volatile int stored = -1;
+	private static volatile boolean counting;
+	private static long countedAt;
+
 	private IconTextures() {
 	}
 
@@ -82,18 +101,24 @@ public final class IconTextures {
 		if (icon != null) {
 			return icon;
 		}
-		Path file = iconDir().resolve(fileName(id));
-		boolean cached = Files.isRegularFile(file);
-		if (!cached && !allowDownload) {
-			// Remembered, so the disk is not checked every frame; forgetFailed() clears it.
-			ICONS.putIfAbsent(id, FAILED);
-			return FAILED;
-		}
 		if (ICONS.putIfAbsent(id, LOADING) != null) {
 			return ICONS.get(id);
 		}
-		Net.EXECUTOR.execute(() -> fetch(id, url, file));
+		READER.execute(() -> read(id, url, allowDownload));
 		return LOADING;
+	}
+
+	/** Takes the picture from the disk, or hands it on to the download. */
+	private static void read(String id, String url, boolean allowDownload) {
+		Path file = iconDir().resolve(fileName(id));
+		if (Files.isRegularFile(file)) {
+			fetch(id, url, file);
+		} else if (allowDownload) {
+			Net.EXECUTOR.execute(() -> fetch(id, url, file));
+		} else {
+			// Remembered, so the disk is not checked again and again; forgetFailed() clears it.
+			ICONS.put(id, FAILED);
+		}
 	}
 
 	private static void fetch(String id, String url, Path file) {
@@ -103,6 +128,7 @@ public final class IconTextures {
 				bytes = Files.readAllBytes(file);
 			} else {
 				bytes = Net.get(url);
+				stored = -1;
 				Files.createDirectories(file.getParent());
 				Path temp = file.resolveSibling(file.getFileName() + ".tmp");
 				Files.write(temp, bytes);
@@ -110,7 +136,7 @@ public final class IconTextures {
 			}
 			NativeImage image = decode(bytes);
 			SkinTint.apply(id, image);
-			Minecraft.getInstance().execute(() -> upload(id, image));
+			WAITING.add(new Decoded(id, image));
 		} catch (IOException | RuntimeException | LinkageError e) {
 			RngDropFxClient.LOGGER.debug("No picture for {}: {}", id, e.toString());
 			ICONS.put(id, FAILED);
@@ -130,6 +156,22 @@ public final class IconTextures {
 		}
 		// Kept in its own class: it needs the java.desktop module, which is only loaded here.
 		return ImageIoDecoder.decode(bytes, MAX_SIZE);
+	}
+
+	/**
+	 * Hands pictures that were read to the graphics card. A page of the menu can ask for a hundred of them at once, so
+	 * only as many as fit into a moment go over in one frame. Render thread, once per frame.
+	 */
+	public static void frame() {
+		Decoded next = WAITING.poll();
+		if (next == null) {
+			return;
+		}
+		long deadline = System.nanoTime() + UPLOAD_NANOS;
+		while (next != null) {
+			upload(next.id(), next.image());
+			next = System.nanoTime() < deadline ? WAITING.poll() : null;
+		}
 	}
 
 	/** Runs on the render thread: GPU textures must be created there. */
@@ -164,8 +206,21 @@ public final class IconTextures {
 		return count;
 	}
 
-	/** Number of pictures stored on disk. */
+	/** Number of pictures stored on disk. The menu asks in every frame, so they are counted in the background and only now and then. */
 	public static int cachedCount() {
+		long now = System.nanoTime();
+		if (!counting && (stored < 0 || now - countedAt > COUNT_NANOS)) {
+			counting = true;
+			countedAt = now;
+			READER.execute(() -> {
+				stored = countStored();
+				counting = false;
+			});
+		}
+		return Math.max(0, stored);
+	}
+
+	private static int countStored() {
 		Path dir = iconDir();
 		if (!Files.isDirectory(dir)) {
 			return 0;
@@ -185,6 +240,10 @@ public final class IconTextures {
 			}
 		}
 		ICONS.clear();
+		for (Decoded waiting = WAITING.poll(); waiting != null; waiting = WAITING.poll()) {
+			waiting.image().close();
+		}
+		stored = -1;
 		Path dir = iconDir();
 		if (!Files.isDirectory(dir)) {
 			return;

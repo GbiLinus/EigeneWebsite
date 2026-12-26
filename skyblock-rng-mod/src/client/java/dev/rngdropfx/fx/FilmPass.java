@@ -1,6 +1,8 @@
 package dev.rngdropfx.fx;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import com.mojang.blaze3d.GpuFormat;
@@ -38,6 +40,7 @@ final class FilmPass {
 	private static final int STEPS = 32;
 
 	private static DynamicUniformStorage<Numbers> storage;
+	private static final List<FilmPass> ALL = new ArrayList<>();
 
 	private record Numbers(float x, float y, float z, float w) implements DynamicUniformStorage.DynamicUniform {
 		@Override
@@ -48,6 +51,8 @@ final class FilmPass {
 
 	private final String name;
 	final RenderPipeline pipeline;
+	/** Of the pictures it writes. */
+	final GpuFormat format;
 
 	/**
 	 * @param name  of the fragment shader in {@code shaders/core}
@@ -64,6 +69,7 @@ final class FilmPass {
 	 */
 	FilmPass(String name, String shader, BlendFunction blend, GpuFormat format) {
 		this.name = name;
+		this.format = format;
 		pipeline = RenderPipeline.builder()
 				.withLocation(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "pipeline/" + name))
 				.withBindGroupLayout(BindGroupLayouts.GLOBALS)
@@ -74,6 +80,12 @@ final class FilmPass {
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withCull(false)
 				.build();
+		ALL.add(this);
+	}
+
+	/** The steps of every stage that was loaded so far, for {@link FilmWarmUp}. */
+	static List<FilmPass> all() {
+		return List.copyOf(ALL);
 	}
 
 	/** Whether the graphics card took these shaders; a step it refused is left out, see {@link FilmStage#works}. */

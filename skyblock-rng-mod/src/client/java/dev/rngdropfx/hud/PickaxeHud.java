@@ -3,6 +3,7 @@ package dev.rngdropfx.hud;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.tools.PickaxeAbility;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -73,7 +74,7 @@ public final class PickaxeHud {
 		ItemStack held = PickaxeAbility.INSTANCE.heldTool();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(5.0F, 4.5F);
-		graphics.item(held.isEmpty() ? new ItemStack(Items.DIAMOND_PICKAXE) : held, 0, 0);
+		graphics.item(held.isEmpty() ? Stacks.of(Items.DIAMOND_PICKAXE) : held, 0, 0);
 		graphics.pose().popMatrix();
 		String time = state.ready() ? Component.translatable("rngdropfx.pickaxe.ready").getString()
 				: state.active() ? Component.translatable("rngdropfx.pickaxe.active", seconds(state.remaining())).getString() : seconds(state.remaining());

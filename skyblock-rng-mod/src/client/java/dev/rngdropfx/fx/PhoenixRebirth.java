@@ -5,6 +5,7 @@ import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -97,7 +98,7 @@ final class PhoenixRebirth implements HudAnimation {
 	@Override
 	public void begin(Minecraft minecraft, SoundScheduler sounds) {
 		startNanos = SceneTime.nanos();
-		fallback = new ItemStack(Items.BLAZE_POWDER);
+		fallback = Stacks.of(Items.BLAZE_POWDER);
 		music = MusicClip.play(minecraft, MUSIC);
 	}
 

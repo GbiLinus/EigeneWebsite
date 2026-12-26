@@ -12,6 +12,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.AreaDetector;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.forge.ForgeState;
+import dev.rngdropfx.items.ItemData;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.profit.OwnGear;
@@ -43,6 +44,8 @@ public final class PickaxeAbility {
 	private static final Pattern WAIT = Pattern.compile("(?i)^Your (?:pickaxe )?ability is on cooldown for (\\d+)s\\.?$");
 	private static final Pattern TAB_HEAD = Pattern.compile("(?i)^pickaxe ability:?$");
 	private static final Pattern TAB_LINE = Pattern.compile("^(.+?):\\s*(.+)$");
+	/** How often the lines of the same tool are read at most, in milliseconds. */
+	private static final long LORE_MS = 1_000L;
 	private static final Pattern LORE_HEAD = Pattern.compile("^Ability: (.+?)\\s+RIGHT CLICK$");
 	private static final Pattern LORE_COOLDOWN = Pattern.compile("^Cooldown: ([\\d.]+)s$");
 	private static final Pattern LORE_DURATION = Pattern.compile("\\bfor ([\\d.]+) ?s(?:econds)?\\b");
@@ -79,6 +82,9 @@ public final class PickaxeAbility {
 	private long dugAt = Long.MIN_VALUE / 4;
 	private boolean mining;
 	private CustomData toolData;
+	private String toolNumber = "";
+	private ItemLore toolLore;
+	private long loreAt;
 	private boolean tool;
 	private ItemStack held = ItemStack.EMPTY;
 
@@ -267,7 +273,7 @@ public final class PickaxeAbility {
 			return;
 		}
 		long now = System.currentTimeMillis();
-		lookAtTool(minecraft.player.getMainHandItem());
+		lookAtTool(minecraft.player.getMainHandItem(), now);
 		onArea(AreaDetector.areaText(), now);
 		DropCategory area = AreaDetector.area();
 		if (tool && area != DropCategory.DUNGEONS && area != DropCategory.KUUDRA && minecraft.gui.screen() == null && minecraft.options.keyAttack.isDown()
@@ -276,16 +282,24 @@ public final class PickaxeAbility {
 		}
 	}
 
-	private void lookAtTool(ItemStack stack) {
+	private void lookAtTool(ItemStack stack, long now) {
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-		if (data == toolData && tool == !held.isEmpty()) {
-			return;
+		if (data != toolData || tool == held.isEmpty()) {
+			toolData = data;
+			CompoundTag tag = data == null ? null : ItemData.read(data);
+			tool = tag != null && isMiningTool(stack, tag);
+			held = tool ? stack.copy() : ItemStack.EMPTY;
+			String number = tool ? tag.getStringOr("uuid", "") : "";
+			if (!number.equals(toolNumber)) {
+				toolNumber = number;
+				loreAt = 0L;
+			}
 		}
-		toolData = data;
-		tool = data != null && isMiningTool(stack, data.copyTag());
-		held = tool ? stack.copy() : ItemStack.EMPTY;
+		// A drill comes anew with every block, for its fuel. Its forty lines are read at once for another tool, else now and then.
 		ItemLore lore = tool ? stack.get(DataComponents.LORE) : null;
-		if (lore != null) {
+		if (lore != null && lore != toolLore && now - loreAt >= LORE_MS) {
+			toolLore = lore;
+			loreAt = now;
 			onTool(lore(lore.lines().stream().map(line -> ChatFormatting.stripFormatting(line.getString())).toList()));
 		}
 	}

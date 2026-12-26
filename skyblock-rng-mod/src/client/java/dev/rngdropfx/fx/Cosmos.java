@@ -56,6 +56,11 @@ final class Cosmos {
 			.withCull(false)
 			.build();
 
+	/** For {@link FilmWarmUp}. */
+	static RenderPipeline shader() {
+		return PIPELINE;
+	}
+
 	/** The hole's radius; how far the camera looks down on the ring and how far it has gone around it (radians). */
 	float size;
 	float down;

@@ -541,12 +541,7 @@ public final class ForgeState {
 			}
 			return;
 		}
-		String text = GSON.toJson(data);
-		boolean share = sharing();
-		BackgroundWriter.run(() -> {
-			BackgroundWriter.writeNow(path, text);
-			SharedStore.mirror(path, share);
-		});
+		SharedStore.save(path, GSON.toJson(data), sharing());
 	}
 
 	/** Forgets what is in memory, so the next access reads the file again; for tests. */

@@ -395,8 +395,31 @@ public final class ClipRecorder {
 				grabber.encoded.get());
 	}
 
-	/** Microphones that can record, by name. */
+	private static volatile List<String> microphones = List.of();
+	private static volatile boolean listening;
+
+	/** Microphones that can record, by name, as they were found by the last {@link #findMicrophones}. */
 	public static List<String> microphones() {
-		return MicRecorder.devices();
+		return microphones;
+	}
+
+	/** Looks for the microphones in the background: asking the sound system for its devices can take a tenth of a second and more. */
+	public static void findMicrophones() {
+		if (listening) {
+			return;
+		}
+		listening = true;
+		Thread thread = new Thread(() -> {
+			try {
+				List<String> found = List.copyOf(MicRecorder.devices());
+				if (!found.equals(microphones)) {
+					microphones = found;
+				}
+			} finally {
+				listening = false;
+			}
+		}, "RNG Drop FX microphones");
+		thread.setDaemon(true);
+		thread.start();
 	}
 }

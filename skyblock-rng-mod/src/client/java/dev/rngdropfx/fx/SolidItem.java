@@ -69,6 +69,8 @@ final class SolidItem {
 	private int last = Integer.MAX_VALUE;
 	/** Faces of the body that something lies on: they do not shine. */
 	private boolean[] covered = new boolean[1024];
+	/** Whether the faces that are added now are covered. */
+	private boolean hidden;
 	/** Of a cube: which side and cell a face belongs to, as {@code side * 64 + row * 8 + column}. */
 	private short[] cells = new short[1024];
 	private boolean cube;
@@ -494,12 +496,11 @@ final class SolidItem {
 			corners = Arrays.copyOf(corners, corners.length * 2);
 			normals = Arrays.copyOf(normals, normals.length * 2);
 			pieces = Arrays.copyOf(pieces, pieces.length * 2);
-			boolean last = covered[q - 1];
 			cells = Arrays.copyOf(cells, cells.length * 2);
 			covered = Arrays.copyOf(covered, covered.length * 2);
-			Arrays.fill(covered, q, covered.length, last);
 		}
 		cells[q] = cell;
+		covered[q] = hidden;
 		// A hair inside, so a neighbouring pixel never shows at the seam.
 		float in = 0.02F;
 		pieces[q * 4] = u0 + in;
@@ -511,7 +512,7 @@ final class SolidItem {
 
 	/** Whether the faces that follow are hidden from the light. */
 	private void covered(boolean hidden) {
-		Arrays.fill(covered, count, covered.length, hidden);
+		this.hidden = hidden;
 	}
 
 	/** Turns a face around if its corners do not run clockwise as seen from outside; its piece of the picture is one pixel. */

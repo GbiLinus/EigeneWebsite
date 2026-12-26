@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.tools.Checklists;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
@@ -81,7 +82,7 @@ final class ChecklistBoard extends Rows.Row {
 	}
 
 	private static ItemStack icon(String template) {
-		return new ItemStack(switch (template == null ? "" : template) {
+		return Stacks.of(switch (template == null ? "" : template) {
 			case "drill" -> Items.DIAMOND_PICKAXE;
 			case "nucleus" -> Items.AMETHYST_CLUSTER;
 			case "weapon" -> Items.DIAMOND_SWORD;

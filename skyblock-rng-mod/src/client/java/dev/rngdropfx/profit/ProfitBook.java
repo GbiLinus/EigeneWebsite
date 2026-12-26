@@ -391,6 +391,9 @@ final class ProfitBook {
 	 */
 	private long compacted(String key, long count, long now) {
 		List<Compactor.Used> used = compactor.left(key, count, now);
+		if (used.isEmpty()) {
+			return count;
+		}
 		long all = Math.min(count, Math.round(used.stream().mapToDouble(Compactor.Used::amount).sum()));
 		if (all <= 0) {
 			return count;

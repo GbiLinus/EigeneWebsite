@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Well-known SkyBlock RNG items. A match gives a drop its category and a minimum tier,
@@ -253,11 +256,27 @@ public final class ItemDatabase {
 		return result;
 	}
 
+	/** What was found for a name: the album asks for hundreds of finds at once, and the list is long. */
+	private static final Map<String, Optional<Entry>> FOUND = new ConcurrentHashMap<>();
+	private static final int KEPT = 2_000;
+
 	/** Returns the best entry for this item name, or {@code null} if the item is not known. */
 	public static Entry find(String itemName) {
 		if (itemName == null || itemName.isBlank()) {
 			return null;
 		}
+		Optional<Entry> known = FOUND.get(itemName);
+		if (known == null) {
+			known = Optional.ofNullable(search(itemName));
+			if (FOUND.size() >= KEPT) {
+				FOUND.clear();
+			}
+			FOUND.put(itemName, known);
+		}
+		return known.orElse(null);
+	}
+
+	private static Entry search(String itemName) {
 		String lower = " " + itemName.toLowerCase(Locale.ROOT);
 		for (Entry entry : ENTRIES) {
 			if (entry.matches(lower)) {

@@ -30,7 +30,7 @@ public final class Trophies {
 	public static final int MAX = 500;
 
 	/** One trophy. */
-	public static final class Trophy {
+	public static final class Trophy implements Cloneable {
 		public String id;
 		public long time;
 		public String item;
@@ -55,6 +55,14 @@ public final class Trophies {
 
 		public boolean hasClip() {
 			return clip != null && !clip.isEmpty();
+		}
+
+		private Trophy copy() {
+			try {
+				return (Trophy) clone();
+			} catch (CloneNotSupportedException e) {
+				throw new IllegalStateException(e);
+			}
 		}
 	}
 
@@ -103,7 +111,13 @@ public final class Trophies {
 	public static synchronized void save() {
 		ensureLoaded();
 		version++;
-		dev.rngdropfx.config.BackgroundWriter.write(path(), GSON.toJson(data));
+		// The text of an album with hundreds of finds takes longer than a frame has: only the copy is made here.
+		Data copy = new Data();
+		copy.trophies = new ArrayList<>(data.trophies.size());
+		for (Trophy trophy : data.trophies) {
+			copy.trophies.add(trophy.copy());
+		}
+		dev.rngdropfx.config.BackgroundWriter.write(path(), () -> GSON.toJson(copy));
 	}
 
 	/** Puts a drop into the cabinet. */

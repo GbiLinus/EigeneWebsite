@@ -193,18 +193,21 @@ public final class SettingsCode {
 	/** Uses these settings from now on; the ones before can be brought back with {@link #undo()}. */
 	public static void apply(RngConfig settings) {
 		RngConfig config = RngConfig.get();
-		try {
-			Files.writeString(backupPath(), GSON.toJson(config), StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			RngDropFxClient.LOGGER.warn("Could not keep the settings before the import", e);
-		}
+		BackgroundWriter.write(backupPath(), GSON.toJson(config));
+		undoable = true;
 		config.copyFrom(settings);
 		RngConfig.save();
 	}
 
+	/** Whether there is a file to go back to; null until the disk was asked once. The menu asks in every frame. */
+	private static Boolean undoable;
+
 	/** Whether there are settings from before an import to go back to. */
 	public static boolean canUndo() {
-		return Files.isRegularFile(backupPath());
+		if (undoable == null) {
+			undoable = Files.isRegularFile(backupPath());
+		}
+		return undoable;
 	}
 
 	/**
@@ -214,7 +217,10 @@ public final class SettingsCode {
 	 */
 	public static boolean undo() {
 		Path path = backupPath();
+		// The import may have been a moment ago.
+		BackgroundWriter.flush(2000L);
 		if (!Files.isRegularFile(path)) {
+			undoable = false;
 			return false;
 		}
 		try {
@@ -225,6 +231,7 @@ public final class SettingsCode {
 			RngConfig.get().copyFrom(before);
 			RngConfig.save();
 			Files.deleteIfExists(path);
+			undoable = false;
 			return true;
 		} catch (IOException | JsonParseException e) {
 			RngDropFxClient.LOGGER.warn("Could not bring back the settings from before the import", e);

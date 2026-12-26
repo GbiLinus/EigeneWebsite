@@ -34,9 +34,9 @@ class AuctionListTest {
 	}
 
 	@Test
-	void readsHowMuchTheBazaarMoves() {
-		Map<String, double[]> amounts = ItemPrices.parseBazaarPerDay("{\"success\":true,\"products\":{\"A\":{\"quick_status\":"
-				+ "{\"buyMovingWeek\":700,\"sellMovingWeek\":70}},\"B\":{\"quick_status\":{}}}}");
+	void readsHowMuchTheBazaarMoves() throws java.io.IOException {
+		Map<String, double[]> amounts = ItemPrices.readBazaar(new java.io.StringReader("{\"success\":true,\"products\":{\"A\":{\"quick_status\":"
+				+ "{\"buyMovingWeek\":700,\"sellMovingWeek\":70}},\"B\":{\"quick_status\":{}}}}")).perDay();
 		assertEquals(1, amounts.size());
 		assertArrayEquals(new double[] {100.0, 10.0}, amounts.get("A"));
 	}

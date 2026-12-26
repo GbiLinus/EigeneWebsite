@@ -142,9 +142,14 @@ final class PhoenixStudio {
 				.build();
 	}
 
+	/** The shaders of its own besides its steps, for {@link FilmWarmUp}. */
+	static java.util.List<RenderPipeline> shaders() {
+		return java.util.List.of(BOXES, EMBERS, GLOW, SKY, AURA, FLASH, DARK);
+	}
+
 	/**
-	 * Whether the graphics card takes everything the film cannot do without. The first call compiles the shaders, so it
-	 * belongs into the dark at the beginning of the film.
+	 * Whether the graphics card takes everything the film cannot do without. If the shaders are not ready yet (see
+	 * {@link FilmWarmUp}), the first call compiles them, so it belongs into the dark at the beginning of the film.
 	 */
 	static boolean works() {
 		return FilmStage.works(BOXES, EMBERS, GLOW, SKY, AURA, FLASH, DARK) && FilmPass.works(MEAN, LAY, BRIGHT) && CinemaStage.glassWorks();

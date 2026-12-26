@@ -37,6 +37,7 @@ import dev.rngdropfx.gui.Rows.Status;
 import dev.rngdropfx.items.IconTextures;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
 import dev.rngdropfx.ui.Paint;
@@ -76,13 +77,18 @@ public final class RngMenuScreen extends Screen {
 		DISPLAY(Items.GLOW_ITEM_FRAME, 0x4FA8FF),
 		TOOLS(Items.ANVIL, 0x3FD9A0);
 
-		private final ItemStack icon;
+		private final Item item;
 		private final int color;
+		private ItemStack icon = ItemStack.EMPTY;
 		private List<Tab> tabs;
 
-		Category(Item icon, int color) {
-			this.icon = new ItemStack(icon);
+		Category(Item item, int color) {
+			this.item = item;
 			this.color = color;
+		}
+
+		ItemStack icon() {
+			return icon = icon.isEmpty() ? Stacks.of(item) : icon;
 		}
 
 		int tint() {
@@ -161,13 +167,18 @@ public final class RngMenuScreen extends Screen {
 		PROFILES(Category.TOOLS, Items.NAME_TAG, 0xFF7A7A);
 
 		private final Category category;
-		private final ItemStack icon;
+		private final Item item;
 		private final int color;
+		private ItemStack icon = ItemStack.EMPTY;
 
-		Tab(Category category, Item icon, int color) {
+		Tab(Category category, Item item, int color) {
 			this.category = category;
-			this.icon = new ItemStack(icon);
+			this.item = item;
 			this.color = color;
+		}
+
+		ItemStack icon() {
+			return icon = icon.isEmpty() ? Stacks.of(item) : icon;
 		}
 
 		/** The page's colour now: its own with colourful areas on, else the accent. */
@@ -199,6 +210,9 @@ public final class RngMenuScreen extends Screen {
 
 	private final Screen parent;
 	private final Map<Tab, List<Section>> pages = new EnumMap<>(Tab.class);
+	private final Map<Tab, java.util.function.Supplier<List<Section>>> makers = new EnumMap<>(Tab.class);
+	/** The microphones the page of the clips was made with. */
+	private List<String> microphones = List.of();
 	private final TextInput search;
 	private final float[] hsv;
 	private final String version;
@@ -290,8 +304,9 @@ public final class RngMenuScreen extends Screen {
 			openNanos = System.nanoTime();
 			pageNanos = openNanos;
 		}
-		if (pages.isEmpty()) {
-			buildPages();
+		if (makers.isEmpty()) {
+			dev.rngdropfx.clips.ClipRecorder.findMicrophones();
+			listPages();
 		}
 	}
 
@@ -566,25 +581,29 @@ public final class RngMenuScreen extends Screen {
 		changed();
 	}
 
-	private void buildPages() {
+	/**
+	 * How each page is made. A page is made when it is shown for the first time, or found by the search: all of them
+	 * together take a fifth of a second the first time, and the menu would open that much later.
+	 */
+	private void listPages() {
 		RngConfig c = RngConfig.get();
 
-		pages.put(Tab.TARANTULA, areaPage(c, DropCategory.SLAYER_TARANTULA));
-		pages.put(Tab.SVEN, areaPage(c, DropCategory.SLAYER_SVEN));
-		pages.put(Tab.INFERNO, areaPage(c, DropCategory.SLAYER_INFERNO));
-		pages.put(Tab.RIFTSTALKER, areaPage(c, DropCategory.SLAYER_RIFTSTALKER));
-		pages.put(Tab.KUUDRA, areaPage(c, DropCategory.KUUDRA));
-		pages.put(Tab.CRIMSON_ISLE, areaPage(c, DropCategory.CRIMSON_ISLE));
-		pages.put(Tab.ZEALOTS, areaPage(c, DropCategory.END));
-		pages.put(Tab.DIANA, areaPage(c, DropCategory.DIANA));
-		pages.put(Tab.FISHING, areaPage(c, DropCategory.FISHING));
-		pages.put(Tab.TROPHY_FISHING, areaPage(c, DropCategory.TROPHY_FISHING));
-		pages.put(Tab.MINING, areaPage(c, DropCategory.MINING));
-		pages.put(Tab.GARDEN, areaPage(c, DropCategory.GARDEN));
-		pages.put(Tab.RIFT, areaPage(c, DropCategory.RIFT));
-		pages.put(Tab.PETS, areaPage(c, DropCategory.PETS));
+		makers.put(Tab.TARANTULA, () -> areaPage(c, DropCategory.SLAYER_TARANTULA));
+		makers.put(Tab.SVEN, () -> areaPage(c, DropCategory.SLAYER_SVEN));
+		makers.put(Tab.INFERNO, () -> areaPage(c, DropCategory.SLAYER_INFERNO));
+		makers.put(Tab.RIFTSTALKER, () -> areaPage(c, DropCategory.SLAYER_RIFTSTALKER));
+		makers.put(Tab.KUUDRA, () -> areaPage(c, DropCategory.KUUDRA));
+		makers.put(Tab.CRIMSON_ISLE, () -> areaPage(c, DropCategory.CRIMSON_ISLE));
+		makers.put(Tab.ZEALOTS, () -> areaPage(c, DropCategory.END));
+		makers.put(Tab.DIANA, () -> areaPage(c, DropCategory.DIANA));
+		makers.put(Tab.FISHING, () -> areaPage(c, DropCategory.FISHING));
+		makers.put(Tab.TROPHY_FISHING, () -> areaPage(c, DropCategory.TROPHY_FISHING));
+		makers.put(Tab.MINING, () -> areaPage(c, DropCategory.MINING));
+		makers.put(Tab.GARDEN, () -> areaPage(c, DropCategory.GARDEN));
+		makers.put(Tab.RIFT, () -> areaPage(c, DropCategory.RIFT));
+		makers.put(Tab.PETS, () -> areaPage(c, DropCategory.PETS));
 
-		pages.put(Tab.GENERAL, List.of(
+		makers.put(Tab.GENERAL, () -> List.of(
 				new Section(section("language"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.language"), tr("rngdropfx.menu.language.tip"), languageButtons(c)))),
 				new Section(section("cursor"), List.of(
@@ -616,25 +635,25 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.report_make"), true, RngMenuScreen::makeReport))),
 						new Rows.StatusList(tr("rngdropfx.menu.report_status"), RngMenuScreen::reportStatus)))));
 
-		pages.put(Tab.SOUNDS, soundPage(c));
-		pages.put(Tab.TROPHIES, List.of(new Section(section("cabinet"), List.of(trophyAlbum))));
-		pages.put(Tab.CLIPS, clipPage(c));
-		pages.put(Tab.PLANNER, List.of(new Section(section("planner"), List.of(itemPlanner))));
-		pages.put(Tab.FORGE, forgePage(c));
-		pages.put(Tab.TOOLS, toolsPage(c));
-		pages.put(Tab.HUD, hudPage(c));
-		pages.put(Tab.SHARDS, shardPage(c));
-		pages.put(Tab.COMMANDS, List.of(
+		makers.put(Tab.SOUNDS, () -> soundPage(c));
+		makers.put(Tab.TROPHIES, () -> List.of(new Section(section("cabinet"), List.of(trophyAlbum))));
+		makers.put(Tab.CLIPS, () -> clipPage(c));
+		makers.put(Tab.PLANNER, () -> List.of(new Section(section("planner"), List.of(itemPlanner))));
+		makers.put(Tab.FORGE, () -> forgePage(c));
+		makers.put(Tab.TOOLS, () -> toolsPage(c));
+		makers.put(Tab.HUD, () -> hudPage(c));
+		makers.put(Tab.SHARDS, () -> shardPage(c));
+		makers.put(Tab.COMMANDS, () -> List.of(
 				new Section(section("command_keys"), List.of(
 						toggle("command_keys", () -> c.commandKeys, v -> c.commandKeys = v),
 						new Rows.Note(tr("rngdropfx.menu.command_keys.note")))),
 				new Section(section("command_list"), List.of(commandKeys))));
-		pages.put(Tab.PERFORMANCE, performancePage());
-		pages.put(Tab.PROFILES, profilePage());
+		makers.put(Tab.PERFORMANCE, () -> performancePage());
+		makers.put(Tab.PROFILES, () -> profilePage());
 
 		List<String> ranks = List.of("BRONZE", "SILVER", "GOLD", "DIAMOND");
 		int[] rankColors = {0xC98A55, 0xC9D1DC, 0xF2C94C, 0x6FE3F2};
-		pages.put(Tab.EFFECTS, List.of(
+		makers.put(Tab.EFFECTS, () -> List.of(
 				new Section(section("screen"), List.of(
 						toggle("banner", () -> c.banner, v -> c.banner = v),
 						toggle("screen_flash", () -> c.screenFlash, v -> c.screenFlash = v),
@@ -652,7 +671,7 @@ public final class RngMenuScreen extends Screen {
 								() -> ranks.get(Math.max(0, Math.min(3, c.trophyFishMinRankValue()))), v -> c.trophyFishMinRank = v,
 								v -> tr("rngdropfx.menu.rank." + v.toLowerCase(Locale.ROOT)), v -> rankColors[ranks.indexOf(v)])))));
 
-		pages.put(Tab.IMAGES, List.of(
+		makers.put(Tab.IMAGES, () -> List.of(
 				new Section(section("source"), List.of(
 						new Rows.Choice<>(tr("rngdropfx.menu.option.image_source"), tr("rngdropfx.menu.option.image_source.tip"),
 								Arrays.asList(ItemImages.Source.values()), () -> ItemImages.Source.parse(c.itemImageSource), v -> {
@@ -681,7 +700,7 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("preview"), List.of(
 						new Rows.ItemPreview(section("preview"), List.of(PREVIEW_ITEMS))))));
 
-		pages.put(Tab.CUTSCENES, List.of(
+		makers.put(Tab.CUTSCENES, () -> List.of(
 				new Section(section("watch"), List.of(
 						new Rows.PreviewStage(section("watch"), preview),
 						new Rows.Buttons(tr("rngdropfx.menu.preview.scenes"), tr("rngdropfx.menu.preview.scenes.tip"), List.of(
@@ -739,7 +758,7 @@ public final class RngMenuScreen extends Screen {
 										AnimationManager.INSTANCE.triggerMovie(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS),
 												DropStats.next(RngCommands.sample(DropTier.RNGESUS_INCARNATE, DropCategory.DUNGEONS)))))))))));
 
-		pages.put(Tab.DRAGON, List.of(
+		makers.put(Tab.DRAGON, () -> List.of(
 				scenePreview(() -> previewCrash(DragonLoot.Kind.PET_LEGENDARY)),
 				new Section(section("dragon_crash"), List.of(
 						toggle("dragon_crash", () -> c.dragonCrash, v -> c.dragonCrash = v),
@@ -755,7 +774,7 @@ public final class RngMenuScreen extends Screen {
 								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
 								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
 								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot())))))))));
-		pages.put(Tab.PHOENIX, List.of(
+		makers.put(Tab.PHOENIX, () -> List.of(
 				new Section(section("watch"), List.of(
 						new Rows.PreviewStage(section("watch"), preview),
 						new Rows.Buttons(tr("rngdropfx.menu.phoenix.watch"), tr("rngdropfx.menu.phoenix.watch.tip"), List.of(
@@ -773,7 +792,7 @@ public final class RngMenuScreen extends Screen {
 										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.next(RngCommands.phoenixSample()), false))),
 								new Button(tr("rngdropfx.menu.phoenix.singularity"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerPhoenix(RngCommands.phoenixSample(), DropStats.next(RngCommands.phoenixSample()), true)))))))));
-		pages.put(Tab.DUNGEONS, List.of(
+		makers.put(Tab.DUNGEONS, () -> List.of(
 				scenePreview(this::previewSlots),
 				new Section(section("slots"), List.of(
 						toggle("slots", () -> c.slots, v -> c.slots = v),
@@ -786,7 +805,7 @@ public final class RngMenuScreen extends Screen {
 									DropEvent sample = RngCommands.slotsSample();
 									AnimationManager.INSTANCE.triggerSlots(sample, DropStats.next(sample));
 								}))))))));
-		pages.put(Tab.VOIDGLOOM, List.of(
+		makers.put(Tab.VOIDGLOOM, () -> List.of(
 				scenePreview(() -> preview.playVoidgloom(RngCommands.voidgloomSample(), DropStats.next(RngCommands.voidgloomSample()))),
 				new Section(section("voidgloom"), List.of(
 						toggle("voidgloom", () -> c.voidgloom, v -> c.voidgloom = v),
@@ -808,7 +827,7 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.test_voidgloom"), tr("rngdropfx.menu.test_voidgloom.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerVoidgloom(RngCommands.voidgloomSample(), DropStats.next(RngCommands.voidgloomSample()))))))))));
-		pages.put(Tab.REVENANT, List.of(
+		makers.put(Tab.REVENANT, () -> List.of(
 				scenePreview(() -> preview.playRevenant(RngCommands.revenantSample(true), DropStats.next(RngCommands.revenantSample(true)), true)),
 				new Section(section("revenant"), List.of(
 						toggle("revenant", () -> c.revenant, v -> c.revenant = v),
@@ -823,7 +842,7 @@ public final class RngMenuScreen extends Screen {
 								new Button(tr("rngdropfx.menu.revenant_poor"), false, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerRevenant(RngCommands.revenantSample(false), DropStats.next(RngCommands.revenantSample(false)),
 												false)))))))));
-		pages.put(Tab.SCATHA, List.of(
+		makers.put(Tab.SCATHA, () -> List.of(
 				scenePreview(() -> preview.playScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))),
 				new Section(section("scatha"), List.of(
 						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
@@ -831,7 +850,7 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scatha_play"), true, () -> closeAndRun(() ->
 										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))))))))));
-		pages.put(Tab.TIKI, List.of(
+		makers.put(Tab.TIKI, () -> List.of(
 				scenePreview(() -> preview.playTiki(RngCommands.tikiSample(3), DropStats.next(RngCommands.tikiSample(3)))),
 				new Section(section("tiki"), List.of(
 						toggle("tiki", () -> c.tiki, v -> c.tiki = v),
@@ -845,7 +864,7 @@ public final class RngMenuScreen extends Screen {
 								tikiButton(2, false),
 								tikiButton(3, false),
 								tikiButton(4, true)))))));
-		pages.put(Tab.DYES, List.of(
+		makers.put(Tab.DYES, () -> List.of(
 				new Section(section("dyes"), List.of(
 						toggle("dye_animation", () -> c.dyeAnimation, v -> c.dyeAnimation = v),
 						new Rows.Choice<>(tr("rngdropfx.menu.option.dye_look"), tr("rngdropfx.menu.option.dye_look.tip"),
@@ -857,7 +876,7 @@ public final class RngMenuScreen extends Screen {
 								new Button("Jade Dye", true, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Jade Dye", DropTier.CRAZY_RARE)))),
 								new Button("Aurora Dye", false, () -> closeAndRun(() -> DropPipeline.playTest(dyeSample("Aurora Dye", DropTier.PRAY_RNGESUS))))))))));
 
-		pages.put(Tab.PROFIT_LIVE, List.of(
+		makers.put(Tab.PROFIT_LIVE, () -> List.of(
 				new Section(section("profit_own"), List.of(new ProfitPanel.Controls(section("profit_own")))),
 				new Section(section("profit_now"), List.of(new ProfitPanel.Live(section("profit_now")))),
 				new Section(section("profit_settings"), List.of(
@@ -870,20 +889,20 @@ public final class RngMenuScreen extends Screen {
 						slider("profit_rows", 3, 20, 1, () -> c.profitRows, v -> c.profitRows = (int) Math.round(v), v -> String.valueOf((int) Math.round(v))),
 						toggle("profit_insta", () -> c.profitInstaSell, v -> c.profitInstaSell = v),
 						new Rows.Note(tr("rngdropfx.menu.profit.note"))))));
-		pages.put(Tab.PROFIT_AREAS, List.of(
+		makers.put(Tab.PROFIT_AREAS, () -> List.of(
 				new Section(section("profit_areas"), List.of(
 						new Rows.Note(tr("rngdropfx.menu.profit.areas.note")),
 						new ProfitPanel.Trackers(section("profit_areas"))))));
-		pages.put(Tab.PROFIT_STATS, List.of(
+		makers.put(Tab.PROFIT_STATS, () -> List.of(
 				new Section(section("profit_overview"), List.of(new ProfitStatsPanel.Overview(section("profit_overview")))),
 				new Section(section("profit_days"), List.of(new ProfitStatsPanel.Days(section("profit_days")))),
 				new Section(section("profit_ranking"), List.of(new ProfitStatsPanel.Ranking(section("profit_ranking")))),
 				new Section(section("profit_items"), List.of(new ProfitStatsPanel.TopItems(section("profit_items")))),
 				new Section(section("profit_left"), List.of(new ProfitStatsPanel.LeftOut(section("profit_left"))))));
-		pages.put(Tab.PROFIT_SAVED, List.of(
+		makers.put(Tab.PROFIT_SAVED, () -> List.of(
 				new Section(section("profit_saved"), List.of(new ProfitPanel.Saved(section("profit_saved"))))));
 
-		pages.put(Tab.PLINKO, List.of(
+		makers.put(Tab.PLINKO, () -> List.of(
 				new Section(section("plinko"), List.of(
 						toggle("plinko", () -> c.plinko, v -> c.plinko = v),
 						toggle("plinko_jackpot", () -> c.plinkoJackpotDrop, v -> c.plinkoJackpotDrop = v),
@@ -895,24 +914,19 @@ public final class RngMenuScreen extends Screen {
 								new Button("Alloy", false, () -> closeAndRun(() -> DropPipeline.playPlinkoTest(NucleusDemo.rewards("Divan's Alloy")))),
 								new Button("Dye", true, () -> closeAndRun(() -> DropPipeline.playPlinkoTest(NucleusDemo.rewards("Jade Dye"))))))))));
 
-		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
-		for (DropCategory category : DropCategory.values()) {
-			cells.add(new Rows.CategoryGrid.Cell(tr(category.translationKey()), category.icon(), null, category.color(),
-					() -> c.isCategoryEnabled(category), v -> c.categories.put(category.id(), v)));
-		}
-		pages.put(Tab.CATEGORIES, List.of(
+		makers.put(Tab.CATEGORIES, () -> List.of(
 				new Section(section("categories"), List.of(
 						new Rows.Buttons(tr("rngdropfx.menu.all_categories"), tr("rngdropfx.menu.all_categories.tip"), List.of(
 								new Button(tr("rngdropfx.menu.all_on"), false, () -> setAllCategories(true)),
 								new Button(tr("rngdropfx.menu.all_off"), false, () -> setAllCategories(false)))),
-						new Rows.CategoryGrid(section("categories"), cells),
+						new Rows.CategoryGrid(section("categories"), categoryCells(c)),
 						new Rows.Choice<>(tr("rngdropfx.menu.option.shard_rarity"), tr("rngdropfx.menu.option.shard_rarity.tip"),
 								Arrays.asList(dev.rngdropfx.items.Shards.Rarity.values()), c::shardMinRarityValue, v -> c.shardMinRarity = v.name(),
 								v -> tr(v.translationKey()), v -> v.color()))),
 				new Section(section("area_cutscenes"), areaCutsceneRows(c))));
 
-		pages.put(Tab.ENCHANTS, enchantsPage(c));
-		pages.put(Tab.DESIGN, List.of(
+		makers.put(Tab.ENCHANTS, () -> enchantsPage(c));
+		makers.put(Tab.DESIGN, () -> List.of(
 				new Section(section("accent"), List.of(new Rows.Swatches(section("accent")))),
 				new Section(section("custom"), List.of(
 						new Rows.HsvSlider(tr("rngdropfx.theme.hue"), tr("rngdropfx.theme.hue.tip"), 0),
@@ -947,6 +961,63 @@ public final class RngMenuScreen extends Screen {
 									c.menuBlur = true;
 									setAccent(Theme.DEFAULT_ACCENT, true);
 								})))))));
+	}
+
+	private static List<Rows.CategoryGrid.Cell> categoryCells(RngConfig c) {
+		List<Rows.CategoryGrid.Cell> cells = new ArrayList<>();
+		for (DropCategory category : DropCategory.values()) {
+			cells.add(new Rows.CategoryGrid.Cell(tr(category.translationKey()), category.icon(), null, category.color(),
+					() -> c.isCategoryEnabled(category), v -> c.categories.put(category.id(), v)));
+		}
+		return cells;
+	}
+
+	/** The sections of a page. */
+	private List<Section> page(Tab tab) {
+		List<Section> page = pages.get(tab);
+		if (page == null) {
+			java.util.function.Supplier<List<Section>> maker = makers.get(tab);
+			page = maker == null ? List.of() : maker.get();
+			pages.put(tab, page);
+		}
+		return page;
+	}
+
+	/** Makes the next page that is still missing, for the search; false if all are there. */
+	private boolean makeNextPage() {
+		for (Tab next : Tab.values()) {
+			if (!pages.containsKey(next)) {
+				page(next);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static RngMenuScreen first;
+
+	/**
+	 * Makes the pages of a menu nobody sees, one with every call: Java then knows everything the menu is made of when it
+	 * is opened for the first time.
+	 *
+	 * @return true once there is nothing left to do
+	 */
+	public static boolean warmUp() {
+		try {
+			if (first == null) {
+				first = new RngMenuScreen(null);
+				first.listPages();
+				return false;
+			}
+			if (first.makeNextPage()) {
+				return false;
+			}
+		} catch (RuntimeException e) {
+			// Not possible yet, for instance because the game does not know its items before a world: the menu does it itself then.
+			RngDropFxClient.LOGGER.debug("The menu could not be prepared", e);
+		}
+		first = null;
+		return true;
 	}
 
 	/** Maxed enchantments in item tooltips: rainbow or a colour, with a live tooltip. */
@@ -1043,7 +1114,7 @@ public final class RngMenuScreen extends Screen {
 				c.language = language.name();
 				changed();
 				// Every text of the menu is new.
-				buildPages();
+				pages.clear();
 			}));
 		}
 		return buttons;
@@ -1176,7 +1247,7 @@ public final class RngMenuScreen extends Screen {
 		String query = search.value().trim().toLowerCase(Locale.ROOT);
 		if (query.isEmpty()) {
 			shownQuery = "";
-			return pages.getOrDefault(tab, List.of());
+			return page(tab);
 		}
 		if (query.equals(shownQuery)) {
 			return shown;
@@ -1185,7 +1256,7 @@ public final class RngMenuScreen extends Screen {
 		List<Section> results = new ArrayList<>();
 		for (Tab candidate : Tab.values()) {
 			String tabName = tr(candidate.key());
-			for (Section section : pages.getOrDefault(candidate, List.of())) {
+			for (Section section : page(candidate)) {
 				String context = (tabName + " " + section.label()).toLowerCase(Locale.ROOT);
 				List<Row> rows = new ArrayList<>();
 				for (Row row : section.rows()) {
@@ -1574,9 +1645,10 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	private List<Section> clipPage(RngConfig c) {
+		this.microphones = dev.rngdropfx.clips.ClipRecorder.microphones();
 		List<String> microphones = new ArrayList<>();
 		microphones.add("");
-		microphones.addAll(dev.rngdropfx.clips.ClipRecorder.microphones());
+		microphones.addAll(this.microphones);
 		if (c.clipMicDevice != null && !c.clipMicDevice.isEmpty() && !microphones.contains(c.clipMicDevice)) {
 			microphones.add(c.clipMicDevice);
 		}
@@ -2118,6 +2190,14 @@ public final class RngMenuScreen extends Screen {
 		palette = Theme.derive(shownTint);
 		frameGraphics = graphics;
 
+		if (pages.containsKey(Tab.CLIPS) && !microphones.equals(dev.rngdropfx.clips.ClipRecorder.microphones())) {
+			pages.remove(Tab.CLIPS);
+		}
+		if (time > 0.5F && now - pageNanos > 400_000_000L) {
+			// Nothing moves any more: the other pages, one per frame, so the search has them at hand.
+			makeNextPage();
+		}
+
 		layout();
 		float open = FxEase.out(Theme.clamp01((now - openNanos) / 220_000_000.0F));
 		graphics.pose().pushMatrix();
@@ -2322,7 +2402,7 @@ public final class RngMenuScreen extends Screen {
 			if (compact) {
 				int iconX = wx + (sideWidth - 16) / 2;
 				UiDraw.roundRect(graphics, iconX - 2, hy - 1, iconX + 18, hy + 17, 4, Theme.argb(active ? 0.5F : 0.22F + 0.2F * hover, groupColor));
-				graphics.item(category.icon, iconX, hy);
+				icon(graphics, category.icon(), category.tint(), iconX, hy);
 				if (hovered == entry) {
 					graphics.setTooltipForNextFrame(font, Component.literal(tr(category.key())), mouseX, mouseY);
 				}
@@ -2332,7 +2412,7 @@ public final class RngMenuScreen extends Screen {
 				graphics.pose().pushMatrix();
 				graphics.pose().translate(left + 2.5F, hy + 2.5F);
 				graphics.pose().scale(0.6875F, 0.6875F);
-				graphics.item(category.icon, 0, 0);
+				icon(graphics, category.icon(), category.tint(), 0, 0);
 				graphics.pose().popMatrix();
 				String name = tr(category.key());
 				int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, groupColor, 0.45F) : Theme.TEXT_MUTED;
@@ -2382,7 +2462,7 @@ public final class RngMenuScreen extends Screen {
 					int pad = tabHeight >= 20 ? 2 : 0;
 					UiDraw.roundRect(graphics, iconX - pad, iconY - pad, iconX + 16 + pad, iconY + 16 + pad, pad > 0 ? 4 : 3, Theme.argb(strength, tabColor));
 				}
-				graphics.item(candidate.icon, iconX, iconY);
+				icon(graphics, candidate.icon(), candidate.tint(), iconX, iconY);
 				String label = tr(candidate.key());
 				if (!compact) {
 					int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, tabColor, 0.35F) : Theme.TEXT_MUTED;
@@ -2450,6 +2530,15 @@ public final class RngMenuScreen extends Screen {
 		return clickable || overTest || overDemo;
 	}
 
+	/** An item, or a dot in the page's colour while the game does not know its items yet (on the title screen, before the first world). */
+	private static void icon(GuiGraphicsExtractor graphics, ItemStack stack, int color, int x, int y) {
+		if (stack.isEmpty()) {
+			UiDraw.circle(graphics, x + 8.0F, y + 8.0F, 4.0F, Theme.argb(1.0F, color));
+		} else {
+			graphics.item(stack, x, y);
+		}
+	}
+
 	/** The tab indicator follows its target on a spring: it overshoots a little and settles. */
 	private void moveIndicator(float target) {
 		if (Float.isNaN(indicatorY)) {
@@ -2492,7 +2581,7 @@ public final class RngMenuScreen extends Screen {
 			int span = contentRight - contentLeft;
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(-pageDirection * span * 0.3F * swipe, 0.0F);
-			drawPage(graphics, pages.getOrDefault(previousTab, List.of()), previousTab.category, tr(previousTab.key()), tr(previousTab.key() + ".desc"),
+			drawPage(graphics, page(previousTab), previousTab.category, tr(previousTab.key()), tr(previousTab.key() + ".desc"),
 					previousScroll, -10_000, -10_000, false, false, 1.0F);
 			graphics.pose().popMatrix();
 			fillContentShape(graphics, Theme.argb(0.6F * swipe, Theme.BG_DEEP));

@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.profit.ProfitSession;
 import dev.rngdropfx.profit.ProfitTable;
 import dev.rngdropfx.profit.ProfitTrackers;
@@ -345,7 +346,7 @@ final class ProfitPanel {
 					UiDraw.roundRect(graphics, x + 4, cursor, x + w - 4, cursor + LINE - 2, 4,
 							Theme.argb(chosen ? 0.9F : 0.6F * glow, chosen ? Theme.mix(Theme.HOVER, tracker.color(), 0.15F) : Theme.HOVER));
 				}
-				graphics.item(new ItemStack(tracker.icon()), x + Rows.PAD_X, cursor + 2);
+				graphics.item(Stacks.of(tracker.icon()), x + Rows.PAD_X, cursor + 2);
 				boolean enabled = ProfitTrackers.enabled(tracker);
 				String name = tracker.title();
 				UiDraw.text(graphics, font, name, x + Rows.PAD_X + 22, cursor + 6,

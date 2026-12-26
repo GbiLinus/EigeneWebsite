@@ -1,11 +1,14 @@
 package dev.rngdropfx.items;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.StringReader;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -77,20 +80,46 @@ class ItemPricesTest {
 	}
 
 	@Test
-	void bazaarTakesTheInstantBuyPrice() {
+	void bazaarTakesTheInstantBuyPrice() throws IOException {
 		String json = "{\"success\":true,\"products\":{"
 				+ "\"NULL_ATOM\":{\"quick_status\":{\"sellPrice\":5547.1,\"buyPrice\":17769.6}},"
 				+ "\"ENCHANTMENT_ULTIMATE_SOUL_EATER_1\":{\"quick_status\":{\"sellPrice\":2.8,\"buyPrice\":0.0}},"
 				+ "\"ENCHANTMENT_ENDER_SLAYER_7\":{\"quick_status\":{\"sellPrice\":0.0,\"buyPrice\":0.0}},"
 				+ "\"BROKEN\":{}}}";
-		Map<String, Double> prices = ItemPrices.parseBazaar(json);
+		Map<String, Double> prices = ItemPrices.readBazaar(new StringReader(json)).prices();
 		assertEquals(17769.6, prices.get("NULL_ATOM"), 0.001);
 		// Without sell offers, the buy orders give the price.
 		assertEquals(2.8, prices.get("ENCHANTMENT_ULTIMATE_SOUL_EATER_1"), 0.001);
 		// No orders at all: no price.
 		assertFalse(prices.containsKey("ENCHANTMENT_ENDER_SLAYER_7"));
 		assertFalse(prices.containsKey("BROKEN"));
-		assertThrows(IllegalStateException.class, () -> ItemPrices.parseBazaar("{\"success\":false}"));
+		assertThrows(IllegalStateException.class, () -> ItemPrices.readBazaar(new StringReader("{\"success\":false}")));
+		// Sold instantly: only what somebody buys.
+		assertEquals(Map.of("NULL_ATOM", 5547.1, "ENCHANTMENT_ULTIMATE_SOUL_EATER_1", 2.8), ItemPrices.readBazaar(new StringReader(json)).instaSell());
+	}
+
+	@Test
+	void theOrdersOfTheBazaarDoNotFillTheMemory() throws IOException {
+		// As long as Hypixel's answer: 1,900 products with sixty orders each.
+		StringBuilder json = new StringBuilder("{\"success\":true,\"lastUpdated\":1766700000000,\"products\":{");
+		for (int i = 0; i < 1_900; i++) {
+			json.append(i == 0 ? "" : ",").append("\"ITEM_").append(i).append("\":{\"product_id\":\"ITEM_").append(i).append("\",\"sell_summary\":[");
+			for (int order = 0; order < 60; order++) {
+				json.append(order == 0 ? "" : ",").append("{\"amount\":").append(order * 71).append(",\"pricePerUnit\":").append(order + 0.5).append(",\"orders\":1}");
+			}
+			json.append("],\"quick_status\":{\"productId\":\"ITEM_").append(i).append("\",\"sellPrice\":").append(i + 1)
+					.append(".5,\"sellMovingWeek\":70,\"buyPrice\":").append(i + 2).append(".5,\"buyMovingWeek\":700}}");
+		}
+		String answer = json.append("}}").toString();
+		com.sun.management.ThreadMXBean memory = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+		long before = memory.getCurrentThreadAllocatedBytes();
+		ItemPrices.Bazaar bazaar = ItemPrices.readBazaar(new StringReader(answer));
+		long used = memory.getCurrentThreadAllocatedBytes() - before;
+		assertEquals(1_900, bazaar.prices().size());
+		assertEquals(101.5, bazaar.prices().get("ITEM_99"));
+		assertEquals(100.5, bazaar.instaSell().get("ITEM_99"));
+		assertArrayEquals(new double[] {100.0, 10.0}, bazaar.perDay().get("ITEM_99"));
+		assertTrue(used < answer.length(), "reading " + answer.length() + " characters took " + used + " bytes");
 	}
 
 	@Test

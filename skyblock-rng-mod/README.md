@@ -83,7 +83,7 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 
 ## Menü
 
-`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü, ebenso die **rechte Umschalttaste** (änderbar unter Optionen → Steuerung → RNG Drop FX → „RNG-Drop-FX-Menü öffnen“) und der Knopf **„RNG Drop FX“ oben links im Pausemenü und in den Optionen** (abschaltbar unter Allgemein → „Knopf im Pausemenü“). Mit der Mod **Mod Menu** (ab 20.0 für Minecraft 26.2) führt auch der Knopf „Konfigurieren“ bei RNG Drop FX dorthin. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
+`/rngmation` (oder `/rngfx menu`) öffnet das Einstellungsmenü, ebenso die **rechte Umschalttaste** (änderbar unter Optionen → Steuerung → RNG Drop FX → „RNG-Drop-FX-Menü öffnen“) und der Knopf **„RNG Drop FX“ oben links im Pausemenü und in den Optionen** (abschaltbar unter Allgemein → „Knopf im Pausemenü“). Mit der Mod **Mod Menu** (ab 20.0 für Minecraft 26.2) führt auch der Knopf „Konfigurieren“ bei RNG Drop FX dorthin. Das geht auch im Titelbild, bevor du einer Welt beigetreten bist; weil das Spiel dann seine Items noch nicht kennt, stehen in der Seitenleiste solange Punkte in der Farbe des Reiters. Es ist komplett selbst gezeichnet, im Stil moderner SkyBlock-Clients: dunkles Navy-Fenster mit weichem Schatten, Seitenleiste mit Reitern, Einstellungen als Karten mit Titel und Erklärung, animierte Schalter, Schieberegler und Auswahlfelder. Der Hintergrund wird weichgezeichnet. Änderungen werden beim Schließen gespeichert.
 
 - **Suche:** einfach lostippen (oder `Strg+F`). Gesucht wird über alle Reiter. `Esc` leert die Suche, ein zweites `Esc` schließt das Menü.
 - **Bedienung:** Klick auf eine Zeile schaltet sie um. Bei Auswahlfeldern geht die linke Hälfte zurück, die rechte vor (Rechtsklick: zurück). `↑`/`↓` wechseln den Reiter, `Bild↑`/`Bild↓` und das Mausrad scrollen.
@@ -658,6 +658,38 @@ Der Reiter **Leistung** zeigt live, wie viel die Mod von jedem Frame braucht:
 
 Gemessen wird die Zeit, die der Code der Mod im Render-Thread braucht, gemittelt über die letzten 5 Sekunden. Jede Messung sind zwei Zeitstempel und eine Addition, also ein paar Nanosekunden; sie läuft immer mit. Speichern, Downloads und Preise laufen im Hintergrund und halten keinen Frame auf. Mit der Messung wurden die HUD-Teile schneller: Ein Panel zeichnet seinen Schatten aus 4 statt 8 Ebenen, ein Inventarplatz besteht aus 7 statt rund 20 Flächen. Seit 5.0 werden Profit-Liste, Sidebar und Statusleiste nur ein paarmal pro Sekunde neu gesetzt und dazwischen fertig gezeichnet. Im Test (Software-Rendering) braucht das ganze HUD 0,9 statt 2,6 ms pro Frame, der Dragon Crash 1,0 statt 5,0 ms und Plinko 0,7 statt 2,2 ms; mit einer echten Grafikkarte ist es weniger.
 
+### Keine Ruckler beim ersten Mal
+
+Vieles kostet nur beim ersten Mal Zeit: Java liest eine Klasse, wenn sie gebraucht wird, die Grafikkarte übersetzt einen Shader, wenn mit ihm gezeichnet wird. Mitten im Spiel ist das ein Ruckler. Seit 6.7 erledigt die Mod das vorher und verteilt den Rest:
+
+- **Beim Start:** Klassen, Drop-Listen, Forge-Rezepte und das Album liest ein eigener Thread, der hinter allem anderen zurücksteht. Im Titelbild folgen die Shader der Filme und die Seiten des Menüs, je Bild ein Stück; nach rund zwei Sekunden ist alles bereit. Wer schneller in eine Welt geht oder die Ressourcenpakete neu lädt, bekommt die Shader im Spiel einzeln mit Pausen dazwischen.
+- **Menü:** Eine Seite entsteht erst, wenn du sie öffnest; die übrigen macht die Mod danach nebenbei, je Bild eine.
+- **Bilder:** Große Bildbögen gehen in Streifen zur Grafikkarte, höchstens 2,5 ms pro Bild, Item-Bilder höchstens 1 ms.
+- **Speichern:** Einstellungen, Profile, Pläne, Checklisten, Forge, Statistik und Album schreibt der Hintergrund-Thread, auch den Text dafür macht er.
+- **Bazaar-Preise:** Die Antwort (rund 4 MB, alle 10 Minuten) wird in einem Durchgang gelesen, statt dreimal ganz in den Speicher zu wandern: 3,5 statt 142 MB, die Java danach aufräumen muss.
+- **Item-Bilder** werden nur neu nachgeschlagen, wenn sich die Item-Liste oder die Ressourcenpakete ändern, statt alle drei Sekunden alle auf einmal.
+- **Items von Hypixel** (Bohrer mit jedem Block neu, volle Rucksäcke) liest die Mod, ohne ihre Daten zu kopieren.
+- **Profit-Tracker und Köpfe:** Der Tracker auf dem Bildschirm löste in jedem Bild interne Fehlermeldungen aus, die Java teuer zusammenbaut; eine Animation las die Daten ihres Kopfes in jedem Bild neu. Beides steht jetzt in einer Tabelle.
+
+Das längste Stück Arbeit der Mod am Haupt-Thread, gemessen ohne Grafikkarte, jeweils beim ersten Mal nach dem Spielstart (einzelne Messungen, ein paar Millisekunden Streuung):
+
+| | 6.6 | 6.7 |
+|---|---|---|
+| Menü zum ersten Mal öffnen | 206 ms | unter 6 ms |
+| Phönix-Singularität, Filmstart | 194 ms | 15 ms |
+| Phönix, kurzer Flug | 36 ms | 28 ms |
+| Revenant-Film | 30 ms | 14 ms |
+| Enderman-Film | 28 ms | 8 ms |
+| Forge-Seite | 18 ms | 12 ms |
+| Shard-Seite | 15 ms | 6 ms |
+| Cutscene | 15 ms | 12 ms |
+| Banner bei einem Drop | 13 ms | 5 ms |
+| Dragon Crash | 16 ms | 16 ms |
+
+Was beim Phönix und beim Crash bleibt, ist der Speicher für ihre großen Bilder, den ohne Grafikkarte der Prozessor anlegt.
+
+Nachmessen kann man das mit `-Drngdropfx.stutter=all` im Client-Test: Ein zweiter Thread sieht jede Millisekunde nach, was der Haupt-Thread gerade tut, und nennt die längsten Stücke der Mod mit der Stelle im Code (`StutterBench`, `StallWatch`). Dabei spielt ein nachgemachter Server mit: Bohrer, Rucksack, Chat, Aktionsleiste, Sidebar, Tab-Liste mit 80 Zeilen und Truhen.
+
 ## Shards
 
 Der Reiter **Shards** ist ein Shard-Lexikon zum Nachschlagen, keine Einstellung. Die Liste der 327 Shards mit Seltenheit, Bereich, Familie, Attribut, Werten, Effekt und Fundorten stammt aus dem Hypixel SkyBlock Wiki (Attributes/List, Dezember 2026), die Kopf-Texturen aus dem NotEnoughUpdates-REPO (MIT-Lizenz, Copyright (c) 2020 Moulberry), mitgeliefert als `assets/rngdropfx/shards.json`.
@@ -840,7 +872,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.6.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.7.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -851,7 +883,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.6.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.7.jar`.
 
 ### Bilder aus Blender
 
@@ -1077,7 +1109,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 538 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew test                 # 553 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 

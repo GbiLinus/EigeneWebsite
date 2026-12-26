@@ -66,12 +66,10 @@ public final class ItemImages {
 		}
 	}
 
-	/** What was found for one item name. Rebuilt when the item list or the resource packs change. */
-	private record Resolved(SkyblockItem item, String iconId, ItemStack stack, boolean packModel, int indexVersion,
-			long checkedAt) {
+	/** What was found for one item name. Found anew when the item list changes; see {@link #forget} for the resource packs. */
+	private record Resolved(SkyblockItem item, String iconId, ItemStack stack, boolean packModel, int indexVersion) {
 	}
 
-	private static final long RECHECK_NANOS = 3_000_000_000L;
 	private static final Map<String, Resolved> CACHE = new HashMap<>();
 
 	/** How many item names have a picture worked out right now; for the Performance tab. */
@@ -134,10 +132,9 @@ public final class ItemImages {
 
 	private static Resolved resolve(String itemName) {
 		String key = ItemNames.key(itemName);
-		long now = System.nanoTime();
 		int version = SkyblockItemIndex.version();
 		Resolved cached = CACHE.get(key);
-		if (cached != null && cached.indexVersion() == version && now - cached.checkedAt() < RECHECK_NANOS) {
+		if (cached != null && cached.indexVersion() == version) {
 			return cached;
 		}
 		if (SkyblockItemIndex.state() == SkyblockItemIndex.State.NOT_LOADED) {
@@ -172,7 +169,11 @@ public final class ItemImages {
 			// Without a model the item still carries its SkyBlock ID (see buildStack), so mods such
 			// as Catharsis, which FurfSky Reborn uses, can re-texture it in the "resource pack" mode.
 		}
-		Resolved resolved = new Resolved(item, iconId, stack, packModel, version, now);
+		Resolved resolved = new Resolved(item, iconId, stack, packModel, version);
+		if (stack != null && stack.isEmpty()) {
+			// Before the first world the game knows no items yet: look again next time.
+			return resolved;
+		}
 		if (CACHE.size() > 512) {
 			CACHE.clear();
 		}
@@ -274,7 +275,7 @@ public final class ItemImages {
 
 	/** A plain white block, to be coloured. */
 	public static Cube plainCube() {
-		return BlockFaces.cube(new ItemStack(Items.CONCRETE.white()));
+		return BlockFaces.cube(Stacks.of(Items.CONCRETE.white()));
 	}
 
 	/** A downloaded picture of an item. */
@@ -298,8 +299,13 @@ public final class ItemImages {
 
 	/** Forgets what was found, e.g. after resource packs or settings changed. */
 	public static void invalidate() {
-		CACHE.clear();
+		forget();
 		IconTextures.forgetFailed();
+	}
+
+	/** Looks up every item anew: the game has read its resource packs, which may have other models now. Render thread. */
+	public static void forget() {
+		CACHE.clear();
 	}
 
 	/** Builds an item that looks like the SkyBlock item, with the data Hypixel puts on it. */
@@ -308,7 +314,10 @@ public final class ItemImages {
 		if (base == null) {
 			base = Items.PAPER;
 		}
-		ItemStack stack = new ItemStack(base);
+		ItemStack stack = Stacks.of(base);
+		if (stack.isEmpty()) {
+			return stack;
+		}
 		if (withModel) {
 			Identifier model = Identifier.tryParse(item.itemModel());
 			if (model != null) {
@@ -319,13 +328,7 @@ public final class ItemImages {
 		data.putString("id", item.id());
 		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
 		if (!item.skin().isEmpty() && base == Items.PLAYER_HEAD) {
-			Multimap<String, Property> properties = LinkedHashMultimap.create();
-			properties.put("textures", item.signature().isEmpty()
-					? new Property("textures", unsignedSkin(item.skin()))
-					: new Property("textures", item.skin(), item.signature()));
-			UUID uuid = UUID.nameUUIDFromBytes(("rngdropfx:" + item.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-			GameProfile profile = new GameProfile(uuid, "rngdropfx", new PropertyMap(properties));
-			stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+			stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile(item)));
 		}
 		if (item.glowing()) {
 			stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
@@ -334,6 +337,25 @@ public final class ItemImages {
 			stack.set(DataComponents.DYED_COLOR, new DyedItemColor(item.color()));
 		}
 		return stack;
+	}
+
+	/** The owner of a head with this item's skin. */
+	private static GameProfile profile(SkyblockItem item) {
+		Multimap<String, Property> properties = LinkedHashMultimap.create();
+		properties.put("textures", item.signature().isEmpty()
+				? new Property("textures", unsignedSkin(item.skin()))
+				: new Property("textures", item.skin(), item.signature()));
+		UUID uuid = UUID.nameUUIDFromBytes(("rngdropfx:" + item.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		return new GameProfile(uuid, "rngdropfx", new PropertyMap(properties));
+	}
+
+	/** Makes the owner of a head once, so that Java has read what that takes before the first drop. Any thread. */
+	public static void warmUp() {
+		SkyblockItem head = HeadIcons.find("Grove Shard");
+		if (head != null) {
+			profile(head);
+			HeadIcons.skinHash(head.skin());
+		}
 	}
 
 	/**

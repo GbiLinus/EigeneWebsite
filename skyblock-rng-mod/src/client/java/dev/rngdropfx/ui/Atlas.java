@@ -46,6 +46,9 @@ public final class Atlas {
 	 * is calmer to look at and less work.
 	 */
 	private static final int SIZES = 3;
+	/** How long a frame may spend on handing a sheet to the graphics card, and how much goes over at once. */
+	private static final long UPLOAD_NANOS = 2_500_000L;
+	private static final int STRIP_BYTES = 1 << 20;
 
 	private static final Map<String, Page> PAGES = new HashMap<>();
 	private static final Map<String, Flipbook> BOOKS = new HashMap<>();
@@ -58,6 +61,7 @@ public final class Atlas {
 	private static final ExecutorService READER = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "RNG Drop FX pictures");
 		thread.setDaemon(true);
+		thread.setPriority(Thread.NORM_PRIORITY - 1);
 		return thread;
 	});
 
@@ -262,7 +266,7 @@ public final class Atlas {
 		READER.execute(job);
 	}
 
-	/** Hands sheets that were read to the graphics card (one per call) and takes back those not used for long. Render thread. */
+	/** Asks for the common sheet and takes back the sheets not used for long. Render thread. */
 	public static void tick() {
 		if (!started) {
 			started = true;
@@ -275,14 +279,23 @@ public final class Atlas {
 			warm = true;
 			Paint.warmUp();
 		}
-		boolean uploaded = false;
 		long now = System.nanoTime();
 		for (Page page : PAGES.values()) {
-			if (!uploaded && page.decoded != null) {
-				page.upload();
-				uploaded = true;
-			} else if (page != COMMON && page.setup != null && now - page.usedAt > (page.plate == null ? KEEP_NANOS : KEEP_PLATE_NANOS)) {
+			if (page != COMMON && page.setup != null && now - page.usedAt > (page.plate == null ? KEEP_NANOS : KEEP_PLATE_NANOS)) {
 				page.close();
+			}
+		}
+	}
+
+	/**
+	 * Hands the next bit of a sheet that was read to the graphics card. A big sheet has 80 MB: all of it at once would hold
+	 * up a frame, so it goes over in strips, for a short time in every frame. Render thread, once per frame.
+	 */
+	public static void frame() {
+		for (Page page : PAGES.values()) {
+			if (page.decoded != null) {
+				page.upload(System.nanoTime() + UPLOAD_NANOS);
+				return;
 			}
 		}
 	}
@@ -305,6 +318,9 @@ public final class Atlas {
 		private boolean halved;
 		/** The picture that was read, and after it the same picture at half and at a quarter of its size. */
 		private volatile NativeImage[] decoded;
+		/** How far the picture is on the graphics card: the size it is at, and the rows of that size that are there. */
+		private int sentSizes;
+		private int sentRows;
 		private volatile boolean reading;
 		private volatile boolean failed;
 		private GpuTexture texture;
@@ -403,22 +419,39 @@ public final class Atlas {
 			return sizes;
 		}
 
-		private void upload() {
+		/** Hands the picture to the graphics card, or as much of it as fits in until {@code deadline}; at least one strip. */
+		private void upload(long deadline) {
 			NativeImage[] sizes = decoded;
-			decoded = null;
 			if (sizes == null) {
 				return;
 			}
+			if (setup != null) {
+				release(sizes);
+				return;
+			}
 			try {
-				if (setup != null) {
+				var device = RenderSystem.getDevice();
+				if (texture == null) {
+					sentSizes = 0;
+					sentRows = 0;
+					texture = device.createTexture(() -> "RNG Drop FX " + name, USAGE, GpuFormat.RGBA8_UNORM, sizes[0].getWidth(), sizes[0].getHeight(), 1, sizes.length);
+				}
+				do {
+					NativeImage size = sizes[sentSizes];
+					int row = size.getWidth() * 4;
+					int rows = Math.min(size.getHeight() - sentRows, Math.max(1, STRIP_BYTES / row));
+					java.nio.ByteBuffer strip = org.lwjgl.system.MemoryUtil.memByteBuffer(size.getPointer() + (long) sentRows * row, rows * row);
+					device.createCommandEncoder().writeToTexture(texture, strip, sentSizes, 0, 0, sentRows, size.getWidth(), rows);
+					sentRows += rows;
+					if (sentRows >= size.getHeight()) {
+						sentRows = 0;
+						sentSizes++;
+					}
+				} while (sentSizes < sizes.length && System.nanoTime() < deadline);
+				if (sentSizes < sizes.length) {
 					return;
 				}
-				var device = RenderSystem.getDevice();
-				texture = device.createTexture(() -> "RNG Drop FX " + name, USAGE, GpuFormat.RGBA8_UNORM, sizes[0].getWidth(), sizes[0].getHeight(), 1, sizes.length);
 				view = device.createTextureView(texture);
-				for (int i = 0; i < sizes.length; i++) {
-					device.createCommandEncoder().writeToTexture(texture, sizes[i], i, 0, 0, 0);
-				}
 				setup = TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, sizes.length > 1));
 				usedAt = System.nanoTime();
 				if (wet) {
@@ -426,12 +459,23 @@ public final class Atlas {
 				}
 			} catch (RuntimeException e) {
 				failed = true;
+				if (texture != null && setup == null) {
+					texture.close();
+					texture = null;
+				}
 				RngDropFxClient.LOGGER.error("The baked picture sheet {} could not be used", name, e);
-			} finally {
+			}
+			release(sizes);
+		}
+
+		/** The picture is not needed in the memory any more. Giving back that much takes a moment, so another thread does it. */
+		private void release(NativeImage[] sizes) {
+			decoded = null;
+			READER.execute(() -> {
 				for (NativeImage size : sizes) {
 					size.close();
 				}
-			}
+			});
 		}
 
 		/** Counts as used now; false if it is not on the graphics card. */
@@ -461,7 +505,7 @@ public final class Atlas {
 					if (decoded == null) {
 						decoded = decode();
 					}
-					upload();
+					upload(Long.MAX_VALUE);
 				} catch (IOException | RuntimeException e) {
 					failed = true;
 					RngDropFxClient.LOGGER.error("The baked picture sheet {} could not be read", name, e);

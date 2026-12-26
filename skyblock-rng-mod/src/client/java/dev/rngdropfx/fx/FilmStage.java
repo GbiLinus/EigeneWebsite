@@ -224,6 +224,16 @@ public final class FilmStage {
 	/** What the graphics card said to each shader of the films when it was asked the first time. */
 	private static final Map<RenderPipeline, Boolean> WORKS = new IdentityHashMap<>();
 
+	/** The shaders of the stage itself, for {@link FilmWarmUp}. */
+	static List<RenderPipeline> shaders() {
+		return List.of(SHOW);
+	}
+
+	/** The game has read its resources and thrown the translated shaders away: the graphics card is asked again. */
+	static void forgetShaders() {
+		WORKS.clear();
+	}
+
 	/**
 	 * Whether the graphics card took these shaders. A pass whose shader it refused would leave its picture empty, and an
 	 * empty picture is a black one: the films leave such a pass out instead.

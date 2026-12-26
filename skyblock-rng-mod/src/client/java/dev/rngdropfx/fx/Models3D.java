@@ -1,5 +1,6 @@
 package dev.rngdropfx.fx;
 
+import dev.rngdropfx.items.Stacks;
 import org.joml.Matrix3x2f;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
@@ -40,6 +41,12 @@ final class Models3D {
 	private Models3D() {
 	}
 
+	/** Reads the classes of the Enderman without making one: a client that has not met one yet reads them at its first film. */
+	static void warmUp() {
+		EnderMan.class.getDeclaredClasses();
+		EnderMan.class.getDeclaredMethods();
+	}
+
 	/**
 	 * You as a render state, standing upright, lit fully and looking at the camera; null outside a
 	 * world. With an empty main hand you hold a diamond sword, so a swing always shows a blade.
@@ -60,7 +67,7 @@ final class Models3D {
 		}
 		reset(state);
 		if (player.getMainHandItem().isEmpty()) {
-			ItemStack sword = new ItemStack(tool);
+			ItemStack sword = Stacks.of(tool);
 			boolean right = state.mainArm != HumanoidArm.LEFT;
 			ItemStackRenderState hand = right ? state.rightHandItemState : state.leftHandItemState;
 			minecraft.getItemModelResolver().updateForLiving(hand, sword,

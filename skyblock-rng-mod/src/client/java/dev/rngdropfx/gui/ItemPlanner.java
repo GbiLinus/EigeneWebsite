@@ -15,6 +15,7 @@ import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.items.ItemUpgrades;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.profit.ProfitTable;
 import dev.rngdropfx.tools.CommandKeys;
 import dev.rngdropfx.tools.Enchants;
@@ -161,7 +162,7 @@ final class ItemPlanner extends Rows.Row {
 	}
 
 	private ItemStack typeIcon(String type) {
-		return typeIcons.computeIfAbsent(type, key -> new ItemStack(switch (key) {
+		return typeIcons.computeIfAbsent(type, key -> Stacks.of(switch (key) {
 			case "SWORD", "LONGSWORD" -> Items.DIAMOND_SWORD;
 			case "BOW" -> Items.BOW;
 			case "AXE" -> Items.DIAMOND_AXE;

@@ -16,20 +16,38 @@ public final class Ffmpeg {
 	private static String cachedFor;
 	private static Path cached;
 	private static long cachedAt;
+	private static boolean searching;
 
 	private Ffmpeg() {
 	}
 
-	/** The ffmpeg program: the configured path, or the first one in PATH; null if there is none. */
+	/**
+	 * The ffmpeg program: the configured path, or the first one in PATH; null if there is none, or it was not found yet.
+	 * The menu asks in every frame, and going through every folder in PATH takes a while: that happens in the background.
+	 */
 	public static synchronized Path find(String configured) {
 		String key = configured == null ? "" : configured.trim();
 		long now = System.currentTimeMillis();
 		if (key.equals(cachedFor) && now - cachedAt < 30_000L) {
 			return cached;
 		}
-		cachedFor = key;
-		cachedAt = now;
-		cached = search(key);
+		if (!key.equals(cachedFor)) {
+			cached = null;
+		}
+		if (!searching) {
+			searching = true;
+			Thread thread = new Thread(() -> {
+				Path found = search(key);
+				synchronized (Ffmpeg.class) {
+					cachedFor = key;
+					cached = found;
+					cachedAt = System.currentTimeMillis();
+					searching = false;
+				}
+			}, "RNG Drop FX ffmpeg search");
+			thread.setDaemon(true);
+			thread.start();
+		}
 		return cached;
 	}
 

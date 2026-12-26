@@ -30,11 +30,26 @@ public record TrackerId(Activity activity, String what) {
 		return what.isEmpty() ? activity.name() : activity.name() + "/" + what;
 	}
 
-	/** Reads a stored key; one that names nothing known gives null. */
+	private static final java.util.Map<String, java.util.Optional<TrackerId>> PARSED = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final int MOST_PARSED = 500;
+
+	/** Reads a stored key; one that names nothing known gives null. The tracker on the screen asks in every frame. */
 	public static TrackerId parse(String key) {
 		if (key == null || key.isBlank()) {
 			return null;
 		}
+		java.util.Optional<TrackerId> known = PARSED.get(key);
+		if (known == null) {
+			known = java.util.Optional.ofNullable(read(key));
+			if (PARSED.size() >= MOST_PARSED) {
+				PARSED.clear();
+			}
+			PARSED.put(key, known);
+		}
+		return known.orElse(null);
+	}
+
+	private static TrackerId read(String key) {
 		int slash = key.indexOf('/');
 		Activity activity;
 		try {

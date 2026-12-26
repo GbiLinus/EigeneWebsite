@@ -2,11 +2,9 @@ package dev.rngdropfx.tools;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +15,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.BackgroundWriter;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -127,13 +126,12 @@ public final class Checklists {
 	private static void save() {
 		version++;
 		Path path = path();
+		if (file == null) {
+			BackgroundWriter.write(path, GSON.toJson(data));
+			return;
+		}
 		try {
-			Files.createDirectories(path.getParent());
-			Path temp = path.resolveSibling(path.getFileName() + ".tmp");
-			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-				GSON.toJson(data, writer);
-			}
-			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+			BackgroundWriter.writeNow(path, GSON.toJson(data));
 		} catch (IOException e) {
 			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
 		}

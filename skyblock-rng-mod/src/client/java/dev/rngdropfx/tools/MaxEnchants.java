@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import dev.rngdropfx.chat.NameStyle;
 import dev.rngdropfx.compat.IconographicEnchants;
 import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.items.ItemData;
 import dev.rngdropfx.items.SkyblockItem;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.ui.Theme;
@@ -79,7 +80,7 @@ public final class MaxEnchants {
 		if (custom == null || custom.isEmpty()) {
 			return;
 		}
-		CompoundTag tag = custom.copyTag();
+		CompoundTag tag = ItemData.read(custom);
 		if (tag.getCompoundOrEmpty("enchantments").isEmpty()) {
 			return;
 		}

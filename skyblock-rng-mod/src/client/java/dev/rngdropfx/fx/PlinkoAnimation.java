@@ -14,6 +14,7 @@ import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemPrices;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.profit.ProfitTrackers;
@@ -526,11 +527,11 @@ final class PlinkoAnimation implements HudAnimation {
 
 	private static ItemStack fallbackStack(int ring) {
 		return switch (ring) {
-			case 0 -> new ItemStack(Items.NETHERITE_INGOT);
-			case 1 -> new ItemStack(Items.AMETHYST_SHARD);
-			case 2 -> new ItemStack(Items.LAPIS_LAZULI);
-			case 3 -> new ItemStack(Items.EMERALD);
-			default -> new ItemStack(Items.FLINT);
+			case 0 -> Stacks.of(Items.NETHERITE_INGOT);
+			case 1 -> Stacks.of(Items.AMETHYST_SHARD);
+			case 2 -> Stacks.of(Items.LAPIS_LAZULI);
+			case 3 -> Stacks.of(Items.EMERALD);
+			default -> Stacks.of(Items.FLINT);
 		};
 	}
 

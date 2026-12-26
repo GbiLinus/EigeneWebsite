@@ -15,6 +15,7 @@ import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
@@ -916,7 +917,7 @@ final class CrashAnimation implements HudAnimation {
 
 	private ItemStack summoningEye() {
 		if (summoningEye == null) {
-			summoningEye = new ItemStack(Items.ENDER_EYE);
+			summoningEye = Stacks.of(Items.ENDER_EYE);
 		}
 		return summoningEye;
 	}
@@ -1406,18 +1407,18 @@ final class CrashAnimation implements HudAnimation {
 
 	private static ItemStack fallbackStack(DragonLoot.Kind kind) {
 		return switch (kind) {
-			case PET_LEGENDARY, PET_EPIC -> new ItemStack(Items.DRAGON_HEAD);
-			case POWER_VII -> new ItemStack(Items.ENCHANTED_BOOK);
-			case PEARLESCENT_DYE -> new ItemStack(Items.BONE_MEAL);
-			case ASPECT_OF_THE_DRAGONS -> new ItemStack(Items.DIAMOND_SWORD);
-			case DRAGON_HORN -> new ItemStack(Items.GOAT_HORN);
-			case DRAGON_CLAW -> new ItemStack(Items.PRISMARINE_SHARD);
-			case DRAGON_SCALE -> new ItemStack(Items.PHANTOM_MEMBRANE);
-			case CHESTPLATE -> new ItemStack(Items.LEATHER_CHESTPLATE);
-			case LEGGINGS -> new ItemStack(Items.LEATHER_LEGGINGS);
-			case HELMET -> new ItemStack(Items.LEATHER_HELMET);
-			case BOOTS -> new ItemStack(Items.LEATHER_BOOTS);
-			case TRAVEL_SCROLL -> new ItemStack(Items.PAPER);
+			case PET_LEGENDARY, PET_EPIC -> Stacks.of(Items.DRAGON_HEAD);
+			case POWER_VII -> Stacks.of(Items.ENCHANTED_BOOK);
+			case PEARLESCENT_DYE -> Stacks.of(Items.BONE_MEAL);
+			case ASPECT_OF_THE_DRAGONS -> Stacks.of(Items.DIAMOND_SWORD);
+			case DRAGON_HORN -> Stacks.of(Items.GOAT_HORN);
+			case DRAGON_CLAW -> Stacks.of(Items.PRISMARINE_SHARD);
+			case DRAGON_SCALE -> Stacks.of(Items.PHANTOM_MEMBRANE);
+			case CHESTPLATE -> Stacks.of(Items.LEATHER_CHESTPLATE);
+			case LEGGINGS -> Stacks.of(Items.LEATHER_LEGGINGS);
+			case HELMET -> Stacks.of(Items.LEATHER_HELMET);
+			case BOOTS -> Stacks.of(Items.LEATHER_BOOTS);
+			case TRAVEL_SCROLL -> Stacks.of(Items.PAPER);
 		};
 	}
 }

@@ -10,6 +10,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.UiDraw;
@@ -33,18 +34,18 @@ final class SlotMachineAnimation implements HudAnimation {
 	}
 
 	private static final List<Symbol> POOL = List.of(
-			new Symbol("Necron's Handle", () -> new ItemStack(Items.STICK)),
-			new Symbol("Implosion", () -> new ItemStack(Items.PAPER)),
-			new Symbol("Shadow Warp", () -> new ItemStack(Items.PAPER)),
-			new Symbol("Wither Shield", () -> new ItemStack(Items.PAPER)),
-			new Symbol("Dark Claymore", () -> new ItemStack(Items.STONE_SWORD)),
-			new Symbol("Wither Catalyst", () -> new ItemStack(Items.NETHER_STAR)),
-			new Symbol("Precursor Gear", () -> new ItemStack(Items.CLOCK)),
-			new Symbol("Wither Blood", () -> new ItemStack(Items.REDSTONE)),
-			new Symbol("Recombobulator 3000", () -> new ItemStack(Items.COMPARATOR)),
-			new Symbol("Fifth Master Star", () -> new ItemStack(Items.NETHER_STAR)),
-			new Symbol("Giant's Sword", () -> new ItemStack(Items.IRON_SWORD)),
-			new Symbol("Auto Recombobulator 3000", () -> new ItemStack(Items.REPEATER)));
+			new Symbol("Necron's Handle", () -> Stacks.of(Items.STICK)),
+			new Symbol("Implosion", () -> Stacks.of(Items.PAPER)),
+			new Symbol("Shadow Warp", () -> Stacks.of(Items.PAPER)),
+			new Symbol("Wither Shield", () -> Stacks.of(Items.PAPER)),
+			new Symbol("Dark Claymore", () -> Stacks.of(Items.STONE_SWORD)),
+			new Symbol("Wither Catalyst", () -> Stacks.of(Items.NETHER_STAR)),
+			new Symbol("Precursor Gear", () -> Stacks.of(Items.CLOCK)),
+			new Symbol("Wither Blood", () -> Stacks.of(Items.REDSTONE)),
+			new Symbol("Recombobulator 3000", () -> Stacks.of(Items.COMPARATOR)),
+			new Symbol("Fifth Master Star", () -> Stacks.of(Items.NETHER_STAR)),
+			new Symbol("Giant's Sword", () -> Stacks.of(Items.IRON_SWORD)),
+			new Symbol("Auto Recombobulator 3000", () -> Stacks.of(Items.REPEATER)));
 
 	private static final String[] PARTS = {"INTRO", "PULL", "SPIN", "WIN", "REVEAL", "OUTRO"};
 	private static final int PULL = 1;
@@ -155,7 +156,7 @@ final class SlotMachineAnimation implements HudAnimation {
 		for (Symbol symbol : symbols) {
 			fallbacks.add(symbol.fallback().get());
 		}
-		skull = new ItemStack(Items.WITHER_SKELETON_SKULL);
+		skull = Stacks.of(Items.WITHER_SKELETON_SKULL);
 		if (RngConfig.get().sounds) {
 			SoundScheduler.playNow(minecraft, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2F, 0.5F);
 		}
@@ -332,7 +333,7 @@ final class SlotMachineAnimation implements HudAnimation {
 	}
 
 	private ItemStack targetFallback() {
-		return fallbacks.isEmpty() ? new ItemStack(Items.WITHER_SKELETON_SKULL) : fallbacks.get(reels.target());
+		return fallbacks.isEmpty() ? Stacks.of(Items.WITHER_SKELETON_SKULL) : fallbacks.get(reels.target());
 	}
 
 	private static int round(float value) {

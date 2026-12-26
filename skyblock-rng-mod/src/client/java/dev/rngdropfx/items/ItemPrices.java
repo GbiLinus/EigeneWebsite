@@ -1,6 +1,9 @@
 package dev.rngdropfx.items;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -17,6 +20,8 @@ import java.util.regex.Pattern;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
@@ -96,6 +101,7 @@ public final class ItemPrices {
 	private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "RNG Drop FX prices");
 		thread.setDaemon(true);
+		thread.setPriority(Thread.NORM_PRIORITY - 1);
 		return thread;
 	});
 	private static final Map<String, Entry> BY_NAME = new ConcurrentHashMap<>();
@@ -211,11 +217,10 @@ public final class ItemPrices {
 			return bazaar;
 		}
 		try {
-			byte[] body = Net.get(BAZAAR_URL);
-			String json = new String(body, StandardCharsets.UTF_8);
-			bazaar = parseBazaar(json);
-			bazaarInstaSell = parseBazaarInstaSell(json);
-			bazaarPerDay = parseBazaarPerDay(json);
+			Bazaar found = readBazaar(new InputStreamReader(new ByteArrayInputStream(Net.get(BAZAAR_URL)), StandardCharsets.UTF_8));
+			bazaar = found.prices();
+			bazaarInstaSell = found.instaSell();
+			bazaarPerDay = found.perDay();
 			bazaarAt = now;
 		} catch (IOException | RuntimeException e) {
 			bazaarFailedAt = now;
@@ -224,58 +229,81 @@ public final class ItemPrices {
 		return bazaar;
 	}
 
-	/** Bazaar product ID → price to buy one instantly (or, without sell offers, to sell one). */
-	static Map<String, Double> parseBazaar(String json) {
-		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		if (!root.has("success") || !root.get("success").getAsBoolean() || !root.has("products")) {
+	/**
+	 * What the mod keeps of the Bazaar, by product ID.
+	 *
+	 * @param prices    the price to buy one instantly (or, without sell offers, to sell one)
+	 * @param instaSell what one brings when sold instantly; products nobody buys are left out
+	 * @param perDay    how many a day are bought instantly (from sell orders) and sold instantly (to buy orders)
+	 */
+	record Bazaar(Map<String, Double> prices, Map<String, Double> instaSell, Map<String, double[]> perDay) {
+	}
+
+	/**
+	 * Reads the Bazaar's answer in one go and keeps nothing else of it: it is several megabytes long, nearly all of it single
+	 * orders. As a whole in the memory it took more than a hundred, every ten minutes, and the game stood still while Java
+	 * cleaned them up.
+	 */
+	static Bazaar readBazaar(Reader answer) throws IOException {
+		Bazaar found = new Bazaar(new HashMap<>(), new HashMap<>(), new HashMap<>());
+		boolean success = false;
+		boolean products = false;
+		JsonReader json = new JsonReader(answer);
+		json.beginObject();
+		while (json.hasNext()) {
+			switch (json.nextName()) {
+				case "success" -> success = json.nextBoolean();
+				case "products" -> {
+					products = true;
+					json.beginObject();
+					while (json.hasNext()) {
+						readProduct(json, json.nextName(), found);
+					}
+					json.endObject();
+				}
+				default -> json.skipValue();
+			}
+		}
+		json.endObject();
+		if (!success || !products) {
 			throw new IllegalStateException("The Bazaar answered without products");
 		}
-		Map<String, Double> prices = new HashMap<>();
-		for (Map.Entry<String, JsonElement> product : root.getAsJsonObject("products").entrySet()) {
-			JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
-			if (status == null) {
+		return found;
+	}
+
+	private static void readProduct(JsonReader json, String id, Bazaar found) throws IOException {
+		json.beginObject();
+		while (json.hasNext()) {
+			if (!json.nextName().equals("quick_status") || json.peek() != JsonToken.BEGIN_OBJECT) {
+				json.skipValue();
 				continue;
 			}
-			double buy = status.has("buyPrice") ? status.get("buyPrice").getAsDouble() : 0.0;
-			double sell = status.has("sellPrice") ? status.get("sellPrice").getAsDouble() : 0.0;
-			double price = buy > 0.0 ? buy : sell;
-			if (price > 0.0) {
-				prices.put(product.getKey(), price);
+			double buy = 0.0;
+			double sell = 0.0;
+			double bought = -1.0;
+			double sold = -1.0;
+			json.beginObject();
+			while (json.hasNext()) {
+				switch (json.nextName()) {
+					case "buyPrice" -> buy = json.nextDouble();
+					case "sellPrice" -> sell = json.nextDouble();
+					case "buyMovingWeek" -> bought = json.nextDouble();
+					case "sellMovingWeek" -> sold = json.nextDouble();
+					default -> json.skipValue();
+				}
+			}
+			json.endObject();
+			if (buy > 0.0 || sell > 0.0) {
+				found.prices().put(id, buy > 0.0 ? buy : sell);
+			}
+			if (sell > 0.0) {
+				found.instaSell().put(id, sell);
+			}
+			if (bought >= 0.0 && sold >= 0.0) {
+				found.perDay().put(id, new double[] {bought / 7.0, sold / 7.0});
 			}
 		}
-		return prices;
-	}
-
-	/** Bazaar product ID → what one brings when sold instantly; products nobody buys are left out. */
-	static Map<String, Double> parseBazaarInstaSell(String json) {
-		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		Map<String, Double> prices = new HashMap<>();
-		if (!root.has("products")) {
-			return prices;
-		}
-		for (Map.Entry<String, JsonElement> product : root.getAsJsonObject("products").entrySet()) {
-			JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
-			if (status != null && status.has("sellPrice") && status.get("sellPrice").getAsDouble() > 0.0) {
-				prices.put(product.getKey(), status.get("sellPrice").getAsDouble());
-			}
-		}
-		return prices;
-	}
-
-	/** Bazaar product ID → how many a day are bought instantly (from sell orders) and sold instantly (to buy orders). */
-	static Map<String, double[]> parseBazaarPerDay(String json) {
-		JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-		Map<String, double[]> amounts = new HashMap<>();
-		if (!root.has("products")) {
-			return amounts;
-		}
-		for (Map.Entry<String, JsonElement> product : root.getAsJsonObject("products").entrySet()) {
-			JsonObject status = product.getValue().getAsJsonObject().getAsJsonObject("quick_status");
-			if (status != null && status.has("buyMovingWeek") && status.has("sellMovingWeek")) {
-				amounts.put(product.getKey(), new double[] {status.get("buyMovingWeek").getAsDouble() / 7.0, status.get("sellMovingWeek").getAsDouble() / 7.0});
-			}
-		}
-		return amounts;
+		json.endObject();
 	}
 
 	/**

@@ -2,7 +2,6 @@ package dev.rngdropfx.config;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -839,6 +838,8 @@ public final class RngConfig {
 	 */
 	public static List<String> load() {
 		List<String> problems = new ArrayList<>();
+		// What was saved a moment ago may still be on its way to the disk.
+		BackgroundWriter.flush(2000L);
 		Path path = path();
 		RngConfig loaded = null;
 		boolean writeBack = true;
@@ -895,22 +896,10 @@ public final class RngConfig {
 		repair();
 	}
 
-	/** Writes the settings into the config folder and, while sharing is on, into the shared folder. */
+	/** Writes the settings into the config folder and, while sharing is on, into the shared folder; both on the writer's thread. */
 	public static void save() {
-		Path path = path();
 		instance.savedAt = System.currentTimeMillis();
-		try {
-			Files.createDirectories(path.getParent());
-			Path temp = path.resolveSibling(FILE_NAME + ".tmp");
-			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-				GSON.toJson(instance, writer);
-			}
-			Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
-			return;
-		}
-		SharedStore.mirror(path, instance.sharedSettings);
+		SharedStore.save(path(), GSON.toJson(instance), instance.sharedSettings);
 	}
 
 	/** Replaces nulls left by a hand-edited file and adds new categories. */

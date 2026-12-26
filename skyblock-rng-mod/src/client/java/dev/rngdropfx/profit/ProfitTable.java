@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.rngdropfx.items.ItemPrices;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.DrawList;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -119,7 +120,7 @@ public final class ProfitTable {
 		int accent = tracker != null ? tracker.color() : Theme.accent();
 		int cursor = 4;
 		// Header: icon, name, the tracker's clock and the time of day.
-		ItemStack icon = new ItemStack(tracker != null ? tracker.icon() : Items.GOLD_INGOT);
+		ItemStack icon = Stacks.of(tracker != null ? tracker.icon() : Items.GOLD_INGOT);
 		list.item(icon, 5.0F, cursor + 1.0F, 0.75F);
 		String name = !title.isBlank() ? title : tracker != null ? tracker.title() : tr("rngdropfx.profit.custom");
 		String clock = (running ? "▶ " : "❚❚ ") + duration(session.activeMs);

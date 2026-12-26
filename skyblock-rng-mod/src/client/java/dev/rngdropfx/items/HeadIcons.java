@@ -24,6 +24,9 @@ import dev.rngdropfx.RngDropFxClient;
  * skin on Mojang's texture server.
  */
 public final class HeadIcons {
+	/** The hashes of the skins seen so far, by their texture data. */
+	private static final Map<String, String> HASHES = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final int MOST_HASHES = 1000;
 	/** "Lvl 100] ", "[Lvl 1] ": the level in front of a pet's name. */
 	private static final Pattern LEVEL = Pattern.compile("^\\[?Lvl \\d+\\]\\s*", Pattern.CASE_INSENSITIVE);
 	private static final Pattern RARITY = Pattern.compile("^(?:common|uncommon|rare|epic|legendary|mythic)\\s+", Pattern.CASE_INSENSITIVE);
@@ -114,6 +117,19 @@ public final class HeadIcons {
 		if (skinBase64 == null || skinBase64.isEmpty()) {
 			return "";
 		}
+		// An animation asks in every frame for the head it shows.
+		String known = HASHES.get(skinBase64);
+		if (known == null) {
+			known = readHash(skinBase64);
+			if (HASHES.size() >= MOST_HASHES) {
+				HASHES.clear();
+			}
+			HASHES.put(skinBase64, known);
+		}
+		return known;
+	}
+
+	private static String readHash(String skinBase64) {
 		try {
 			String json = new String(Base64.getDecoder().decode(skinBase64.trim()), StandardCharsets.UTF_8);
 			JsonObject skin = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("textures").getAsJsonObject("SKIN");

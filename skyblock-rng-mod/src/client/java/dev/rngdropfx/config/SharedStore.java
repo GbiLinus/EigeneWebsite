@@ -228,6 +228,17 @@ public final class SharedStore {
 		}
 	}
 
+	/**
+	 * Writes a file of the config folder and, if {@code share}, its shared copy. Both happen on the writer's thread: a
+	 * settings menu that closes or a plan that follows the held item must not wait for the disk.
+	 */
+	public static void save(Path local, String text, boolean share) {
+		BackgroundWriter.run(() -> {
+			BackgroundWriter.writeNow(local, text);
+			mirror(local, share);
+		});
+	}
+
 	static void mirror(Path local, Path sharedDir) throws IOException {
 		if (!Files.isRegularFile(local)) {
 			return;

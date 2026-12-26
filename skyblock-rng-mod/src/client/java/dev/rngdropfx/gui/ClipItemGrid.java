@@ -14,6 +14,7 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.detect.ItemDatabase;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.stats.Trophies;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
@@ -57,7 +58,7 @@ final class ClipItemGrid extends Rows.Row {
 
 	private static List<Group> groups() {
 		List<Group> groups = new ArrayList<>();
-		groups.add(new Group(new ItemStack(Items.TOTEM_OF_UNDYING), Component.translatable("rngdropfx.menu.clip_items.yours").getString(),
+		groups.add(new Group(Stacks.of(Items.TOTEM_OF_UNDYING), Component.translatable("rngdropfx.menu.clip_items.yours").getString(),
 				ClipItemGrid::yourDrops));
 		for (DropCategory category : DropCategory.values()) {
 			List<Item> items = new ArrayList<>();

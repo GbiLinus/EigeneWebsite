@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.DrawList;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
@@ -398,7 +399,7 @@ public final class SidebarHud {
 				int x = PAD;
 				Kind kind = line.kind();
 				if (kind.icon != null) {
-					list.item(new ItemStack(kind.icon.get()), x, y - 1, 0.5625F);
+					list.item(Stacks.of(kind.icon.get()), x, y - 1, 0.5625F);
 				}
 				x += ICON;
 				String[] pair = kind == Kind.OTHER || kind == Kind.LOCATION || kind == Kind.TIME || kind == Kind.DATE ? null : labelValue(line.plain());

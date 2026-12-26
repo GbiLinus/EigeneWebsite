@@ -17,6 +17,7 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.PriceTag;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.ItemPrices;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.stats.Trophies;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
@@ -388,14 +389,14 @@ final class TrophyShelf extends Rows.Row {
 
 	private static ItemStack fallback(Trophies.Trophy trophy) {
 		if (trophy.manual) {
-			return new ItemStack(Items.ENDER_EYE);
+			return Stacks.of(Items.ENDER_EYE);
 		}
 		for (DropCategory category : DropCategory.values()) {
 			if (category.name().equals(trophy.category)) {
 				return category.icon();
 			}
 		}
-		return new ItemStack(Items.CHEST);
+		return Stacks.of(Items.CHEST);
 	}
 
 	/** Day and time, the year only if it is not this year: "16.12. 09:41" or "Dec 16, 09:41". */

@@ -9,6 +9,7 @@
 		"CameraMixin",
 		"ClientLanguageMixin",
 		"ClientPacketListenerMixin",
+		"CustomDataAccessor",
 		"GameRendererMixin",
 		"GuiGraphicsExtractorMixin",
 		"GuiRenderStateMixin",

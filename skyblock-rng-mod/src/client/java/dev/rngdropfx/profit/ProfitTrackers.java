@@ -33,6 +33,7 @@ import dev.rngdropfx.config.SharedStore;
 import dev.rngdropfx.detect.AreaDetector;
 import dev.rngdropfx.detect.CheckReport;
 import dev.rngdropfx.detect.DropCategory;
+import dev.rngdropfx.items.ItemData;
 import dev.rngdropfx.items.ItemNames;
 import dev.rngdropfx.items.ItemPrices;
 import dev.rngdropfx.items.SkyblockItem;
@@ -488,7 +489,7 @@ public final class ProfitTrackers {
 				int count = custom == null ? 0 : stack.getCount();
 				if (custom != data[slot]) {
 					data[slot] = custom;
-					String id = custom == null || GEAR.isOwn(custom.copyTag(), System.currentTimeMillis()) ? "" : skyblockId(stack);
+					String id = custom == null || GEAR.isOwn(ItemData.read(custom), System.currentTimeMillis()) ? "" : skyblockId(stack);
 					changed |= !id.equals(ids[slot]);
 					ids[slot] = id;
 				}
@@ -526,7 +527,7 @@ public final class ProfitTrackers {
 			if (custom != menuData[i]) {
 				menuData[i] = custom;
 				if (custom != null) {
-					GEAR.seenInMenu(custom.copyTag());
+					GEAR.seenInMenu(ItemData.read(custom));
 				}
 			}
 		}
@@ -689,7 +690,7 @@ public final class ProfitTrackers {
 	 */
 	static String skyblockId(ItemStack stack) {
 		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
-		return custom == null || custom.isEmpty() ? "" : marketId(custom.copyTag());
+		return custom == null || custom.isEmpty() ? "" : marketId(ItemData.read(custom));
 	}
 
 	static String marketId(CompoundTag tag) {

@@ -2,11 +2,9 @@ package dev.rngdropfx.config;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,19 +80,14 @@ public final class SettingsProfiles {
 	private static void save() {
 		Path path = path();
 		data.savedAt = System.currentTimeMillis();
-		try {
-			Files.createDirectories(path.getParent());
-			Path temp = path.resolveSibling(path.getFileName() + ".tmp");
-			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-				GSON.toJson(data, writer);
-			}
-			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
+		if (file == null) {
+			SharedStore.save(path, GSON.toJson(data), sharing());
 			return;
 		}
-		if (file == null) {
-			SharedStore.mirror(path, sharing());
+		try {
+			BackgroundWriter.writeNow(path, GSON.toJson(data));
+		} catch (IOException e) {
+			RngDropFxClient.LOGGER.error("Could not save {}", path, e);
 		}
 	}
 

@@ -8,6 +8,7 @@ import java.util.Map;
 
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.Shards;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -227,7 +228,7 @@ final class ShardBrowser extends Rows.Row {
 		entryBoxes.clear();
 		entryIds.clear();
 		int rowY = statusY + 12;
-		ItemStack fallback = new ItemStack(Items.PRISMARINE_SHARD);
+		ItemStack fallback = Stacks.of(Items.PRISMARINE_SHARD);
 		for (Shards.Shard shard : shards) {
 			int height = entryHeight(font, shard);
 			if (rowY < ui.height && rowY + height > 0) {

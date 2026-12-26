@@ -16,11 +16,12 @@ final class Net {
 	static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
 		Thread thread = new Thread(runnable, "RNG Drop FX downloader");
 		thread.setDaemon(true);
+		thread.setPriority(Thread.NORM_PRIORITY - 1);
 		return thread;
 	});
 
 	/** No personal data is sent: only this generic name identifies the client. */
-	private static final String USER_AGENT = "RNG-Drop-FX-Minecraft-Mod/6.6";
+	private static final String USER_AGENT = "RNG-Drop-FX-Minecraft-Mod/6.7";
 	private static final long MAX_BYTES = 16L * 1024L * 1024L;
 
 	private static HttpClient client;

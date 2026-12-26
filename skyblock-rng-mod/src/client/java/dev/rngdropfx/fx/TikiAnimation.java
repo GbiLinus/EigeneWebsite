@@ -9,6 +9,7 @@ import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.WikiTiki;
 import dev.rngdropfx.fx.Boxes3D.Basis;
 import dev.rngdropfx.items.ItemImages;
+import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Atlas;
 import dev.rngdropfx.ui.Paint;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -88,8 +90,7 @@ final class TikiAnimation implements HudAnimation {
 	private static final Atlas.Sprite STREAK = Atlas.sprite("streak");
 	private static final Atlas.Flipbook SMOKE = Atlas.book("smoke");
 
-	private static final ItemStack[] ROW_FALLBACKS = {new ItemStack(Items.BOOK), new ItemStack(Items.HEART_OF_THE_SEA),
-			new ItemStack(Items.CARVED_PUMPKIN), new ItemStack(Items.PRISMARINE_CRYSTALS)};
+	private static final Item[] ROW_FALLBACKS = {Items.BOOK, Items.HEART_OF_THE_SEA, Items.CARVED_PUMPKIN, Items.PRISMARINE_CRYSTALS};
 
 	private final DropEvent event;
 	private final int dropNumber;
@@ -1498,7 +1499,7 @@ final class TikiAnimation implements HudAnimation {
 				if (got) {
 					Shapes.halo(graphics, x, y, 13.0F * pop, FxMath.argb(0.35F, eyes()));
 				}
-				ItemImages.draw(graphics, WikiTiki.row(r), ROW_FALLBACKS[r], x, y, 11.0F * pop);
+				ItemImages.draw(graphics, WikiTiki.row(r), Stacks.of(ROW_FALLBACKS[r]), x, y, 11.0F * pop);
 				if (!got) {
 					Shapes.disc(graphics, x, y, 8.4F, FxMath.argb(now ? 0.15F : 0.55F, 0x0C0C12));
 				}
