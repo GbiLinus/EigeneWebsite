@@ -1,0 +1,23 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.rngdropfx.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AbstractContainerScreenAccessor",
+		"AbstractContainerScreenMixin",
+		"CameraMixin",
+		"ClientLanguageMixin",
+		"ClientPacketListenerMixin",
+		"CustomDataAccessor",
+		"GameRendererMixin",
+		"GuiGraphicsExtractorMixin",
+		"GuiRenderStateMixin",
+		"MinecraftMixin",
+		"PlayerTabOverlayMixin",
+		"ScreenEffectRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

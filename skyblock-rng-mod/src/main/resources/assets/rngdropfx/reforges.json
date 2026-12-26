@@ -1,0 +1,617 @@
+{
+ "source": "Hypixel SkyBlock Wiki (hypixelskyblock.minecraft.wiki, CC BY-SA 4.0), read in December 2026: Module:Reforge/Data and the guides on reforging and maxing items",
+ "groups": {
+  "sword": [
+   {
+    "name": "Withered",
+    "stone": "WITHER_BLOOD",
+    "key": "withered",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Fabled",
+    "stone": "DRAGON_CLAW",
+    "key": "fabled",
+    "tier": "RARE"
+   },
+   {
+    "name": "Heroic",
+    "key": "heroic"
+   },
+   {
+    "name": "Suspicious",
+    "stone": "SUSPICIOUS_VIAL",
+    "key": "suspicious",
+    "tier": "RARE"
+   },
+   {
+    "name": "Dirty",
+    "stone": "DIRT_BOTTLE",
+    "key": "dirty",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Fanged",
+    "stone": "FULL_JAW_FANGING_KIT",
+    "key": "fanged",
+    "tier": "RARE"
+   },
+   {
+    "name": "Gilded",
+    "stone": "MIDAS_JEWEL",
+    "key": "gilded",
+    "tier": "LEGENDARY"
+   },
+   {
+    "name": "Coldfused",
+    "stone": "ENTROPY_SUPPRESSOR",
+    "key": "coldfusion",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Bulky",
+    "stone": "BULKY_STONE",
+    "key": "bulky",
+    "tier": "RARE"
+   },
+   {
+    "name": "Slippery",
+    "stone": "BLADE_OIL",
+    "key": "slippery",
+    "tier": "RARE"
+   },
+   {
+    "name": "Polished",
+    "stone": "CROSSGUARD_POLISH",
+    "key": "polished",
+    "tier": "RARE"
+   },
+   {
+    "name": "Warped",
+    "stone": "AOTE_STONE",
+    "key": "aote_stone",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Jerry's",
+    "stone": "JERRY_STONE",
+    "key": "jerry_stone",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Spicy",
+    "key": "spicy"
+   },
+   {
+    "name": "Sharp",
+    "key": "sharp"
+   },
+   {
+    "name": "Legendary",
+    "key": "legendary"
+   },
+   {
+    "name": "Fast",
+    "key": "fast"
+   }
+  ],
+  "bow": [
+   {
+    "name": "Spiritual",
+    "stone": "SPIRIT_DECOY",
+    "key": "spiritual",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Precise",
+    "stone": "OPTICAL_LENS",
+    "key": "precise",
+    "tier": "RARE"
+   },
+   {
+    "name": "Headstrong",
+    "stone": "SALMON_OPAL",
+    "key": "headstrong",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Tangled",
+    "stone": "GORDIAN_KNOT",
+    "key": "tangled",
+    "tier": "RARE"
+   },
+   {
+    "name": "Unreal",
+    "key": "unreal"
+   },
+   {
+    "name": "Hasty",
+    "key": "hasty"
+   },
+   {
+    "name": "Deadly",
+    "key": "deadly"
+   }
+  ],
+  "armor": [
+   {
+    "name": "Ancient",
+    "stone": "PRECURSOR_GEAR",
+    "key": "ancient",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Necrotic",
+    "stone": "NECROMANCER_BROOCH",
+    "key": "necrotic",
+    "tier": "RARE"
+   },
+   {
+    "name": "Loving",
+    "stone": "RED_SCARF",
+    "key": "loving",
+    "tier": "RARE"
+   },
+   {
+    "name": "Renowned",
+    "stone": "DRAGON_HORN",
+    "key": "renowned",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Giant",
+    "stone": "GIANT_TOOTH",
+    "key": "giant",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Reinforced",
+    "stone": "RARE_DIAMOND",
+    "key": "reinforced",
+    "tier": "RARE"
+   },
+   {
+    "name": "Perfect",
+    "stone": "DIAMOND_ATOM",
+    "key": "perfect",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Spiked",
+    "stone": "DRAGON_SCALE",
+    "key": "spiked",
+    "tier": "RARE"
+   },
+   {
+    "name": "Cubic",
+    "stone": "MOLTEN_CUBE",
+    "key": "cubic",
+    "tier": "RARE"
+   },
+   {
+    "name": "Hyper",
+    "stone": "ENDSTONE_GEODE",
+    "key": "warped",
+    "tier": "RARE"
+   },
+   {
+    "name": "Submerged",
+    "stone": "DEEP_SEA_ORB",
+    "key": "submerged",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Festive",
+    "stone": "FROZEN_BAUBLE",
+    "key": "festive",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Jaded",
+    "stone": "JADERALD",
+    "key": "jaded",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Mossy",
+    "stone": "OVERGROWN_GRASS",
+    "key": "mossy",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Bustling",
+    "stone": "SKYMART_BROCHURE",
+    "key": "bustling",
+    "tier": "COMMON"
+   },
+   {
+    "name": "Groovy",
+    "stone": "MANGROVE_GEM",
+    "key": "groovy",
+    "tier": "RARE"
+   },
+   {
+    "name": "Undead",
+    "stone": "PREMIUM_FLESH",
+    "key": "undead",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Empowered",
+    "stone": "SADAN_BROOCH",
+    "key": "empowered",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Calcified",
+    "stone": "CALCIFIED_HEART",
+    "key": "calcified",
+    "tier": "RARE"
+   },
+   {
+    "name": "Mantid",
+    "stone": "MANTID_CLAW",
+    "key": "mantid",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Sunny",
+    "stone": "SUNSTONE",
+    "key": "sunny",
+    "tier": "RARE"
+   },
+   {
+    "name": "Slimy",
+    "stone": "SLIMERALD",
+    "key": "slimy",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Geometric",
+    "stone": "GEOMETRIC_ODDITY",
+    "key": "geometric",
+    "tier": "RARE"
+   },
+   {
+    "name": "Dimensional",
+    "stone": "TITANIUM_TESSERACT",
+    "key": "dimensional",
+    "tier": "RARE"
+   },
+   {
+    "name": "Ridiculous",
+    "stone": "RED_NOSE",
+    "key": "ridiculous",
+    "tier": "RARE"
+   },
+   {
+    "name": "Candied",
+    "stone": "CANDY_CORN",
+    "key": "candied",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Fierce",
+    "key": "fierce"
+   },
+   {
+    "name": "Wise",
+    "key": "wise"
+   },
+   {
+    "name": "Titanic",
+    "key": "titanic"
+   }
+  ],
+  "mining": [
+   {
+    "name": "Auspicious",
+    "stone": "ROCK_GEMSTONE",
+    "key": "auspicious",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Heated",
+    "stone": "HOT_STUFF",
+    "key": "heated",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Fleet",
+    "stone": "DIAMONITE",
+    "key": "fleet",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Ambered",
+    "stone": "AMBER_MATERIAL",
+    "key": "ambered",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Stellar",
+    "stone": "PETRIFIED_STARFALL",
+    "key": "stellar",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Mithraic",
+    "stone": "PURE_MITHRIL",
+    "key": "mithraic",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Lustrous",
+    "stone": "GLEAMING_CRYSTAL",
+    "key": "lustrous",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Glacial",
+    "stone": "FRIGID_HUSK",
+    "key": "glacial",
+    "tier": "LEGENDARY"
+   },
+   {
+    "name": "Fruitful",
+    "stone": "ONYX",
+    "key": "fruitful",
+    "tier": "COMMON"
+   },
+   {
+    "name": "Magnetic",
+    "stone": "LAPIS_CRYSTAL",
+    "key": "magnetic",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Refined",
+    "stone": "REFINED_AMBER",
+    "key": "refined",
+    "tier": "RARE"
+   },
+   {
+    "name": "Scraped",
+    "stone": "POCKET_ICEBERG",
+    "key": "scraped",
+    "tier": "RARE"
+   },
+   {
+    "name": "Lively",
+    "stone": "LIVING_ALLOY",
+    "key": "lively",
+    "tier": "UNCOMMON"
+   }
+  ],
+  "farming": [
+   {
+    "name": "Blessed",
+    "stone": "BLESSED_FRUIT",
+    "key": "blessed",
+    "tier": "RARE"
+   },
+   {
+    "name": "Bountiful",
+    "stone": "GOLDEN_BALL",
+    "key": "bountiful",
+    "tier": "LEGENDARY"
+   },
+   {
+    "name": "Overpriced",
+    "stone": "OVERPRICED_DRINK",
+    "key": "overpriced",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Deep Fried",
+    "stone": "HASHBROWN",
+    "key": "deep_fried",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Earthy",
+    "stone": "LARGE_WALNUT",
+    "key": "earthy",
+    "tier": "UNCOMMON"
+   }
+  ],
+  "foraging": [
+   {
+    "name": "Moonglade",
+    "stone": "MOONGLADE_JEWEL",
+    "key": "moonglade",
+    "tier": "RARE"
+   },
+   {
+    "name": "Moil",
+    "stone": "MOIL_LOG",
+    "key": "moil",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Toil",
+    "stone": "TOIL_LOG",
+    "key": "toil",
+    "tier": "RARE"
+   }
+  ],
+  "vacuum": [
+   {
+    "name": "Beady",
+    "stone": "BEADY_EYES",
+    "key": "beady",
+    "tier": "RARE"
+   },
+   {
+    "name": "Buzzing",
+    "stone": "CLIPPED_WINGS",
+    "key": "buzzing",
+    "tier": "RARE"
+   }
+  ],
+  "rod": [
+   {
+    "name": "Pitchin'",
+    "stone": "PITCHIN_KOI",
+    "key": "pitchin",
+    "tier": "RARE"
+   },
+   {
+    "name": "Chomp",
+    "stone": "KUUDRA_MANDIBLE",
+    "key": "chomp",
+    "tier": "LEGENDARY"
+   },
+   {
+    "name": "Treacherous",
+    "stone": "RUSTY_ANCHOR",
+    "key": "treacherous",
+    "tier": "RARE"
+   },
+   {
+    "name": "Lucky",
+    "stone": "LUCKY_DICE",
+    "key": "lucky",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Salty",
+    "stone": "SALT_CUBE",
+    "key": "salty",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Stiff",
+    "stone": "HARDENED_WOOD",
+    "key": "stiff",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Trashy",
+    "stone": "OVERFLOWING_TRASH_CAN",
+    "key": "trashy",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Knowledgeable",
+    "stone": "WATERMENS_ENCYCLOPEDIA",
+    "key": "knowledgeable",
+    "tier": "RARE"
+   }
+  ],
+  "equipment": [
+   {
+    "name": "Strengthened",
+    "stone": "SEARING_STONE",
+    "key": "strengthened",
+    "tier": "RARE"
+   },
+   {
+    "name": "Glistening",
+    "stone": "SHINY_PRISM",
+    "key": "glistening",
+    "tier": "RARE"
+   },
+   {
+    "name": "Waxed",
+    "stone": "BLAZE_WAX",
+    "key": "waxed",
+    "tier": "RARE"
+   },
+   {
+    "name": "Fortified",
+    "stone": "METEOR_SHARD",
+    "key": "fortified",
+    "tier": "RARE"
+   },
+   {
+    "name": "Blood-Soaked",
+    "stone": "PRESUMED_GALLON_OF_RED_PAINT",
+    "key": "blood_soaked",
+    "tier": "RARE"
+   },
+   {
+    "name": "Royal",
+    "stone": "DWARVEN_TREASURE",
+    "key": "royal",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Blazing",
+    "stone": "BLAZEN_SPHERE",
+    "key": "blazing",
+    "tier": "RARE"
+   },
+   {
+    "name": "Oxidizing",
+    "stone": "OXIDIZING_SUBSTANCE",
+    "key": "oxidizing",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Blooming",
+    "stone": "FLOWERING_BOUQUET",
+    "key": "blooming",
+    "tier": "RARE"
+   },
+   {
+    "name": "Rooted",
+    "stone": "BURROWING_SPORES",
+    "key": "rooted",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Thorny",
+    "stone": "BLOOMING_THORNS",
+    "key": "thorny",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Squeaky",
+    "stone": "SQUEAKY_TOY",
+    "key": "squeaky",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Snowy",
+    "stone": "TERRY_SNOWGLOBE",
+    "key": "snowy",
+    "tier": "RARE"
+   },
+   {
+    "name": "Marshy",
+    "stone": "MARSHROOM",
+    "key": "marshy",
+    "tier": "UNCOMMON"
+   },
+   {
+    "name": "Majestic",
+    "stone": "MORNING_DEW",
+    "key": "majestic",
+    "tier": "EPIC"
+   },
+   {
+    "name": "Lunar",
+    "key": "lunar"
+   },
+   {
+    "name": "Bloodshot",
+    "stone": "SHRIVELED_CORNEA",
+    "key": "blood_shot",
+    "tier": "LEGENDARY"
+   },
+   {
+    "name": "Menacing",
+    "key": "menacing"
+   },
+   {
+    "name": "Brilliant",
+    "key": "brilliant"
+   },
+   {
+    "name": "Colossal",
+    "key": "colossal"
+   }
+  ]
+ }
+}

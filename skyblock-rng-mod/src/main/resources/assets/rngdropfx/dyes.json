@@ -1,0 +1,1030 @@
+{
+ "source": "https://hypixelskyblock.minecraft.wiki/w/Dyes and the page of each animated dye (colours as listed there, December 2026)",
+ "dyes": {
+  "Aquamarine Dye": {
+   "colors": [
+    "7FFFD4"
+   ],
+   "paint": "4FE3F5",
+   "rarity": "Legendary"
+  },
+  "Archfiend Dye": {
+   "colors": [
+    "B80036"
+   ],
+   "rarity": "Legendary"
+  },
+  "Aurora Dye": {
+   "colors": [
+    "048F95",
+    "088D97"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "37BE99",
+    "4BD69A",
+    "64F49D",
+    "6CFEA7",
+    "57F6C0",
+    "33DEDA",
+    "37C3ED",
+    "6FABF8",
+    "B38DFF",
+    "E463FF",
+    "EE3AFF",
+    "E127F8",
+    "CD1AEF",
+    "B319E4",
+    "981CD9",
+    "801FD0",
+    "6E21C7",
+    "5B35C3",
+    "4646BA",
+    "2F55AF",
+    "1D68A7",
+    "107D9E",
+    "088D97",
+    "189D98"
+   ]
+  },
+  "Beach Dye": {
+   "colors": [
+    "43ECC6",
+    "57ECC7"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "40D6DE",
+    "40CBE9",
+    "3FBAF6",
+    "34A9FC",
+    "109DF9",
+    "0094F9",
+    "0089F9",
+    "0282F9",
+    "128CF9",
+    "239AF9",
+    "39B1F9",
+    "45C6FB",
+    "4DDDFE",
+    "61EAFE",
+    "9AF7FF",
+    "E2FAFB",
+    "FCFAF0",
+    "FEF8E4",
+    "FAEFD2",
+    "E1EECC",
+    "B6EEC9",
+    "92EEC8",
+    "57ECC7",
+    "42E6CE"
+   ]
+  },
+  "Bingo Blue Dye": {
+   "colors": [
+    "002FA7"
+   ],
+   "rarity": "Legendary"
+  },
+  "Black Ice Dye": {
+   "colors": [
+    "0B2031",
+    "091B2C"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "04121C",
+    "010C13",
+    "02080E",
+    "030911",
+    "040E1B",
+    "071322",
+    "0E1F30",
+    "163045",
+    "1E445A",
+    "224F65",
+    "23546A",
+    "245269",
+    "35657B",
+    "588DA6",
+    "6A9FB9",
+    "547F98",
+    "345269",
+    "21374D",
+    "101E32",
+    "0A1425",
+    "091220",
+    "091321",
+    "091B2C",
+    "081C2B"
+   ]
+  },
+  "Black Opal Dye": {
+   "colors": [
+    "0B1C5D",
+    "0E1B5C"
+   ],
+   "rarity": "Mythic"
+  },
+  "Bone Dye": {
+   "colors": [
+    "E3DAC9"
+   ],
+   "rarity": "Legendary"
+  },
+  "Brass Dye": {
+   "colors": [
+    "B87333"
+   ],
+   "rarity": "Legendary"
+  },
+  "Brick Red Dye": {
+   "colors": [
+    "CB4154"
+   ],
+   "rarity": "Legendary"
+  },
+  "Byzantium Dye": {
+   "colors": [
+    "702963"
+   ],
+   "rarity": "Legendary"
+  },
+  "Carmine Dye": {
+   "colors": [
+    "960018"
+   ],
+   "rarity": "Legendary"
+  },
+  "Celadon Dye": {
+   "colors": [
+    "ACE1AF"
+   ],
+   "rarity": "Legendary"
+  },
+  "Celeste Dye": {
+   "colors": [
+    "B2FFFF"
+   ],
+   "rarity": "Legendary"
+  },
+  "Charcoal Dye": {
+   "colors": [
+    "21262A",
+    "202429"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "21262A",
+    "1E2126",
+    "181B1F",
+    "111316",
+    "0F1215",
+    "101215",
+    "111317",
+    "161A1D",
+    "1C1F22",
+    "22262B",
+    "272B31",
+    "30373E",
+    "353C45",
+    "353D44",
+    "363C45",
+    "323840",
+    "262A30",
+    "202429",
+    "161A1D",
+    "111317",
+    "101215",
+    "101215",
+    "17191D",
+    "1B1F23"
+   ]
+  },
+  "Chocolate Dye": {
+   "colors": [
+    "7B3F00"
+   ],
+   "rarity": "Epic"
+  },
+  "Cyclamen Dye": {
+   "colors": [
+    "F56FA1"
+   ],
+   "rarity": "Legendary"
+  },
+  "Dark Purple Dye": {
+   "colors": [
+    "301934"
+   ],
+   "rarity": "Legendary"
+  },
+  "Dung Dye": {
+   "colors": [
+    "4F2A2A"
+   ],
+   "rarity": "Legendary"
+  },
+  "Dusk Dye": {
+   "colors": [
+    "4F238A",
+    "524594"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "6532AD",
+    "773AB8",
+    "913CBB",
+    "B13ABA",
+    "D13CB8",
+    "E950B6",
+    "F66EB2",
+    "FF94AC",
+    "FFB9A2",
+    "FFDA98",
+    "FFF295",
+    "EBFDA2",
+    "C6FFC8",
+    "97FAE9",
+    "6FF0FE",
+    "5AE3FF",
+    "62D1FA",
+    "6CB8F5",
+    "7596F7",
+    "7C6CF8",
+    "7B41EF",
+    "6826C7",
+    "542594",
+    "552896"
+   ]
+  },
+  "Emerald Dye": {
+   "colors": [
+    "50C878"
+   ],
+   "rarity": "Legendary"
+  },
+  "Flame Dye": {
+   "colors": [
+    "E25822"
+   ],
+   "rarity": "Legendary"
+  },
+  "Forest Dye": {
+   "colors": [
+    "1D3451",
+    "1E3953"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "0E363E",
+    "053736",
+    "003731",
+    "003933",
+    "024039",
+    "02463F",
+    "00544A",
+    "006553",
+    "007258",
+    "008761",
+    "019565",
+    "00AA6A",
+    "01C16D",
+    "00CE6E",
+    "00D76F",
+    "00D76F",
+    "11C36F",
+    "18B16D",
+    "1F9369",
+    "217363",
+    "215F5E",
+    "204557",
+    "1E3953",
+    "19354B"
+   ]
+  },
+  "Fossil Dye": {
+   "colors": [
+    "866F12"
+   ],
+   "rarity": "Legendary"
+  },
+  "Frog Dye": {
+   "colors": [
+    "64D400",
+    "65D400"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "93E407",
+    "A4EA0B",
+    "AAED0D",
+    "A1E90B",
+    "89E306",
+    "76DC02",
+    "60D100",
+    "4EC300",
+    "46B900",
+    "3DAF00",
+    "40B100",
+    "45B800",
+    "4EC300",
+    "56CA00",
+    "63D400",
+    "72DA01",
+    "8DE306",
+    "9EE90A",
+    "AAED0D",
+    "9DE80A",
+    "8DE207",
+    "72D802",
+    "65D400",
+    "73D903"
+   ]
+  },
+  "Frostbitten Dye": {
+   "colors": [
+    "09D8EB"
+   ],
+   "rarity": "Legendary"
+  },
+  "Hellebore Dye": {
+   "colors": [
+    "E20F99",
+    "E3179D"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "EC52AF",
+    "F16ABA",
+    "F988CC",
+    "FD9EDB",
+    "FFA5E0",
+    "FF9AE1",
+    "FF73D3",
+    "FF5BC6",
+    "EC48B3",
+    "D62E9A",
+    "C41184",
+    "BC027C",
+    "BE067D",
+    "C61A87",
+    "CF2791",
+    "DF3AA2",
+    "EE4BB4",
+    "FA57C2",
+    "FF5BC7",
+    "FA52BF",
+    "F140B1",
+    "EC31A8",
+    "E3179D",
+    "E52CA0"
+   ]
+  },
+  "Holly Dye": {
+   "colors": [
+    "3C6746"
+   ],
+   "rarity": "Epic"
+  },
+  "Iceberg Dye": {
+   "colors": [
+    "71A6D2"
+   ],
+   "rarity": "Legendary"
+  },
+  "Jade Dye": {
+   "colors": [
+    "00A86B"
+   ],
+   "rarity": "Legendary"
+  },
+  "Jerry Dye": {
+   "colors": [
+    "65F753",
+    "715854"
+   ],
+   "rarity": "Mythic"
+  },
+  "Kingfisher Dye": {
+   "colors": [
+    "004C57",
+    "014F59"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "004C57",
+    "00515F",
+    "005C72",
+    "056583",
+    "006385",
+    "025A79",
+    "044C69",
+    "043E56",
+    "04354B",
+    "042C3E",
+    "042939",
+    "042F3E",
+    "053847",
+    "044251",
+    "054D5B",
+    "065A65",
+    "076A73",
+    "098692",
+    "07A7B7",
+    "07B2C0",
+    "099FA6",
+    "0A8383",
+    "066D6C",
+    "02595F"
+   ]
+  },
+  "Lava Dye": {
+   "colors": [
+    "CA3B00",
+    "C63900"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "E07302",
+    "EA8D04",
+    "F3A605",
+    "FDC306",
+    "FFC607",
+    "FFBA01",
+    "FFA200",
+    "FF8900",
+    "EC6604",
+    "DA5707",
+    "C44709",
+    "A32D09",
+    "901C09",
+    "810C07",
+    "640005",
+    "580002",
+    "5F0602",
+    "6B0D02",
+    "7A1502",
+    "962301",
+    "A82C02",
+    "B93300",
+    "CA3B00",
+    "D14D01"
+   ]
+  },
+  "Livid Dye": {
+   "colors": [
+    "CEB7AA"
+   ],
+   "rarity": "Epic"
+  },
+  "Lucky Dye": {
+   "colors": [
+    "87FF37",
+    "006944"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "84FC39",
+    "7DF43F",
+    "73E944",
+    "64D84B",
+    "57CC4E",
+    "44B752",
+    "36AB53",
+    "239954",
+    "179153",
+    "008350",
+    "00774D",
+    "006C47",
+    "006C47",
+    "00734B",
+    "008350",
+    "0F8C52",
+    "239954",
+    "30A553",
+    "44B752",
+    "52C551",
+    "64D84B",
+    "6FE547",
+    "7DF43F",
+    "84FC39"
+   ]
+  },
+  "Mango Dye": {
+   "colors": [
+    "FDBE02"
+   ],
+   "rarity": "Legendary"
+  },
+  "Marine Dye": {
+   "colors": [
+    "162875",
+    "162876"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "163C96",
+    "1546A8",
+    "1153BC",
+    "0F57C1",
+    "134DB2",
+    "163E99",
+    "172F80",
+    "162875",
+    "172976",
+    "182E88",
+    "1935A0",
+    "1A3EB1",
+    "1647B8",
+    "144CBB",
+    "0F57C2",
+    "0868D4",
+    "007EE8",
+    "0088F2",
+    "0780E7",
+    "126CCB",
+    "1751A9",
+    "183889",
+    "162876",
+    "172D7F"
+   ]
+  },
+  "Matcha Dye": {
+   "colors": [
+    "74A12E"
+   ],
+   "rarity": "Legendary"
+  },
+  "Midnight Dye": {
+   "colors": [
+    "50216C"
+   ],
+   "rarity": "Legendary"
+  },
+  "Mocha Dye": {
+   "colors": [
+    "967969"
+   ],
+   "rarity": "Legendary"
+  },
+  "Mythological Dye": {
+   "colors": [
+    "6F6F0C"
+   ],
+   "rarity": "Legendary"
+  },
+  "Nadeshiko Dye": {
+   "colors": [
+    "F6ADC6"
+   ],
+   "rarity": "Legendary"
+  },
+  "Necron Dye": {
+   "colors": [
+    "E7413C"
+   ],
+   "rarity": "Legendary"
+  },
+  "Nyanza Dye": {
+   "colors": [
+    "E9FFDB"
+   ],
+   "rarity": "Legendary"
+  },
+  "Oasis Dye": {
+   "colors": [
+    "BAFF81",
+    "B7FF84"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "A8FF97",
+    "9EFFA2",
+    "8FFFB4",
+    "80FFC3",
+    "79F8D0",
+    "75EDDE",
+    "72E0EA",
+    "70D6F5",
+    "6ECFFC",
+    "6CCEFF",
+    "66D4FF",
+    "5CDEFF",
+    "53E8FF",
+    "4BF3FF",
+    "48FAFE",
+    "55FDF4",
+    "64FEE6",
+    "71FED6",
+    "7DFFC7",
+    "8CFFB8",
+    "9DFFA6",
+    "ACFF94",
+    "B7FF84",
+    "B4FF89"
+   ]
+  },
+  "Ocean Dye": {
+   "colors": [
+    "064DC3",
+    "0554C9"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "1D5BEA",
+    "206DF4",
+    "1390FB",
+    "03B4FE",
+    "00CEFF",
+    "00E4FF",
+    "00F3FF",
+    "00F4FF",
+    "00E7FF",
+    "00D2FF",
+    "01BFFF",
+    "05AAFF",
+    "0D98FF",
+    "0F99FC",
+    "12AAF6",
+    "1BBCEE",
+    "1FC2EB",
+    "1FC2EB",
+    "19B9F3",
+    "12A8FF",
+    "0E94FE",
+    "0773E6",
+    "0554C9",
+    "124FD0"
+   ]
+  },
+  "Overgrown Dye": {
+   "colors": [
+    "7BAF34"
+   ],
+   "rarity": "Legendary"
+  },
+  "Pastel Sky Dye": {
+   "colors": [
+    "FB87FF",
+    "ED77FF"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "D7BDF2",
+    "CAC9EE",
+    "B0DDE8",
+    "94EDE3",
+    "89F3E2",
+    "87F3E7",
+    "80F2F0",
+    "86F0FD",
+    "87E8FF",
+    "87E2FF",
+    "85D6FF",
+    "84C7FF",
+    "82B7FF",
+    "83A8FF",
+    "8599FF",
+    "888EFF",
+    "9086FE",
+    "9783FF",
+    "A980FF",
+    "C182FF",
+    "D884FF",
+    "ED87FF",
+    "F78FFE",
+    "EAA4F8"
+   ]
+  },
+  "Pearlescent Dye": {
+   "colors": [
+    "115555"
+   ],
+   "rarity": "Legendary"
+  },
+  "Pelt Dye": {
+   "colors": [
+    "50414C"
+   ],
+   "rarity": "Legendary"
+  },
+  "Periwinkle Dye": {
+   "colors": [
+    "CCCCFF"
+   ],
+   "rarity": "Legendary"
+  },
+  "Portal Dye": {
+   "colors": [
+    "5909C1",
+    "D412F0"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "5909C1",
+    "560ABA",
+    "4D0DA7",
+    "490F9C",
+    "3F0F8A",
+    "3C1081",
+    "361076",
+    "390F7C",
+    "3A1080",
+    "3E0E8C",
+    "400D92",
+    "450AA1",
+    "4C08AF",
+    "5107B5",
+    "5C0AC1",
+    "620DC5",
+    "6F12CE",
+    "7814D1",
+    "8A18D9",
+    "9E1ADF",
+    "A71AE3",
+    "B919E7",
+    "C117EA",
+    "CF14EF"
+   ]
+  },
+  "Pure Black Dye": {
+   "colors": [
+    "000000"
+   ],
+   "rarity": "Epic"
+  },
+  "Pure Blue Dye": {
+   "colors": [
+    "0013FF"
+   ],
+   "rarity": "Legendary"
+  },
+  "Pure White Dye": {
+   "colors": [
+    "FFFFFF"
+   ],
+   "rarity": "Epic"
+  },
+  "Pure Yellow Dye": {
+   "colors": [
+    "FFF700"
+   ],
+   "rarity": "Legendary"
+  },
+  "Red Tulip Dye": {
+   "colors": [
+    "8C0014",
+    "8B0015"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "B3011C",
+    "C90220",
+    "E80526",
+    "FC082A",
+    "FD082B",
+    "F0092A",
+    "DA0929",
+    "C10826",
+    "AA0722",
+    "9A061F",
+    "97061E",
+    "980417",
+    "A50211",
+    "AF010C",
+    "BC0006",
+    "CF0000",
+    "E20000",
+    "E60002",
+    "D6020C",
+    "BE0315",
+    "A70418",
+    "950419",
+    "8D0015",
+    "970116"
+   ]
+  },
+  "Rose Dye": {
+   "colors": [
+    "F06766",
+    "310417"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "F06766",
+    "E45359",
+    "D3404C",
+    "BD2B40",
+    "AE243B",
+    "9C1E36",
+    "881731",
+    "7B142D",
+    "6D1029",
+    "5E0D24",
+    "500A20",
+    "44061D",
+    "39041A",
+    "310417"
+   ]
+  },
+  "Sangria Dye": {
+   "colors": [
+    "D40808"
+   ],
+   "rarity": "Legendary"
+  },
+  "Secret Dye": {
+   "colors": [
+    "7D7D7D"
+   ],
+   "rarity": "Legendary"
+  },
+  "Sludge Dye": {
+   "colors": [
+    "72D159",
+    "6FCD58"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "72D159",
+    "6DCA56",
+    "64C253",
+    "5BB84F",
+    "53AF4B",
+    "4DA949",
+    "51AD4B",
+    "5AB64E",
+    "64C253",
+    "6ECB57",
+    "73D15A",
+    "70CF57",
+    "60C249",
+    "54B83E",
+    "48AF32",
+    "3CA727",
+    "36A321",
+    "39A429",
+    "3EA331",
+    "42A43B",
+    "48A642",
+    "4CA949",
+    "57B14E",
+    "64C054"
+   ]
+  },
+  "Snowflake Dye": {
+   "colors": [
+    "ACE5FF",
+    "B2EAFE"
+   ],
+   "rarity": "Mythic"
+  },
+  "Spirit Dye": {
+   "colors": [
+    "00AFB9",
+    "00A9B4"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "00AFB9",
+    "1EBDC6",
+    "43DEE4",
+    "5AFAFD",
+    "49FFFF",
+    "16EEF1",
+    "00CFD6",
+    "00AAB6",
+    "008E9B",
+    "006F7E",
+    "005767",
+    "004451",
+    "003B46",
+    "00414F",
+    "005867",
+    "00717C",
+    "008E94",
+    "009D9F",
+    "008C90",
+    "006A74",
+    "005665",
+    "005F6E",
+    "007988",
+    "0198A5"
+   ]
+  },
+  "Spooky Dye": {
+   "colors": [
+    "5118A5",
+    "5219A8"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "048F95",
+    "22A798",
+    "42C99A",
+    "5DEB9C",
+    "6DFFA3",
+    "4AEFCA",
+    "2ECCE7",
+    "45BBF1",
+    "6FABF8",
+    "B38DFF",
+    "EC53FF",
+    "E62EFA",
+    "C519EB",
+    "A11BDD",
+    "801FD0",
+    "622FC4",
+    "4D40BE",
+    "2F55AF",
+    "1476A2",
+    "088D97"
+   ]
+  },
+  "Sunflower Dye": {
+   "colors": [
+    "FFE507",
+    "FFE107"
+   ],
+   "rarity": "Mythic"
+  },
+  "Sunset Dye": {
+   "colors": [
+    "FFCC00",
+    "FFC910"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "FFB047",
+    "FFA157",
+    "FF8C6E",
+    "FD8184",
+    "F5819F",
+    "E686BE",
+    "D78BDC",
+    "C98DF3",
+    "C38DFE",
+    "C88BF7",
+    "D387E6",
+    "E082D0",
+    "EE7DB7",
+    "F579A7",
+    "FE7593",
+    "FF7682",
+    "FF7A74",
+    "FF8167",
+    "FF8A5C",
+    "FF9351",
+    "FFA23F",
+    "FFB72B",
+    "FFC910",
+    "FFC429"
+   ]
+  },
+  "Tentacle Dye": {
+   "colors": [
+    "324D6C"
+   ],
+   "rarity": "Legendary"
+  },
+  "Treasure Dye": {
+   "colors": [
+    "FCD12A"
+   ],
+   "rarity": "Legendary"
+  },
+  "Warden Dye": {
+   "colors": [
+    "034150",
+    "009295"
+   ],
+   "rarity": "Mythic",
+   "frames": [
+    "034150",
+    "03404F",
+    "024554",
+    "004A59",
+    "004F5E",
+    "005463",
+    "005A68",
+    "005F6D",
+    "006472",
+    "006A76",
+    "00757F",
+    "007A84",
+    "008088",
+    "00868C",
+    "008B90",
+    "009194",
+    "009295"
+   ]
+  },
+  "Wild Strawberry Dye": {
+   "colors": [
+    "FF43A4"
+   ],
+   "rarity": "Legendary"
+  }
+ }
+}

@@ -1,0 +1,20 @@
+# Gradle / Loom
+.gradle/
+build/
+out/
+run/
+classes/
+bin/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# Minecraft logs from client test runs
+logs/

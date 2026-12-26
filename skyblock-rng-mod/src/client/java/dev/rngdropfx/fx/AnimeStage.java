@@ -1,0 +1,243 @@
+package dev.rngdropfx.fx;
+
+import java.util.List;
+
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import dev.rngdropfx.ui.FxPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Matrix3x2f;
+
+/**
+ * Turns a scene into anime. Like in a real animation studio the picture is made of layers that are treated
+ * differently, each by a shader of its own (see {@code shaders/core/anime_*.fsh}):
+ *
+ * <ol>
+ *   <li><b>The background is painted.</b> The set is drawn, then a Kuwahara filter turns block textures into
+ *       flat strokes with a few tones.</li>
+ *   <li><b>The actors are cels.</b> The 3D models are drawn alone on a clear picture; the shader gives them flat
+ *       tones, violet shadows, an ink line and a rim of light. The same picture, filled with one colour, is a
+ *       silhouette or an afterimage.</li>
+ *   <li><b>Effects</b> lie behind and in front of the actors.</li>
+ *   <li><b>Cut-ins:</b> slanted panels with a close-up of a face.</li>
+ *   <li><b>The camera's tricks:</b> glow, streaks towards a point, the picture cut in two, and impact frames of
+ *       only ink and paper.</li>
+ *   <li><b>The finish:</b> colours and a soft vignette.</li>
+ * </ol>
+ *
+ * <p>It works with the pictures, the frame rate governor and the safety net of the {@link FilmStage}: when frames
+ * are slow, first the glow goes, then the painted background, then the streaks; then the scene is drawn plainly.
+ */
+final class AnimeStage {
+	private static final FilmPass PAINT = new FilmPass("anime_paint", BlendFunction.TRANSLUCENT);
+	private static final RenderPipeline CEL = FxPipelines.quads("anime_cel", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "anime_cel");
+	private static final RenderPipeline INK = FxPipelines.quads("anime_ink", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, "anime_ink");
+	private static final FilmPass IMPACT = new FilmPass("anime_impact", BlendFunction.TRANSLUCENT);
+	private static final FilmPass ZOOM = new FilmPass("anime_zoom", BlendFunction.TRANSLUCENT);
+	private static final FilmPass SPLIT = new FilmPass("anime_split", BlendFunction.TRANSLUCENT);
+	private static final FilmPass GRADE = new FilmPass("anime_grade", BlendFunction.TRANSLUCENT);
+
+	/** The shaders of its own besides its steps, for {@link FilmWarmUp}. */
+	static java.util.List<RenderPipeline> shaders() {
+		return java.util.List.of(CEL, INK);
+	}
+
+	/**
+	 * A copy of the actors in one colour, moved (GUI units).
+	 *
+	 * @param right only actors left of this line leave a copy
+	 */
+	record Ghost(float dx, float dy, int right, int argb) {
+	}
+
+	/**
+	 * How one moment is treated.
+	 *
+	 * @param rim        the light around the actors: its colour, the alpha is its strength
+	 * @param silhouette the actors filled with this colour instead of drawn as cels; 0 for cels
+	 * @param ghosts     afterimages behind the actors, the farthest first
+	 * @param bloom      how strongly bright parts glow, 0 to 1
+	 * @param zoomX      the point the streaks run to, on the screen in GUI units
+	 * @param zoom       how strong the streaks are, 0 to 1
+	 * @param drift      how far the colours drift apart, 0 to 1
+	 * @param splitAngle the angle of the cut in degrees, -90 to 90, counted against the clock
+	 * @param split      how far the halves have slid apart, 0 to 1
+	 * @param cutGlow    how bright the cut glows, 0 to 1
+	 * @param impact     how much of the picture is only ink and paper, 0 to 1
+	 * @param threshold  where ink ends and paper begins, 0 to 1
+	 * @param inverted   ink and paper the other way round
+	 */
+	record Look(int rim, int silhouette, List<Ghost> ghosts, float bloom, float zoomX, float zoomY, float zoom, float drift, float splitAngle,
+			float split, float cutGlow, float impact, float threshold, boolean inverted) {
+		static Look of(int rim, float bloom) {
+			return new Look(rim, 0, List.of(), bloom, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, false);
+		}
+
+		Look withSilhouette(int argb) {
+			return new Look(rim, argb, ghosts, bloom, zoomX, zoomY, zoom, drift, splitAngle, split, cutGlow, impact, threshold, inverted);
+		}
+
+		Look withGhosts(List<Ghost> more) {
+			return new Look(rim, silhouette, more, bloom, zoomX, zoomY, zoom, drift, splitAngle, split, cutGlow, impact, threshold, inverted);
+		}
+
+		Look withZoom(float x, float y, float strength, float colours) {
+			return new Look(rim, silhouette, ghosts, bloom, x, y, strength, colours, splitAngle, split, cutGlow, impact, threshold, inverted);
+		}
+
+		Look withSplit(float angle, float slid, float glow) {
+			return new Look(rim, silhouette, ghosts, bloom, zoomX, zoomY, zoom, drift, angle, slid, glow, impact, threshold, inverted);
+		}
+
+		Look withImpact(float amount, float border, boolean other) {
+			return new Look(rim, silhouette, ghosts, bloom, zoomX, zoomY, zoom, drift, splitAngle, split, cutGlow, amount, border, other);
+		}
+	}
+
+	/** A slanted panel laid over the picture. Its four corners are on the screen in GUI units, in order around it. */
+	interface Panel {
+		float[] corners();
+
+		/** Colour and lines behind the face; covers at least the panel. */
+		void background(GuiGraphicsExtractor graphics);
+
+		/** The face, at its place on the screen. */
+		void face(GuiGraphicsExtractor graphics);
+
+		/** The panel's edges, over the picture. */
+		void border(GuiGraphicsExtractor graphics);
+	}
+
+	/** A scene drawn in the layers of an anime. Every method draws in GUI units, the same as on the screen. */
+	interface Scene {
+		void scenery(GuiGraphicsExtractor graphics);
+
+		void behind(GuiGraphicsExtractor graphics);
+
+		void actors(GuiGraphicsExtractor graphics);
+
+		void front(GuiGraphicsExtractor graphics);
+
+		List<Panel> panels();
+
+		Look look();
+	}
+
+	private AnimeStage() {
+	}
+
+	/**
+	 * Draws the scene and shows it.
+	 *
+	 * @return false if the stage does not work or the frame rate asks for the plain scene
+	 */
+	static boolean render(GuiGraphicsExtractor screen, Scene scene, FilmWindow window) {
+		return FilmStage.INSTANCE.film(screen, window, graphics -> plain(graphics, scene), (stage, level) -> draw(stage, scene, level));
+	}
+
+	/** The scene without any shader, straight onto the screen. */
+	static void plain(GuiGraphicsExtractor graphics, Scene scene) {
+		scene.scenery(graphics);
+		scene.behind(graphics);
+		scene.actors(graphics);
+		scene.front(graphics);
+		for (Panel panel : scene.panels()) {
+			float[] c = panel.corners();
+			int left = (int) Math.ceil(Math.min(c[0], c[6]));
+			int right = (int) Math.floor(Math.max(c[2], c[4]));
+			int top = (int) Math.ceil(Math.max(c[1], c[3]));
+			int bottom = (int) Math.floor(Math.min(c[5], c[7]));
+			if (right > left && bottom > top) {
+				graphics.enableScissor(left, top, right, bottom);
+				panel.background(graphics);
+				panel.face(graphics);
+				graphics.disableScissor();
+				panel.border(graphics);
+			}
+		}
+	}
+
+	private static RenderTarget draw(FilmStage stage, Scene scene, int level) {
+		Look look = scene.look();
+		RenderTarget film = stage.film;
+		RenderTarget other = stage.frame;
+		FilmStage.clear(film);
+
+		// 1. The set, painted at half the size: strokes twice as wide for a quarter of the work.
+		boolean painted = level < 2 && FilmPass.works(PAINT);
+		if (painted) {
+			FilmStage.clear(stage.sharp);
+			stage.draw(stage.sharp, scene::scenery);
+			FilmStage.COPY.run(stage.sharp, stage.background);
+			PAINT.run(stage.background, stage.nearSoft);
+		}
+
+		// 2. The actors alone on a clear picture.
+		FilmStage.clear(stage.near, 0.0F);
+		stage.draw(stage.near, scene::actors);
+
+		// 3. All of it together.
+		stage.draw(film, graphics -> {
+			if (painted) {
+				stage.blit(stage.nearSoft, FxPipelines.COPY, 0xFFFFFFFF);
+				graphics.nextStratum();
+			} else {
+				scene.scenery(graphics);
+				graphics.nextStratum();
+			}
+			scene.behind(graphics);
+			graphics.nextStratum();
+			for (Ghost ghost : look.ghosts()) {
+				stage.blitLeftOf(ghost.right(), stage.near, INK, ghost.argb(), new Matrix3x2f().translate(ghost.dx(), ghost.dy()));
+				graphics.nextStratum();
+			}
+			stage.blit(stage.near, look.silhouette() != 0 ? INK : CEL, look.silhouette() != 0 ? look.silhouette() : look.rim());
+			graphics.nextStratum();
+			scene.front(graphics);
+		});
+
+		// 4. The panels: each on a picture of its own, cut out along its slanted edges.
+		for (Panel panel : scene.panels()) {
+			FilmStage.clear(stage.near, 0.0F);
+			stage.draw(stage.near, panel::face);
+			FilmStage.clear(stage.frame);
+			stage.draw(stage.frame, graphics -> {
+				panel.background(graphics);
+				graphics.nextStratum();
+				stage.blit(stage.near, CEL, look.rim());
+			});
+			stage.draw(film, graphics -> {
+				stage.blitPiece(stage.frame, FxPipelines.COPY, panel.corners());
+				graphics.nextStratum();
+				panel.border(graphics);
+			});
+		}
+
+		// 5. The camera's tricks. Each reads one picture and writes the other.
+		if (look.bloom() > 0.01F && level < 1) {
+			stage.bloom(film, look.bloom());
+		}
+		if ((look.zoom() > 0.01F || look.drift() > 0.01F) && level < 3 && FilmPass.works(ZOOM)) {
+			ZOOM.run(film, other, FxMath.clamp01(look.zoomX() / stage.guiWidth()), FxMath.clamp01(1.0F - look.zoomY() / stage.guiHeight()), FxMath.clamp01(look.zoom()),
+					FxMath.clamp01(look.drift()));
+			film = other;
+			other = film == stage.film ? stage.frame : stage.film;
+		}
+		if ((look.split() > 0.001F || look.cutGlow() > 0.01F) && FilmPass.works(SPLIT)) {
+			SPLIT.run(film, other, (float) Math.toRadians(Math.clamp(look.splitAngle(), -90.0F, 90.0F)), FxMath.clamp01(look.split()), FxMath.clamp01(look.cutGlow()), 0.0F);
+			film = other;
+			other = film == stage.film ? stage.frame : stage.film;
+		}
+		if (look.impact() > 0.01F && FilmPass.works(IMPACT)) {
+			IMPACT.run(film, other, FxMath.clamp01(look.impact()), FxMath.clamp01(look.threshold()), look.inverted() ? 1.0F : 0.0F, 0.0F);
+			film = other;
+			other = film == stage.film ? stage.frame : stage.film;
+		}
+		if (!FilmPass.works(GRADE)) {
+			return film;
+		}
+		GRADE.run(film, other);
+		return other;
+	}
+}

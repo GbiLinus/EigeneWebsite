@@ -1,0 +1,354 @@
+package dev.rngdropfx;
+
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import dev.rngdropfx.command.RngCommands;
+import dev.rngdropfx.config.RngConfig;
+import dev.rngdropfx.detect.AreaDetector;
+import dev.rngdropfx.detect.SummoningEyes;
+import dev.rngdropfx.fx.AnimationManager;
+import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.gui.RngMenuScreen;
+import dev.rngdropfx.items.SkyblockItemIndex;
+import dev.rngdropfx.nucleus.NucleusLoot;
+import dev.rngdropfx.stats.DropStats;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+
+/** Entry point: wires chat, ticks, HUD and commands together. */
+public final class RngDropFxClient implements ClientModInitializer {
+	public static final String MOD_ID = "rngdropfx";
+	public static final Logger LOGGER = LoggerFactory.getLogger("RNG Drop FX");
+
+	private static boolean tickErrorLogged;
+	private static boolean chatErrorLogged;
+	private static boolean openMenu;
+	private static boolean openHudEditor;
+	private static KeyMapping hudEditorKey;
+	private static KeyMapping hudToggleKey;
+	private static String openMenuTab;
+	private static KeyMapping skipKey;
+	private static KeyMapping clipKey;
+	private static KeyMapping donKey;
+	private static KeyMapping menuKey;
+
+	@Override
+	public void onInitializeClient() {
+		for (String problem : RngConfig.load()) {
+			LOGGER.warn(problem);
+		}
+		// The big lists and the classes load in the background now, so the first drop does not wait for them.
+		dev.rngdropfx.perf.WarmUp.start();
+		// Statistics and trophies are written in the background; the last of them before the game closes.
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
+				.register(client -> {
+					dev.rngdropfx.profit.ProfitTrackers.close();
+					dev.rngdropfx.config.BackgroundWriter.flush(5000L);
+				});
+		DropStats.load();
+		dev.rngdropfx.profit.ProfitTrackers.load();
+		dev.rngdropfx.stats.Trophies.load();
+		cleanAlbumOnce();
+		// Item list for the item pictures; loads from the cache or downloads in the background.
+		SkyblockItemIndex.start();
+
+		// Drops are found in the line as the server sent it, before any mod (this one included) changes it for the chat.
+		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+			if (overlay) {
+				dev.rngdropfx.profit.ProfitTrackers.onActionBar(message);
+				return true;
+			}
+			long measured = dev.rngdropfx.perf.ModProfiler.start();
+			try {
+				dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis());
+				String plain = net.minecraft.ChatFormatting.stripFormatting(message.getString());
+				dev.rngdropfx.tools.PickaxeAbility.INSTANCE.onChat(plain == null ? "" : plain.trim(), System.currentTimeMillis());
+				DropPipeline.onGameMessage(message);
+				dev.rngdropfx.profit.ProfitTrackers.onChat(message);
+			} catch (RuntimeException e) {
+				if (!chatErrorLogged) {
+					chatErrorLogged = true;
+					LOGGER.error("Could not check a chat message for drops", e);
+				}
+			} finally {
+				dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.CHAT, measured);
+			}
+			return true;
+		});
+		// Your own name in its colours; only the chat shown to you changes.
+		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message : dev.rngdropfx.chat.NameStyle.style(message));
+
+		// For the profit trackers: what you fight, and items you take out of the sacks by command, which are no profit.
+		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide()) {
+				dev.rngdropfx.profit.ProfitTrackers.onHit(entity);
+			}
+			return net.minecraft.world.InteractionResult.PASS;
+		});
+		net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.COMMAND.register(dev.rngdropfx.profit.ProfitTrackers::onCommand);
+
+		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::measuredTick);
+
+		// The inventory and the stats bar first, so the drop animations draw over them.
+		// Every part is measured for the Performance tab.
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "inventory"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.INVENTORY, dev.rngdropfx.hud.InventoryHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "stats"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.STATS, dev.rngdropfx.hud.StatsHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "profit"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PROFIT, dev.rngdropfx.hud.ProfitHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "pickaxe"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PICKAXE, dev.rngdropfx.hud.PickaxeHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "plan"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PLAN, dev.rngdropfx.hud.PlanHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "drop_animation"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.ANIMATIONS, AnimationManager.INSTANCE::render));
+		MovieHud.install();
+		// After MovieMode's wrapper, so a film hides this hotbar too.
+		dev.rngdropfx.hud.CustomHotbar.install();
+		// Outermost: moves the hotbar and the bars above it where the HUD editor put them.
+		dev.rngdropfx.hud.HudLayout.install();
+		dev.rngdropfx.hud.SidebarHud.install();
+		dev.rngdropfx.tools.MaxEnchants.install();
+
+		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+		skipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.skip", GLFW.GLFW_KEY_BACKSPACE, category));
+		// Saves the last seconds as a clip in the trophy cabinet; not bound until the player picks a key.
+		clipKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.save_clip", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Opens this mod's menu from the game; can be changed under Controls.
+		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.open_menu", GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+		// Sends /tptodonexpresso once per press; never by itself.
+		donKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.don_teleport", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Opens the HUD editor; not bound until the player picks a key.
+		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_editor", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Switches the whole own HUD on or off; no key by default.
+		hudToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.DON, dev.rngdropfx.tools.DonExpresso.INSTANCE::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "forge"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.FORGE, dev.rngdropfx.hud.ForgeHud::render));
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
+					|| screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen)) {
+				addMenuButton(client, screen);
+			}
+			if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container) {
+				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> {
+					dev.rngdropfx.mixin.AbstractContainerScreenAccessor position = (dev.rngdropfx.mixin.AbstractContainerScreenAccessor) container;
+					dev.rngdropfx.tools.BazaarGuard.render(shown, graphics, position.rngdropfx$leftPos(), position.rngdropfx$topPos());
+				});
+			}
+		});
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> RngCommands.register(dispatcher));
+
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			AnimationManager.INSTANCE.clear();
+			AreaDetector.reset();
+			NucleusLoot.reset();
+			DropPipeline.reset();
+			dev.rngdropfx.profit.ProfitTrackers.resetSeen();
+			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.reset();
+			SummoningEyes.INSTANCE.reset();
+			dev.rngdropfx.tools.DonExpresso.INSTANCE.reset();
+			dev.rngdropfx.hud.NetStats.reset();
+		});
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> dev.rngdropfx.hud.NetStats.reset());
+
+		LOGGER.info("RNG Drop FX ready");
+	}
+
+	/**
+	 * Opens the settings menu on the next tick. Opening it right away from a chat command would not
+	 * work: the chat screen closes itself after the command ran.
+	 */
+	public static void openMenuNextTick() {
+		openMenuNextTick(null);
+	}
+
+	/** Opens the HUD editor on the next tick (from a chat command, like the menu). */
+	public static void openHudEditorNextTick() {
+		openHudEditor = true;
+	}
+
+	/** Like {@link #openMenuNextTick()}, on a given tab, e.g. "trophies". */
+	public static void openMenuNextTick(String tab) {
+		openMenu = true;
+		openMenuTab = tab;
+	}
+
+	/** The button at the top left of the pause menu and the options that opens this mod's menu. */
+	private static void addMenuButton(Minecraft client, net.minecraft.client.gui.screens.Screen screen) {
+		net.minecraft.network.chat.Component label = net.minecraft.network.chat.Component.translatable("rngdropfx.menu.button");
+		int width = Math.max(80, client.font.width(label) + 16);
+		net.minecraft.client.gui.components.Button button = net.minecraft.client.gui.components.Button.builder(label,
+				pressed -> client.gui.setScreen(new RngMenuScreen(screen)))
+				.bounds(4, 4, width, 20)
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(
+						net.minecraft.network.chat.Component.translatable("rngdropfx.menu.button.tip", menuKeyName())))
+				.build();
+		net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(button);
+	}
+
+	/** Name of the key that opens the menu, e.g. "Right Shift"; "/rngmation" if it is not bound. */
+	public static String menuKeyName() {
+		if (menuKey == null || menuKey.isUnbound()) {
+			return "/rngmation";
+		}
+		return menuKey.getTranslatedKeyMessage().getString();
+	}
+
+	/** Name of the key that teleports to Don Expresso; empty if it is not bound. */
+	public static String donKeyName() {
+		if (donKey == null || donKey.isUnbound()) {
+			return "";
+		}
+		return donKey.getTranslatedKeyMessage().getString();
+	}
+
+	/** Name of the key that opens the HUD editor; empty if it is not bound. */
+	public static String hudEditorKeyName() {
+		if (hudEditorKey == null || hudEditorKey.isUnbound()) {
+			return "";
+		}
+		return hudEditorKey.getTranslatedKeyMessage().getString();
+	}
+
+	/**
+	 * Once, when updating to 4.4: older versions put the jackpot of the Plinko test board (the Jade Dye) in the
+	 * album as if it had dropped. Its finds go (a clip stays as one saved by hand).
+	 */
+	private static void cleanAlbumOnce() {
+		RngConfig config = RngConfig.get();
+		if (config.albumTestsCleaned) {
+			return;
+		}
+		int removed = dev.rngdropfx.stats.Trophies.removeItem(dev.rngdropfx.items.ItemNames.key("Jade Dye"));
+		if (removed > 0) {
+			LOGGER.info("Took {} test drop(s) of the Jade Dye out of the album", removed);
+		}
+		config.albumTestsCleaned = true;
+		RngConfig.save();
+	}
+
+	/** Name of the key that switches the own HUD on or off; empty if it is not bound. */
+	public static String hudToggleKeyName() {
+		if (hudToggleKey == null || hudToggleKey.isUnbound()) {
+			return "";
+		}
+		return hudToggleKey.getTranslatedKeyMessage().getString();
+	}
+
+	/** Switches the whole own HUD on or off and saves; with {@code say}, it says so above the hotbar. */
+	public static void toggleCustomHud(Minecraft minecraft, boolean say) {
+		RngConfig config = RngConfig.get();
+		config.customHud = !config.customHud;
+		RngConfig.save();
+		if (say) {
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
+					config.customHud ? "rngdropfx.hud.custom_on" : "rngdropfx.hud.custom_off"), false);
+		}
+	}
+
+	/** Name of the key that skips an animation, e.g. "Backspace"; empty if it is not bound. */
+	public static String skipKeyName() {
+		if (skipKey == null || skipKey.isUnbound()) {
+			return "";
+		}
+		return skipKey.getTranslatedKeyMessage().getString();
+	}
+
+	/** Saves the last seconds as a clip and says so in the action bar. */
+	public static void saveClip(Minecraft minecraft) {
+		boolean saved = dev.rngdropfx.clips.ClipRecorder.INSTANCE.saveNow(minecraft,
+				net.minecraft.network.chat.Component.translatable("rngdropfx.clips.manual").getString());
+		if (!saved) {
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable("rngdropfx.clips.off"), false);
+		}
+	}
+
+	/** The mod's work each tick, measured for the Performance tab. */
+	private static void measuredTick(Minecraft minecraft) {
+		long start = dev.rngdropfx.perf.ModProfiler.start();
+		try {
+			onTick(minecraft);
+		} finally {
+			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.TICK, start);
+		}
+	}
+
+	private static void onTick(Minecraft minecraft) {
+		dev.rngdropfx.ui.Atlas.tick();
+		if (openHudEditor) {
+			openHudEditor = false;
+			minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(minecraft.gui.screen()));
+		}
+		if (openMenu) {
+			openMenu = false;
+			RngMenuScreen menu = new RngMenuScreen(minecraft.gui.screen());
+			if (openMenuTab != null) {
+				menu.openTab(openMenuTab);
+				openMenuTab = null;
+			}
+			minecraft.gui.setScreen(menu);
+		}
+		try {
+			while (skipKey != null && skipKey.consumeClick()) {
+				AnimationManager.INSTANCE.skipCurrent();
+			}
+			while (clipKey != null && clipKey.consumeClick()) {
+				saveClip(minecraft);
+			}
+			while (menuKey != null && menuKey.consumeClick()) {
+				if (minecraft.gui.screen() == null) {
+					minecraft.gui.setScreen(new RngMenuScreen(null));
+				}
+			}
+			while (hudEditorKey != null && hudEditorKey.consumeClick()) {
+				if (minecraft.gui.screen() == null) {
+					minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(null));
+				}
+			}
+			while (hudToggleKey != null && hudToggleKey.consumeClick()) {
+				toggleCustomHud(minecraft, true);
+			}
+			while (donKey != null && donKey.consumeClick()) {
+				if (minecraft.player != null) {
+					minecraft.player.connection.sendCommand("tptodonexpresso");
+				}
+			}
+			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
+			dev.rngdropfx.forge.ForgeState.tick(minecraft);
+			dev.rngdropfx.forge.ForgeReminder.INSTANCE.tick(minecraft);
+			dev.rngdropfx.tools.CommandKeys.tick(minecraft);
+			dev.rngdropfx.tools.ItemPlans.tick(minecraft);
+			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
+			RngConfig settings = RngConfig.get();
+			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.showStatsHud() && settings.statsPing);
+			DropPipeline.tick();
+			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
+				AreaDetector.tick(minecraft);
+			}
+			dev.rngdropfx.profit.ProfitTrackers.tick(minecraft);
+			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.tick(minecraft);
+			AnimationManager.INSTANCE.tick(minecraft);
+		} catch (RuntimeException e) {
+			if (!tickErrorLogged) {
+				tickErrorLogged = true;
+				LOGGER.error("Drop effects failed and were stopped", e);
+			}
+			AnimationManager.INSTANCE.clear();
+		}
+	}
+}

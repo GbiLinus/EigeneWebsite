@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "rngdropfx-gametest",
+	"version": "1.0.0",
+	"name": "RNG Drop FX Game Test",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"dev.rngdropfx.gametest.RngDropFxClientGameTest",
+			"dev.rngdropfx.gametest.AnimationBench",
+			"dev.rngdropfx.gametest.StutterBench",
+			"dev.rngdropfx.gametest.MenuShots"
+		]
+	},
+	"mixins": [
+		{
+			"config": "rngdropfx-gametest.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"rngdropfx": "*"
+	}
+}

@@ -1,0 +1,11 @@
+# What the scripts write.
+__pycache__/
+fonts/
+out/
+page/
+music/cache/
+*.jpg
+*.json
+*.npy
+*.png
+*.wav
