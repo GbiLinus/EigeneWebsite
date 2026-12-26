@@ -3,6 +3,9 @@
 // What is nearer or farther than the thing the camera looks at gets soft, as behind a big lens. x: how far away it is
 // sharp; y: how big a point gets that is infinitely far away, as a share of the picture's height; z: how much wider
 // than high the picture is; w: how deep around that it stays sharp.
+//
+// It is worked out at half the size and laid over the sharp picture: the last number of the result says how much of it is
+// to be seen there.
 
 layout(std140) uniform FilmNumbers {
     vec4 Numbers;
@@ -16,7 +19,6 @@ in vec2 texCoord0;
 out vec4 fragColor;
 
 float blur(float far) {
-    far = far <= 0.0 ? 40.0 : far;
     float off = max(0.0, abs(far - Numbers.x) - Numbers.w) / far;
     return min(0.012, off * Numbers.y);
 }
@@ -39,5 +41,7 @@ void main() {
         sum += texture(Sampler0, uv).rgb * weight;
         weights += weight;
     }
-    fragColor = vec4(sum / weights, 1.0);
+    // Where it is sharp itself, something soft may still reach over it.
+    float soft = max(smoothstep(0.0008, 0.0026, size), clamp((weights - 1.0) / 5.0, 0.0, 1.0));
+    fragColor = vec4(sum / weights, soft);
 }

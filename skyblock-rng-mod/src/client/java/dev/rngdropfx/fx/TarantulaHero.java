@@ -144,8 +144,8 @@ final class TarantulaHero {
 	/** A long blade with a light in it. It points along y. */
 	private void sword(double shine) {
 		double p = P * 0.62;
-		to.of(BoxList.LEATHER).paint(0.055, 0.040, 0.065).box(0.0, -0.5 * p, 0.0, 0.72 * p, 4.2 * p, 0.90 * p);
-		to.of(BoxList.STEEL).paint(0.20, 0.22, 0.34).box(0.0, -5.4 * p, 0.0, 1.05 * p, 1.0 * p, 1.25 * p).box(0.0, 4.3 * p, 0.0, 0.95 * p, 0.85 * p, 3.6 * p);
+		to.of(BoxList.LEATHER).paint(0.055, 0.040, 0.065).box(0.0, 0.6 * p, 0.0, 0.72 * p, 3.1 * p, 0.90 * p);
+		to.of(BoxList.STEEL).paint(0.20, 0.22, 0.34).box(0.0, -3.0 * p, 0.0, 1.0 * p, 0.75 * p, 1.15 * p).box(0.0, 4.3 * p, 0.0, 0.95 * p, 0.85 * p, 3.6 * p);
 		to.box(0.0, 5.0 * p, 3.5 * p, 0.85 * p, 0.95 * p, 0.85 * p).box(0.0, 5.0 * p, -3.5 * p, 0.85 * p, 0.95 * p, 0.85 * p);
 		to.of(BoxList.GLARE).paint(EDGE).glow(0.5 + 2.2 * shine).box(0.0, 4.4 * p, 0.0, 1.02 * p, 0.55 * p, 0.55 * p).glow(0.0);
 		// The blade gets narrower in steps.

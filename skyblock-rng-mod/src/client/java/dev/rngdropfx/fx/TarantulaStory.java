@@ -397,7 +397,8 @@ final class TarantulaStory {
 			double u = easeOut(t, BURST, BURST + 1.0);
 			double drift = ramp(t, BURST, END);
 			eye = at(0.55 - 0.75 * drift, -4.10 - 1.75 * u, 2.15 - 0.15 * u);
-			to = at(0.0 - 0.10 * drift, 0.3, 2.55);
+			// The light where the drop comes out stays in the same place of the picture, see FilmDrop.
+			to = at(0.0, PLACE[1], 2.26 - 0.19 * u);
 			fov = 50.0;
 			hand = 0.012;
 		}
@@ -438,7 +439,6 @@ final class TarantulaStory {
 		double bloom = 0.40;
 		double white;
 		final double[] whiteColor = {1.0, 0.97, 0.92};
-		double black;
 		/** How far away it is sharp, 0 if everything is, and how soft the rest gets. */
 		double focus;
 		double soft;
@@ -510,8 +510,6 @@ final class TarantulaStory {
 			set(k.whiteColor, 0.86, 0.94, 1.0);
 		}
 		k.exposure = 1.0 + 3.6 * bump(t, HIT + 0.01, 0.02, 0.075) + 2.4 * bump(t, BURST, 0.06, 0.16);
-		// The film opens its eyes, and closes them at the end.
-		k.black = 1.0 - ss(t, 0.0, 0.5) * 1.0;
 		// What the camera looks at is sharp; close up, the rest gets soft.
 		if (t >= SHADOW && t < DESCENT) {
 			k.focus = 1.85;

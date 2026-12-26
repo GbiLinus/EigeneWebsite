@@ -86,6 +86,7 @@ public final class FilmWarmUp {
 		shaders.addAll(FilmStage.shaders());
 		shaders.addAll(CinemaStage.shaders());
 		shaders.addAll(PhoenixStudio.shaders());
+		shaders.addAll(TarantulaStudio.shaders());
 		shaders.addAll(AnimeStage.shaders());
 		shaders.add(Cosmos.shader());
 		ArrayDeque<Runnable> steps = new ArrayDeque<>();
@@ -97,6 +98,7 @@ public final class FilmWarmUp {
 		for (RenderPipeline shader : shaders) {
 			steps.add(() -> FilmStage.works(shader));
 		}
+		steps.add(TarantulaStudio::warmUp);
 		return steps;
 	}
 

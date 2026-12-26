@@ -50,8 +50,17 @@ float soft(vec2 p) {
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-const vec2 LOOKS[12] = vec2[12](vec2(0.0, 0.0), vec2(-0.62, 0.41), vec2(0.55, 0.60), vec2(0.28, -0.72), vec2(-0.45, -0.58), vec2(0.83, -0.12),
-        vec2(-0.91, -0.10), vec2(0.05, 0.93), vec2(-0.12, 0.38), vec2(0.42, 0.08), vec2(-0.05, -0.96), vec2(0.70, -0.66));
+// Around the place where a light is looked up. The pictures one moment is made of share them out among themselves: Rim.w
+// is the first one for this picture, RimWay.w the way to the next one.
+const vec2 LOOKS[16] = vec2[16](vec2(0.177, 0.000), vec2(-0.226, 0.207), vec2(0.035, -0.394), vec2(0.285, 0.371),
+        vec2(-0.522, -0.092), vec2(0.495, -0.315), vec2(-0.165, 0.616), vec2(-0.316, -0.608),
+        vec2(0.685, 0.250), vec2(-0.712, 0.294), vec2(0.343, -0.734), vec2(0.254, 0.809),
+        vec2(-0.765, -0.443), vec2(0.897, -0.197), vec2(-0.548, 0.779), vec2(-0.126, -0.976));
+
+vec2 look(int i, vec2 turn) {
+    vec2 to = LOOKS[int(Rim.w) + i * int(RimWay.w)];
+    return vec2(to.x * turn.x - to.y * turn.y, to.x * turn.y + to.y * turn.x);
+}
 
 /** How much of the lamp's light arrives. */
 float lamp(vec3 at, vec2 turn) {
@@ -67,9 +76,7 @@ float lamp(vec3 at, vec2 turn) {
     int looks = int(Picture.z);
     float open = 0.0;
     for (int i = 0; i < looks; i++) {
-        vec2 look = LOOKS[i];
-        look = vec2(look.x * turn.x - look.y * turn.y, look.x * turn.y + look.y * turn.x) * 0.0022;
-        open += step(far - 0.05, texture(Sampler1, place + look).r);
+        open += step(far - 0.05, texture(Sampler1, place + look(i, turn) * 0.0022).r);
     }
     float edge = dot(normalize(at - Lamp.xyz), LampWay.xyz);
     return open / float(looks) * smoothstep(Lamp.w, mix(Lamp.w, 1.0, 0.35), edge);
@@ -81,12 +88,10 @@ float heart(vec3 at, vec2 turn) {
     float far = length(way);
     way /= max(far, 1e-4);
     vec2 place = way.xz / (1.0 + abs(way.y)) * 0.98;
-    int looks = min(6, int(Picture.z));
+    int looks = int(Picture.z);
     float open = 0.0;
     for (int i = 0; i < looks; i++) {
-        vec2 look = LOOKS[i];
-        look = vec2(look.x * turn.x - look.y * turn.y, look.x * turn.y + look.y * turn.x) * 0.012;
-        vec2 to = clamp(place + look, -0.995, 0.995) * 0.5 + 0.5;
+        vec2 to = clamp(place + look(i, turn) * 0.012, -0.995, 0.995) * 0.5 + 0.5;
         to.x = (to.x + step(0.0, way.y)) * 0.5;
         open += step(far - 0.06, texture(Sampler2, to).r);
     }

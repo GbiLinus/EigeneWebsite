@@ -1,6 +1,7 @@
 #version 330
 
 // Where the boxes of the Tarantula film are and how they lie: the way a face looks, and how far from the camera it is.
+// Where nothing is, it says 60.
 
 #moj_import <rngdropfx:tarantula_cave.glsl>
 

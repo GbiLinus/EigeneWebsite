@@ -66,7 +66,7 @@ void main() {
     float far = texture(Sampler0, texCoord0).w;
     vec2 q = texCoord0 * 2.0 - 1.0;
     vec3 way = normalize(Forward.xyz + Right.xyz * q.x + Up.xyz * q.y);
-    far = far <= 0.0 ? 40.0 : min(far, 40.0);
+    far = min(far, 40.0);
     int steps = int(Steps.z);
     float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     vec3 sum = vec3(0.0);

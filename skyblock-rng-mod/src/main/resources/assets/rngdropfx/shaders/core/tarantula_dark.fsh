@@ -21,7 +21,7 @@ vec3 place(vec2 uv, float far) {
 
 void main() {
     vec4 shape = texture(Sampler0, texCoord0);
-    if (shape.w <= 0.0) {
+    if (shape.w >= 50.0) {
         fragColor = vec4(1.0);
         return;
     }
@@ -37,9 +37,6 @@ void main() {
         float a = (float(i) * 2.39996323) + start * 6.2831853;
         vec2 uv = texCoord0 + vec2(cos(a), sin(a)) * aspect * wide * r;
         vec4 other = texture(Sampler0, uv);
-        if (other.w <= 0.0) {
-            continue;
-        }
         vec3 way = place(uv, other.w) - at;
         float far2 = dot(way, way);
         float weight = max(0.0, 1.0 - far2 / (REACH * REACH));

@@ -46,7 +46,7 @@ class Studio:
         half = (w // 2, h // 2)
         for name, size, kind, deep in (("lamp", (lamp, lamp), "r32", True), ("heart", (heart * 2, heart), "r32", True), ("shape", half, "rgba", True), ("dark", half, "rgba", False),
                                        ("calm", half, "rgba", False), ("one", (w, h), "rgba", True), ("sum", (w, h), "rgba", False), ("air", half, "rgba", False),
-                                       ("airy", half, "rgba", False), ("lens", (w, h), "rgba", False), ("film", (w, h), "byte", False)):
+                                       ("airy", half, "rgba", False), ("lens", half, "rgba", False), ("film", (w, h), "byte", False)):
             self.target(name, size, kind, deep)
         size, self.steps = (w, h), 0
         while min(size) > 12 and self.steps < 6:
@@ -111,7 +111,7 @@ class Studio:
         self.boxes(p, self.actors, many, "actors")
         g.disable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
 
-    def full(self, to, fragment, numbers, *textures, add=False, share=None):
+    def full(self, to, fragment, numbers, *textures, add=False, over=False):
         g, target = self.g, self.targets[to]
         target.use()
         for i, t in enumerate(textures):
@@ -120,8 +120,8 @@ class Studio:
         p = self.program("film.vsh", fragment)
         if p not in self.programs:
             self.programs[p] = g.vertex_array(p, [])
-        if add:
-            g.enable(moderngl.BLEND); g.blend_func = moderngl.ONE, moderngl.ONE
+        if add or over:
+            g.enable(moderngl.BLEND); g.blend_func = (moderngl.ONE, moderngl.ONE) if add else (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
         else:
             g.disable(moderngl.BLEND)
         self.programs[p].render(moderngl.TRIANGLES, 3)
@@ -132,16 +132,17 @@ class Studio:
         T = self.textures
         first = m["takes"][0]
         self.load(first[1])
-        n = len(first[1])
+        # Threads, grit and dust are too small for a shadow, and for the picture of the shapes, which is half as big.
+        n = first[2]
         self.scene("lamp", "tarantula_lamp.vsh", "tarantula_far.fsh", m["lamp"], n, (1000.0, 0.0, 0.0, 0.0))
         self.scene("heart", "tarantula_heart.vsh", "tarantula_far.fsh", m["before"], n, (1000.0, 0.0, 0.0, 0.0))
         self.scene("heart", "tarantula_heart.vsh", "tarantula_far.fsh", m["behind"], n)
-        self.scene("shape", "tarantula_box.vsh", "tarantula_shape.fsh", m["cave"], n, (0.0, 0.0, 0.0, 0.0))
+        self.scene("shape", "tarantula_box.vsh", "tarantula_shape.fsh", m["cave"], n, (0.0, 0.0, 0.0, 60.0))
         self.full("dark", "tarantula_dark.fsh", m["air"], "shape")
         w, h = T["shape"].size
         self.full("calm", "tarantula_calm.fsh", [1 / w, 1 / h, 12.0, 0.0], "dark", "shape")
         self.targets["sum"].clear(0.0, 0.0, 0.0, 0.0)
-        for i, (numbers, rows) in enumerate(m["takes"]):
+        for i, (numbers, rows, _) in enumerate(m["takes"]):
             if i:
                 self.load(rows)
             for k, t in enumerate((self.stuff, T["lamp"], T["heart"], T["calm"], self.skin)):
@@ -151,11 +152,10 @@ class Studio:
         self.full("air", "tarantula_air.fsh", m["air"], "shape", "lamp", "heart")
         self.full("airy", "tarantula_calm.fsh", [1 / w, 1 / h, 3.0, 0.0], "air", "shape")
         self.full("sum", "film_mean.fsh", [1, 0, 0, 0], "airy", add=True)
-        seen = "sum"
         if m["focus"][1] > 0 and m["focus"][2] > 0:
             self.full("lens", "tarantula_lens.fsh", [m["focus"][1], m["focus"][2], self.w / self.h, m["focus"][3]], "sum", "shape")
-            seen = "lens"
-        last = seen
+            self.full("sum", "film_copy.fsh", [0, 0, 0, 0], "lens", over=True)
+        last = "sum"
         for i in range(self.steps):
             w, h = T[last].size
             self.full("down%d" % i, "tarantula_down.fsh", [1 / w, 1 / h, 0.9 if i == 0 else 0.0, 0.0], last)
@@ -163,7 +163,7 @@ class Studio:
         for i in range(self.steps - 1, 0, -1):
             w, h = T["down%d" % i].size
             self.full("down%d" % (i - 1), "tarantula_up.fsh", [1 / w, 1 / h, 0.85, 0.0], "down%d" % i, add=True)
-        self.full("film", "tarantula_develop.fsh", m["develop"], seen, "down0")
+        self.full("film", "tarantula_develop.fsh", m["develop"], "sum", "down0")
         return np.frombuffer(T["film"].read(), np.uint8).reshape(self.h, self.w, 4)[::-1, :, :3]
 
     def load(self, rows):
@@ -186,8 +186,8 @@ def read(path):
             m = {name: floats(NUMBERS) for name in ("lamp", "before", "behind", "cave", "air", "develop")}
             m["focus"] = floats(4); m["takes"] = []
             for _ in range(takes):
-                numbers = floats(NUMBERS); n, = ints(1)
-                m["takes"].append((numbers, floats(n * ROW).reshape(-1, ROW)))
+                numbers = floats(NUMBERS); n, solid = ints(2)
+                m["takes"].append((numbers, floats(n * ROW).reshape(-1, ROW), solid))
             yield m
 
 

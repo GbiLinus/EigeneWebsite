@@ -77,6 +77,8 @@ public final class FilmStage {
 	static final FilmPass COPY = new FilmPass("film_copy", null);
 	/** Adds the light of a picture to another one; its number says how much of it. */
 	static final FilmPass ADD = new FilmPass("film_add", BlendFunction.ADDITIVE);
+	/** Adds a share of a picture, together with how much of it is there, to a picture that becomes the mean of several. */
+	static final FilmPass MEAN = new FilmPass("film_mean", "film_mean", BlendFunction.ADDITIVE, GpuFormat.RGBA16_FLOAT);
 	/** The finished film on the screen: its own colours, whatever colour the corners have. */
 	private static final RenderPipeline SHOW = FxPipelines.quads("film_show", BlendFunction.TRANSLUCENT, "film_show");
 

@@ -31,13 +31,22 @@ final class TarantulaCave {
 	private static final double[] BONE = {0.62, 0.56, 0.54};
 	private static final double[] RUST = {0.36, 0.17, 0.13};
 
+	private static BoxList set;
+
 	private final BoxList to = new BoxList(5200);
 	private int roll;
 
 	private TarantulaCave() {
 	}
 
-	/** All boxes of the cave. */
+	/** All boxes of the cave, made once; any thread may ask for it first. */
+	static synchronized BoxList set() {
+		if (set == null) {
+			set = build();
+		}
+		return set;
+	}
+
 	static BoxList build() {
 		TarantulaCave cave = new TarantulaCave();
 		cave.rock();

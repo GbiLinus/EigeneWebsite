@@ -25,6 +25,8 @@ final class TarantulaActors {
 			{-3.9, 7.7, 7.1, 0.6, 2.48, 12}, {4.0, 8.4, 6.9, 0.6, 2.53, -10}, {-8.0, 3.9, 6.4, 0.65, 2.58, 46}, {1.7, 9.4, 5.0, 0.6, 2.62, -4}, {8.0, 3.0, 6.9, 0.6, 2.66, -48}};
 
 	final BoxList to = new BoxList(3600);
+	/** So many boxes from the first one on are big enough to throw a shadow; after them come threads, grit and dust. */
+	int solid;
 	private final TarantulaSpider spider = new TarantulaSpider(to);
 	private final TarantulaCocoon cocoon = new TarantulaCocoon(to);
 	private final TarantulaHero hero;
@@ -38,10 +40,17 @@ final class TarantulaActors {
 		shadow = new TarantulaHero(new BoxList(64), slim);
 	}
 
+	BoxList build(double t, double rare) {
+		return build(t, t, rare);
+	}
+
 	/**
+	 * @param t    the moment that is built
+	 * @param now  the moment of the picture: while the shutter is open several moments make one of them, but the trace of
+	 *             the blade is the same in all
 	 * @param rare how bright the light in the cocoon is
 	 */
-	BoxList build(double t, double rare) {
+	BoxList build(double t, double now, double rare) {
 		to.clear();
 		player(t);
 		theSpider(t);
@@ -49,7 +58,11 @@ final class TarantulaActors {
 			theCocoon(t, rare);
 		}
 		brood(t);
-		trace(t);
+		solid = to.count;
+		trace(now);
+		if (t >= TarantulaStory.BURST) {
+			threads(t, rare);
+		}
 		splinters(t);
 		grit(t);
 		motes(t);
@@ -144,47 +157,50 @@ final class TarantulaActors {
 		to.push().move(place[0], place[1], place[2]).turnZ(place[3]).turnX(place[4] * 0.5).turnY(place[4]);
 		cocoon.build(s);
 		to.pop();
-		if (!whole) {
-			// Fine threads float down for a long time.
-			double after = t - TarantulaStory.BURST;
-			double there = 1.0 - ss(t, TarantulaStory.LEAVE, TarantulaStory.END);
-			for (int i = 0; i < 46 && there > 0.02; i++) {
-				double a = i * 2.39996;
-				double speed = chance(i + 20.0, 1.0, 5.2);
-				double far = 0.35 + speed * (1.0 - Math.exp(-2.6 * after)) / 2.0;
-				double x = place[0] + Math.cos(a) * far + 0.22 * Math.sin(after * 1.1 + i);
-				double y = place[1] + Math.sin(a) * far * 0.8 + 0.18 * Math.sin(after * 0.9 + i * 2.0);
-				double z = place[2] + chance(i + 21.0, -0.6, 1.9) + chance(i + 22.0, 0.1, 1.6) * (1.0 - Math.exp(-3.0 * after)) - chance(i + 23.0, 0.12, 0.34) * after;
-				if (z < 0.05) {
-					continue;
-				}
-				double turned = after * chance(i + 24.0, -1.6, 1.6) + i;
-				double long_ = chance(i + 25.0, 0.10, 0.30) * there;
-				double dx = Math.cos(turned) * long_;
-				double dz = Math.sin(turned * 0.7) * long_ * 0.6;
-				double dy = Math.sin(turned) * long_;
-				to.of(BoxList.SILK).paint(0.72, 0.68, 0.76).glow(0.03).bar(x - dx, y - dy, z - dz, x, y, z + 0.04, 0.0075, 0.0075).bar(x, y, z + 0.04, x + dx, y + dy, z - dz * 0.3, 0.0075, 0.0075);
+	}
+
+	/** What is left in the air once it has burst: fine threads that float down for a long time, and sparks. */
+	private void threads(double t, double rare) {
+		double[] place = TarantulaStory.PLACE;
+		// Fine threads float down for a long time.
+		double after = t - TarantulaStory.BURST;
+		double there = 1.0 - ss(t, TarantulaStory.LEAVE, TarantulaStory.END);
+		for (int i = 0; i < 46 && there > 0.02; i++) {
+			double a = i * 2.39996;
+			double speed = chance(i + 20.0, 1.0, 5.2);
+			double far = 0.35 + speed * (1.0 - Math.exp(-2.6 * after)) / 2.0;
+			double x = place[0] + Math.cos(a) * far + 0.22 * Math.sin(after * 1.1 + i);
+			double y = place[1] + Math.sin(a) * far * 0.8 + 0.18 * Math.sin(after * 0.9 + i * 2.0);
+			double z = place[2] + chance(i + 21.0, -0.6, 1.9) + chance(i + 22.0, 0.1, 1.6) * (1.0 - Math.exp(-3.0 * after)) - chance(i + 23.0, 0.12, 0.34) * after;
+			if (z < 0.05) {
+				continue;
 			}
-			// Sparks: the rarer, the more.
-			int sparks = (int) (70 * Math.min(1.4, rare));
-			for (int i = 0; i < sparks; i++) {
-				double a = i * 2.39996 + 1.0;
-				double up = chance(i + 41.0, -0.35, 1.0);
-				double speed = chance(i + 42.0, 2.0, 7.5);
-				double life = chance(i + 43.0, 0.7, 2.4);
-				if (after > life) {
-					continue;
-				}
-				double far = speed * (1.0 - Math.exp(-2.2 * after)) / 2.2;
-				double z = place[2] + up * far - 0.9 * after * after;
-				if (z < 0.03) {
-					continue;
-				}
-				double size = 0.026 * (1.0 - after / life) + 0.004;
-				to.of(BoxList.GLARE).paint(1.0, 0.40, 0.09).glow(3.6 * (1.0 - after / life)).box(place[0] + Math.cos(a) * far, place[1] + Math.sin(a) * far, z, size, size, size);
-			}
-			to.glow(0.0);
+			double turned = after * chance(i + 24.0, -1.6, 1.6) + i;
+			double long_ = chance(i + 25.0, 0.10, 0.30) * there;
+			double dx = Math.cos(turned) * long_;
+			double dz = Math.sin(turned * 0.7) * long_ * 0.6;
+			double dy = Math.sin(turned) * long_;
+			to.of(BoxList.SILK).paint(0.72, 0.68, 0.76).glow(0.03).bar(x - dx, y - dy, z - dz, x, y, z + 0.04, 0.0075, 0.0075).bar(x, y, z + 0.04, x + dx, y + dy, z - dz * 0.3, 0.0075, 0.0075);
 		}
+		// Sparks: the rarer, the more.
+		int sparks = (int) (70 * Math.min(1.4, rare));
+		for (int i = 0; i < sparks; i++) {
+			double a = i * 2.39996 + 1.0;
+			double up = chance(i + 41.0, -0.35, 1.0);
+			double speed = chance(i + 42.0, 2.0, 7.5);
+			double life = chance(i + 43.0, 0.7, 2.4);
+			if (after > life) {
+				continue;
+			}
+			double far = speed * (1.0 - Math.exp(-2.2 * after)) / 2.2;
+			double z = place[2] + up * far - 0.9 * after * after;
+			if (z < 0.03) {
+				continue;
+			}
+			double size = 0.026 * (1.0 - after / life) + 0.004;
+			to.of(BoxList.GLARE).paint(1.0, 0.40, 0.09).glow(3.6 * (1.0 - after / life)).box(place[0] + Math.cos(a) * far, place[1] + Math.sin(a) * far, z, size, size, size);
+		}
+		to.glow(0.0);
 	}
 
 	// ----- The eyes in the dark -----
@@ -361,7 +377,7 @@ final class TarantulaActors {
 				if (z < 0.03) {
 					continue;
 				}
-				double size = chance(own + 62.0, 0.014, 0.050);
+				double size = chance(own + 62.0, 0.009, 0.030);
 				double x = falls[n][1] + chance(own + 63.0, -4.2, 4.2);
 				double y = falls[n][2] + chance(own + 64.0, -3.6, 4.6);
 				to.push().move(x, y, z).turn(chance(own + 65.0, -1.0, 1.0), 0.4, 1.0, u * chance(own + 66.0, 2.0, 9.0)).of(BoxList.ROCK).paint(0.24, 0.22, 0.32).box(0.0, 0.0, 0.0, size, size, size * 0.8).pop();

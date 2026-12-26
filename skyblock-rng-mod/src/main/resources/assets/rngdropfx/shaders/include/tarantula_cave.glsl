@@ -17,7 +17,8 @@ layout(std140) uniform CaveNumbers {
     vec4 SpotColors[4];
     // The dark the cave fades into, and how soon.
     vec4 Air;
-    // The light that comes from everywhere: from above, from the floor, and past things from behind.
+    // The light that comes from everywhere: from above, from the floor, and past things from behind. The last numbers of
+    // the third one and its way say where a shadow is looked up, see tarantula_box.fsh.
     vec4 Above;
     vec4 Below;
     vec4 Rim;

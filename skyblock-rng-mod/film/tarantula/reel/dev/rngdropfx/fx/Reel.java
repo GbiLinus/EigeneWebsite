@@ -16,6 +16,8 @@ import java.util.Arrays;
 public final class Reel {
 	/** How long the shutter is open, in seconds. */
 	private static final double SHUTTER = 1.0 / 110.0;
+	/** How often each picture looks up a shadow. */
+	private static final int LOOKS = Integer.getInteger("looks", 4);
 	private static final TarantulaActors ACTORS = new TarantulaActors(Boolean.getBoolean("slim"));
 
 	private Reel() {
@@ -45,7 +47,7 @@ public final class Reel {
 		floats(to, TarantulaTake.lamp(light, false));
 		floats(to, TarantulaTake.heart(light, -1.0));
 		floats(to, TarantulaTake.heart(light, 1.0));
-		floats(to, TarantulaTake.cave(light, camera, t, width, height, tangent, 0.0, 0.0, 12, 1.0, false));
+		floats(to, TarantulaTake.cave(light, camera, t, width, height, tangent, 0.0, 0.0, 4, 0, 1.0, false));
 		floats(to, TarantulaTake.air(light, camera, t, width, height, tangent, 28));
 		floats(to, TarantulaTake.develop(light, t, width, height));
 		floats(to, new float[] {(float) t, (float) light.focus, (float) light.soft, (float) light.deep});
@@ -54,14 +56,14 @@ public final class Reel {
 			double r = Math.sqrt((i + 0.5) / takes) * (takes > 1 ? 0.62 : 0.0);
 			double a = i * 2.39996323 + 0.6;
 			PhoenixStory.Camera moved = look ? camera : TarantulaStory.camera(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t);
-			floats(to, TarantulaTake.cave(light, moved, t, width, height, moved.tangent(), 2.0 * r * Math.cos(a) / width, 2.0 * r * Math.sin(a) / height, 12, 1.0, false));
+			floats(to, TarantulaTake.cave(light, moved, t, width, height, moved.tangent(), 2.0 * r * Math.cos(a) / width, 2.0 * r * Math.sin(a) / height, LOOKS, i, 1.0, false));
 			// The shutter is open for a while: every picture of the moment is a little older than the one before.
 			double at = look ? t : Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes);
-			BoxList boxes = look ? Look.boxes(t) : ACTORS.build(at, rare);
-			ints(to, boxes.count);
+			BoxList boxes = look ? Look.boxes(t) : ACTORS.build(at, t, rare);
+			ints(to, boxes.count, look ? boxes.count : ACTORS.solid);
 			rows(to, boxes);
 			if (i == 0) {
-				System.err.printf("%.2f: %d boxes%n", t, boxes.count);
+				System.err.printf("%.2f: %d boxes, %d solid%n", t, boxes.count, look ? boxes.count : ACTORS.solid);
 			}
 		}
 	}

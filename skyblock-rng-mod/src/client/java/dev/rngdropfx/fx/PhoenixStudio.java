@@ -1,6 +1,5 @@
 package dev.rngdropfx.fx;
 
-import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -66,7 +65,6 @@ final class PhoenixStudio {
 	/** Every block of numbers of the shaders is made of rows of four; none has more of them. */
 	private static final int NUMBERS = 72;
 
-	private static final VertexFormat CUBE = VertexFormat.builder(0).addAttribute("Corner", GpuFormat.RGB32_FLOAT).addAttribute("Side", GpuFormat.RGB32_FLOAT).build();
 	/** The same numbers as in {@link PhoenixModel}. */
 	private static final VertexFormat BOX = VertexFormat.builder(1).addAttribute("Middle", GpuFormat.RGB32_FLOAT).addAttribute("AxisX", GpuFormat.RGB32_FLOAT)
 			.addAttribute("AxisY", GpuFormat.RGB32_FLOAT).addAttribute("AxisZ", GpuFormat.RGB32_FLOAT).addAttribute("Heat", GpuFormat.RG32_FLOAT)
@@ -83,20 +81,10 @@ final class PhoenixStudio {
 	private static final RenderPipeline FLASH = flat("phoenix_flash", "film", "film_fill", "FilmNumbers", false, BlendFunction.ADDITIVE);
 	private static final RenderPipeline DARK = flat("phoenix_dark", "film", "film_fill", "FilmNumbers", false, BlendFunction.TRANSLUCENT);
 
-	private static final FilmPass MEAN = new FilmPass("film_mean", "film_mean", BlendFunction.ADDITIVE, GpuFormat.RGBA16_FLOAT);
 	private static final FilmPass LAY = new FilmPass("film_lay", "film_copy", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, GpuFormat.RGBA8_UNORM);
 	private static final FilmPass BRIGHT = new FilmPass("film_bright", null);
 
-	/** A block of numbers for a shader. */
-	private record Block(float[] numbers) implements DynamicUniformStorage.DynamicUniform {
-		@Override
-		public void write(ByteBuffer buffer) {
-			buffer.asFloatBuffer().put(numbers);
-		}
-	}
-
-	private static DynamicUniformStorage<Block> storage;
-	private static GpuBuffer cube;
+	private static DynamicUniformStorage<FilmBoxes.Block> storage;
 	private static MappableRingBuffer boxes;
 	private static MappableRingBuffer embers;
 	private static TextureTarget meanBird;
@@ -120,7 +108,7 @@ final class PhoenixStudio {
 				.withVertexShader(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/" + name))
 				.withFragmentShader(Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "core/" + name))
 				.withBindGroupLayout(layout("PhoenixNumbers", false))
-				.withVertexBinding(0, CUBE)
+				.withVertexBinding(0, FilmBoxes.CUBE)
 				.withVertexBinding(1, own)
 				.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
 				.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN, true))
@@ -152,7 +140,7 @@ final class PhoenixStudio {
 	 * {@link FilmWarmUp}), the first call compiles them, so it belongs into the dark at the beginning of the film.
 	 */
 	static boolean works() {
-		return FilmStage.works(BOXES, EMBERS, GLOW, SKY, AURA, FLASH, DARK) && FilmPass.works(MEAN, LAY, BRIGHT) && CinemaStage.glassWorks();
+		return FilmStage.works(BOXES, EMBERS, GLOW, SKY, AURA, FLASH, DARK) && FilmPass.works(FilmStage.MEAN, LAY, BRIGHT) && CinemaStage.glassWorks();
 	}
 
 	/**
@@ -182,42 +170,9 @@ final class PhoenixStudio {
 			return;
 		}
 		storage = new DynamicUniformStorage<>("RNG Drop FX phoenix numbers", NUMBERS * Float.BYTES, 32);
-		cube = RenderSystem.getDevice().createBuffer(() -> "RNG Drop FX cube", GpuBuffer.USAGE_VERTEX, cube());
 		int mapped = GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE;
 		boxes = new MappableRingBuffer(() -> "RNG Drop FX phoenix", mapped, TAKES * PhoenixModel.BOXES * PhoenixModel.ROW * Float.BYTES);
 		embers = new MappableRingBuffer(() -> "RNG Drop FX embers", mapped, PhoenixEmbers.MOST * PhoenixEmbers.ROW * Float.BYTES);
-	}
-
-	/** The six sides of a cube from -1 to 1 as twelve triangles: each corner's place and the way its side looks. */
-	private static ByteBuffer cube() {
-		ByteBuffer buffer = ByteBuffer.allocateDirect(36 * 6 * Float.BYTES).order(ByteOrder.nativeOrder());
-		int[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}};
-		for (int axis = 0; axis < 3; axis++) {
-			for (int side = -1; side <= 1; side += 2) {
-				for (int[] corner : corners) {
-					float[] at = new float[6];
-					at[axis] = side;
-					// Seen from outside each goes around against the clock.
-					at[(axis + 1) % 3] = corner[0] * side;
-					at[(axis + 2) % 3] = corner[1];
-					at[3 + axis] = side;
-					for (float number : at) {
-						buffer.putFloat(number);
-					}
-				}
-			}
-		}
-		return buffer.flip();
-	}
-
-	private static TextureTarget sized(TextureTarget target, String name, RenderTarget like) {
-		if (target == null) {
-			return new TextureTarget("RNG Drop FX film " + name, like.width, like.height, false, GpuFormat.RGBA16_FLOAT);
-		}
-		if (target.width != like.width || target.height != like.height) {
-			target.resize(like.width, like.height);
-		}
-		return target;
 	}
 
 	/** One finished picture in the making. */
@@ -332,8 +287,8 @@ final class PhoenixStudio {
 				}
 			}
 			if (takes > 1) {
-				meanBird = sized(meanBird, "mean of the phoenix", film);
-				meanEmbers = sized(meanEmbers, "mean of the embers", film);
+				meanBird = FilmBoxes.sized(meanBird, "mean of the phoenix", film.width, film.height, false, GpuFormat.RGBA16_FLOAT);
+				meanEmbers = FilmBoxes.sized(meanEmbers, "mean of the embers", film.width, film.height, false, GpuFormat.RGBA16_FLOAT);
 				RenderSystem.getDevice().createCommandEncoder().clearColorTexture(meanBird.getColorTexture(), NOTHING);
 				RenderSystem.getDevice().createCommandEncoder().clearColorTexture(meanEmbers.getColorTexture(), NOTHING);
 			}
@@ -348,7 +303,7 @@ final class PhoenixStudio {
 				double moment = open > 0.0 ? Math.max(cut, t - open * (takes - 1 - i) / (takes - 1.0)) : t;
 				PhoenixStory.Bird now = moment == t ? bird : PhoenixStory.bird(moment);
 				float[] numbers = numbers(moment == t ? camera : PhoenixStory.camera(moment), now, MOVED[takes - 1][i]);
-				GpuBufferSlice block = storage.writeUniform(new Block(numbers));
+				GpuBufferSlice block = storage.writeUniform(new FilmBoxes.Block(numbers));
 				GpuBufferSlice own = null;
 				if (now != null) {
 					MODEL.build(now.pose());
@@ -365,9 +320,9 @@ final class PhoenixStudio {
 					cubes(EMBERS, sparks, birds.getDepthTextureView(), false, block, embers.currentBuffer().slice(), ROWS.count);
 				}
 				if (takes > 1) {
-					MEAN.run(birds, meanBird, 1.0F / takes, 0.0F, 0.0F, 0.0F);
+					FilmStage.MEAN.run(birds, meanBird, 1.0F / takes, 0.0F, 0.0F, 0.0F);
 					if (glowing) {
-						MEAN.run(sparks, meanEmbers, 1.0F / takes, 0.0F, 0.0F, 0.0F);
+						FilmStage.MEAN.run(sparks, meanEmbers, 1.0F / takes, 0.0F, 0.0F, 0.0F);
 					}
 				}
 			}
@@ -508,9 +463,9 @@ final class PhoenixStudio {
 			if (count > 0) {
 				pass.setPipeline(pipeline);
 				pass.setUniform("PhoenixNumbers", numbers);
-				pass.setVertexBuffer(0, cube.slice());
+				pass.setVertexBuffer(0, FilmBoxes.cube());
 				pass.setVertexBuffer(1, own);
-				pass.draw(36, count, 0, 0);
+				pass.draw(FilmBoxes.CORNERS, count, 0, 0);
 			}
 		}
 	}
@@ -522,7 +477,7 @@ final class PhoenixStudio {
 	}
 
 	private static void flat(RenderPipeline pipeline, String name, float[] numbers, RenderTarget from, RenderTarget to, int corners) {
-		GpuBufferSlice block = storage.writeUniform(new Block(numbers));
+		GpuBufferSlice block = storage.writeUniform(new FilmBoxes.Block(numbers));
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "RNG Drop FX phoenix", to.getColorTextureView(), Optional.empty())) {
 			pass.setPipeline(pipeline);
 			pass.setUniform(name, block);

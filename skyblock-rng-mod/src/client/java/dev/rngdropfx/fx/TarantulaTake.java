@@ -12,6 +12,8 @@ import java.util.Arrays;
 final class TarantulaTake {
 	/** Every block has room for this many numbers. */
 	static final int NUMBERS = 112;
+	/** So many places around a point {@code tarantula_box.fsh} knows where a shadow can be looked up. */
+	static final int LOOKS = 16;
 	/** The lamp shines in a cone this wide, half of it in degrees. */
 	private static final double CONE = 9.6;
 	private static final double NEAR = 0.05;
@@ -28,18 +30,22 @@ final class TarantulaTake {
 	 *
 	 * @param tangent  what the camera sees above its middle, as the tangent of the angle
 	 * @param movedX   how far the picture is moved, in halves of its width
-	 * @param looks    how often a shadow is looked up
+	 * @param looks    how often a shadow is looked up, at most {@link #LOOKS} times
+	 * @param take     which of the pictures this is that one moment is made of: each looks at other places
 	 * @param dark     how much the corners are darkened
 	 * @param zeroToOne how the graphics card counts depth
 	 */
 	static float[] cave(TarantulaStory.Light light, PhoenixStory.Camera camera, double t, double width, double height, double tangent, double movedX, double movedY,
-			int looks, double dark, boolean zeroToOne) {
+			int looks, int take, double dark, boolean zeroToOne) {
 		float[] to = new float[NUMBERS];
 		double[] eye = camera.eye();
 		view(to, camera.basis(), eye, tangent * width / height, tangent, NEAR, FAR, movedX, movedY, zeroToOne);
 		light(to, light);
 		put(to, 32, eye[0], eye[1], eye[2], t);
 		put(to, 108, width, height, looks, dark);
+		int step = LOOKS / looks;
+		to[103] = take % step;
+		to[107] = step;
 		return to;
 	}
 
@@ -162,7 +168,7 @@ final class TarantulaTake {
 	static float[] develop(TarantulaStory.Light light, double t, double width, double height) {
 		float[] to = new float[NUMBERS];
 		Arrays.fill(to, 0.0F);
-		put(to, 0, light.exposure, light.bloom, light.white, 1.0 - light.black);
+		put(to, 0, light.exposure, light.bloom, light.white, 1.0);
 		put(to, 4, light.whiteColor[0], light.whiteColor[1], light.whiteColor[2], t);
 		put(to, 8, width / height, 0.75, 1.10, 0.028);
 		return to;
