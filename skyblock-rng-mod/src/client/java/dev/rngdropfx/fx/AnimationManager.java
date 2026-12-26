@@ -115,7 +115,9 @@ public final class AnimationManager {
 	/** Loads the price and the picture of the drop while the animation builds up to it. */
 	private static void prepare(DropEvent event) {
 		PriceTag.prefetch(event);
+		// Asking for either starts the download.
 		dev.rngdropfx.items.ItemImages.cube(SceneReveal.imageName(event));
+		dev.rngdropfx.items.ItemImages.picture(SceneReveal.imageName(event));
 	}
 
 	/** Plays the scene that belongs to the drop's area, if it has one and the drop is rare enough. */

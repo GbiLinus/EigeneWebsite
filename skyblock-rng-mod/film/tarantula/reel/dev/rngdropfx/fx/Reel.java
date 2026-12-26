@@ -39,8 +39,8 @@ public final class Reel {
 	}
 
 	private static void moment(DataOutputStream to, double t, double width, double height, int takes) throws IOException {
-		double rare = Double.parseDouble(System.getProperty("rare", "1"));
-		TarantulaStory.Light light = TarantulaStory.light(t, rare);
+		TarantulaStory.Glow glow = TarantulaStory.Glow.of(Double.parseDouble(System.getProperty("rare", "1")), Integer.decode(System.getProperty("name", "0xFFAA00")));
+		TarantulaStory.Light light = TarantulaStory.light(t, glow);
 		boolean look = System.getProperty("look") != null;
 		PhoenixStory.Camera camera = look ? Look.camera(t) : TarantulaStory.camera(t);
 		double tangent = camera.tangent();
@@ -59,7 +59,7 @@ public final class Reel {
 			floats(to, TarantulaTake.cave(light, moved, t, width, height, moved.tangent(), 2.0 * r * Math.cos(a) / width, 2.0 * r * Math.sin(a) / height, LOOKS, i, 1.0, false));
 			// The shutter is open for a while: every picture of the moment is a little older than the one before.
 			double at = look ? t : Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes);
-			BoxList boxes = look ? Look.boxes(t) : ACTORS.build(at, t, rare);
+			BoxList boxes = look ? Look.boxes(t) : ACTORS.build(at, t, glow);
 			ints(to, boxes.count, look ? boxes.count : ACTORS.solid);
 			rows(to, boxes);
 			if (i == 0) {

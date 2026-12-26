@@ -57,7 +57,7 @@ final class TarantulaAnimation implements HudAnimation {
 	private final boolean preview;
 	private final boolean fullscreen;
 	private final boolean great;
-	private final double rare;
+	private final TarantulaStory.Glow glow;
 	private final SceneClock clock = new SceneClock(PARTS, lengths(), REVEAL, MIN_REVEAL);
 	private long startNanos = -1L;
 	/** From here on a hurried reveal runs faster; and when the film was skipped. */
@@ -76,7 +76,7 @@ final class TarantulaAnimation implements HudAnimation {
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.TARANTULA);
 		this.great = event.tier().atLeast(DropTier.PRAY_RNGESUS);
-		this.rare = RARE[Math.clamp(event.tier().level() - 1, 0, RARE.length - 1)];
+		this.glow = TarantulaStory.Glow.of(RARE[Math.clamp(event.tier().level() - 1, 0, RARE.length - 1)], event.itemColor());
 	}
 
 	/** Builds the cave in the background. */
@@ -248,7 +248,7 @@ final class TarantulaAnimation implements HudAnimation {
 		float shown = (window.x1() - window.x0()) / (width - 2.0F * left) * graphics.pose().m00();
 		return FilmStage.INSTANCE.film(graphics, left, top, width - left, height - top, window,
 				plain -> plain(plain, stage, FilmWindow.of(plain, stage, 1.0F, GOLD), moment, drop),
-				(film, level) -> TarantulaStudio.shoot(film, stage, moment, rare, level, shown, picture -> drop(picture, stage, moment, drop, false)));
+				(film, level) -> TarantulaStudio.shoot(film, stage, moment, glow, level, shown, picture -> drop(picture, stage, moment, drop, false)));
 	}
 
 	private void plain(GuiGraphicsExtractor graphics, SceneFrame frame, FilmWindow window, double moment, FilmDrop drop) {
@@ -262,6 +262,9 @@ final class TarantulaAnimation implements HudAnimation {
 		}
 		frame.push(graphics);
 		frame.clip(graphics);
+		// The floor of the cave is pale: the titles get something dark to stand on.
+		double bed = PhoenixStory.ss(moment, TarantulaStory.NAME, TarantulaStory.NAME + 0.6) * (1.0 - PhoenixStory.ss(moment, TarantulaStory.LEAVE, TarantulaStory.LEAVE + 0.7));
+		Shapes.shadow(graphics, 160.0F, great ? 138.0F : 127.0F, 190.0F, 58.0F, FxMath.argb((float) (0.66 * bed), 0x0B0510));
 		drop.behind(graphics, plain);
 		drop.draw(graphics);
 		frame.unclip(graphics);

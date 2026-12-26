@@ -37,9 +37,54 @@ final class TarantulaStory {
 	/** The picture jumps at these moments: an open shutter never reaches back over one of them. */
 	private static final double[] CUTS = {0.0, SHADOW, DESCENT, BLOW, CLOSE, BEHIND, COCOON, CLOSER, BURST};
 
+	/** How far to the side she falls: from the front, the cocoon must not cover her. */
+	private static final double ASIDE = 0.40;
+	/** How far the burst throws the player back, out of the way of the drop's name. */
+	private static final double[] PUSHED = {-1.60, -0.50};
+
 	/** Where the spider hangs before the player, and where the cocoon hangs. */
 	static final double[] HANGS = {0.15, 0.85, 3.30};
 	static final double[] PLACE = {0.0, 0.3, 2.75};
+
+	/**
+	 * The light in the cocoon. The rarer the drop, the brighter it is, and it has the colour of the drop's name: who knows
+	 * the colours of the game can guess before the last band tears.
+	 *
+	 * @param much   how bright
+	 * @param warm   its colour as light
+	 * @param core   the colour of what glows
+	 * @param middle the same where it is hottest
+	 */
+	record Glow(double much, double[] warm, double[] core, double[] middle) {
+		private static final double[] GOLD = {1.60, 0.62, 0.19};
+
+		/** The light of a drop with a golden name. */
+		static Glow gold(double much) {
+			return new Glow(much, GOLD, new double[] {1.0, 0.50, 0.14}, new double[] {1.0, 0.72, 0.36});
+		}
+
+		/** @param name the colour of the drop's name; 0 if it has none */
+		static Glow of(double much, int name) {
+			double r = Math.pow((name >> 16 & 255) / 255.0, 2.2);
+			double g = Math.pow((name >> 8 & 255) / 255.0, 2.2);
+			double b = Math.pow((name & 255) / 255.0, 2.2);
+			double most = Math.max(r, b);
+			// Everything between red and yellow is gold here, and so is what has no colour; green would only look ill.
+			if (g >= most || most - Math.min(g, Math.min(r, b)) < 0.25 || r >= g && g > b) {
+				return gold(much);
+			}
+			double pale = 0.15;
+			r += (1.0 - r) * pale;
+			g += (1.0 - g) * pale;
+			b += (1.0 - b) * pale;
+			// As bright as the gold: half by what the eye makes of it, half by the light itself.
+			double bright = Math.sqrt(0.797 / (0.2126 * r + 0.7152 * g + 0.0722 * b) * 2.41 / (r + g + b));
+			double top = Math.max(r, Math.max(g, b));
+			double[] core = {r / top, g / top, b / top};
+			double[] middle = {core[0] + (1.0 - core[0]) * 0.45, core[1] + (1.0 - core[1]) * 0.45, core[2] + (1.0 - core[2]) * 0.45};
+			return new Glow(much, new double[] {r * bright, g * bright, b * bright}, core, middle);
+		}
+	}
 
 	private TarantulaStory() {
 	}
@@ -84,15 +129,37 @@ final class TarantulaStory {
 		if (t < COCOON) {
 			return blow(t);
 		}
-		double[] pose = TarantulaHero.WATCH.clone();
+		if (t < BURST) {
+			double[] pose = TarantulaHero.WATCH.clone();
+			pose[TarantulaHero.LEAN] += breath;
+			pose[TarantulaHero.HEAD_UP] -= 8.0 * ss(t, COCOON, 11.3);
+			// The nearer it comes to bursting, the more the player braces for it.
+			pose[TarantulaHero.LEAN] -= 5.0 * torn(t);
+			return new Hero(-2.55, 1.05, 0.0, Math.PI + 0.66, pose, 0.10);
+		}
+		return after(t, breath);
+	}
+
+	/**
+	 * The burst throws the player back a few steps, one arm before the eyes. Then the player looks at what hangs there,
+	 * and lifts the sword to it. In the end the eyes are back, and the player turns around to them.
+	 */
+	private static Hero after(double t, double breath) {
+		double pushed = easeOut(t, BURST, BURST + 0.62);
+		double[] pose = TarantulaHero.between(TarantulaHero.WATCH, TarantulaHero.DAZZLED, ss(t, BURST - 0.02, BURST + 0.12) * (1.0 - ss(t, BURST + 0.62, BURST + 1.35)));
+		// The feet catch up in three short steps.
+		double steps = ss(t, BURST + 0.05, BURST + 0.15) * (1.0 - ss(t, BURST + 0.55, BURST + 0.72));
+		double swing = Math.sin((t - BURST) * 19.0) * steps;
+		pose[TarantulaHero.LEG] += 24.0 * swing;
+		pose[TarantulaHero.LEG + 2] += 20.0 * Math.max(0.0, -swing);
+		pose[TarantulaHero.LEFT_LEG] -= 24.0 * swing;
+		pose[TarantulaHero.LEFT_LEG + 2] += 20.0 * Math.max(0.0, swing);
+		double up = ss(t, 15.05, 15.65) * (1.0 - ss(t, 16.85, 17.5));
+		pose = TarantulaHero.between(pose, TarantulaHero.SALUTE, up);
 		pose[TarantulaHero.LEAN] += breath;
-		pose[TarantulaHero.HEAD_UP] += -8.0 * ss(t, COCOON, 11.3) + 5.0 * bump(t, BURST + 0.1, 0.05, 0.5);
-		// The burst makes the player lean back and lift the arm before the light.
-		double dazzled = bump(t, BURST + 0.12, 0.09, 0.55);
-		pose[TarantulaHero.LEFT_ARM] += 78.0 * dazzled;
-		pose[TarantulaHero.LEFT_ARM + 3] += 62.0 * dazzled;
-		pose[TarantulaHero.LEAN] -= 10.0 * dazzled;
-		return new Hero(-2.55, 1.05, 0.0, Math.PI + 0.66, pose, 0.10);
+		double back = ss(t, LEAVE + 0.30, LEAVE + 0.62);
+		pose = TarantulaHero.between(pose, TarantulaHero.READY, back);
+		return new Hero(-2.55 + PUSHED[0] * pushed, 1.05 + PUSHED[1] * pushed, 0.0, Math.PI + 0.66 + 0.22 * pushed - 1.35 * back, pose, 0.10 + 0.45 * up + 0.5 * back);
 	}
 
 	private static Hero blow(double t) {
@@ -225,20 +292,21 @@ final class TarantulaStory {
 	private static void fallen(Spider s, double t) {
 		s.hangs = false;
 		double[] from = {s.at[0], s.at[1], s.at[2]};
-		double low = 0.62;
+		double low = 0.46;
 		double u = ramp(t, SNAP, FALLEN);
 		double z = from[2] + (low - from[2]) * u * u;
 		double after = Math.max(0.0, t - FALLEN);
 		if (after > 0.0) {
 			z = low + (after < 0.30 ? 1.35 * after * (0.30 - after) * 4.0 : after < 0.44 ? 0.5 * (after - 0.30) * (0.44 - after) * 4.0 : 0.0);
 		}
-		set(s.at, from[0] - 0.45 * easeOut(t, SNAP, FALLEN + 0.45), from[1] - 0.10 * u, z);
+		set(s.at, from[0] + ASIDE * easeOut(t, SNAP, FALLEN + 0.45), from[1] - 0.10 * u, z);
 		// She lands on her back.
-		s.down += 74.0 * u + 12.0 * easeOut(t, FALLEN, FALLEN + 0.3);
-		s.roll = 24.0 * easeOut(t, SNAP + 0.1, FALLEN + 0.3);
-		s.turn -= 74.0 * easeOut(t, SNAP - 0.25, FALLEN + 0.35);
+		s.down += 74.0 * u + 46.0 * easeOut(t, FALLEN, FALLEN + 0.3);
+		s.roll = 12.0 * easeOut(t, SNAP + 0.1, FALLEN + 0.3);
+		s.turn -= 44.0 * easeOut(t, SNAP, FALLEN + 0.35);
 		s.wound = 0.0;
-		s.pose.bend = 12.0 + 26.0 * ss(t, SNAP, FALLEN + 0.2);
+		s.pose.bend = 12.0 * (1.0 - ss(t, SNAP, FALLEN + 0.2));
+		s.pose.dead = ss(t, SNAP + 0.15, FALLEN + 0.25);
 	}
 
 	// ----- The cocoon -----
@@ -461,10 +529,8 @@ final class TarantulaStory {
 		to[6] = b;
 	}
 
-	/**
-	 * @param rare how bright the light in the cocoon is: the rarer the drop, the more
-	 */
-	static Light light(double t, double rare) {
+	/** @param glow the light in the cocoon */
+	static Light light(double t, Glow glow) {
 		Light k = new Light();
 		double warmth = ss(t, 10.6, 12.6);
 		double moon = 1.0 - 0.62 * warmth;
@@ -500,9 +566,9 @@ final class TarantulaStory {
 			double[] c = cocoonPlace(t);
 			double after = t - BURST;
 			double much = after < 0.0 ? 0.55 * ss(t, 10.25, 10.8) + 0.75 * beat(t) + 2.6 * torn(t) + 3.0 * ss(t, 13.06, BURST) : 3.4 + 9.0 * Math.exp(-3.2 * after);
-			much *= rare * (1.0 - 0.92 * ss(t, LEAVE, END - 0.35));
+			much *= glow.much * (1.0 - 0.92 * ss(t, LEAVE, END - 0.35));
 			set(k.heart, after < 0.0 ? c[0] : PLACE[0], after < 0.0 ? c[1] : PLACE[1], after < 0.0 ? c[2] : PLACE[2]);
-			set(k.warm, 1.60 * much, 0.62 * much, 0.19 * much);
+			set(k.warm, glow.warm[0] * much, glow.warm[1] * much, glow.warm[2] * much);
 			k.closed = after < 0.0 ? 1.0 : 1.0 - ss(after, 0.0, 0.25);
 		}
 		k.white = 0.30 * bump(t, HIT + 0.01, 0.018, 0.045) + 0.92 * bump(t, BURST + 0.02, 0.03, 0.080);
@@ -529,7 +595,7 @@ final class TarantulaStory {
 		double landed = t - FALLEN;
 		double jumped = t - 7.98;
 		if (landed > 0.0) {
-			set(k.puff, -0.4, 0.75, 0.15);
+			set(k.puff, 0.35, 0.70, 0.15);
 			k.puff[3] = 1.0 + 3.2 * (1.0 - Math.exp(-2.2 * landed));
 			k.dust = 9.0 * Math.exp(-1.0 * landed) * ss(landed, 0.0, 0.1);
 		} else if (jumped > 0.0) {

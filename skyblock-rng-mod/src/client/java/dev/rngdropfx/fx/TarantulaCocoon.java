@@ -18,7 +18,6 @@ final class TarantulaCocoon {
 	private static final int PARTS = 18;
 
 	private static final double[] SILK = {0.50, 0.47, 0.54};
-	private static final double[] CORE = {1.0, 0.50, 0.14};
 
 	/** What a cocoon looks like at a moment. */
 	static final class State {
@@ -28,6 +27,9 @@ final class TarantulaCocoon {
 		double burst = -1.0;
 		/** How bright the light in it is; how much of it shines through the silk. */
 		double light;
+		/** Its colour, and that of its hottest part. */
+		double[] core;
+		double[] middle;
 		/** Where something kicks from the inside: an angle around it, a height from -1 to 1, and how far. */
 		double kickAngle;
 		double kickHigh;
@@ -201,7 +203,7 @@ final class TarantulaCocoon {
 		}
 		double beat = 1.0 + 0.10 * Math.sin(s.time * 9.0);
 		to.push().turnZ(s.time * 1.9).turnX(s.time * 1.3);
-		to.of(BoxList.GLARE).paint(CORE).glow(6.0 * s.light).box(0.0, 0.0, 0.0, 0.15 * beat, 0.15 * beat, 0.15 * beat);
-		to.turnY(0.785).turnX(0.6).paint(1.0, 0.72, 0.36).glow(8.0 * s.light).box(0.0, 0.0, 0.0, 0.135 * beat, 0.135 * beat, 0.135 * beat).glow(0.0).pop();
+		to.of(BoxList.GLARE).paint(s.core).glow(6.0 * s.light).box(0.0, 0.0, 0.0, 0.15 * beat, 0.15 * beat, 0.15 * beat);
+		to.turnY(0.785).turnX(0.6).paint(s.middle).glow(8.0 * s.light).box(0.0, 0.0, 0.0, 0.135 * beat, 0.135 * beat, 0.135 * beat).glow(0.0).pop();
 	}
 }

@@ -40,28 +40,28 @@ final class TarantulaActors {
 		shadow = new TarantulaHero(new BoxList(64), slim);
 	}
 
-	BoxList build(double t, double rare) {
-		return build(t, t, rare);
+	BoxList build(double t, TarantulaStory.Glow glow) {
+		return build(t, t, glow);
 	}
 
 	/**
 	 * @param t    the moment that is built
 	 * @param now  the moment of the picture: while the shutter is open several moments make one of them, but the trace of
 	 *             the blade is the same in all
-	 * @param rare how bright the light in the cocoon is
+	 * @param glow the light in the cocoon
 	 */
-	BoxList build(double t, double now, double rare) {
+	BoxList build(double t, double now, TarantulaStory.Glow glow) {
 		to.clear();
 		player(t);
 		theSpider(t);
 		if (t >= TarantulaStory.COCOON) {
-			theCocoon(t, rare);
+			theCocoon(t, glow);
 		}
 		brood(t);
 		solid = to.count;
 		trace(now);
 		if (t >= TarantulaStory.BURST) {
-			threads(t, rare);
+			threads(t, glow);
 		}
 		splinters(t);
 		grit(t);
@@ -146,10 +146,12 @@ final class TarantulaActors {
 
 	// ----- The cocoon -----
 
-	private void theCocoon(double t, double rare) {
+	private void theCocoon(double t, TarantulaStory.Glow glow) {
 		double[] place = TarantulaStory.cocoonPlace(t);
 		TarantulaCocoon.State s = TarantulaStory.cocoon(t);
-		s.light *= rare;
+		s.light *= glow.much();
+		s.core = glow.core();
+		s.middle = glow.middle();
 		boolean whole = t < TarantulaStory.BURST;
 		if (whole) {
 			to.of(BoxList.SILK).paint(0.80, 0.78, 0.90).glow(0.05).bar(place[0], place[1], place[2] + TarantulaCocoon.HIGH + 0.5, TarantulaStory.PLACE[0], TarantulaStory.PLACE[1], 14.5, 0.026, 0.026).glow(0.0);
@@ -160,7 +162,7 @@ final class TarantulaActors {
 	}
 
 	/** What is left in the air once it has burst: fine threads that float down for a long time, and sparks. */
-	private void threads(double t, double rare) {
+	private void threads(double t, TarantulaStory.Glow glow) {
 		double[] place = TarantulaStory.PLACE;
 		// Fine threads float down for a long time.
 		double after = t - TarantulaStory.BURST;
@@ -183,7 +185,8 @@ final class TarantulaActors {
 			to.of(BoxList.SILK).paint(0.72, 0.68, 0.76).glow(0.03).bar(x - dx, y - dy, z - dz, x, y, z + 0.04, 0.0075, 0.0075).bar(x, y, z + 0.04, x + dx, y + dy, z - dz * 0.3, 0.0075, 0.0075);
 		}
 		// Sparks: the rarer, the more.
-		int sparks = (int) (70 * Math.min(1.4, rare));
+		int sparks = (int) (70 * Math.min(1.4, glow.much()));
+		double[] hot = glow.core();
 		for (int i = 0; i < sparks; i++) {
 			double a = i * 2.39996 + 1.0;
 			double up = chance(i + 41.0, -0.35, 1.0);
@@ -198,7 +201,7 @@ final class TarantulaActors {
 				continue;
 			}
 			double size = 0.026 * (1.0 - after / life) + 0.004;
-			to.of(BoxList.GLARE).paint(1.0, 0.40, 0.09).glow(3.6 * (1.0 - after / life)).box(place[0] + Math.cos(a) * far, place[1] + Math.sin(a) * far, z, size, size, size);
+			to.of(BoxList.GLARE).paint(hot[0], hot[1] * 0.8, hot[2] * 0.7).glow(3.6 * (1.0 - after / life)).box(place[0] + Math.cos(a) * far, place[1] + Math.sin(a) * far, z, size, size, size);
 		}
 		to.glow(0.0);
 	}
@@ -360,7 +363,7 @@ final class TarantulaActors {
 
 	/** Little stones that come loose above: when she drops, when she falls, when it bursts. */
 	private void grit(double t) {
-		double[][] falls = {{4.75, -0.5, -0.5, 46}, {TarantulaStory.FALLEN, -0.3, 0.8, 30}, {TarantulaStory.BURST + 0.05, 0.0, 0.3, 40}};
+		double[][] falls = {{4.75, -0.5, -0.5, 46}, {TarantulaStory.FALLEN, 0.35, 0.7, 30}, {TarantulaStory.BURST + 0.05, 0.0, 0.3, 40}};
 		for (int n = 0; n < falls.length; n++) {
 			double after = t - falls[n][0];
 			if (after < 0.0 || after > 2.6) {

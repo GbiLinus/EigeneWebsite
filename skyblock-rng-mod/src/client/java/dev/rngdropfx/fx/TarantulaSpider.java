@@ -22,6 +22,8 @@ final class TarantulaSpider {
 	private static final double[][] THREAT = {{72, 66, -22, -8, -12, -24}, {43, 56, -30, -10, -15, -22}, {-4, 34, -48, -18, -17, -8}, {-45, 28, -40, -14, -15, -8}};
 	private static final double[][] CURL = {{40, 84, -92, -60, -56, -36}, {15, 86, -94, -62, -58, -36}, {-13, 86, -94, -62, -58, -36}, {-38, 82, -90, -60, -56, -36}};
 	private static final double[][] LIMP = {{50, 8, -16, -8, -10, -10}, {22, 4, -20, -10, -12, -10}, {-14, 6, -20, -10, -12, -10}, {-48, 10, -16, -8, -10, -8}};
+	/** On her back: all joints bend towards the belly, and the feet meet above it. */
+	private static final double[][] DEAD = {{46, -24, -74, -48, -62, -44}, {17, -30, -76, -50, -66, -44}, {-15, -30, -76, -50, -66, -44}, {-44, -24, -72, -46, -60, -42}};
 	private static final double[] LONG = {1.10, 1.0, 0.90, 1.12};
 
 	private static final String[] MARK = {"....#....", "...###...", "..##.##..", ".##...##.", "..##.##..", "...###...", "....#....", "...###...", "..#####..", ".###.###.",
@@ -33,6 +35,8 @@ final class TarantulaSpider {
 		double threat;
 		double curl;
 		double limp;
+		/** How far the legs of a dead one have sunk together above her belly, whatever else is said about them. */
+		double dead;
 		/** How far the jaws are open. */
 		double mouth;
 		/** How bright her four pairs of eyes are, and the mark on her back. */
@@ -202,6 +206,9 @@ final class TarantulaSpider {
 		double all = calm + p.threat + curl + p.limp;
 		for (int k = 0; k < 6; k++) {
 			a[k] = (HANG[i][k] * calm + THREAT[i][k] * p.threat + CURL[i][k] * curl + LIMP[i][k] * p.limp) / all;
+			// No two of them end up alike.
+			double last = DEAD[i][k] + chance(n * 6.0 + k + 900.0, -9.0, 9.0);
+			a[k] += (last - a[k]) * p.dead;
 		}
 		// She is never quite still: every leg feels its way.
 		double t = p.time;

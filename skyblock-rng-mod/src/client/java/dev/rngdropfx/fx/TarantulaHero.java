@@ -39,6 +39,10 @@ final class TarantulaHero {
 	static final double[] LAND = pose(28, 0, -22, 10, -14, /**/ -26, 62, 0, 10, 10, /**/ 38, 12, 0, 14, /**/ 82, 8, 98, -14, 8, 74);
 	/** Stands easily and looks at what hangs there. */
 	static final double[] WATCH = pose(-2, 0, 8, 26, 24, /**/ 6, 14, 0, 14, 40, /**/ 10, 11, 0, 20, /**/ 6, 5, 5, -9, 6, 8);
+	/** Thrown back, an arm before the eyes. */
+	static final double[] DAZZLED = pose(-14, 0, -10, 18, -6, /**/ -24, 34, 0, 22, 34, /**/ 112, -10, 0, 76, /**/ 24, 7, 10, -24, 8, 22);
+	/** The sword lifted to what hangs there. */
+	static final double[] SALUTE = pose(-5, 0, 16, 14, 26, /**/ 158, -26, 0, 8, 6, /**/ 4, 12, 0, 22, /**/ 8, 6, 5, -11, 7, 9);
 
 	private static final double[] STEEL = {0.52, 0.60, 0.78};
 	private static final double[] EDGE = {0.36, 0.70, 1.0};

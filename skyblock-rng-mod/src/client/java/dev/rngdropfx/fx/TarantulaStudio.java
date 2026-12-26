@@ -183,18 +183,18 @@ final class TarantulaStudio {
 	 *
 	 * @param frame where the stage of 320 × 180 units lies on the whole screen
 	 * @param t     the moment of the story, see {@link TarantulaStory}
-	 * @param rare  how bright the light in the cocoon is
+	 * @param glow  the light in the cocoon
 	 * @param shown how big the picture is shown, 1 if it is as big as the window of the game
 	 * @param drop  draws the drop over the finished picture, in GUI units
 	 */
-	static RenderTarget shoot(FilmStage stage, SceneFrame frame, double t, double rare, int level, float shown, Consumer<GuiGraphicsExtractor> drop) {
+	static RenderTarget shoot(FilmStage stage, SceneFrame frame, double t, TarantulaStory.Glow glow, int level, float shown, Consumer<GuiGraphicsExtractor> drop) {
 		if (storage == null) {
 			storage = new DynamicUniformStorage<>("RNG Drop FX tarantula numbers", TarantulaTake.NUMBERS * Float.BYTES, 24);
 			boxes = new MappableRingBuffer(() -> "RNG Drop FX tarantula", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
 					(LEVELS[0].takes() * ACTORS + TarantulaCave.set().count) * BYTES);
 		}
 		try {
-			new Take(stage, frame, t, rare, LEVELS[Math.min(level, LEVELS.length - 1)], shown).shoot();
+			new Take(stage, frame, t, glow, LEVELS[Math.min(level, LEVELS.length - 1)], shown).shoot();
 			stage.draw(stage.film, drop);
 			return stage.film;
 		} finally {
@@ -244,7 +244,7 @@ final class TarantulaStudio {
 	private static final class Take {
 		private final FilmStage stage;
 		private final double t;
-		private final double rare;
+		private final TarantulaStory.Glow glow;
 		private final Quality quality;
 		private final TarantulaStory.Light light;
 		private final PhoenixStory.Camera camera;
@@ -258,12 +258,12 @@ final class TarantulaStudio {
 		private int solid;
 		private Part seen;
 
-		Take(FilmStage stage, SceneFrame frame, double t, double rare, Quality quality, float shown) {
+		Take(FilmStage stage, SceneFrame frame, double t, TarantulaStory.Glow glow, Quality quality, float shown) {
 			this.stage = stage;
 			this.t = t;
-			this.rare = rare;
+			this.glow = glow;
 			this.quality = quality;
-			this.light = TarantulaStory.light(t, rare);
+			this.light = TarantulaStory.light(t, glow);
 			this.camera = TarantulaStory.camera(t);
 			double wide = Math.max(64.0, stage.film.width * (double) Math.min(1.0F, shown));
 			double high = Math.max(36.0, stage.film.height * (double) Math.min(1.0F, shown));
@@ -342,7 +342,7 @@ final class TarantulaStudio {
 			}
 			double cut = TarantulaStory.cut(t);
 			for (int i = 0; i < takes; i++) {
-				BoxList all = actors.build(Math.max(cut, t - SHUTTER * i / takes), t, rare);
+				BoxList all = actors.build(Math.max(cut, t - SHUTTER * i / takes), t, glow);
 				int count = Math.min(all.count, ACTORS);
 				int thick = Math.min(actors.solid, count);
 				GpuBufferSlice rows = boxes.currentBuffer().slice((long) i * ACTORS * BYTES, (long) count * BYTES);
