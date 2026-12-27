@@ -30,6 +30,8 @@ Jeder Bereich hat eigene Farbe, eigenes Icon, eigene Partikel und einen eigenen 
 | Shards | Attribut-Shards aus Charm, Jagd, Bossen und Truhen; ab 3.8 standardmäßig aus (der Reiter Shards ist zum Nachschlagen) |
 | SkyBlock | alles andere, z. B. Dyes und Recombobulator |
 
+**Seltene Seekreaturen** zählen nur, wenn du sie selbst an der Angel hast. Jede hat eine eigene Chat-Zeile, die nur der Angler sieht, etwa `A Reindrake forms from the depths.` Die Meldung an die ganze Lobby (`WOAH! [MVP+] <Name> summoned a Reindrake from the depths!`) und Fänge anderer ignoriert die Mod.
+
 ### Drop-Pools (Stand Dezember 2026, SkyBlock 0.28)
 
 Die bekannten Items kommen aus den Drop-Tabellen des offiziellen [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki): alle sechs Slayer (mit dem neuen Tier-V-Wolf), die Belohnungstruhen von Floor I bis VII und Master Mode, Kuudras bezahlte Truhe, Diana, alle Seekreaturen, der Crystal Nucleus, Pests, End, Crimson-Isle-Minibosse und die Rift. Ein bekanntes Item hebt die Stufe der Animation mindestens auf diesen Wert:
@@ -231,16 +233,16 @@ Rechts zeigt die **Loot-Leiter** alle Werte, jeden mit seinem Item-Bild, wie die
 
 Die Reihenfolge folgt der Loot-Qualität im [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon). Power VII gibt es laut Wiki seit dem [Update vom 7. Dezember 2026](https://hypixelskyblock.minecraft.wiki/w/Changelog/2026/December_7) nur vom Superior Dragon (1 %). 100x und 75x sind fest; kleinere Werte schwanken um bis zu 4 %, damit nicht jede Runde gleich endet. Alles über 100x gehört der Pearlescent Dye: Ihr Crash-Punkt wird jede Runde neu gezogen, zwischen 120x und 1000x, kleine Werte öfter als große. Dragon Fragments lösen keinen Crash aus. Ob das Pet Legendary oder Epic ist, erkennt die Mod an der Farbe des Namens (Gold = Legendary).
 
-Wie genau Hypixel Drachen-Loot im Chat meldet, steht nicht im Wiki. Die Mod erkennt den Loot darum am Item-Namen in jeder Drop-Meldung, etwa `PET DROP! Ender Dragon` oder `RARE DROP! Dragon Claw`.
+Gestartet wird die Animation allein aus dem Chat. Hebst du Drachen-Loot auf, schreibt Hypixel `[MVP+] <Name> has obtained Superior Dragon Chestplate!`; steht dort dein Name (oder „You“), läuft der Crash. Was andere bekommen, zählt nicht. Dazu erkennt die Mod den Loot am Item-Namen in jeder Drop-Meldung, etwa `PET DROP! Ender Dragon` oder `RARE DROP! Dragon Claw`. Melden zwei Zeilen denselben Drop, zählt er einmal.
 
 ### Summoning Eyes
 
 Wie gut der Loot wird, hängt davon ab, wie viele Summoning Eyes du selbst gesetzt hast: Laut [Wiki](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon) bringt jedes Auge +100 Loot-Qualität, und die Pet-Chance steigt mit jedem Auge. Darum laufen Drachen-Animationen nur, wenn du in diesem Kampf mindestens ein Auge gesetzt hast. Der Drop wird trotzdem in der Statistik gezählt.
 
-- Die Mod zählt die Zeilen `☬ <Name> placed a Summoning Eye! (N/8)` mit deinem Namen, auch mit Rang davor. Bei `(8/8)` folgt `Brace yourselves!`; dann gilt der Altar als voll.
+- Die Mod zählt die Zeilen `☬ <Name> placed a Summoning Eye! (N/8)` mit deinem Namen, auch mit Rang davor, und `☬ You placed a Summoning Eye!`. Bei `(8/8)` folgt `Brace yourselves!`; dann gilt der Altar als voll. Holst du ein Auge zurück, zählt es nicht mehr.
 - Eine neue Runde beginnt mit `(1/8)` oder, falls diese Zeile fehlt, sobald die Zahl nach einem vollen Altar wieder sinkt. Deine Augen der alten Runde zählen dann nicht mehr.
-- Das Wiki nennt keine Chat-Zeile für das Ende des Kampfs oder für zurückgeholte Augen. Darum gelten deine Augen bis 10 Minuten nach dem vollen Altar, vorher bis 30 Minuten nach deinem letzten Auge. Beim Verlassen des Servers wird gelöscht.
-- Klappt die Erkennung auf Hypixel nicht, schalte im Menü „Nur mit eigenem Summoning Eye“ aus. Dann läuft der Crash ohne Augen-Intro. Der Menüpunkt darunter zeigt, wie viele Augen die Mod gerade zählt.
+- `SUPERIOR DRAGON DOWN!` beendet den Kampf: Deine Augen gelten noch 5 Minuten für den Loot. Fehlt die Zeile, gelten sie bis 30 Minuten nach dem vollen Altar, vorher bis 30 Minuten nach deinem letzten Auge. Wechselst du die Lobby oder verlässt den Server, wird gelöscht.
+- Willst du die Animation auch ohne eigene Augen sehen, schalte im Menü (Szenen → Ender-Drache) „Nur mit eigenem Summoning Eye“ aus. Dann läuft der Crash ohne Augen-Intro. Der Menüpunkt darunter zeigt, wie viele Augen die Mod gerade zählt.
 
 ### Weitere Regeln
 
@@ -751,23 +753,18 @@ Die Szene dauert knapp 6 Sekunden (grüne Soße: 5,5) und läuft standardmäßig
 
 ## Tarantula Broodfather
 
-Bei Drops der Tarantula Broodfather (ab CRAZY RARE) spielt der Film **Kokon**. Er dauert 19 Sekunden und ist echtes 3D wie die [Singularität](#singularität): Das Spiel rechnet jedes Bild live, so scharf wie dein Fenster und so flüssig wie deine Bildrate. Der Held bist du, mit deinem eigenen Skin.
+Bei Drops der Tarantula Broodfather (ab CRAZY RARE) spielt der Film **Kokon**. Er dauert 7 Sekunden und ist echtes 3D wie die [Singularität](#singularität): Das Spiel rechnet jedes Bild live, so scharf wie dein Fenster und so flüssig wie deine Bildrate.
 
-1. **Augen:** Eine dunkle Höhle, durch ein Loch in der Decke fällt fahles Licht. Rundum gehen rote Augen auf, erst eins, dann Dutzende.
-2. **Schatten:** Etwas kriecht über das Loch, und sein Schatten läuft dir übers Gesicht. Du blickst nach oben.
-3. **Abstieg:** Die Broodfather seilt sich riesig vor dir ab, schlägt ihre Augen auf und schreit.
-4. **Hieb:** Du springst ihr entgegen. Die Zeit wird zäh, bis deine Klinge trifft.
-5. **Sturz:** Ihre Augen gehen aus, sie rollt sich ein, der Faden reißt. Ihr Aufprall schlägt Staub und Splitter aus dem Boden.
-6. **Kokon:** Neben dem Rest des Fadens hängt ein Kokon, und darin leuchtet etwas.
-7. **Riss:** Er strampelt, seine Bänder reißen eins nach dem anderen, und immer mehr Licht bricht durch die Seide.
-8. **Drop:** Er platzt, und aus dem Licht kommt dein Drop, darunter Name und Preis.
-9. **Ausklang:** Das Licht erlischt, im Dunkeln gehen die roten Augen wieder auf, und du bist zurück im Spiel.
+1. **Kokon:** In ihrer dunklen Höhle hängt ein Kokon, rundum eingesponnen. Kein Licht dringt heraus, aber etwas darin schlägt und tritt.
+2. **Riss:** Die Hülle zerfällt in fünf Schritten, jeder schneller als der davor. Jedes Mal reißen ein paar Bänder und fliegen davon, und immer mehr Licht bricht durch die Seide.
+3. **Drop:** Im sechsten Schritt platzt der Rest, und aus dem Licht kommt dein Drop, darunter Name und Preis.
+4. **Ausklang:** Das Licht erlischt, und du bist zurück im Spiel.
 
 **Das Licht verrät den Drop.** Es hat die Farbe seines Namens: lila bei einem epischen Drop wie der Fly Swatter, golden bei einem legendären wie Digested Mosquito. Und je seltener er ist, desto heller leuchtet es, am hellsten beim Primordial Eye.
 
-Bild und Ton sind auf den Schlag genau zueinander geschnitten. Deshalb läuft der Film immer in seinem eigenen Tempo; die Einstellung „Dauer“ ändert ihn nicht. Die Rücktaste blendet ihn jederzeit aus. Was du hörst, sind echte Aufnahmen: Fingernägel als Krallen, das Fauchen einer Schabe, Pferde und ein Esel im Schrei der Spinne, der Hieb aus Melone und Salatkopf, der Kokon aus zerreißenden Bettlaken. Die Musik ist für diesen Film geschrieben.
+Bild und Ton sind auf den Schlag genau zueinander geschnitten. Deshalb läuft der Film immer in seinem eigenen Tempo; die Einstellung „Dauer“ ändert ihn nicht. Die Rücktaste blendet ihn jederzeit aus. Was du hörst, sind echte Aufnahmen: ein Herz, ein knarrendes Seil, der Kokon aus zerreißenden Bettlaken. Die Musik ist für diesen Film geschrieben.
 
-Die Höhle besteht aus rund 4.200 Kästen, die Spinne aus 700 mit acht Beinen zu je sechs Gelenken. Die Lampe über der Höhle und das Licht im Kokon werfen echte Schatten, und beide sieht man in der staubigen Luft. Was vorbeirast, verwischt wie vor einer echten Kamera. Sinkt die Bildrate, spart der Film von selbst: zuerst an Kantenglättung und Lichtstrahlen, dann an Tiefenunschärfe, zuletzt an Bewegungsunschärfe und dunklen Ecken. Ist der Film-Look aus, macht die Grafikkarte bei den Shadern nicht mit oder reicht auch die niedrigste Stufe nicht, spielt die Mod denselben Film vorab gedreht ab, mit 30 Bildern pro Sekunde. Dort springt ein Jäger mit blauer Kapuze für dich ein. Wie der Film entstanden ist, steht in [`film/tarantula`](film/tarantula/README.md).
+Die Höhle besteht aus rund 4.200 Kästen, der Kokon und was von ihm davonfliegt aus bis zu 1.200. Die Lampe über der Höhle und das Licht im Kokon werfen echte Schatten, und beide sieht man in der staubigen Luft. Was vorbeirast, verwischt wie vor einer echten Kamera. Sinkt die Bildrate, spart der Film von selbst: zuerst an Kantenglättung und Lichtstrahlen, dann an Tiefenunschärfe, zuletzt an Bewegungsunschärfe und dunklen Ecken. Ist der Film-Look aus, macht die Grafikkarte bei den Shadern nicht mit oder reicht auch die niedrigste Stufe nicht, spielt die Mod denselben Film vorab gedreht ab, mit 30 Bildern pro Sekunde. Wie der Film entstanden ist, steht in [`film/tarantula`](film/tarantula/README.md).
 
 Im Menü (Szenen → Tarantula) stellst du ein, ab welcher Stufe der Film läuft, wählst die Drops einzeln und siehst ihn dir mit drei verschiedenen Drops an. Steht der Bereich Tarantula auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tarantula` (oder mit `swatter`, `mosquito`, `eye`).
 
@@ -862,6 +859,8 @@ Die Fächer richten sich nach dem **Wert der Kugel** (Preis mal Anzahl), je weit
 | | ab 15k | Fine Gemstones, Helix Fossil, Pickonimbus |
 | außen | darunter | Powder, Kristalle, Essence, Oil Barrel, Prehistoric Egg |
 
+**Multiplikatoren:** Jedes Fach trägt wie im echten Plinko einen Faktor: in der Mitte 100x, dann 25x, 5x, 2x und ganz außen 0,5x. Fällt eine Kugel hinein, springt ihr Faktor heraus („+25x“), und oben rechts wächst die Summe des ganzen Runs. Nach der letzten Kugel leuchtet sie noch einmal auf. Die Faktoren sind nur Show, am Profit ändern sie nichts. Der Schalter „Multiplikatoren“ (Szenen → Plinko) blendet sie aus; dann stehen unter den Fächern wieder die Werte.
+
 Es zählen die Preise von jetzt: Wird ein Item teurer, rückt es nach innen. Ohne Preis (kein Internet) gilt die Liste oben, Stand Dezember 2026; Items, die sie nicht kennt, landen nach ihrer Seltenheitsfarbe. Rechts neben dem Brett steht jede Belohnung mit ihrem Wert; nach der letzten Kugel rückt die wertvollste nach oben. Darunter steht die Abrechnung: Wert der Beute, was der Run verbraucht hat, der **Profit** und nach mehreren Runs der Durchschnitt. Der Profit-Tracker rechnet mit denselben Zahlen. Der Weg jeder Kugel steht vorher fest, sie landet also immer im richtigen Fach. Landet eine Kugel im Jackpot, gibt es Fanfare, Konfetti und „JACKPOT!“. Danach spielt das Jackpot-Item seine eigene Drop-Animation (Cutscene); das lässt sich abschalten. Die Dye ist der größte Jackpot (RNGESUS INCARNATE), dann Divan's Alloy (PRAY RNGESUS), dann Quick Claw (CRAZY RARE).
 
 Die genaue Form der einzelnen Belohnungszeilen ist im Wiki nicht dokumentiert. Die Mod versteht darum Mengen als `2x Item`, `Item x2` und `Item (2)`. Testen geht ohne Run mit `/rngmation plinko`, `/rngmation plinko claw`, `/rngmation plinko dye` oder den Knöpfen im Menü.
@@ -896,7 +895,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.8.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.9.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -907,7 +906,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.8.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.9.jar`.
 
 ### Bilder aus Blender
 
@@ -1027,6 +1026,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `TARANTULA`, `SCATHA`, `TIKI` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `TARANTULA`, `SCATHA`, `TIKI`): als Vollbild abspielen |
 | `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
 | `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
+| `plinkoMultiplier` | `true` | Multiplikatoren an den Plinko-Fächern und ihre Summe |
 | `plinkoJackpotDrop` | `true` | Jackpot spielt danach seine Drop-Animation |
 | `plinkoSounds` | `true` | Klicken der Kugeln an den Stiften |
 | `showGoodCatch` | `false` | auch normale GOOD CATCH-Schätze feiern |
@@ -1136,7 +1136,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 586 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, Summoning Eyes, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Schnitte ohne Sprünge, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew test                 # 586 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Tarantula-Film per Chat (live und vorab gedreht dieselben Bilder, im Fenster, in der Vorschau), ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 

@@ -86,8 +86,6 @@ final class TarantulaTake {
 		put(to, 32, light.warm[0], light.warm[1], light.warm[2], 0.0);
 		lookUp(to, 36);
 		put(to, 52, width, height, steps, light.mist);
-		put(to, 56, light.puff[0], light.puff[1], light.puff[2], light.puff[3]);
-		put(to, 60, light.dust, 0.0, 0.0, 0.0);
 		return to;
 	}
 

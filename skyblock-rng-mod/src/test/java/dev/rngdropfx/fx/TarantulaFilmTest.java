@@ -41,8 +41,7 @@ class TarantulaFilmTest {
 	@Test
 	void thePartsFitTheStory() {
 		SceneClock clock = clock();
-		double[][] starts = {{0, 0.0}, {1, TarantulaStory.SHADOW}, {2, TarantulaStory.DESCENT}, {3, TarantulaStory.BLOW}, {4, TarantulaStory.BEHIND}, {5, TarantulaStory.COCOON},
-				{6, TarantulaStory.CLOSER}, {TarantulaAnimation.REVEAL, TarantulaStory.BURST}, {TarantulaAnimation.OUTRO, TarantulaStory.LEAVE}};
+		double[][] starts = {{0, 0.0}, {1, TarantulaStory.TEARS[0]}, {TarantulaAnimation.REVEAL, TarantulaStory.BURST}, {TarantulaAnimation.OUTRO, TarantulaStory.LEAVE}};
 		assertEquals(TarantulaAnimation.PARTS.length, starts.length);
 		for (double[] start : starts) {
 			int part = (int) start[0];
@@ -101,13 +100,13 @@ class TarantulaFilmTest {
 	/** By its random number a box is found again a moment later. And it keeps its piece of material, whatever goes before it. */
 	@Test
 	void everyBoxKeepsANumberOfItsOwn() {
-		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaActors actors = new TarantulaActors();
 		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
 		int together = 0;
 		int before = 0;
 		Set<Float> last = new HashSet<>();
 		for (double t = 0.01; t < TarantulaStory.END; t += 1.0 / 60.0) {
-			BoxList boxes = actors.build(t, t, glow);
+			BoxList boxes = actors.build(t, glow);
 			Set<Float> numbers = new HashSet<>();
 			for (int i = 0; i < boxes.count; i++) {
 				assertTrue(numbers.add(boxes.rows[i * BoxList.ROW + BoxList.SEED]), "two boxes have the same number at " + t);
@@ -122,16 +121,15 @@ class TarantulaFilmTest {
 		assertTrue(together > 0.995 * before, "only " + together + " of " + before + " boxes keep their number");
 	}
 
-	@ParameterizedTest
-	@ValueSource(booleans = {false, true})
-	void thereIsRoomForEveryBox(boolean slim) {
+	@Test
+	void thereIsRoomForEveryBox() {
 		assertTrue(TarantulaCave.set().count <= TarantulaStudio.CAVE, TarantulaCave.set().count + " boxes in the cave");
-		TarantulaActors actors = new TarantulaActors(slim);
+		TarantulaActors actors = new TarantulaActors();
 		for (double much : new double[] {0.45, 1.30}) {
 			for (double t = 0.0; t < TarantulaStory.END; t += 0.02) {
 				BoxList boxes = actors.build(t, TarantulaStory.Glow.gold(much));
 				assertTrue(boxes.count > 100 && boxes.count <= TarantulaStudio.ACTORS, boxes.count + " boxes at " + t);
-				assertTrue(actors.solid > 0 && actors.solid <= boxes.count, actors.solid + " of " + boxes.count + " at " + t);
+				assertTrue(actors.solid <= boxes.count, actors.solid + " of " + boxes.count + " at " + t);
 				float sum = 0.0F;
 				for (int i = 0; i < boxes.count * BoxList.ROW; i++) {
 					sum += Math.abs(boxes.rows[i]);
@@ -141,7 +139,7 @@ class TarantulaFilmTest {
 		}
 	}
 
-	/** Between two cuts nothing may jump: not the camera, not the player and not the spider. */
+	/** Between two cuts nothing may jump: neither the camera nor the cocoon. */
 	@Test
 	void nothingJumpsWithinAShot() {
 		double step = 1.0 / 120.0;
@@ -155,32 +153,21 @@ class TarantulaFilmTest {
 			PhoenixStory.Camera b = TarantulaStory.camera(t);
 			assertTrue(far(a.eye(), b.eye()) < 0.08, "the camera at " + t + ": " + far(a.eye(), b.eye()));
 			assertTrue(far(a.target(), b.target()) < 0.15, "what the camera looks at, at " + t + ": " + far(a.target(), b.target()));
-			TarantulaStory.Hero c = TarantulaStory.hero(t - step);
-			TarantulaStory.Hero d = TarantulaStory.hero(t);
-			assertTrue(far(new double[] {c.x(), c.y(), c.z()}, new double[] {d.x(), d.y(), d.z()}) < 0.20, "the player at " + t);
-			for (int i = 0; i < TarantulaHero.ANGLES; i++) {
-				assertTrue(Math.abs(c.pose()[i] - d.pose()[i]) < 15.0, "angle " + i + " of the player at " + t + ": " + c.pose()[i] + " and " + d.pose()[i]);
-			}
-			TarantulaStory.Spider e = TarantulaStory.spider(t - step);
-			TarantulaStory.Spider f = TarantulaStory.spider(t);
-			assertEquals(e == null, f == null, "the spider comes or goes before the eyes of all at " + t);
-			if (e != null) {
-				assertTrue(far(e.at, f.at) < 0.35, "the spider at " + t);
-			}
+			assertTrue(far(TarantulaStory.cocoonPlace(t - step), TarantulaStory.cocoonPlace(t)) < 0.05, "the cocoon at " + t);
 		}
-		assertEquals(8, cuts);
+		assertEquals(1, cuts);
 	}
 
 	/** The same for what they are made of: a jump is far more way in one step than in the steps before and after it. */
 	@Test
 	void nothingJumpsAsAWhole() {
-		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaActors actors = new TarantulaActors();
 		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
 		double step = 1.0 / 240.0;
 		Map<Float, double[]> before = new HashMap<>();
 		Map<Float, double[]> middle = new HashMap<>();
 		for (double t = step; t < TarantulaStory.END; t += step) {
-			BoxList boxes = actors.build(t, t, glow);
+			BoxList boxes = actors.build(t, glow);
 			boolean cut = TarantulaStory.cut(t) != TarantulaStory.cut(t - step);
 			Map<Float, double[]> now = new HashMap<>();
 			int jumped = 0;
@@ -228,14 +215,14 @@ class TarantulaFilmTest {
 		assertTrue(TarantulaStory.Glow.of(1.0, 0xAA00AA).warm()[2] > TarantulaStory.Glow.of(1.0, 0xAA00AA).warm()[1], "an epic drop shines violet");
 	}
 
-	/** Light that goes out gets smaller, not darker: a dark blue-green stripe on a black spider is only a green stripe. */
+	/** Light that goes out gets smaller, not darker: a dark yellow spark is an olive one. */
 	@Test
 	void whatGlowsNeverTurnsGreen() {
-		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaActors actors = new TarantulaActors();
 		TarantulaStory.Glow glow = TarantulaStory.Glow.of(1.0, 0xFFAA00);
 		int glowing = 0;
 		for (double t = 0.02; t < TarantulaStory.END; t += 0.04) {
-			BoxList all = actors.build(t, t, glow);
+			BoxList all = actors.build(t, glow);
 			for (int row = 0; row < all.count * BoxList.ROW; row += BoxList.ROW) {
 				if (all.rows[row + BoxList.MADE_OF] != BoxList.GLARE) {
 					continue;
@@ -248,7 +235,65 @@ class TarantulaFilmTest {
 				assertTrue(green < 1.15F * red || green < 0.6F * blue || bright > 0.45F, "at " + t + " something glows in " + red + " " + green + " " + blue + ", only " + bright + " bright");
 			}
 		}
-		assertTrue(glowing > 10_000, "there is light to look at: " + glowing);
+		assertTrue(glowing > 1000, "there is light to look at: " + glowing);
+	}
+
+	/** At first the silk is closed all around; then it falls apart step by step, and each step lets out more light. */
+	@Test
+	void theCocoonIsWrappedAllAroundAndFallsApartInSteps() {
+		assertTrue(TarantulaStory.TEARS.length + 1 >= 3 && TarantulaStory.TEARS.length + 1 <= 7);
+		for (double t = 0.0; t < TarantulaStory.TEARS[0]; t += 0.05) {
+			assertEquals(0.0, open(t), 0.002, "there is a hole at " + t);
+		}
+		double before = 0.0;
+		for (int i = 0; i < TarantulaStory.TEARS.length; i++) {
+			double next = i + 1 < TarantulaStory.TEARS.length ? TarantulaStory.TEARS[i + 1] : TarantulaStory.BURST;
+			double now = open(next - 0.02);
+			assertTrue(now > before + 0.004, "step " + i + ": " + before + " and then " + now);
+			before = now;
+		}
+		assertTrue(before < 0.5, "something is left for the burst: " + before);
+		assertTrue(open(TarantulaStory.BURST + 0.8) > 0.7);
+	}
+
+	/** The share of all directions in which light gets out of the cocoon. */
+	private static double open(double t) {
+		TarantulaActors actors = new TarantulaActors();
+		BoxList boxes = actors.build(t, TarantulaStory.Glow.gold(1.0));
+		double[] from = TarantulaStory.cocoonPlace(t);
+		int rays = 4000;
+		int out = 0;
+		for (int i = 0; i < rays; i++) {
+			double z = 1.0 - 2.0 * (i + 0.5) / rays;
+			double r = Math.sqrt(1.0 - z * z);
+			double[] way = {r * Math.cos(i * 2.39996323), r * Math.sin(i * 2.39996323), z};
+			boolean free = true;
+			for (int row = 0; free && row < actors.solid * BoxList.ROW; row += BoxList.ROW) {
+				free = boxes.rows[row + BoxList.MADE_OF] == BoxList.GLARE || !hits(boxes.rows, row, from, way);
+			}
+			out += free ? 1 : 0;
+		}
+		return (double) out / rays;
+	}
+
+	private static boolean hits(float[] rows, int row, double[] from, double[] way) {
+		double in = 0.0;
+		double out = 1.0E9;
+		for (int axis = row + 3; axis < row + 12; axis += 3) {
+			double size = 0.0;
+			double off = 0.0;
+			double speed = 0.0;
+			for (int k = 0; k < 3; k++) {
+				size += rows[axis + k] * rows[axis + k];
+				off += rows[axis + k] * (from[k] - rows[row + k]);
+				speed += rows[axis + k] * way[k];
+			}
+			double one = (-size - off) / speed;
+			double other = (size - off) / speed;
+			in = Math.max(in, Math.min(one, other));
+			out = Math.min(out, Math.max(one, other));
+		}
+		return in <= out;
 	}
 
 	// ----- What the camera sees -----
@@ -296,8 +341,8 @@ class TarantulaFilmTest {
 
 	@Test
 	void whatIsNearComesFirst() {
-		BoxList boxes = new TarantulaActors(false).build(7.2, TarantulaStory.Glow.gold(1.0));
-		double[] eye = TarantulaStory.camera(7.2).eye();
+		BoxList boxes = new TarantulaActors().build(2.6, TarantulaStory.Glow.gold(1.0));
+		double[] eye = TarantulaStory.camera(2.6).eye();
 		BoxSight sight = new BoxSight(16);
 		int from = 10;
 		int count = sight.near(boxes.rows, from, boxes.count, eye);
@@ -325,7 +370,7 @@ class TarantulaFilmTest {
 	}
 
 	private static BoxSmear.Moment moment(TarantulaActors actors, double t, double open, TarantulaStory.Glow glow) {
-		return new BoxSmear.Moment().take(actors.build(Math.max(TarantulaStory.cut(t), t - TarantulaStudio.SHUTTER * open), t, glow), actors.solid);
+		return new BoxSmear.Moment().take(actors.build(Math.max(TarantulaStory.cut(t), t - TarantulaStudio.SHUTTER * open), glow), actors.solid);
 	}
 
 	/**
@@ -335,7 +380,7 @@ class TarantulaFilmTest {
 	@ParameterizedTest
 	@ValueSource(ints = {2, 4})
 	void whatRushesPastIsSmearedAlongItsWay(int takes) {
-		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaActors actors = new TarantulaActors();
 		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
 		BoxSmear smear = new BoxSmear();
 		int room = TarantulaStudio.ACTORS + TarantulaStudio.COPIES;
@@ -406,7 +451,7 @@ class TarantulaFilmTest {
 
 	@Test
 	void theSmearKnowsWhereInThePictureItIs() {
-		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaActors actors = new TarantulaActors();
 		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
 		BoxSmear smear = new BoxSmear();
 		int room = TarantulaStudio.ACTORS + TarantulaStudio.COPIES;
@@ -464,16 +509,16 @@ class TarantulaFilmTest {
 
 	@Test
 	void smearedOrNotThereIsAlwaysRoom() {
-		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaActors actors = new TarantulaActors();
 		BoxSmear smear = new BoxSmear();
-		double blow = 7.40;
-		PhoenixStory.Camera camera = TarantulaStory.camera(blow);
+		double tear = 2.55;
+		PhoenixStory.Camera camera = TarantulaStory.camera(tear);
 		double high = camera.tangent();
-		List<BoxSmear.Moment> moments = moments(actors, blow, 2, TarantulaStory.Glow.gold(1.0));
+		List<BoxSmear.Moment> moments = moments(actors, tear, 2, TarantulaStory.Glow.gold(1.0));
 		BoxSmear.Moment now = moments.get(0);
 		assertTrue(smear.smear(now, moments.get(1), camera, high * 16.0 / 9.0, high, 1_000_000));
 		int most = smear.count;
-		assertTrue(most > now.count + 300, "the blow is fast: " + (most - now.count));
+		assertTrue(most > now.count + 300, "the ribbons are fast: " + (most - now.count));
 		for (int room = now.count - 5; room < most + 20; room += 7) {
 			if (smear.smear(now, moments.get(1), camera, high * 16.0 / 9.0, high, room)) {
 				assertTrue(smear.count <= room, smear.count + " boxes, room for " + room);

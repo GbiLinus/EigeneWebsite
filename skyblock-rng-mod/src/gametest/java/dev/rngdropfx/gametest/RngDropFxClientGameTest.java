@@ -634,7 +634,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	}
 
 	/** The parts of the Tarantula film. */
-	private static final String[] TARANTULA = {"EYES", "SHADOW", "DESCENT", "BLOW", "FALL", "COCOON", "TEAR", "REVEAL", "OUTRO"};
+	private static final String[] TARANTULA = {"COCOON", "TEAR", "REVEAL", "OUTRO"};
 
 	/**
 	 * Part 5: the Tarantula film from the chat line to the drop, then the same film shot beforehand for computers that cannot
@@ -660,8 +660,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 
 		// The cave is dark on purpose, but there is always something to see.
-		Object[][] shots = {{"EYES", 34, "eyes", 5}, {"SHADOW", 16, "shadow", 5}, {"DESCENT", 27, "descent", 5}, {"BLOW", 14, "blow", 20}, {"FALL", 12, "fall", 20},
-				{"COCOON", 14, "cocoon", 10}, {"TEAR", 32, "tear", 20}, {"REVEAL", 4, "burst", 20}, {"REVEAL", 44, "reveal", 20}, {"OUTRO", 8, "outro", 5}};
+		Object[][] shots = {{"COCOON", 14, "cocoon", 10}, {"TEAR", 8, "tear", 20}, {"TEAR", 14, "torn", 20}, {"REVEAL", 4, "burst", 20},
+				{"REVEAL", 40, "reveal", 20}, {"OUTRO", 6, "outro", 5}};
 		Path[] filmed = new Path[shots.length];
 		world.getServer().runCommand(slayerLine("CRAZY RARE DROP!", "light_purple", "Digested Mosquito", "gold"));
 		world.getConnection().waitForClientboundPackets();
@@ -710,8 +710,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			client.player.connection.sendCommand("rngfx tarantula eye");
 		});
 		context.waitTicks(3);
-		waitForShot(context, TARANTULA, "DESCENT");
-		context.waitTicks(20);
+		waitForShot(context, TARANTULA, "TEAR");
+		context.waitTicks(10);
 		context.takeScreenshot("rngdropfx-105a-tarantula-window");
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
 		context.waitTicks(14);
@@ -732,7 +732,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		for (int i = 0; i < 300 && !"TEAR".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
 			context.waitTick();
 		}
-		context.waitTicks(30);
+		context.waitTicks(16);
 		context.takeScreenshot("rngdropfx-105b-menu-tarantula");
 		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the Tarantula film's preview failed to render");
 		context.runOnClient(client -> menu(client).preview().stop());

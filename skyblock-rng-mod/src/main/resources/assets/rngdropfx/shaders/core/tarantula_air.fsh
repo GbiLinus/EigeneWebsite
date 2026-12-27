@@ -48,20 +48,6 @@ float heart(vec3 at) {
     return mix(1.0, step(far, texture(Sampler2, to).r), Heart.w);
 }
 
-/** How much dust is in a place. */
-float dust(vec3 at) {
-    if (Dust.x <= 0.0) {
-        return 0.0;
-    }
-    vec3 way = (at - Puff.xyz) / vec3(Puff.w, Puff.w, Puff.w * 0.42);
-    float off = dot(way, way);
-    if (off > 1.0) {
-        return 0.0;
-    }
-    float cloud = mist(at * 1.7 + vec3(0.0, 0.0, -From.w * 0.8)) * 0.65 + mist(at * 4.3 + vec3(From.w * 0.4)) * 0.35;
-    return Dust.x * (1.0 - off) * smoothstep(0.30, 0.75, cloud);
-}
-
 void main() {
     float far = texture(Sampler0, texCoord0).w;
     vec2 q = texCoord0 * 2.0 - 1.0;
@@ -99,19 +85,15 @@ void main() {
             t1 = min(t1, far);
             if (t1 > t0) {
                 float much = 0.0;
-                float thrown = 0.0;
                 float one = (t1 - t0) / float(steps);
                 for (int i = 0; i < steps; i++) {
                     vec3 at = From.xyz + way * (t0 + one * (float(i) + start));
                     if (at.z < Lamp.z) {
                         float thick = 0.45 + 1.1 * mist(at * vec3(0.55, 0.55, 0.38) + vec3(From.w * 0.10, From.w * 0.05, From.w * 0.13));
-                        float lit = lamp(at);
-                        much += lit * thick;
-                        thrown += lit * dust(at);
+                        much += lamp(at) * thick;
                     }
                 }
-                // What is thrown up comes from the floor and has its colour.
-                sum += LampColor.rgb * (much + thrown * vec3(1.04, 0.92, 1.22)) * one * Steps.w * 0.0048;
+                sum += LampColor.rgb * much * one * Steps.w * 0.0048;
             }
         }
     }
@@ -126,7 +108,7 @@ void main() {
         for (int i = 0; i < steps; i++) {
             float x = h * tan(mix(a0, a1, (float(i) + start) / float(steps)));
             vec3 at = From.xyz + way * (b + x);
-            much += heart(at) * (1.0 + 0.5 * dust(at));
+            much += heart(at);
         }
         sum += HeartColor.rgb * much / float(steps) * (a1 - a0) / h * Steps.w * 0.021;
     }

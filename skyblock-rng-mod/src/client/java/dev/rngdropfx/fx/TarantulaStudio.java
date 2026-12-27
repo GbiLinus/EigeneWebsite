@@ -38,7 +38,7 @@ import org.joml.Vector4f;
 import org.joml.Vector4fc;
 
 /**
- * Films the Tarantula in real 3D: a cave, a spider, a cocoon and the player, all of them boxes, in the light of a lamp
+ * Films the cocoon of the Tarantula in real 3D: it hangs in a cave, and all of it is made of boxes, in the light of a lamp
  * that throws shadows and of what glows in the cocoon.
  *
  * <p>How a picture comes about:
@@ -69,7 +69,7 @@ final class TarantulaStudio {
 	private static final int LAMP_SIZE = 2048;
 	private static final Identifier STUFF = Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "textures/film/tarantula.png");
 	/** So many boxes that move there is room for per picture; there are never more, see {@code TarantulaFilmTest}. */
-	static final int ACTORS = 2600;
+	static final int ACTORS = 1600;
 	/** And for so many copies of those that rush past, see {@link BoxSmear}. */
 	static final int COPIES = 4000;
 	/** And for so many of the cave. */
@@ -98,9 +98,9 @@ final class TarantulaStudio {
 	private static final RenderPipeline LAMP = solid("tarantula_lamp", "tarantula_lamp", "tarantula_far", GpuFormat.R32_FLOAT, 0).build();
 	private static final RenderPipeline HEART = solid("tarantula_heart", "tarantula_heart", "tarantula_far", GpuFormat.R32_FLOAT, 0).build();
 	private static final RenderPipeline SHAPE = solid("tarantula_shape", "tarantula_box", "tarantula_shape", GpuFormat.RGBA16_FLOAT, 0).build();
-	private static final RenderPipeline BOXES = solid("tarantula_box", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 5).build();
+	private static final RenderPipeline BOXES = solid("tarantula_box", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 4).build();
 	/** The same for the copies {@link BoxSmear} makes. A shader that throws pixels away is slower, so only these get it. */
-	private static final RenderPipeline RUSHING = solid("tarantula_rushing", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 5).withShaderDefine("RUSHING").build();
+	private static final RenderPipeline RUSHING = solid("tarantula_rushing", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 4).withShaderDefine("RUSHING").build();
 	private static final RenderPipeline DARK = flat("tarantula_dark", "AirNumbers", GpuFormat.RGBA16_FLOAT, 1);
 	private static final RenderPipeline CALM = flat("tarantula_calm", "FilmNumbers", GpuFormat.RGBA16_FLOAT, 2);
 	private static final RenderPipeline SMOOTH = flat("tarantula_smooth", "FilmNumbers", GpuFormat.RGBA16_FLOAT, 1);
@@ -121,7 +121,6 @@ final class TarantulaStudio {
 	/** What moves at the moments one picture is made of, and at the one where the shutter opened. */
 	private static final BoxSmear.Moment[] MOMENTS = IntStream.rangeClosed(0, LEVELS[0].takes()).mapToObj(i -> new BoxSmear.Moment()).toArray(BoxSmear.Moment[]::new);
 	private static TarantulaActors actors;
-	private static boolean slim;
 
 	private static TextureTarget lamp;
 	private static TextureTarget heart;
@@ -313,8 +312,7 @@ final class TarantulaStudio {
 				step(CALM, "FilmNumbers", write(1.0F / shape.width, 1.0F / shape.height, 12.0F, 0.0F), second, Seen.soft(first), Seen.soft(shape));
 			}
 			Seen stuff = Seen.texture(STUFF);
-			List<Seen> pictures = List.of(stuff, Seen.sharp(lamp), Seen.sharp(heart), quality.corners() ? Seen.soft(second) : stuff,
-					Seen.texture(Sprites.skinTexture(Sprites.playerSkin())));
+			List<Seen> pictures = List.of(stuff, Seen.sharp(lamp), Seen.sharp(heart), quality.corners() ? Seen.soft(second) : stuff);
 			TextureTarget mean = takes > 1 ? sum : one;
 			if (takes > 1) {
 				RenderSystem.getDevice().createCommandEncoder().clearColorTexture(sum.getColorTexture(), NOTHING);
@@ -368,10 +366,8 @@ final class TarantulaStudio {
 
 		/** Puts everything where it is at this moment, and hands the boxes to the graphics card. */
 		private void build() {
-			boolean thin = Sprites.slim(Sprites.playerSkin());
-			if (actors == null || slim != thin) {
-				slim = thin;
-				actors = new TarantulaActors(thin);
+			if (actors == null) {
+				actors = new TarantulaActors();
 			}
 			for (int i = 0; i < takes; i++) {
 				moment(i);
@@ -420,7 +416,7 @@ final class TarantulaStudio {
 
 		/** Builds what moves as it is in one of the pictures; the one after the last is the moment at which the shutter opens. */
 		private void moment(int i) {
-			BoxList all = actors.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t, glow);
+			BoxList all = actors.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), glow);
 			all.count = Math.min(all.count, ACTORS);
 			MOMENTS[i].take(all, Math.min(actors.solid, all.count));
 		}

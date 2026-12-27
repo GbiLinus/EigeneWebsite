@@ -1,6 +1,6 @@
 """Films the Tarantula film without the game: with the numbers and boxes Reel wrote down and the shaders of the mod itself.
 
-render.py (file) (folder) (width) (height) [skin.png]     one picture per moment: folder/00000.png and so on
+render.py (file) (folder) (width) (height)     one picture per moment: folder/00000.png and so on
 
 What happens here step by step is what TarantulaStudio does in the mod."""
 import os
@@ -27,7 +27,7 @@ def source(name, define=None, folder="core"):
 
 
 class Studio:
-    def __init__(self, w, h, skin=None, lamp=2048, heart=1024):
+    def __init__(self, w, h, lamp=2048, heart=1024):
         self.w, self.h = w, h
         g = self.g = moderngl.create_standalone_context(backend="egl")
         faces = []
@@ -56,16 +56,11 @@ class Studio:
             self.target("down%d" % self.steps, size, "rgba", False)
             self.steps += 1
         self.stuff = self.picture(os.path.join(ASSETS, "textures/film/tarantula.png"))
-        self.skin = self.picture(skin) if skin else self.gray()
-        self.stuff.filter = self.skin.filter = (moderngl.NEAREST, moderngl.NEAREST)
+        self.stuff.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
     def picture(self, path):
         im = Image.open(path).convert("RGBA")
         return self.g.texture(im.size, 4, im.tobytes())
-
-    def gray(self):
-        r = np.random.default_rng(3).integers(90, 170, (64, 64, 1)).repeat(4, 2).astype("u1"); r[..., 3] = 255
-        return self.g.texture((64, 64), 4, r.tobytes())
 
     def target(self, name, size, kind, deep):
         t = self.g.texture(size, 1 if kind == "r32" else 4, dtype="f4" if kind == "r32" else "f1" if kind == "byte" else "f2")
@@ -144,7 +139,7 @@ class Studio:
         self.full("calm", "tarantula_calm.fsh", [1 / w, 1 / h, 12.0, 0.0], "dark", "shape")
         self.targets["sum"].clear(0.0, 0.0, 0.0, 0.0)
         for numbers, rows, _, hidden in m["takes"]:
-            for k, t in enumerate((self.stuff, T["lamp"], T["heart"], T["calm"], self.skin)):
+            for k, t in enumerate((self.stuff, T["lamp"], T["heart"], T["calm"])):
                 t.use(k)
             # The first few may only be there for the lamps, and the last ones are the copies of what rushes past.
             still = rows[rows[:, 16] < COPY][hidden:]
@@ -207,7 +202,7 @@ def read(path):
 if __name__ == "__main__":
     path, folder, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
     os.makedirs(folder, exist_ok=True)
-    studio = Studio(w, h, sys.argv[5] if len(sys.argv) > 5 else None)
+    studio = Studio(w, h)
     parts = read(path)
     studio.stand(next(parts))
     for i, m in enumerate(parts):

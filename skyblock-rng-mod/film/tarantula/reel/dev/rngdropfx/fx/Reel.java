@@ -25,14 +25,14 @@ public final class Reel {
 	private static final double SHUTTER = 1.0 / Double.parseDouble(System.getProperty("shutter", "110"));
 	/** How often each picture looks up a shadow. */
 	private static final int LOOKS = Integer.getInteger("looks", 4);
-	/** So far, in heights of the picture, a box may jump from one picture of a moment to the next: else a fast leg looks like a comb. */
+	/** So far, in heights of the picture, a box may jump from one picture of a moment to the next: else a fast ribbon looks like a comb. */
 	private static final double STEP = 0.006;
 	/** More pictures than this never make one. */
 	private static final int MOST = 72;
 	/** So many boxes the game has room for in one picture. */
 	private static final int ROOM = 6000;
 	private static final boolean LIVE = Boolean.getBoolean("live");
-	private static final TarantulaActors ACTORS = new TarantulaActors(Boolean.getBoolean("slim"));
+	private static final TarantulaActors ACTORS = new TarantulaActors();
 
 	private Reel() {
 	}
@@ -100,14 +100,14 @@ public final class Reel {
 
 	/** What moves, as it is in one of the pictures of a moment. */
 	private static BoxSmear.Moment boxes(double t, int i, int takes, TarantulaStory.Glow glow) {
-		return new BoxSmear.Moment().take(ACTORS.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t, glow), ACTORS.solid);
+		return new BoxSmear.Moment().take(ACTORS.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), glow), ACTORS.solid);
 	}
 
 	/** How far the fastest box that throws a shadow runs over the picture while the shutter is open, in heights of the picture. */
 	private static double way(double t, TarantulaStory.Glow glow, double shape) {
 		double before = Math.max(TarantulaStory.cut(t), t - SHUTTER);
-		BoxSmear.Moment now = new BoxSmear.Moment().take(ACTORS.build(t, t, glow), ACTORS.solid);
-		BoxSmear.Moment then = new BoxSmear.Moment().take(ACTORS.build(before, t, glow), ACTORS.solid);
+		BoxSmear.Moment now = new BoxSmear.Moment().take(ACTORS.build(t, glow), ACTORS.solid);
+		BoxSmear.Moment then = new BoxSmear.Moment().take(ACTORS.build(before, glow), ACTORS.solid);
 		PhoenixStory.Camera camera = TarantulaStory.camera(t);
 		PhoenixStory.Camera moved = TarantulaStory.camera(before, t);
 		double most = 0.0;

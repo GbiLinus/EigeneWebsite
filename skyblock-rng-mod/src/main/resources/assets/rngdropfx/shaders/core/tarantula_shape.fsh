@@ -18,9 +18,5 @@ flat in vec2 own;
 out vec4 fragColor;
 
 void main() {
-    // The outer layer of the player's skin is full of holes.
-    if (own.x > 999.5 && tint.a > 0.5) {
-        discard;
-    }
     fragColor = vec4(normalize(facing.x * wayX + facing.y * wayY + facing.z * wayZ), length(world - Eye.xyz));
 }

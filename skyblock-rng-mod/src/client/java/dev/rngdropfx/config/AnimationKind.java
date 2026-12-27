@@ -25,7 +25,7 @@ public enum AnimationKind {
 	VOIDGLOOM(true, true),
 	/** The guillotine for the Revenant Horror. */
 	REVENANT(true, true),
-	/** The Tarantula Broodfather, one blow, and the cocoon that hangs on her thread. */
+	/** The cocoon in the cave of the Tarantula Broodfather. */
 	TARANTULA(true, true),
 	/** The gemstone wall the Scatha breaks through, for the Scatha pet. */
 	SCATHA(true, true),

@@ -36,8 +36,6 @@ final class BoxList {
 	static final int EMBER = 12;
 	/** Nothing but its own light. */
 	static final int GLARE = 15;
-	/** A part of the player's skin: this plus the column plus 64 times the row where the part begins there. */
-	static final int PLAYER = 1000;
 
 	private static final int DEPTH = 32;
 

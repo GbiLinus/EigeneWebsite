@@ -19,15 +19,10 @@ import net.minecraft.world.item.Items;
  * A drop of the Tarantula Broodfather as a film.
  *
  * <ol>
- *   <li><b>Eyes.</b> The player stands in a dark cave, and red eyes open all around.</li>
- *   <li><b>Shadow.</b> Something creeps over the hole in the ceiling; its shadow runs over the player's face.</li>
- *   <li><b>Descent.</b> The spider comes down on her thread, opens her eyes and shrieks.</li>
- *   <li><b>Blow.</b> The player jumps at her, and the blade hits.</li>
- *   <li><b>Fall.</b> Her eyes go out, she curls up, the thread tears.</li>
- *   <li><b>Cocoon.</b> On another thread hangs a cocoon in which something glows.</li>
- *   <li><b>Tear.</b> It kicks, and its bands tear one after the other. The rarer the drop, the brighter the light.</li>
+ *   <li><b>Cocoon.</b> In a dark cave hangs a cocoon, wrapped all around. Something in it kicks.</li>
+ *   <li><b>Tear.</b> Its wrapping falls apart step by step. The rarer the drop, the brighter the light that gets out.</li>
  *   <li><b>Reveal.</b> It bursts, and out of the light comes the drop.</li>
- *   <li><b>Outro.</b> The light fades, and in the dark the red eyes open again.</li>
+ *   <li><b>Outro.</b> The light fades.</li>
  * </ol>
  *
  * <p>What is to be seen at which moment is written down in {@link TarantulaStory}, and the {@link TarantulaStudio} films
@@ -35,11 +30,10 @@ import net.minecraft.world.item.Items;
  * the picture, so this film always runs at its own pace.
  */
 final class TarantulaAnimation implements HudAnimation {
-	static final int REVEAL = 7;
-	static final int OUTRO = 8;
-	static final String[] PARTS = {"EYES", "SHADOW", "DESCENT", "BLOW", "FALL", "COCOON", "TEAR", "REVEAL", "OUTRO"};
-	private static final double[] STARTS = {0.0, TarantulaStory.SHADOW, TarantulaStory.DESCENT, TarantulaStory.BLOW, TarantulaStory.BEHIND, TarantulaStory.COCOON,
-			TarantulaStory.CLOSER, TarantulaStory.BURST, TarantulaStory.LEAVE, TarantulaStory.END};
+	static final int REVEAL = 2;
+	static final int OUTRO = 3;
+	static final String[] PARTS = {"COCOON", "TEAR", "REVEAL", "OUTRO"};
+	private static final double[] STARTS = {0.0, TarantulaStory.TEARS[0], TarantulaStory.BURST, TarantulaStory.LEAVE, TarantulaStory.END};
 	/** A hurried reveal still lasts this long. */
 	private static final float MIN_REVEAL = 2.4F;
 	/** So long it takes to fade out when the player skips it. */
@@ -209,7 +203,7 @@ final class TarantulaAnimation implements HudAnimation {
 	/** How much of the film lies over the game: it comes out of the game and melts back into it. */
 	private float cover(float t) {
 		double in = PhoenixStory.ss(t, 0.0, 0.45);
-		double out = 1.0 - PhoenixStory.ss(t - clock.start(OUTRO), 0.70, clock.length(OUTRO) - 0.05);
+		double out = 1.0 - PhoenixStory.ss(t - clock.start(OUTRO), 0.55, clock.length(OUTRO) - 0.05);
 		return (float) (in * out) * (1.0F - FxMath.clamp01((t - skippedAt) / SKIPPED));
 	}
 

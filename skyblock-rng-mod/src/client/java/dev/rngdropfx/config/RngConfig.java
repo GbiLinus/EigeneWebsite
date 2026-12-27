@@ -212,7 +212,7 @@ public final class RngConfig {
 	/** From this tier on the head falls off; below it the blade gets stuck and green sauce runs down. */
 	public String revenantGoodTier = "PRAY_RNGESUS";
 
-	/** Tarantula Broodfather drops: you strike her down in her cave, and your drop breaks out of a cocoon. */
+	/** Tarantula Broodfather drops: a cocoon in her cave falls apart, and your drop breaks out. */
 	public boolean tarantula = true;
 	/** The film plays from this tier on. */
 	public String tarantulaMinTier = "CRAZY_RARE";

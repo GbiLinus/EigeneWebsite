@@ -1,6 +1,6 @@
 #version 330
 
-// The stones, the silk, the fur and the skin of the Tarantula film. Every face is covered with whole pixels of a
+// The stones and the silk of the Tarantula film. Every face is covered with whole pixels of a
 // texture, as in the game itself; the light on them is that of a lamp above the cave, of the light in the cocoon, both
 // with shadows, and of a few small lamps. The result is light as it is, not yet a picture: tarantula_develop.fsh makes
 // one of it.
@@ -14,8 +14,6 @@ uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 // How open the corners are.
 uniform sampler2D Sampler3;
-// The skin of the player.
-uniform sampler2D Sampler4;
 
 in vec3 local;
 in vec3 world;
@@ -120,7 +118,7 @@ void main() {
         discard;
     }
 #endif
-    // The two ways across this face. The second one is the long way of a leg or a thread.
+    // The two ways across this face. The second one is the long way of a ribbon or a thread.
     vec3 which = abs(facing);
     vec2 at = which.x > 0.5 ? local.zy : which.y > 0.5 ? local.xz : local.xy;
     vec2 size = which.x > 0.5 ? reach.zy : which.y > 0.5 ? reach.xz : reach.xy;
@@ -129,72 +127,40 @@ void main() {
     vec3 n = normalize(facing.x * wayX + facing.y * wayY + facing.z * wayZ);
     vec3 flat_ = n;
     vec3 v = normalize(Eye.xyz - world);
-    int kind = int(own.x + 0.5);
-    vec3 color;
-    float gloss;
+    int kind = min(int(own.x + 0.5), 15);
     float grown = 0.0;
-    if (kind >= 1000) {
-        // A part of the player: the tint says how many pixels it is wide, high and deep.
-        vec3 part = tint.rgb;
-        vec2 from = vec2(float((kind - 1000) % 64), float((kind - 1000) / 64));
-        vec3 k = local * 0.5 + 0.5;
-        vec2 pixel;
-        if (which.z > 0.5) {
-            pixel = facing.z > 0.0 ? vec2(part.z + k.x * part.x, part.z + (1.0 - k.y) * part.y)
-                    : vec2(2.0 * part.z + part.x + (1.0 - k.x) * part.x, part.z + (1.0 - k.y) * part.y);
-        } else if (which.x > 0.5) {
-            pixel = facing.x > 0.0 ? vec2(part.z + part.x + (1.0 - k.z) * part.z, part.z + (1.0 - k.y) * part.y)
-                    : vec2(k.z * part.z, part.z + (1.0 - k.y) * part.y);
-        } else {
-            pixel = vec2(part.z + (facing.y > 0.0 ? 0.0 : part.x) + k.x * part.x, k.z * part.z);
-            // An arm and a leg are two pieces: where they bend, the ends show the rows that meet there.
-            int row = (kind - 1000) / 64 % 16;
-            if (part.y < 7.0 && (row == 6) == (facing.y > 0.0)) {
-                pixel = vec2(part.z + k.x * part.x, part.z + (row == 6 ? k.z * 2.0 : 6.0 - k.z * 2.0));
-            }
-        }
-        ivec2 texel = ivec2(from + clamp(pixel, vec2(0.02), vec2(2.0 * (part.x + part.z), part.z + part.y) - 0.02));
-        vec4 skin = texelFetch(Sampler4, texel * textureSize(Sampler4, 0).x / 64, 0);
-        if (skin.a < 0.5) {
-            discard;
-        }
-        color = pow(skin.rgb, vec3(2.2)) * 0.56;
-        gloss = 0.18;
-    } else {
-        kind = min(kind, 15);
-        // Whole pixels on every face.
-        vec2 count = max(vec2(1.0), floor(size * 2.0 * PIXELS + 0.5));
-        vec2 cell = floor(clamp(at * 0.5 + 0.5, 0.0, 0.9999) * count);
-        ivec2 start = ivec2(floor(vec2(fract(own.y * 61.7), fract(own.y * 17.3 + dot(which, vec3(0.13, 0.37, 0.61)))) * 32.0));
-        ivec2 tile = ivec2(kind % 8, kind / 8) * 32;
-        ivec2 texel = (ivec2(cell) + start) & 31;
-        vec4 stuff = texelFetch(Sampler0, tile + texel, 0);
-        // Pixels smaller than those of the picture would only flicker.
-        vec2 small = (which.x > 0.5 ? covers.zy : which.y > 0.5 ? covers.xz : covers.xy) * PIXELS;
-        float near = clamp(1.6 - max(small.x, small.y) * 0.9, 0.0, 1.0);
-        vec3 much = mix(vec3(0.52), stuff.rgb * stuff.rgb * 2.0, 0.25 + 0.75 * near);
-        color = tint.rgb * much;
-        gloss = GLOSS[kind];
-        // The pixels stand out from the face by their height.
-        vec2 slope = vec2(texelFetch(Sampler0, tile + ((texel + ivec2(1, 0)) & 31), 0).a - texelFetch(Sampler0, tile + ((texel + ivec2(31, 0)) & 31), 0).a,
-                texelFetch(Sampler0, tile + ((texel + ivec2(0, 1)) & 31), 0).a - texelFetch(Sampler0, tile + ((texel + ivec2(0, 31)) & 31), 0).a);
-        n = normalize(n - (across * slope.x + along * slope.y) * near * (kind == GLARE ? 0.0 : 0.85));
-        // Every block has edges that are worn.
-        vec2 rim = (1.0 - abs(at)) * size * PIXELS;
-        float edge = (1.0 - smoothstep(0.6, 1.1, min(rim.x, rim.y))) * near * step(0.09, min(size.x, size.y));
-        color *= 1.0 + edge * (kind < 4 ? 0.30 : 0.16) * (0.4 + 0.6 * flat_.z);
-        if (kind == 2 || kind == 3) {
-            // Water stands in the low places of the floor.
-            float wet = smoothstep(0.50, 0.62, soft(world.xy * 0.42 + 7.3) * 0.75 + 0.25 * (1.0 - stuff.a)) * step(0.7, flat_.z);
-            color *= mix(1.0, 0.42, wet);
-            gloss = mix(gloss, 0.92, wet);
-            n = normalize(mix(n, vec3(0.012 * sin(world.x * 9.0 + Eye.w * 1.3), 0.012 * sin(world.y * 8.0 - Eye.w), 1.0), wet * 0.92));
-            grown = wet;
-        }
-        if (kind == GLARE) {
-            fragColor = vec4(tint.rgb * tint.a, STILL);
-            return;
-        }
+    // Whole pixels on every face.
+    vec2 count = max(vec2(1.0), floor(size * 2.0 * PIXELS + 0.5));
+    vec2 cell = floor(clamp(at * 0.5 + 0.5, 0.0, 0.9999) * count);
+    ivec2 start = ivec2(floor(vec2(fract(own.y * 61.7), fract(own.y * 17.3 + dot(which, vec3(0.13, 0.37, 0.61)))) * 32.0));
+    ivec2 tile = ivec2(kind % 8, kind / 8) * 32;
+    ivec2 texel = (ivec2(cell) + start) & 31;
+    vec4 stuff = texelFetch(Sampler0, tile + texel, 0);
+    // Pixels smaller than those of the picture would only flicker.
+    vec2 small = (which.x > 0.5 ? covers.zy : which.y > 0.5 ? covers.xz : covers.xy) * PIXELS;
+    float near = clamp(1.6 - max(small.x, small.y) * 0.9, 0.0, 1.0);
+    vec3 much = mix(vec3(0.52), stuff.rgb * stuff.rgb * 2.0, 0.25 + 0.75 * near);
+    vec3 color = tint.rgb * much;
+    float gloss = GLOSS[kind];
+    // The pixels stand out from the face by their height.
+    vec2 slope = vec2(texelFetch(Sampler0, tile + ((texel + ivec2(1, 0)) & 31), 0).a - texelFetch(Sampler0, tile + ((texel + ivec2(31, 0)) & 31), 0).a,
+            texelFetch(Sampler0, tile + ((texel + ivec2(0, 1)) & 31), 0).a - texelFetch(Sampler0, tile + ((texel + ivec2(0, 31)) & 31), 0).a);
+    n = normalize(n - (across * slope.x + along * slope.y) * near * (kind == GLARE ? 0.0 : 0.85));
+    // Every block has edges that are worn.
+    vec2 rim = (1.0 - abs(at)) * size * PIXELS;
+    float edge = (1.0 - smoothstep(0.6, 1.1, min(rim.x, rim.y))) * near * step(0.09, min(size.x, size.y));
+    color *= 1.0 + edge * (kind < 4 ? 0.30 : 0.16) * (0.4 + 0.6 * flat_.z);
+    if (kind == 2 || kind == 3) {
+        // Water stands in the low places of the floor.
+        float wet = smoothstep(0.50, 0.62, soft(world.xy * 0.42 + 7.3) * 0.75 + 0.25 * (1.0 - stuff.a)) * step(0.7, flat_.z);
+        color *= mix(1.0, 0.42, wet);
+        gloss = mix(gloss, 0.92, wet);
+        n = normalize(mix(n, vec3(0.012 * sin(world.x * 9.0 + Eye.w * 1.3), 0.012 * sin(world.y * 8.0 - Eye.w), 1.0), wet * 0.92));
+        grown = wet;
+    }
+    if (kind == GLARE) {
+        fragColor = vec4(tint.rgb * tint.a, STILL);
+        return;
     }
 
     vec2 turn = vec2(cos(noise * 6.2831853), sin(noise * 6.2831853));
@@ -219,10 +185,6 @@ void main() {
     far = length(to);
     to /= max(far, 1e-4);
     vec3 warm = HeartColor.rgb;
-    if (kind >= 1000) {
-        // Clothes keep their colour in the golden light.
-        warm = mix(warm, vec3(dot(warm, vec3(0.40, 0.45, 0.15))), 0.75);
-    }
     if (warm.r > 0.001) {
         float fade = 1.0 / (0.30 + far * far * 0.42);
         float reached = heart(world + flat_ * 0.03, turn);
@@ -256,7 +218,7 @@ void main() {
     if (kind == SILK || kind == SILK + 1) {
         // Light that shines through the silk: thin places are brighter.
         c += HeartColor.rgb * tint.a * (0.25 + 0.75 * color * color);
-    } else if (kind < 1000) {
+    } else {
         c += tint.rgb * tint.a;
     }
     float gone = 1.0 - exp(-pow(length(world - Eye.xyz) * Air.w, 2.0));

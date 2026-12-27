@@ -14,7 +14,4 @@ layout(std140) uniform AirNumbers {
     mat4 Lamplight;
     // The size of the picture, how many steps, how thick the air is.
     vec4 Steps;
-    // Dust that has been thrown up: its middle and how wide it is, and how thick.
-    vec4 Puff;
-    vec4 Dust;
 };
