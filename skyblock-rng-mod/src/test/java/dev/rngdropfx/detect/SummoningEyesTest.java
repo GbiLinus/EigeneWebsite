@@ -147,4 +147,18 @@ class SummoningEyesTest {
 		assertFalse(eyes.onMessage("[VIP] Alex: Your Sleeping Eyes have been awoken by the magic of the Dragon.", ME, 0L));
 		assertEquals(0, eyes.eyes(1L));
 	}
+
+	@Test
+	void theFightBeginsWithTheFullAltarAndEndsAfterTheLoot() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage("☬ Someone placed a Summoning Eye! (7/8)", "Steve", 1_000L);
+		assertEquals(Long.MIN_VALUE, eyes.fight(1_000L));
+		eyes.onMessage("☬ Someone placed a Summoning Eye! Brace yourselves! (8/8)", "Steve", 2_000L);
+		assertEquals(2_000L, eyes.fight(60_000L));
+		eyes.onMessage("                    ☠ SUPERIOR DRAGON DOWN!", "Steve", 90_000L);
+		assertEquals(90_000L, eyes.fight(100_000L));
+		assertEquals(Long.MIN_VALUE, eyes.fight(90_000L + SummoningEyes.LOOT_WINDOW_MILLIS + 1L));
+		eyes.onMessage("[VIP] Steve: SUPERIOR DRAGON DOWN!", "Steve", 9_000_000L);
+		assertEquals(Long.MIN_VALUE, eyes.fight(9_000_000L));
+	}
 }

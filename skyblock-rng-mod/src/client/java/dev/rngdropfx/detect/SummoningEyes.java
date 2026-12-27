@@ -39,7 +39,7 @@ public final class SummoningEyes {
 	private static final Pattern PLACED = Pattern.compile(BEFORE + "placed a Summoning Eye!(?: Brace yourselves!)? \\((?<count>\\d)/8\\)$");
 	private static final Pattern RECOVERED = Pattern.compile(BEFORE + "(?:recovered|retrieved|removed|took back) (?:an?|your|their) Summoning Eye\\b[^:]*$");
 	private static final Pattern AWOKEN = Pattern.compile("^Your Sleeping Eyes? (?:has|have) been awoken\\b.*$");
-	private static final Pattern DOWN = Pattern.compile("^(?:[A-Z]+ )?DRAGON DOWN!$");
+	private static final Pattern DOWN = Pattern.compile("^[^:]*\\bDRAGON DOWN!$");
 
 	private int own;
 	private int altar;
@@ -125,6 +125,17 @@ public final class SummoningEyes {
 			return nowMillis - fullMillis <= FIGHT_WINDOW_MILLIS ? own : 0;
 		}
 		return nowMillis - lastOwnMillis <= WAIT_WINDOW_MILLIS ? own : 0;
+	}
+
+	/**
+	 * When the dragon went down, or, while that is not seen, when the altar was full: from then on there may be loot. {@link
+	 * Long#MIN_VALUE} if there is no fight or it is too long ago, whoever placed the eyes.
+	 */
+	public synchronized long fight(long nowMillis) {
+		if (downMillis != Long.MIN_VALUE) {
+			return nowMillis - downMillis <= LOOT_WINDOW_MILLIS ? downMillis : Long.MIN_VALUE;
+		}
+		return fullMillis != Long.MIN_VALUE && nowMillis - fullMillis <= FIGHT_WINDOW_MILLIS ? fullMillis : Long.MIN_VALUE;
 	}
 
 	/** Eyes on the altar in the current round, yours and others'. */

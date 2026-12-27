@@ -10,6 +10,8 @@ import dev.rngdropfx.clips.ClipRecorder;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.ChatLog;
 import dev.rngdropfx.detect.CheckReport;
+import dev.rngdropfx.detect.DragonLoot;
+import dev.rngdropfx.detect.DragonLootWatch;
 import dev.rngdropfx.detect.DragonPickup;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
@@ -40,6 +42,9 @@ public final class DropPipeline {
 
 	/** Should the same find be told by two different lines, "RARE DROP!" and "has obtained", it is one find. */
 	private static final long RETOLD_NANOS = 5_000_000_000L;
+
+	private static final long TOLD_NANOS = 300_000_000_000L;
+	private static final Map<String, Long> TOLD = new HashMap<>();
 
 	private static String lastText = "";
 	private static String lastKey = "";
@@ -74,7 +79,11 @@ public final class DropPipeline {
 			return;
 		}
 		StyledText styled = StyledText.of(message);
-		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
+		boolean eye = SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis());
+		if (eye || styled.text().endsWith("DRAGON DOWN!")) {
+			DragonLootWatch.INSTANCE.note(styled.text());
+		}
+		if (eye) {
 			heard(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
 			return;
 		}
@@ -121,10 +130,26 @@ public final class DropPipeline {
 				&& isPickup(event.message()) != isPickup(lastText)) {
 			return;
 		}
+		if (told(event, key, now)) {
+			return;
+		}
 		lastText = event.message();
 		lastKey = key;
 		lastNanos = now;
 		play(event);
+	}
+
+	/** Dragon loot that a "RARE DROP!" already told is not celebrated again when it is picked up minutes later. */
+	private static boolean told(DropEvent event, String key, long now) {
+		if (DragonLoot.classify(event.itemName(), event.itemColor()) == null) {
+			return false;
+		}
+		if (isPickup(event.message())) {
+			Long at = TOLD.remove(key);
+			return at != null && now - at < TOLD_NANOS;
+		}
+		TOLD.put(key, now);
+		return false;
 	}
 
 	private static boolean isPickup(String line) {
@@ -147,6 +172,7 @@ public final class DropPipeline {
 			SummoningEyes.INSTANCE.onNewWorld();
 		}
 		watchKills(minecraft);
+		watchDragonLoot(minecraft);
 		NucleusLoot.tick();
 		List<NucleusReward> rewards = NucleusLoot.takeFinished();
 		if (rewards.isEmpty() || !RngConfig.get().enabled) {
@@ -278,9 +304,26 @@ public final class DropPipeline {
 		}
 	}
 
+	/** Hypixel does not say what a dragon dropped: what you pick up after the fight is the drop. */
+	private static void watchDragonLoot(Minecraft minecraft) {
+		RngConfig config = RngConfig.get();
+		if (!config.enabled || config.onlyOnHypixel && !isOnHypixel()) {
+			return;
+		}
+		for (DropEvent event : DragonLootWatch.INSTANCE.tick(minecraft, System.currentTimeMillis())) {
+			boolean accepted = DropDetector.accepts(event);
+			heard(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, Component.literal(event.message()), event.message(), event);
+			if (accepted) {
+				celebrate(event);
+			}
+		}
+	}
+
 	/** Leaving a server: its mobs are gone. */
 	public static void reset() {
 		KILLS.clear();
+		TOLD.clear();
+		DragonLootWatch.INSTANCE.reset();
 		killLevel = null;
 		lastLevel = null;
 	}

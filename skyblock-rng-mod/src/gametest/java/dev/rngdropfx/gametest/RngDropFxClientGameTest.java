@@ -822,6 +822,27 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		return sums;
 	}
 
+	/** Puts a piece of dragon loot with an id of its own into a slot, as picking it up does; no name empties the slot. */
+	private static void giveDragonLoot(ClientGameTestContext context, int slot, String name, String id) {
+		context.runOnClient(client -> {
+			var server = client.getSingleplayerServer();
+			java.util.UUID player = client.player.getUUID();
+			server.execute(() -> {
+				net.minecraft.world.item.ItemStack stack = net.minecraft.world.item.ItemStack.EMPTY;
+				if (!name.isEmpty()) {
+					net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+					tag.putString("id", name.toUpperCase(java.util.Locale.ROOT).replace(' ', '_'));
+					tag.putString("uuid", id);
+					stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE);
+					stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+					stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+							net.minecraft.network.chat.Component.literal(name).withStyle(net.minecraft.ChatFormatting.GOLD));
+				}
+				server.getPlayerList().getPlayer(player).getInventory().setItem(slot, stack);
+			});
+		});
+	}
+
 	/** Part 2: the Dragon Crash, scenes per area, the preview and the Phoenix. */
 	private static void crashPhoenixAndPreview(ClientGameTestContext context, TestSingleplayerContext world) {
 		// 12. Dragon Crash: a Legendary Ender Dragon pet climbs to 100x. Loot of the same fight joins the round.
@@ -842,7 +863,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(3);
 		check("BETTING".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "with the eye rule off the Crash did not start at the betting");
-		// As Hypixel tells it: whoever picks the loot up is named to everyone. Only your own name counts.
+		// As Hypixel told it until 2022: whoever picks the loot up is named to everyone. Only your own name counts.
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		String finder = context.computeOnClient(client -> client.player.getName().getString());
 		for (String name : new String[] {"Dragon_Tamer", finder}) {
@@ -870,6 +891,29 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> SummoningEyes.INSTANCE.eyes(System.currentTimeMillis())) == 3, "the own Summoning Eyes were not counted as 3");
 		check(context.computeOnClient(client -> SummoningEyes.INSTANCE.altarEyes()) == 8, "the full altar was not seen");
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "an eye line played an animation");
+
+		// Hypixel does not say what the dragon dropped: the Crash starts with the item that is picked up after the fight.
+		int lootBefore = context.computeOnClient(client -> DropStats.sessionTotal());
+		giveDragonLoot(context, 12, "Superior Dragon Leggings", "old");
+		world.getServer().runCommand("tellraw @a {\"text\":\"                    SUPERIOR DRAGON DOWN!\",\"color\":\"gold\",\"bold\":true}");
+		context.waitTicks(20);
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		giveDragonLoot(context, 13, "Superior Dragon Chestplate", "new");
+		context.waitTicks(10);
+		check("CrashAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no Dragon Crash for loot that was picked up");
+		check("EYES".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the Crash of picked up loot did not open with the Summoning Eyes");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		// The same piece in another slot is no new one.
+		giveDragonLoot(context, 13, "", "");
+		context.waitTicks(10);
+		giveDragonLoot(context, 14, "Superior Dragon Chestplate", "new");
+		context.waitTicks(10);
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the same piece in another slot played the Crash again");
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == lootBefore + 2, "the loot of the dragon was not counted once each");
+		for (int slot = 12; slot <= 14; slot++) {
+			giveDragonLoot(context, slot, "", "");
+		}
+		context.waitTicks(10);
 
 		int crashBefore = context.computeOnClient(client -> DropStats.sessionTotal());
 		context.waitTicks(10);

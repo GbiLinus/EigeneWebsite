@@ -4,9 +4,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Loot of the Ender Dragon as the chat tells it. Nothing of it comes with a "RARE DROP!": it lies on the ground, and whoever
- * picks it up is named to everyone near, "[VIP] Steve has obtained Superior Dragon Chestplate!". So only the lines with your
- * own name count.
+ * Loot of the Ender Dragon as the chat told it until 20 April 2022: whoever picked it up was named to everyone near, "[VIP]
+ * Steve has obtained Superior Dragon Chestplate!". Should such a line come again, only those with your own name count. What
+ * finds the loot today is {@link DragonLootWatch}.
  *
  * <p>Plain logic without Minecraft classes, so it is unit tested.
  */
@@ -33,6 +33,11 @@ public final class DragonPickup {
 		}
 		String item = matcher.group("item");
 		int color = styled.colorAt(matcher.start("item"));
+		return event(item, color, text);
+	}
+
+	/** The drop for a piece of dragon loot of yours, or {@code null} if the item is none. */
+	static DropEvent event(String item, int color, String text) {
 		DragonLoot.Kind kind = DragonLoot.classify(item, color);
 		if (kind == null) {
 			return null;
