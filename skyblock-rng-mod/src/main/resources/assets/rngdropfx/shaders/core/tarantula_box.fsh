@@ -26,6 +26,13 @@ flat in vec3 wayY;
 flat in vec3 wayZ;
 flat in vec4 tint;
 flat in vec2 own;
+// What the fourth number of the picture says: whether this stands still. tarantula_smooth.fsh wants to know it.
+#ifdef RUSHING
+flat in vec2 share;
+const float STILL = 0.0;
+#else
+const float STILL = 1.0;
+#endif
 
 out vec4 fragColor;
 
@@ -104,6 +111,15 @@ float shine(vec3 n, vec3 l, vec3 v, float gloss) {
 }
 
 void main() {
+    // So much of the box one pixel covers. It has to be known before anything is thrown away.
+    vec3 covers = fwidth(local * reach);
+    float noise = min(0.999, fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))));
+#ifdef RUSHING
+    // Every pixel shows only one of the copies, and its neighbours others: together they are a smear.
+    if (noise < share.x || noise >= share.y) {
+        discard;
+    }
+#endif
     // The two ways across this face. The second one is the long way of a leg or a thread.
     vec3 which = abs(facing);
     vec2 at = which.x > 0.5 ? local.zy : which.y > 0.5 ? local.xz : local.xy;
@@ -154,7 +170,7 @@ void main() {
         ivec2 texel = (ivec2(cell) + start) & 31;
         vec4 stuff = texelFetch(Sampler0, tile + texel, 0);
         // Pixels smaller than those of the picture would only flicker.
-        vec2 small = fwidth(at * size) * PIXELS;
+        vec2 small = (which.x > 0.5 ? covers.zy : which.y > 0.5 ? covers.xz : covers.xy) * PIXELS;
         float near = clamp(1.6 - max(small.x, small.y) * 0.9, 0.0, 1.0);
         vec3 much = mix(vec3(0.52), stuff.rgb * stuff.rgb * 2.0, 0.25 + 0.75 * near);
         color = tint.rgb * much;
@@ -176,13 +192,12 @@ void main() {
             grown = wet;
         }
         if (kind == GLARE) {
-            fragColor = vec4(tint.rgb * tint.a, 1.0);
+            fragColor = vec4(tint.rgb * tint.a, STILL);
             return;
         }
     }
 
-    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-    vec2 turn = vec2(cos(noise), sin(noise));
+    vec2 turn = vec2(cos(noise * 6.2831853), sin(noise * 6.2831853));
     float open = mix(1.0, texture(Sampler3, gl_FragCoord.xy / Picture.xy).r, Picture.w);
     float bounce = open * open;
 
@@ -245,5 +260,5 @@ void main() {
         c += tint.rgb * tint.a;
     }
     float gone = 1.0 - exp(-pow(length(world - Eye.xyz) * Air.w, 2.0));
-    fragColor = vec4(mix(c, Air.rgb, gone), 1.0);
+    fragColor = vec4(mix(c, Air.rgb, gone), STILL);
 }

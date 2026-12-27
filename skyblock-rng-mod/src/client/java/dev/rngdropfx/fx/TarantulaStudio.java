@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.PrimitiveTopology;
@@ -45,7 +46,8 @@ import org.joml.Vector4fc;
  *   <li>The cave as the lamp sees it, and as the light in the cocoon sees it: what they do not see lies in the shadow.</li>
  *   <li>At half the size where everything is and which way it looks; from that how dark the corners are.</li>
  *   <li>The boxes themselves, up to four times across the time the shutter is open, each time moved by a part of a
- *       pixel. The mean of these pictures has smooth edges, and what moves fast is smeared along its way.</li>
+ *       pixel. The mean of these pictures has smooth edges, and what moves fast is smeared along its way: what is too
+ *       fast for four pictures, with the help of {@link BoxSmear}.</li>
  *   <li>The air, in which the light of both lamps can be seen.</li>
  *   <li>What is not in focus gets soft, what is bright glows, and out of the light becomes a picture.</li>
  * </ol>
@@ -66,6 +68,8 @@ final class TarantulaStudio {
 	private static final Identifier STUFF = Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "textures/film/tarantula.png");
 	/** So many boxes that move there is room for per picture; there are never more, see {@code TarantulaFilmTest}. */
 	static final int ACTORS = 2600;
+	/** And for so many copies of those that rush past. */
+	static final int COPIES = 1400;
 	/** And for so many of the cave. */
 	static final int CAVE = 4300;
 	private static final int BYTES = BoxList.ROW * Float.BYTES;
@@ -89,12 +93,15 @@ final class TarantulaStudio {
 	private static final VertexFormat BOX = VertexFormat.builder(1).addAttribute("Middle", GpuFormat.RGB32_FLOAT).addAttribute("AxisX", GpuFormat.RGB32_FLOAT)
 			.addAttribute("AxisY", GpuFormat.RGB32_FLOAT).addAttribute("AxisZ", GpuFormat.RGB32_FLOAT).addAttribute("Tint", GpuFormat.RGBA32_FLOAT)
 			.addAttribute("Own", GpuFormat.RG32_FLOAT).build();
-	private static final RenderPipeline LAMP = solid("tarantula_lamp", "tarantula_lamp", "tarantula_far", GpuFormat.R32_FLOAT, 0);
-	private static final RenderPipeline HEART = solid("tarantula_heart", "tarantula_heart", "tarantula_far", GpuFormat.R32_FLOAT, 0);
-	private static final RenderPipeline SHAPE = solid("tarantula_shape", "tarantula_box", "tarantula_shape", GpuFormat.RGBA16_FLOAT, 0);
-	private static final RenderPipeline BOXES = solid("tarantula_box", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 5);
+	private static final RenderPipeline LAMP = solid("tarantula_lamp", "tarantula_lamp", "tarantula_far", GpuFormat.R32_FLOAT, 0).build();
+	private static final RenderPipeline HEART = solid("tarantula_heart", "tarantula_heart", "tarantula_far", GpuFormat.R32_FLOAT, 0).build();
+	private static final RenderPipeline SHAPE = solid("tarantula_shape", "tarantula_box", "tarantula_shape", GpuFormat.RGBA16_FLOAT, 0).build();
+	private static final RenderPipeline BOXES = solid("tarantula_box", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 5).build();
+	/** The same for the copies {@link BoxSmear} makes. A shader that throws pixels away is slower, so only these get it. */
+	private static final RenderPipeline RUSHING = solid("tarantula_rushing", "tarantula_box", "tarantula_box", GpuFormat.RGBA16_FLOAT, 5).withShaderDefine("RUSHING").build();
 	private static final RenderPipeline DARK = flat("tarantula_dark", "AirNumbers", GpuFormat.RGBA16_FLOAT, 1);
 	private static final RenderPipeline CALM = flat("tarantula_calm", "FilmNumbers", GpuFormat.RGBA16_FLOAT, 2);
+	private static final RenderPipeline SMOOTH = flat("tarantula_smooth", "FilmNumbers", GpuFormat.RGBA16_FLOAT, 1);
 	private static final RenderPipeline AIR = flat("tarantula_air", "AirNumbers", GpuFormat.RGBA16_FLOAT, 3);
 	private static final RenderPipeline LENS = flat("tarantula_lens", "FilmNumbers", GpuFormat.RGBA16_FLOAT, 2);
 	private static final RenderPipeline DEVELOP = flat("tarantula_develop", "DevelopNumbers", GpuFormat.RGBA8_UNORM, 2);
@@ -108,6 +115,9 @@ final class TarantulaStudio {
 	/** All boxes of the cave, for the lamps. */
 	private static GpuBuffer cave;
 	private static final BoxSight SIGHT = new BoxSight(CAVE);
+	private static final BoxSmear SMEAR = new BoxSmear();
+	/** What moves at the moments one picture is made of, and at the one where the shutter opened. */
+	private static final BoxSmear.Moment[] MOMENTS = IntStream.rangeClosed(0, LEVELS[0].takes()).mapToObj(i -> new BoxSmear.Moment()).toArray(BoxSmear.Moment[]::new);
 	private static TarantulaActors actors;
 	private static boolean slim;
 
@@ -133,7 +143,7 @@ final class TarantulaStudio {
 	}
 
 	/** Boxes that hide each other. */
-	private static RenderPipeline solid(String name, String vertex, String fragment, GpuFormat format, int pictures) {
+	private static RenderPipeline.Builder solid(String name, String vertex, String fragment, GpuFormat format, int pictures) {
 		return RenderPipeline.builder()
 				.withLocation(id("pipeline/" + name))
 				.withVertexShader(id("core/" + vertex))
@@ -144,8 +154,7 @@ final class TarantulaStudio {
 				.withColorTargetState(new ColorTargetState(Optional.empty(), format, ColorTargetState.WRITE_ALL))
 				.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN, true))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-				.withCull(true)
-				.build();
+				.withCull(true);
 	}
 
 	/** A step that makes a whole picture out of others. */
@@ -167,12 +176,12 @@ final class TarantulaStudio {
 
 	/** The shaders of its own besides its steps, for {@link FilmWarmUp}. */
 	static List<RenderPipeline> shaders() {
-		return List.of(LAMP, HEART, SHAPE, BOXES, DARK, CALM, AIR, LENS, DEVELOP);
+		return List.of(LAMP, HEART, SHAPE, BOXES, RUSHING, DARK, CALM, SMOOTH, AIR, LENS, DEVELOP);
 	}
 
 	/** Whether the graphics card takes everything the film cannot do without. */
 	static boolean works() {
-		return FilmStage.works(LAMP, HEART, SHAPE, BOXES, DARK, CALM, AIR, LENS, DEVELOP) && FilmPass.works(FilmStage.MEAN, SOFT, DOWN, UP);
+		return FilmStage.works(LAMP, HEART, SHAPE, BOXES, RUSHING, DARK, CALM, SMOOTH, AIR, LENS, DEVELOP) && FilmPass.works(FilmStage.MEAN, SOFT, DOWN, UP);
 	}
 
 	/** Reads the picture of the materials; it takes a moment the first time. */
@@ -193,7 +202,7 @@ final class TarantulaStudio {
 		if (storage == null) {
 			storage = new DynamicUniformStorage<>("RNG Drop FX tarantula numbers", TarantulaTake.NUMBERS * Float.BYTES, 24);
 			boxes = new MappableRingBuffer(() -> "RNG Drop FX tarantula", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
-					(LEVELS[0].takes() * ACTORS + TarantulaCave.set().count) * BYTES);
+					(LEVELS[0].takes() * (ACTORS + COPIES) + TarantulaCave.set().count) * BYTES);
 		}
 		try {
 			new Take(stage, frame, t, glow, LEVELS[Math.min(level, LEVELS.length - 1)], shown).shoot();
@@ -257,7 +266,12 @@ final class TarantulaStudio {
 		private final double tangent;
 		private final boolean zeroToOne = RenderSystem.getDevice().getDeviceInfo().isZZeroToOne();
 		private final Part[] moving;
-		private int solid;
+		/** The copies of those that rush past. */
+		private final Part[] rushing;
+		/** Those that throw shadows, where they are at this moment. */
+		private Part thick;
+		/** Whether something rushes past. */
+		private boolean fast;
 		private Part seen;
 
 		Take(FilmStage stage, SceneFrame frame, double t, TarantulaStory.Glow glow, Quality quality, float shown) {
@@ -275,6 +289,7 @@ final class TarantulaStudio {
 			this.height = (int) Math.round(high * size);
 			this.tangent = camera.tangent() / (SceneFrame.HEIGHT * frame.scale / stage.guiHeight());
 			this.moving = new Part[takes];
+			this.rushing = new Part[takes];
 		}
 
 		void shoot() {
@@ -285,8 +300,7 @@ final class TarantulaStudio {
 			int looks = LOOKS[takes];
 			double dark = quality.corners() ? 1.0 : 0.0;
 			float[] numbers = TarantulaTake.cave(light, camera, t, width, height, tangent, 0.0, 0.0, looks, 0, dark, zeroToOne);
-			Part big = new Part(moving[0].rows(), solid);
-			cubes(SHAPE, shape, Optional.of(EMPTY), write(numbers), List.of(), big, seen);
+			cubes(SHAPE, shape, Optional.of(EMPTY), write(numbers), List.of(), thick, seen);
 			GpuBufferSlice air = write(TarantulaTake.air(light, camera, t, width, height, tangent, quality.air()));
 			if (quality.corners()) {
 				step(DARK, "AirNumbers", air, first, Seen.soft(shape));
@@ -306,10 +320,18 @@ final class TarantulaStudio {
 				double a = i * 2.39996323 + 0.6;
 				PhoenixStory.Camera from = i == 0 ? camera : TarantulaStory.camera(Math.max(cut, t - SHUTTER * i / takes), t);
 				numbers = TarantulaTake.cave(light, from, t, width, height, tangent, 2.0 * r * Math.cos(a) / width, 2.0 * r * Math.sin(a) / height, looks, i, dark, zeroToOne);
-				cubes(BOXES, one, Optional.of(fog), write(numbers), pictures, moving[i], seen);
+				GpuBufferSlice written = write(numbers);
+				cubes(BOXES, one, Optional.of(fog), written, pictures, moving[i], seen);
+				if (rushing[i].count() > 0) {
+					cubes(RUSHING, one, Optional.empty(), written, pictures, rushing[i]);
+				}
 				if (takes > 1) {
 					FilmStage.MEAN.run(one, sum, 1.0F / takes, 0.0F, 0.0F, 0.0F);
 				}
+			}
+			if (fast) {
+				step(SMOOTH, "FilmNumbers", write(1.0F / width, 1.0F / height, 0.0F, 0.0F), one, Seen.sharp(sum));
+				mean = one;
 			}
 			step(AIR, "AirNumbers", air, first, Seen.soft(shape), Seen.sharp(lamp), Seen.sharp(heart));
 			step(CALM, "FilmNumbers", write(1.0F / shape.width, 1.0F / shape.height, 3.0F, 0.0F), second, Seen.soft(first), Seen.soft(shape));
@@ -345,21 +367,19 @@ final class TarantulaStudio {
 				slim = thin;
 				actors = new TarantulaActors(thin);
 			}
-			double cut = TarantulaStory.cut(t);
 			for (int i = 0; i < takes; i++) {
-				BoxList all = actors.build(Math.max(cut, t - SHUTTER * i / takes), t, glow);
-				int count = Math.min(all.count, ACTORS);
-				int thick = Math.min(actors.solid, count);
-				GpuBufferSlice rows = boxes.currentBuffer().slice((long) i * ACTORS * BYTES, (long) count * BYTES);
-				try (GpuBufferSlice.MappedView view = rows.map(false, true)) {
-					FloatBuffer to = view.data().order(ByteOrder.nativeOrder()).asFloatBuffer();
-					// Those that throw shadows stay before the small ones.
-					put(to, all.rows, SIGHT.near(all.rows, 0, thick, camera.eye()));
-					put(to, all.rows, SIGHT.near(all.rows, thick, count, camera.eye()));
-				}
-				moving[i] = new Part(rows, count);
-				if (i == 0) {
-					solid = thick;
+				moment(i);
+			}
+			double wide = tangent * width / height;
+			fast = takes > 1 && SMEAR.smear(MOMENTS[0], MOMENTS[1], camera, wide, tangent, ACTORS + COPIES);
+			if (fast) {
+				moment(takes);
+			}
+			for (int i = 0; i < takes; i++) {
+				if (fast && (i == 0 || SMEAR.smear(MOMENTS[i], MOMENTS[i + 1], camera, wide, tangent, ACTORS + COPIES))) {
+					hand(i, SMEAR.rows, SMEAR.hidden, SMEAR.solid, SMEAR.still, SMEAR.count);
+				} else {
+					hand(i, MOMENTS[i].rows, 0, MOMENTS[i].solid, MOMENTS[i].count, MOMENTS[i].count);
 				}
 			}
 			BoxList set = TarantulaCave.set();
@@ -369,14 +389,42 @@ final class TarantulaStudio {
 				cave = RenderSystem.getDevice().createBuffer(() -> "RNG Drop FX tarantula cave", GpuBuffer.USAGE_VERTEX, all);
 			}
 			// While the shutter is open the camera moves a little.
-			int count = SIGHT.seen(set.rows, 0, set.count, camera, tangent * width / height, tangent, 0.35);
-			GpuBufferSlice rows = boxes.currentBuffer().slice((long) LEVELS[0].takes() * ACTORS * BYTES, (long) Math.max(1, count) * BYTES);
+			int count = SIGHT.seen(set.rows, 0, set.count, camera, wide, tangent, 0.35);
+			seen = part(LEVELS[0].takes(), 0, count);
 			if (count > 0) {
-				try (GpuBufferSlice.MappedView view = rows.map(false, true)) {
+				try (GpuBufferSlice.MappedView view = seen.rows().map(false, true)) {
 					put(view.data().order(ByteOrder.nativeOrder()).asFloatBuffer(), set.rows, count);
 				}
 			}
-			seen = new Part(rows, count);
+		}
+
+		/** Builds what moves as it is in one of the pictures; the one after the last is the moment at which the shutter opens. */
+		private void moment(int i) {
+			BoxList all = actors.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t, glow);
+			all.count = Math.min(all.count, ACTORS);
+			MOMENTS[i].take(all, Math.min(actors.solid, all.count));
+		}
+
+		/** Hands the boxes of one picture to the graphics card, see {@link BoxSmear}; in each stretch the near ones come first. */
+		private void hand(int i, float[] rows, int hidden, int solid, int still, int count) {
+			try (GpuBufferSlice.MappedView view = part(i, 0, count).rows().map(false, true)) {
+				FloatBuffer to = view.data().order(ByteOrder.nativeOrder()).asFloatBuffer();
+				put(to, rows, SIGHT.near(rows, 0, hidden, camera.eye()));
+				put(to, rows, SIGHT.near(rows, hidden, solid, camera.eye()));
+				put(to, rows, SIGHT.near(rows, solid, still, camera.eye()));
+				put(to, rows, SIGHT.near(rows, still, count, camera.eye()));
+			}
+			moving[i] = part(i, hidden, still);
+			rushing[i] = part(i, still, count);
+			if (i == 0) {
+				thick = part(i, 0, solid);
+			}
+		}
+
+		/** A stretch of the boxes of one picture; those of the cave come after the last picture. */
+		private static Part part(int picture, int from, int until) {
+			long start = (long) picture * (ACTORS + COPIES) + from;
+			return new Part(boxes.currentBuffer().slice(start * BYTES, (long) Math.max(1, until - from) * BYTES), until - from);
 		}
 
 		private static void put(FloatBuffer to, float[] rows, int count) {
@@ -388,7 +436,6 @@ final class TarantulaStudio {
 		/** How far each lamp sees in every direction. */
 		private void lamps() {
 			Part all = new Part(cave.slice(), TarantulaCave.set().count);
-			Part thick = new Part(moving[0].rows(), solid);
 			cubes(LAMP, lamp, Optional.of(FAR), write(TarantulaTake.lamp(light, zeroToOne)), List.of(), all, thick);
 			if (light.warm[0] > 0.001) {
 				cubes(HEART, heart, Optional.of(FAR), write(TarantulaTake.heart(light, -1.0)), List.of(), all, thick);

@@ -10,6 +10,7 @@ Der Film ist echtes 3D: Höhle, Spinne, Kokon und Spieler bestehen aus Kästen, 
 | `TarantulaCave`, `TarantulaSpider`, `TarantulaHero`, `TarantulaCocoon`, `TarantulaActors` | Die Kästen |
 | `TarantulaTake` | Die Zahlen für die Shader |
 | `TarantulaStudio` | Filmt das alles auf der Grafikkarte, mit den Shadern `tarantula_*` |
+| `BoxSmear` | Verwischt, was vorbeirast, ohne dafür mehr Bilder zu brauchen |
 | `TarantulaAnimation` | Ablauf, Ton, Titel und Drop |
 | `FilmReel`, `ReelCodec` | Der vorab gedrehte Film für Rechner, auf denen die Shader nicht laufen oder die zu langsam sind |
 
@@ -46,13 +47,15 @@ JAVA_HOME=… PYTHON=python ./bake.sh                        # eine Viertelstund
 Einzelne Momente ansehen, hier den Hieb und den platzenden Kokon:
 
 ```sh
-javac -d out/classes ../../src/client/java/dev/rngdropfx/fx/{BoxList,PhoenixStory,PhoenixModel,ReelCodec}.java \
+javac -d out/classes ../../src/client/java/dev/rngdropfx/fx/{BoxList,BoxSmear,PhoenixStory,PhoenixModel,ReelCodec}.java \
       ../../src/client/java/dev/rngdropfx/fx/Tarantula{Cave,Story,Take,Spider,Hero,Cocoon,Actors}.java reel/dev/rngdropfx/fx/*.java
 java -cp out/classes dev.rngdropfx.fx.Reel out/momente.bin 1280 720 4 7.3 13.4
 python render.py out/momente.bin out 1280 720 hero.png     # out/00000.png, out/00001.png
 ```
 
 `-Dname=0xAA00AA` und `-Drare=0.8` geben dem Licht im Kokon die Farbe und die Helligkeit eines anderen Drops. Jedes Bild ist das Mittel aus mehreren, die über die Belichtungszeit verteilt sind; die Zahl nach der Größe (hier 4) sagt, aus wie vielen mindestens. Wo etwas vorbeirast, nimmt `Reel` von selbst mehr, sonst sähe ein schnelles Bein aus wie ein Kamm.
+
+Im Spiel ist dafür keine Zeit, dort sind es höchstens vier Bilder. Stattdessen verteilt `BoxSmear` jeden schnellen Kasten als mehrere Kopien über seinen Weg. Jeder Bildpunkt zeigt nur eine davon, seine Nachbarn andere, und am Ende glättet `tarantula_smooth.fsh` das Muster. Das kostet ein paar hundert Kästen und kein weiteres Bild. `-Dlive=true` macht es genauso, so sieht man ohne das Spiel, was die Mod zeigt.
 
 ## Der gepackte Film
 

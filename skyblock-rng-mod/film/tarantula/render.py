@@ -15,13 +15,15 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "../../src/main/resources/assets/rngdropfx")
 ROW, NUMBERS = 18, 112
+COPY = 8192    # from here on a box is one of several copies, see BoxSmear
 PARTS = (("Middle", 3), ("AxisX", 3), ("AxisY", 3), ("AxisZ", 3), ("Tint", 4), ("Own", 2))
 
 
-def source(name, folder="core"):
+def source(name, define=None, folder="core"):
     """A shader of the mod with everything it imports."""
     text = open(os.path.join(ASSETS, "shaders", folder, name)).read()
-    return re.sub(r"#moj_import <rngdropfx:(.*?)>", lambda m: source(m[1], "include"), text)
+    text = re.sub(r"#moj_import <rngdropfx:(.*?)>", lambda m: source(m[1], folder="include"), text)
+    return re.sub(r"(#version.*\n)", r"\1#define %s\n" % define, text, count=1) if define else text
 
 
 class Studio:
@@ -73,10 +75,10 @@ class Studio:
         self.textures[name] = t
         self.targets[name] = self.g.framebuffer([t], self.g.depth_renderbuffer(size) if deep else None)
 
-    def program(self, vertex, fragment):
-        key = (vertex, fragment)
+    def program(self, vertex, fragment, define=None):
+        key = (vertex, fragment, define)
         if key not in self.programs:
-            p = self.g.program(vertex_shader=source(vertex), fragment_shader=source(fragment))
+            p = self.g.program(vertex_shader=source(vertex, define), fragment_shader=source(fragment, define))
             for name in p:
                 if isinstance(p[name], moderngl.UniformBlock):
                     p[name].binding = 0
@@ -97,17 +99,16 @@ class Studio:
     def pour(self, numbers):
         self.numbers.orphan(); self.numbers.write(np.asarray(numbers, "f4").tobytes()); self.numbers.bind_to_uniform_block(0)
 
-    def scene(self, to, vertex, fragment, numbers, many, clear=None, part=None):
+    def scene(self, to, vertex, fragment, numbers, many, clear=None, define=None):
         g, target = self.g, self.targets[to]
         target.use()
         if clear is not None:
             target.clear(*clear, depth=1.0)
-        if part:
-            target.viewport = part
         g.enable(moderngl.DEPTH_TEST | moderngl.CULL_FACE); g.disable(moderngl.BLEND)
         self.pour(numbers)
-        p = self.program(vertex, fragment)
-        self.boxes(p, self.set, self.set_count, "set")
+        p = self.program(vertex, fragment, define)
+        if not define:
+            self.boxes(p, self.set, self.set_count, "set")
         self.boxes(p, self.actors, many, "actors")
         g.disable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
 
@@ -142,13 +143,23 @@ class Studio:
         w, h = T["shape"].size
         self.full("calm", "tarantula_calm.fsh", [1 / w, 1 / h, 12.0, 0.0], "dark", "shape")
         self.targets["sum"].clear(0.0, 0.0, 0.0, 0.0)
-        for i, (numbers, rows, _) in enumerate(m["takes"]):
-            if i:
-                self.load(rows)
+        for numbers, rows, _, hidden in m["takes"]:
             for k, t in enumerate((self.stuff, T["lamp"], T["heart"], T["calm"], self.skin)):
                 t.use(k)
-            self.scene("one", "tarantula_box.vsh", "tarantula_box.fsh", numbers, len(rows), (*numbers[88:91], 1.0))
+            # The first few may only be there for the lamps, and the last ones are the copies of what rushes past.
+            still = rows[rows[:, 16] < COPY][hidden:]
+            self.load(still)
+            self.scene("one", "tarantula_box.vsh", "tarantula_box.fsh", numbers, len(still), (*numbers[88:91], 1.0))
+            copies = rows[rows[:, 16] >= COPY]
+            if len(copies):
+                self.load(copies)
+                self.scene("one", "tarantula_box.vsh", "tarantula_box.fsh", numbers, len(copies), define="RUSHING")
             self.full("sum", "film_mean.fsh", [1 / len(m["takes"]), 0, 0, 0], "one", add=True)
+        if any((rows[:, 16] >= COPY).any() for _, rows, _, _ in m["takes"]):
+            T["sum"].filter = (moderngl.NEAREST, moderngl.NEAREST)
+            self.full("one", "tarantula_smooth.fsh", [1 / self.w, 1 / self.h, 0, 0], "sum")
+            T["sum"].filter = (moderngl.LINEAR, moderngl.LINEAR)
+            self.full("sum", "film_copy.fsh", [0, 0, 0, 0], "one", over=True)
         self.full("air", "tarantula_air.fsh", m["air"], "shape", "lamp", "heart")
         self.full("airy", "tarantula_calm.fsh", [1 / w, 1 / h, 3.0, 0.0], "air", "shape")
         self.full("sum", "film_mean.fsh", [1, 0, 0, 0], "airy", add=True)
@@ -188,8 +199,8 @@ def read(path):
             m = {name: floats(NUMBERS) for name in ("lamp", "before", "behind", "cave", "air", "develop")}
             m["focus"] = floats(4); m["takes"] = []
             for _ in range(ints(1)[0]):
-                numbers = floats(NUMBERS); n, solid = ints(2)
-                m["takes"].append((numbers, floats(n * ROW).reshape(-1, ROW), solid))
+                numbers = floats(NUMBERS); n, solid, hidden = ints(3)
+                m["takes"].append((numbers, floats(n * ROW).reshape(-1, ROW), solid, hidden))
             yield m
 
 

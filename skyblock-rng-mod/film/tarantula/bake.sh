@@ -14,7 +14,7 @@ python=${PYTHON:-python3}
 bin=${JAVA_HOME:+$JAVA_HOME/bin/}
 mkdir -p "$out/classes" "$out/pictures" "$here/../../src/main/resources/assets/rngdropfx/film"
 
-"${bin}javac" -nowarn -encoding UTF-8 -d "$out/classes" "$java"/{BoxList,PhoenixStory,PhoenixModel,ReelCodec}.java \
+"${bin}javac" -nowarn -encoding UTF-8 -d "$out/classes" "$java"/{BoxList,BoxSmear,PhoenixStory,PhoenixModel,ReelCodec}.java \
 	"$java"/Tarantula{Cave,Story,Take,Spider,Hero,Cocoon,Actors}.java "$here"/reel/dev/rngdropfx/fx/*.java
 
 # Four at a time, and each shoots every fourth picture.

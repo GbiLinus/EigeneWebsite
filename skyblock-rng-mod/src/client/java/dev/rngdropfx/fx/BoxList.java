@@ -54,6 +54,7 @@ final class BoxList {
 	private float glow;
 	private float madeOf;
 	private int dice;
+	private int part;
 	private final double[] scratch = new double[3];
 
 	BoxList(int room) {
@@ -65,6 +66,7 @@ final class BoxList {
 	void clear() {
 		count = 0;
 		dice = 0;
+		part = 0;
 		depth = 0;
 		j = joints[0];
 		Arrays.fill(j, 0.0);
@@ -189,6 +191,22 @@ final class BoxList {
 	}
 
 	// ----- Boxes -----
+
+	/**
+	 * Begins a part of the scene. Its boxes always get the same random numbers, whatever comes or goes before them. So they
+	 * keep showing the same piece of their material, and {@link BoxSmear} finds them again a moment later.
+	 */
+	BoxList part(int number) {
+		part = number * 4096;
+		dice = part;
+		return this;
+	}
+
+	/** The same within a part, for things that come and go one by one. There is room for eight boxes in each. */
+	BoxList thing(int number) {
+		dice = part + number * 8;
+		return this;
+	}
 
 	/** The colour of the next boxes as light: twice the number is twice as bright. */
 	BoxList paint(double r, double g, double b) {

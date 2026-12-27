@@ -52,7 +52,7 @@ final class Look {
 		} else {
 			to.push().stand(0.1, -0.6, 2.8, new double[] {-1.0, 0.0, 0.0, 0.0, -0.74, -0.67, 0.0, -0.67, 0.74});
 		}
-		spider.build(p);
+		spider.build(p, 0);
 		to.pop();
 		to.of(BoxList.SILK).paint(TarantulaCave.SILK).bar(spider.thread[0], spider.thread[1], spider.thread[2], spider.thread[0], spider.thread[1], 14.0, 0.02, 0.02);
 		return to;

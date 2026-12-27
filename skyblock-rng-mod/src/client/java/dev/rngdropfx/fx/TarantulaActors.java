@@ -25,6 +25,21 @@ final class TarantulaActors {
 			{2.9, 9.2, 1.5, 0.8, 1.95, -6}, {-7.3, 0.6, 2.2, 0.9, 2.08, 62}, {6.5, 6.0, 5.9, 0.75, 2.18, -22}, {-5.3, 7.4, 1.1, 0.7, 2.27, 16}, {0.3, 9.9, 3.2, 0.7, 2.35, 0}, {7.6, 0.5, 4.4, 0.85, 2.42, -68},
 			{-3.9, 7.7, 7.1, 0.6, 2.48, 12}, {4.0, 8.4, 6.9, 0.6, 2.53, -10}, {-8.0, 3.9, 6.4, 0.65, 2.58, 46}, {1.7, 9.4, 5.0, 0.6, 2.62, -4}, {8.0, 3.0, 6.9, 0.6, 2.66, -48}};
 
+	/** The parts of the scene, see {@link BoxList#part}. Each of the small ones is two, its left half and its right one. */
+	private static final int PLAYER = 0;
+	private static final int SPIDER = 1;
+	private static final int WOUND = SPIDER + TarantulaSpider.PARTS;
+	private static final int THREAD = WOUND + 1;
+	private static final int COCOON = WOUND + 2;
+	private static final int SMALL = WOUND + 3;
+	private static final int TRACE = SMALL + 2 * BROOD.length;
+	private static final int THREADS = TRACE + 1;
+	private static final int SPARKS = TRACE + 2;
+	private static final int SPLINTERS = TRACE + 3;
+	private static final int IMPACT = TRACE + 4;
+	private static final int GRIT = TRACE + 5;
+	private static final int MOTES = TRACE + 6;
+
 	final BoxList to = new BoxList(3600);
 	/** So many boxes from the first one on are big enough to throw a shadow; after them come threads, grit and dust. */
 	int solid;
@@ -53,20 +68,28 @@ final class TarantulaActors {
 	 */
 	BoxList build(double t, double now, TarantulaStory.Glow glow) {
 		to.clear();
+		to.part(PLAYER);
 		player(t);
 		theSpider(t);
 		if (t >= TarantulaStory.COCOON) {
+			to.part(COCOON);
 			theCocoon(t, glow);
 		}
 		brood(t);
+		to.part(TRACE);
 		solid = to.count;
 		trace(now);
 		if (t >= TarantulaStory.BURST) {
+			to.part(THREADS);
 			threads(t, glow);
 		}
+		to.part(SPLINTERS);
 		splinters(t);
+		to.part(IMPACT);
 		impact(t);
+		to.part(GRIT);
 		grit(t);
+		to.part(MOTES);
 		motes(t);
 		return to;
 	}
@@ -104,11 +127,13 @@ final class TarantulaActors {
 		to.push().stand(s.at[0], s.at[1], s.at[2], new double[] {-1.0, 0.0, 0.0, 0.0, -c, -d, 0.0, -d, c});
 		// Around her thread, which is up and down in the cave, and around the way she looks.
 		to.turn(0.0, -d, c, Math.toRadians(s.turn)).turnY(Math.toRadians(s.roll));
-		spider.build(s.pose);
+		spider.build(s.pose, SPIDER);
 		if (s.wound > 0.02) {
+			to.part(WOUND);
 			wound(s.wound);
 		}
 		to.pop();
+		to.part(THREAD);
 		double[] end = spider.thread;
 		to.of(BoxList.SILK).paint(0.80, 0.78, 0.90).glow(0.06);
 		if (s.hangs) {
@@ -149,7 +174,7 @@ final class TarantulaActors {
 			// It closes from its ends to the middle.
 			double wide = open * 1.15 - Math.abs(k) / 7.0;
 			if (wide > 0.0) {
-				to.box(k * 0.082, 0.0, -0.10 * Math.pow(k / 6.0, 2.0) + 0.03, 0.043, 0.032 * Math.min(1.0, wide) + 0.004, 0.030);
+				to.thing(k + 6).box(k * 0.082, 0.0, -0.10 * Math.pow(k / 6.0, 2.0) + 0.03, 0.043, 0.032 * Math.min(1.0, wide) + 0.004, 0.030);
 			}
 		}
 		to.glow(0.0).pop();
@@ -193,9 +218,10 @@ final class TarantulaActors {
 			double dx = Math.cos(turned) * long_;
 			double dz = Math.sin(turned * 0.7) * long_ * 0.6;
 			double dy = Math.sin(turned) * long_;
-			to.of(BoxList.SILK).paint(0.72, 0.68, 0.76).glow(0.03).bar(x - dx, y - dy, z - dz, x, y, z + 0.04, 0.0075, 0.0075).bar(x, y, z + 0.04, x + dx, y + dy, z - dz * 0.3, 0.0075, 0.0075);
+			to.thing(i).of(BoxList.SILK).paint(0.72, 0.68, 0.76).glow(0.03).bar(x - dx, y - dy, z - dz, x, y, z + 0.04, 0.0075, 0.0075).bar(x, y, z + 0.04, x + dx, y + dy, z - dz * 0.3, 0.0075, 0.0075);
 		}
 		// Sparks: the rarer, the more.
+		to.part(SPARKS);
 		int sparks = (int) (70 * Math.min(1.4, glow.much()));
 		double[] hot = glow.core();
 		for (int i = 0; i < sparks; i++) {
@@ -212,7 +238,7 @@ final class TarantulaActors {
 				continue;
 			}
 			double size = 0.026 * (1.0 - after / life) + 0.004;
-			to.of(BoxList.GLARE).paint(hot[0], hot[1] * 0.8, hot[2] * 0.7).glow(3.6 * (1.0 - after / life)).box(place[0] + Math.cos(a) * far, place[1] + Math.sin(a) * far, z, size, size, size);
+			to.thing(i).of(BoxList.GLARE).paint(hot[0], hot[1] * 0.8, hot[2] * 0.7).glow(3.6 * (1.0 - after / life)).box(place[0] + Math.cos(a) * far, place[1] + Math.sin(a) * far, z, size, size, size);
 		}
 		to.glow(0.0);
 	}
@@ -240,11 +266,15 @@ final class TarantulaActors {
 		if (away > 0.98) {
 			return;
 		}
+		to.part(SMALL + 2 * i);
 		double size = 0.80 * b[3];
 		double turned = Math.toRadians(b[5]) + 0.10 * Math.sin(t * 0.7 + i);
 		to.push().move(b[0], b[1] + away * 1.5, b[2] + 0.02 * Math.sin(t * 2.0 + i)).turnZ(Math.PI + turned).grow(size);
 		to.of(BoxList.FUR).paint(0.040, 0.026, 0.040).box(0.0, 0.0, 0.0, 0.34, 0.36, 0.24).box(0.0, -0.62, 0.10, 0.44, 0.40, 0.38);
 		for (int side = -1; side <= 1; side += 2) {
+			if (side > 0) {
+				to.part(SMALL + 2 * i + 1);
+			}
 			for (int leg = 0; leg < 4; leg++) {
 				double a = Math.toRadians(58.0 - 38.0 * leg);
 				double twitch = 0.05 * Math.sin(t * 3.0 + i * 1.7 + leg * 2.0);
@@ -292,6 +322,7 @@ final class TarantulaActors {
 			if (lastHilt != null) {
 				double much = Math.pow(u, 1.6) * fade;
 				double wide = ss(Math.pow(u, 0.8) * fade, 0.05, 0.55);
+				to.thing(k);
 				// From the middle of the blade to its point; the outer edge is brightest.
 				ribbon(lastHilt, lastPoint, hilt, point, 1.04 - 0.18 * wide, 1.04, 2.6 + 2.9 * much, 0.022 * wide, BLADE[0], BLADE[1], BLADE[2]);
 				ribbon(lastHilt, lastPoint, hilt, point, 1.04 - 0.42 * wide, 1.04 - 0.16 * wide, 1.7 * much, 0.008 * wide, 0.26, 0.52, 1.0);
@@ -344,7 +375,7 @@ final class TarantulaActors {
 			}
 			double size = chance(i + 704.0, 0.022, 0.075) * (1.0 - 0.7 * after / life);
 			boolean hot = i % 3 == 0;
-			to.push().move(x, y, z).turn(chance(i + 705.0, -1.0, 1.0), chance(i + 706.0, -1.0, 1.0), 0.6, after * chance(i + 707.0, 3.0, 13.0));
+			to.thing(i).push().move(x, y, z).turn(chance(i + 705.0, -1.0, 1.0), chance(i + 706.0, -1.0, 1.0), 0.6, after * chance(i + 707.0, 3.0, 13.0));
 			if (hot) {
 				to.of(BoxList.GLARE).paint(INSIDE).glow(2.4 * Math.exp(-1.4 * after)).box(0.0, 0.0, 0.0, size * 0.7, size * 0.7, size * 0.7).glow(0.0);
 			} else {
@@ -368,7 +399,7 @@ final class TarantulaActors {
 			double long_ = 0.10 + 0.22 * Math.exp(-6.0 * after);
 			double left = 1.0 - after / life;
 			double thick = 0.011 * Math.min(1.0, 0.15 + 2.5 * left);
-			to.of(BoxList.GLARE).paint(0.62, 0.84, 1.0).glow(1.0 + 4.0 * left).bar(0.10 + x * far, -0.40 + y * far, 2.85 + up * far, 0.10 + x * (far + long_), -0.40 + y * (far + long_),
+			to.thing(100 + i).of(BoxList.GLARE).paint(0.62, 0.84, 1.0).glow(1.0 + 4.0 * left).bar(0.10 + x * far, -0.40 + y * far, 2.85 + up * far, 0.10 + x * (far + long_), -0.40 + y * (far + long_),
 					2.85 + up * (far + long_), thick, thick).glow(0.0);
 		}
 	}
@@ -390,7 +421,7 @@ final class TarantulaActors {
 			double a = chance(i + 901.0, 0.0, Math.PI * 2.0);
 			double far = chance(i + 902.0, 0.35, 0.95) + chance(i + 903.0, 1.2, 4.6) * after;
 			double size = chance(i + 904.0, 0.018, 0.085) * chance(i + 905.0, 0.4, 1.0);
-			to.push().move(0.35 + Math.cos(a) * far * 1.25, 0.70 + Math.sin(a) * far, z)
+			to.thing(i).push().move(0.35 + Math.cos(a) * far * 1.25, 0.70 + Math.sin(a) * far, z)
 					.turn(chance(i + 906.0, -1.0, 1.0), chance(i + 907.0, -1.0, 1.0), 0.5, i + after * chance(i + 908.0, 6.0, 22.0))
 					.of(BoxList.ROCK).paint(0.42, 0.39, 0.56).box(0.0, 0.0, 0.0, size, size * 0.8, size * 0.5).pop();
 		}
@@ -405,7 +436,7 @@ final class TarantulaActors {
 				continue;
 			}
 			for (int i = 0; i < falls[n][3]; i++) {
-				double own = n * 100.0 + i;
+				int own = n * 100 + i;
 				double late = chance(own + 60.0, 0.0, 0.9);
 				double u = after - late;
 				if (u < 0.0) {
@@ -418,7 +449,7 @@ final class TarantulaActors {
 				double size = chance(own + 62.0, 0.009, 0.030);
 				double x = falls[n][1] + chance(own + 63.0, -4.2, 4.2);
 				double y = falls[n][2] + chance(own + 64.0, -3.6, 4.6);
-				to.push().move(x, y, z).turn(chance(own + 65.0, -1.0, 1.0), 0.4, 1.0, u * chance(own + 66.0, 2.0, 9.0)).of(BoxList.ROCK).paint(0.24, 0.22, 0.32).box(0.0, 0.0, 0.0, size, size, size * 0.8).pop();
+				to.thing(own).push().move(x, y, z).turn(chance(own + 65.0, -1.0, 1.0), 0.4, 1.0, u * chance(own + 66.0, 2.0, 9.0)).of(BoxList.ROCK).paint(0.24, 0.22, 0.32).box(0.0, 0.0, 0.0, size, size, size * 0.8).pop();
 			}
 		}
 	}

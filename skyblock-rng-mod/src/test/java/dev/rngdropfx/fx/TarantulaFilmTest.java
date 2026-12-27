@@ -18,8 +18,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -90,6 +92,30 @@ class TarantulaFilmTest {
 		assertTrue(seconds > TarantulaStory.END && seconds < TarantulaStory.END + 3.0, seconds + " seconds");
 	}
 
+	/** By its random number a box is found again a moment later. And it keeps its piece of material, whatever goes before it. */
+	@Test
+	void everyBoxKeepsANumberOfItsOwn() {
+		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
+		int together = 0;
+		int before = 0;
+		Set<Float> last = new HashSet<>();
+		for (double t = 0.01; t < TarantulaStory.END; t += 1.0 / 60.0) {
+			BoxList boxes = actors.build(t, t, glow);
+			Set<Float> numbers = new HashSet<>();
+			for (int i = 0; i < boxes.count; i++) {
+				assertTrue(numbers.add(boxes.rows[i * BoxList.ROW + BoxList.SEED]), "two boxes have the same number at " + t);
+			}
+			if (TarantulaStory.cut(t) == TarantulaStory.cut(t - 1.0 / 60.0)) {
+				before += Math.min(last.size(), numbers.size());
+				last.retainAll(numbers);
+				together += last.size();
+			}
+			last = numbers;
+		}
+		assertTrue(together > 0.995 * before, "only " + together + " of " + before + " boxes keep their number");
+	}
+
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	void thereIsRoomForEveryBox(boolean slim) {
@@ -137,6 +163,36 @@ class TarantulaFilmTest {
 			}
 		}
 		assertEquals(8, cuts);
+	}
+
+	/** The same for what they are made of: a jump is far more way in one step than in the steps before and after it. */
+	@Test
+	void nothingJumpsAsAWhole() {
+		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
+		double step = 1.0 / 240.0;
+		Map<Float, double[]> before = new HashMap<>();
+		Map<Float, double[]> middle = new HashMap<>();
+		for (double t = step; t < TarantulaStory.END; t += step) {
+			BoxList boxes = actors.build(t, t, glow);
+			boolean cut = TarantulaStory.cut(t) != TarantulaStory.cut(t - step);
+			Map<Float, double[]> now = new HashMap<>();
+			int jumped = 0;
+			for (int row = 0; row < boxes.count * BoxList.ROW; row += BoxList.ROW) {
+				double[] at = {boxes.rows[row], boxes.rows[row + 1], boxes.rows[row + 2], 0.0};
+				double[] last = cut ? null : middle.get(boxes.rows[row + BoxList.SEED]);
+				at[3] = last == null ? -1.0 : far(last, at);
+				double[] first = last == null ? null : before.get(boxes.rows[row + BoxList.SEED]);
+				// The step before this one was the long one.
+				if (first != null && first[3] >= 0.0 && last[3] > 0.01 && last[3] > 3.0 * Math.max(first[3], at[3])) {
+					jumped++;
+				}
+				now.put(boxes.rows[row + BoxList.SEED], at);
+			}
+			assertTrue(jumped < 10, jumped + " boxes jump at " + (t - step));
+			before = cut ? new HashMap<>() : middle;
+			middle = now;
+		}
 	}
 
 	private static double far(double[] a, double[] b) {
@@ -253,6 +309,114 @@ class TarantulaFilmTest {
 			assertTrue(far > before - 0.08, "box " + i + " at " + far + " after one at " + before);
 			before = Math.max(before, far);
 		}
+	}
+
+	// ----- What rushes past -----
+
+	/** What moves at every moment one picture is made of; the last one is where the shutter opened. */
+	private static List<BoxSmear.Moment> moments(TarantulaActors actors, double t, int takes, TarantulaStory.Glow glow) {
+		return IntStream.rangeClosed(0, takes).mapToObj(i -> moment(actors, t, (double) i / takes, glow)).toList();
+	}
+
+	private static BoxSmear.Moment moment(TarantulaActors actors, double t, double open, TarantulaStory.Glow glow) {
+		return new BoxSmear.Moment().take(actors.build(Math.max(TarantulaStory.cut(t), t - TarantulaStudio.SHUTTER * open), t, glow), actors.solid);
+	}
+
+	/**
+	 * Goes through the whole film without a gap, for whatever comes or goes does so between two pictures only. A box that is
+	 * taken for another one would be smeared right across the picture, and would never be halfway between the two.
+	 */
+	@ParameterizedTest
+	@ValueSource(ints = {2, 4})
+	void whatRushesPastIsSmearedAlongItsWay(int takes) {
+		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
+		BoxSmear smear = new BoxSmear();
+		int room = TarantulaStudio.ACTORS + TarantulaStudio.COPIES;
+		int all = 0;
+		int found = 0;
+		for (double t = TarantulaStudio.SHUTTER; t < TarantulaStory.END; t += TarantulaStudio.SHUTTER) {
+			PhoenixStory.Camera camera = TarantulaStory.camera(t);
+			double high = camera.tangent();
+			List<BoxSmear.Moment> moments = moments(actors, t, takes, glow);
+			for (int i = 0; i < takes; i++) {
+				BoxSmear.Moment now = moments.get(i);
+				if (!smear.smear(now, moments.get(i + 1), camera, high * 16.0 / 9.0, high, room)) {
+					continue;
+				}
+				assertTrue(smear.count < room, "there is room for all of them at " + t);
+				List<float[]> middles = complete(smear, now, "at " + t);
+				all += middles.size();
+				BoxSmear.Moment between = moment(actors, t, (i + 0.5) / takes, glow);
+				for (float[] middle : middles) {
+					for (int row = 0; row < between.count * BoxList.ROW; row += BoxList.ROW) {
+						if (between.rows[row + BoxList.SEED] == middle[3]) {
+							double off = Math.hypot(Math.hypot(between.rows[row] - middle[0], between.rows[row + 1] - middle[1]), between.rows[row + 2] - middle[2]);
+							assertTrue(off < 0.06, "at " + t + " a box is " + off + " away from the middle of its way " + Arrays.toString(middle));
+							found++;
+						}
+					}
+				}
+			}
+		}
+		assertTrue(all > 1000, "something rushes past: " + all);
+		assertTrue(found > 0.999 * all, "and only " + found + " of " + all + " are there halfway");
+	}
+
+	/**
+	 * Looks whether nothing is lost and every box that is smeared has all its copies, one close to the other.
+	 *
+	 * @return where each of these boxes is halfway, and its random number
+	 */
+	private static List<float[]> complete(BoxSmear smear, BoxSmear.Moment now, String when) {
+		assertTrue(0 <= smear.hidden && smear.hidden <= smear.solid && smear.solid <= smear.still && smear.still < smear.count, when);
+		assertEquals(now.solid, smear.solid, "every shadow stays " + when);
+		List<float[]> middles = new ArrayList<>();
+		for (int i = 0; i < smear.still; i++) {
+			assertTrue(smear.rows[i * BoxList.ROW + BoxList.MADE_OF] < BoxSmear.COPY, when);
+		}
+		int next = smear.still;
+		while (next < smear.count) {
+			int row = next * BoxList.ROW;
+			int code = (int) smear.rows[row + BoxList.MADE_OF] / BoxSmear.COPY;
+			int many = code / BoxSmear.COPIES;
+			assertTrue(many > 1 && many <= BoxSmear.MOST, many + " copies " + when);
+			float madeOf = smear.rows[row + BoxList.MADE_OF] - code * BoxSmear.COPY;
+			for (int copy = 0; copy < many; copy++) {
+				assertEquals(madeOf + BoxSmear.COPY * (copy + BoxSmear.COPIES * many), smear.rows[row + copy * BoxList.ROW + BoxList.MADE_OF], "copy " + copy + " " + when);
+			}
+			// The first copy is where the box is, and the one after the last would be where it is in the next picture.
+			float[] middle = new float[4];
+			for (int k = 0; k < 3; k++) {
+				middle[k] = smear.rows[row + k] + (smear.rows[row + BoxList.ROW + k] - smear.rows[row + k]) * many / 2.0F;
+			}
+			middle[3] = smear.rows[row + BoxList.SEED];
+			middles.add(middle);
+			next += many;
+		}
+		assertEquals(now.count, smear.still - smear.hidden + middles.size(), "every box is there once " + when);
+		return middles;
+	}
+
+	@Test
+	void smearedOrNotThereIsAlwaysRoom() {
+		TarantulaActors actors = new TarantulaActors(false);
+		BoxSmear smear = new BoxSmear();
+		double blow = 7.40;
+		PhoenixStory.Camera camera = TarantulaStory.camera(blow);
+		double high = camera.tangent();
+		List<BoxSmear.Moment> moments = moments(actors, blow, 2, TarantulaStory.Glow.gold(1.0));
+		BoxSmear.Moment now = moments.get(0);
+		assertTrue(smear.smear(now, moments.get(1), camera, high * 16.0 / 9.0, high, 1_000_000));
+		int most = smear.count;
+		assertTrue(most > now.count + 300, "the blow is fast: " + (most - now.count));
+		for (int room = now.count - 5; room < most + 20; room += 7) {
+			if (smear.smear(now, moments.get(1), camera, high * 16.0 / 9.0, high, room)) {
+				assertTrue(smear.count <= room, smear.count + " boxes, room for " + room);
+				complete(smear, now, "with room for " + room);
+			}
+		}
+		assertFalse(smear.smear(now, now, camera, high * 16.0 / 9.0, high, 1_000_000), "what does not move is not smeared");
 	}
 
 	// ----- The film that was shot beforehand -----

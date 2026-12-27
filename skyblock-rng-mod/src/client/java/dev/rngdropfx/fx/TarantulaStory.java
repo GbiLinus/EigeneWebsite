@@ -241,7 +241,7 @@ final class TarantulaStory {
 		p.mark = 0.10 + 0.90 * ss(t, 5.3, 5.8);
 		p.threat = ss(t, 5.72, 6.08);
 		p.mouth = ss(t, 5.86, 6.05) * (0.86 + 0.14 * Math.sin(t * 24.0));
-		if (t >= 6.35) {
+		if (t >= 6.0) {
 			struck(s, p, t);
 		}
 		return s;
@@ -260,7 +260,7 @@ final class TarantulaStory {
 		double limp = ss(t, HIT, HIT + 0.35);
 		p.threat *= 1.0 - limp;
 		p.limp = limp;
-		p.alive = 1.0 - 0.85 * limp;
+		p.alive = (1.0 - 0.85 * limp) * (1.0 - ss(t, 8.2, 8.5));
 		s.wound = t < HIT ? 0.0 : Math.exp(-1.1 * (t - HIT));
 		// The blow turns her around her thread, so that she looks after the one who struck her.
 		s.turn += 158.0 * easeOut(t, HIT + 0.03, 8.9) + 5.0 * Math.sin((t - HIT) * 2.0) * thrown;
@@ -281,7 +281,6 @@ final class TarantulaStory {
 				p.ahead[leg] = easeOut(t, start, start + 0.52);
 			}
 			p.limp = 1.0 - ss(t, 8.52, 9.0);
-			p.alive = 0.0;
 		}
 		if (t > SNAP) {
 			fallen(s, t);
@@ -312,7 +311,7 @@ final class TarantulaStory {
 	// ----- The cocoon -----
 
 	/** The kicks from inside: when, from where around it, how high, how far. */
-	private static final double[][] KICKS = {{11.50, -1.35, 0.15, 0.10}, {11.83, -2.20, -0.25, 0.13}, {12.20, -0.80, 0.30, 0.15}, {12.46, -1.70, -0.10, 0.15}, {12.66, -2.50, 0.2, 0.16},
+	static final double[][] KICKS = {{11.50, -1.35, 0.15, 0.10}, {11.83, -2.20, -0.25, 0.13}, {12.20, -0.80, 0.30, 0.15}, {12.46, -1.70, -0.10, 0.15}, {12.66, -2.50, 0.2, 0.16},
 			{12.82, -1.20, -0.3, 0.17}, {12.96, -1.90, 0.1, 0.18}, {13.08, -1.0, 0.0, 0.20}};
 
 	/** How much of the bands has torn, 0 to 1. */
@@ -345,13 +344,8 @@ final class TarantulaStory {
 		}
 		s.burst = t - BURST;
 		s.light = 0.30 + 0.35 * beat(t) + 0.7 * torn(t);
-		for (double[] kick : KICKS) {
-			double much = kick[3] * bump(t, kick[0], 0.045, 0.10);
-			if (much > s.kick) {
-				s.kick = much;
-				s.kickAngle = kick[1];
-				s.kickHigh = kick[2];
-			}
+		for (int i = 0; i < KICKS.length; i++) {
+			s.kicks[i] = KICKS[i][3] * bump(t, KICKS[i][0], 0.045, 0.10);
 		}
 		return s;
 	}

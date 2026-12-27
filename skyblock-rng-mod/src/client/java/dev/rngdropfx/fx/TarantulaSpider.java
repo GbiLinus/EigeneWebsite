@@ -54,6 +54,9 @@ final class TarantulaSpider {
 		final double[] ahead = new double[8];
 	}
 
+	/** So many parts of the scene she is, see {@link BoxList#part}: every eye and every jaw is one, for something comes and goes there. */
+	static final int PARTS = 12;
+
 	/** Where her thread comes out, once she is built. */
 	final double[] thread = new double[3];
 
@@ -63,11 +66,18 @@ final class TarantulaSpider {
 		this.to = to;
 	}
 
-	void build(Pose p) {
+	/**
+	 * @param part the number of the first part she is
+	 */
+	void build(Pose p, int part) {
+		to.part(part);
 		body();
-		eyes(p);
+		eyes(p, part + 1);
+		to.part(part + 9);
 		jaw(p, 1.0);
+		to.part(part + 10);
 		jaw(p, -1.0);
+		to.part(part + 11);
 		palp(p, 1.0);
 		palp(p, -1.0);
 		for (int i = 0; i < 4; i++) {
@@ -114,7 +124,7 @@ final class TarantulaSpider {
 		to.paint(FUR, GREY, chance(n + 11.0, 0.1, 0.9)).bar(x, y, z, x + wayX * l, y + wayY * l, z + wayZ * l, 0.0085, 0.0085);
 	}
 
-	private void eyes(Pose p) {
+	private void eyes(Pose p, int part) {
 		// Place, size, and the pair it belongs to.
 		double[][] eyes = {{0.098, 0.700, 0.165, 0.066, 0}, {0.226, 0.672, 0.150, 0.046, 1}, {0.086, 0.645, 0.330, 0.043, 2}, {0.205, 0.590, 0.318, 0.036, 3}};
 		for (double[] e : eyes) {
@@ -123,7 +133,7 @@ final class TarantulaSpider {
 			for (int side = -1; side <= 1; side += 2) {
 				double x = e[0] * side;
 				double s = e[3];
-				to.of(BoxList.SHELL).paint(DEEP);
+				to.part(part++).of(BoxList.SHELL).paint(DEEP);
 				if (above) {
 					to.box(x, e[1], e[2] - s * 0.55, s * 1.42, s * 1.42, s * 0.75);
 				} else {

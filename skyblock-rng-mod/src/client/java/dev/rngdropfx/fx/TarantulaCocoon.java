@@ -30,10 +30,8 @@ final class TarantulaCocoon {
 		/** Its colour, and that of its hottest part. */
 		double[] core;
 		double[] middle;
-		/** Where something kicks from the inside: an angle around it, a height from -1 to 1, and how far. */
-		double kickAngle;
-		double kickHigh;
-		double kick;
+		/** How far each of the kicks from the inside goes, see {@link TarantulaStory#KICKS}. */
+		final double[] kicks = new double[TarantulaStory.KICKS.length];
 		double time;
 	}
 
@@ -81,9 +79,7 @@ final class TarantulaCocoon {
 		double z = Math.cos(v) * HIGH;
 		// Fuller below than above.
 		r *= 1.0 - 0.13 * z / HIGH;
-		double turned = angle - s.kickAngle;
-		double kick = s.kick * Math.exp(-(1.0 - Math.cos(turned)) * 3.2 - Math.pow((z / HIGH - s.kickHigh) * 2.3, 2.0));
-		r += kick;
+		r += kick(s, angle, z / HIGH);
 		at[0] = Math.cos(angle) * r;
 		at[1] = Math.sin(angle) * r;
 		at[2] = z;
@@ -94,12 +90,24 @@ final class TarantulaCocoon {
 		side[2] = Math.sqrt(Math.max(0.0, 1.0 - slope * slope));
 	}
 
+	/** How far the kicks push this place out: about as far as the strongest one, without a jump from one to the next. */
+	private static double kick(State s, double angle, double high) {
+		double sum = 0.0;
+		for (int i = 0; i < s.kicks.length; i++) {
+			if (s.kicks[i] > 1.0E-4) {
+				double one = s.kicks[i] * Math.exp(-(1.0 - Math.cos(angle - TarantulaStory.KICKS[i][1])) * 3.2 - Math.pow((high - TarantulaStory.KICKS[i][2]) * 2.3, 2.0));
+				sum += one * one * one * one;
+			}
+		}
+		return Math.sqrt(Math.sqrt(sum));
+	}
+
 	private void band(State s, int i, boolean inner, double age) {
 		double own = i + (inner ? 200.0 : 300.0);
 		double shade = chance(own + 6.0, 0.72, 1.0);
 		double wide = inner ? HIGH * 1.02 / INNER * chance(own + 5.0, 0.72, 0.96) : chance(own + 5.0, 0.036, 0.056);
 		double thin = inner ? 0.012 : 0.014;
-		to.of(inner && i % 3 != 1 ? BoxList.WOVEN : BoxList.SILK).paint(SILK[0] * shade, SILK[1] * shade, SILK[2] * shade);
+		to.thing(1 + 3 * (inner ? i : INNER + i)).of(inner && i % 3 != 1 ? BoxList.WOVEN : BoxList.SILK).paint(SILK[0] * shade, SILK[1] * shade, SILK[2] * shade);
 		if (age < 0.0) {
 			for (int k = 0; k <= PARTS; k++) {
 				lie(s, i, inner, (double) k / PARTS * 0.985, points[k], sides[k]);
@@ -175,14 +183,16 @@ final class TarantulaCocoon {
 			side[1] = wy * ahead + wx * sa;
 			side[2] = upright;
 		}
-		for (int k = 0; k < each; k++) {
+		for (int place = 0; place < each; place++) {
+			// In the order they had in the band, so that each keeps its piece of silk.
+			int k = back ? each - 1 - place : place;
 			to.glow(0.07 * Math.exp(-2.0 * age)).strip(points[k], points[k + 1], sides[k], wide * left * (0.55 + 0.45 * Math.sin(Math.PI * (k + 0.5) / each)), thin);
 		}
 	}
 
 	/** Threads that run from its top to where it hangs, and what is loose at its lower end. */
 	private void knots(State s) {
-		to.of(BoxList.SILK).paint(SILK).glow(0.02);
+		to.thing(1 + 3 * (INNER + OUTER)).of(BoxList.SILK).paint(SILK).glow(0.02);
 		for (int i = 0; i < 7; i++) {
 			double a = i * 0.8976 + 0.3;
 			to.bar(Math.cos(a) * 0.17, Math.sin(a) * 0.17, HIGH * 0.95, Math.cos(a) * 0.012, Math.sin(a) * 0.012, HIGH + 0.52, 0.016, 0.016);

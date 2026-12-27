@@ -17,7 +17,8 @@ import java.util.stream.IntStream;
  * says at which seconds there is a cut. Where something rushes past, a moment gets more pictures than that.
  *
  * <p>-Drare and -Dname are the brightness and the colour of the light in the cocoon, -Dclean=true leaves the grain out, and
- * -Dshutter=60 leaves the shutter open for a 60th of a second.
+ * -Dshutter=60 leaves the shutter open for a 60th of a second. With -Dlive=true a moment gets no more pictures than that,
+ * and what rushes past is smeared as in the game, see BoxSmear.
  */
 public final class Reel {
 	/** How long the shutter is open, in seconds. */
@@ -28,6 +29,9 @@ public final class Reel {
 	private static final double STEP = 0.006;
 	/** More pictures than this never make one. */
 	private static final int MOST = 72;
+	/** So many boxes the game has room for in one picture. */
+	private static final int ROOM = 6000;
+	private static final boolean LIVE = Boolean.getBoolean("live");
 	private static final TarantulaActors ACTORS = new TarantulaActors(Boolean.getBoolean("slim"));
 
 	private Reel() {
@@ -71,7 +75,7 @@ public final class Reel {
 		}
 		floats(to, develop);
 		floats(to, new float[] {(float) t, (float) light.focus, (float) light.soft, (float) light.deep});
-		int takes = look || least == 1 ? least : Math.clamp((int) Math.ceil(way(t, glow, width / height) / STEP), least, Math.max(least, MOST));
+		int takes = look || LIVE || least == 1 ? least : Math.clamp((int) Math.ceil(way(t, glow, width / height) / STEP), least, Math.max(least, MOST));
 		ints(to, takes);
 		for (int i = 0; i < takes; i++) {
 			// Points of a sunflower: no two of them in one row or column.
@@ -80,14 +84,23 @@ public final class Reel {
 			PhoenixStory.Camera moved = look ? camera : TarantulaStory.camera(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t);
 			floats(to, TarantulaTake.cave(light, moved, t, width, height, moved.tangent(), 2.0 * r * Math.cos(a) / width, 2.0 * r * Math.sin(a) / height, LOOKS, i, 1.0, false));
 			// The shutter is open for a while: every picture of the moment is a little older than the one before.
-			double at = look ? t : Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes);
-			BoxList boxes = look ? Look.boxes(t) : ACTORS.build(at, t, glow);
-			ints(to, boxes.count, look ? boxes.count : ACTORS.solid);
-			rows(to, boxes);
+			BoxSmear.Moment now = look ? new BoxSmear.Moment().take(Look.boxes(t), Look.boxes(t).count) : boxes(t, i, takes, glow);
+			BoxSmear smear = new BoxSmear();
+			boolean fast = LIVE && !look && takes > 1 && smear.smear(now, boxes(t, i + 1, takes, glow), camera, tangent * width / height, tangent, ROOM);
+			float[] rows = fast ? smear.rows : now.rows;
+			int count = fast ? smear.count : now.count;
+			int solid = fast ? smear.solid : now.solid;
+			ints(to, count, solid, fast ? smear.hidden : 0);
+			floats(to, Arrays.copyOf(rows, count * BoxList.ROW));
 			if (i == 0) {
-				System.err.printf("%.2f: %d boxes, %d solid, %d pictures%n", t, boxes.count, look ? boxes.count : ACTORS.solid, takes);
+				System.err.printf("%.2f: %d boxes, %d solid, %d pictures%n", t, count, solid, takes);
 			}
 		}
+	}
+
+	/** What moves, as it is in one of the pictures of a moment. */
+	private static BoxSmear.Moment boxes(double t, int i, int takes, TarantulaStory.Glow glow) {
+		return new BoxSmear.Moment().take(ACTORS.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t, glow), ACTORS.solid);
 	}
 
 	/** How far the fastest box runs over the picture while the shutter is open, in heights of the picture. */
