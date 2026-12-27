@@ -242,6 +242,8 @@ public final class RngConfig {
 	public boolean plinkoJackpotDrop = true;
 	/** Clicks of the balls on the pins. */
 	public boolean plinkoSounds = true;
+	/** Every slot of the Plinko board has a multiplier, and all balls add up to the multiplier of the run. */
+	public boolean plinkoMultiplier = true;
 
 	/** Accent colour of the menu and the HUD panels, as "#RRGGBB". */
 	public String themeAccent = "#6482D2";

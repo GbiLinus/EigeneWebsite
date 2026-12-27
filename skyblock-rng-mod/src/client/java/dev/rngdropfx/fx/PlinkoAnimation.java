@@ -37,6 +37,9 @@ import net.minecraft.world.item.Items;
  * it lands (see {@link NucleusLoot#ringByWorth}); the middle slot is the jackpot: the Quick Claw, Divan's
  * Alloy or the Jade Dye. Beside it the loot with its worth and what the run made: loot, costs and profit.
  *
+ * <p>As on a real board every slot has a multiplier, {@link #MULTIPLIERS}: it jumps out of the slot when a ball lands, and
+ * all of them add up to the multiplier of the run at the top.
+ *
  * <p>The balls all look the same while they fall: a reward is only revealed when its ball drops
  * into its slot. The path of each ball is fixed before it falls (left or right at every pin), so it
  * always ends in the slot that belongs to its reward.
@@ -68,6 +71,13 @@ final class PlinkoAnimation implements HudAnimation {
 
 	/** Colours of the five rings, from the jackpot outwards. */
 	static final int[] RING_COLORS = {0xFFD24A, 0xC95CFF, 0x6C93FF, 0x5CE87A, 0xB4BCCB};
+	/** The multipliers of the five rings, from the jackpot outwards. */
+	static final float[] MULTIPLIERS = {100.0F, 25.0F, 5.0F, 2.0F, 0.5F};
+	/** So long the multiplier of a ball floats over its slot, and so long the sum takes to reach it. */
+	private static final float GAIN_TIME = 1.15F;
+	private static final float COUNT_TIME = 0.35F;
+	/** This long after the last ball the sum gets its final punch. */
+	private static final float SUM_AFTER = 0.4F;
 	/** Every ball has this colour while it falls, so it does not give its reward away. */
 	private static final int SHINE = 0xFFD98A;
 	/** How long the reveal of a landed reward takes: it jumps out of its slot and settles. */
@@ -150,12 +160,16 @@ final class PlinkoAnimation implements HudAnimation {
 	private long costs;
 	private long average;
 	private float valuedAt = -10.0F;
+	/** Whether slots, balls and run have a multiplier. */
+	private final boolean multiplied;
+	private boolean summed;
 
 	PlinkoAnimation(List<NucleusReward> rewards, float durationMultiplier, ProfitTrackers.Run run, boolean test) {
 		this.test = test;
 		this.run = run;
 		RngConfig config = RngConfig.get();
 		this.priced = config.showPrices && config.internetAccess;
+		this.multiplied = config.plinkoMultiplier;
 		this.speed = 1.0F / Math.max(0.3F, durationMultiplier);
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.PLINKO);
 		this.startNanos = SceneTime.nanos();
@@ -237,6 +251,31 @@ final class PlinkoAnimation implements HudAnimation {
 				land(minecraft, ball, time);
 			}
 		}
+		if (multiplied && !summed && !balls.isEmpty() && time >= lastLanding() + SUM_AFTER) {
+			summed = true;
+			if (config.sounds) {
+				float total = total(time);
+				SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_LEVELUP, total >= MULTIPLIERS[1] ? 1.5F : 1.1F, 0.5F);
+				if (total >= MULTIPLIERS[0]) {
+					SoundScheduler.playNow(minecraft, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.0F, 0.5F);
+				}
+			}
+		}
+	}
+
+	/** The multiplier of the run at this moment: what has landed, the last ones still counting up. */
+	private float total(float time) {
+		float total = 0.0F;
+		for (Ball ball : landedOrder) {
+			total += MULTIPLIERS[ball.reward.ring()] * FxMath.easeOutCubic(FxMath.clamp01((time - ball.start - FALL) / COUNT_TIME));
+		}
+		return total;
+	}
+
+	/** A multiplier as the board writes it: "0.5x", "25x", "132.5x". */
+	static String multiplier(float value) {
+		int tenths = Math.round(value * 10.0F);
+		return tenths % 10 == 0 ? tenths / 10 + "x" : tenths / 10 + "." + tenths % 10 + "x";
 	}
 
 	private void land(Minecraft minecraft, Ball ball, float time) {
@@ -371,6 +410,10 @@ final class PlinkoAnimation implements HudAnimation {
 		drawPins(graphics, visible, time);
 		drawSlots(graphics, font, visible, time);
 		drawBalls(graphics, font, visible, time);
+		if (multiplied) {
+			drawGains(graphics, font, visible, time);
+			drawTotal(graphics, font, visible, time);
+		}
 		drawList(graphics, font, visible, time);
 		if (jackpotActive) {
 			drawJackpotText(graphics, font, time - jackpotTime, time);
@@ -469,8 +512,78 @@ final class PlinkoAnimation implements HudAnimation {
 					small(graphics, font, "×" + slotCounts[slot], cx + 7.5F, slotTop + 13.0F, 0.5F, FxMath.argb(visible, 0xFFFFFF), 1.0F);
 				}
 			}
-			small(graphics, font, label(ring), cx, SLOT_TOP + SLOT_HEIGHT + 2.9F, ring == 0 ? 0.42F : 0.5F, FxMath.argb(visible, color), 0.5F);
+			if (multiplied) {
+				// The number jumps when a ball lands in its slot.
+				float size = 0.62F * (1.0F + 0.45F * hit);
+				small(graphics, font, multiplier(MULTIPLIERS[ring]), cx, SLOT_TOP + SLOT_HEIGHT + 5.2F - 4.5F * size, size,
+						FxMath.argb(visible, FxMath.mix(color, 0xFFFFFF, 0.7F * hit)), 0.5F);
+			} else {
+				small(graphics, font, label(ring), cx, SLOT_TOP + SLOT_HEIGHT + 2.9F, ring == 0 ? 0.42F : 0.5F, FxMath.argb(visible, color), 0.5F);
+			}
 		}
+	}
+
+	/** The multiplier of every ball that just landed: it shoots up out of the slot, the bigger the better, and fades. */
+	private void drawGains(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
+		for (Ball ball : landedOrder) {
+			float since = time - ball.start - FALL;
+			if (since < 0.0F || since >= GAIN_TIME) {
+				continue;
+			}
+			int ring = ball.reward.ring();
+			float f = since / GAIN_TIME;
+			float size = (ring == 0 ? 2.0F : ring == 1 ? 1.5F : ring == 2 ? 1.15F : 0.9F) * FxMath.easeOutBack(FxMath.clamp01(since / 0.22F));
+			float alpha = visible * FxMath.clamp01((1.0F - f) / 0.3F);
+			float x = BOARD_CENTER + (ball.slot - MIDDLE) * DX;
+			float y = SLOT_TOP - 9.0F - 20.0F * FxMath.easeOutCubic(f);
+			String text = "+" + multiplier(MULTIPLIERS[ring]);
+			// It never leaves the board.
+			float half = font.width(text) * size / 2.0F;
+			float edge = PICTURE_WIDTH / 2.0F - 5.0F;
+			x = Math.max(BOARD_CENTER - edge + half, Math.min(BOARD_CENTER + edge - half, x));
+			if (size <= 0.05F) {
+				continue;
+			}
+			if (ring <= 2) {
+				Shapes.halo(graphics, x, y, half + 5.0F, FxMath.argb(0.4F * alpha * (1.0F - f), RING_COLORS[ring]));
+			}
+			small(graphics, font, text, x, y - 4.0F * size, size, FxMath.argb(alpha, FxMath.mix(RING_COLORS[ring], 0xFFFFFF, 0.8F * (1.0F - FxMath.clamp01(since / 0.3F)))), 0.5F);
+		}
+	}
+
+	/** Top right: the multiplier of the run. It jumps with every ball, and once more when all are in. */
+	private void drawTotal(GuiGraphicsExtractor graphics, Font font, float visible, float time) {
+		float total = total(time);
+		float punch = 0.0F;
+		for (Ball ball : landedOrder) {
+			float since = time - ball.start - FALL;
+			punch = Math.max(punch, (0.28F - 0.05F * ball.reward.ring()) * (1.0F - FxMath.clamp01(since / 0.3F)));
+		}
+		float done = landedOrder.size() == balls.size() && !balls.isEmpty() ? time - lastLanding() - SUM_AFTER : -1.0F;
+		if (done >= 0.0F && done < 0.5F) {
+			punch = Math.max(punch, 0.4F * (float) Math.sin(Math.PI * done / 0.5F));
+		}
+		int ring = 0;
+		while (ring < MULTIPLIERS.length - 1 && total < MULTIPLIERS[ring]) {
+			ring++;
+		}
+		String text = multiplier(total);
+		float right = PANEL_WIDTH / 2.0F - 8.0F;
+		float room = 58.0F;
+		// The middle stays where it is, so the number grows to all sides.
+		float size = Math.min(1.7F, room / Math.max(1, font.width(text)));
+		float half = font.width(text) * size / 2.0F;
+		float x = right - half;
+		float y = 12.5F;
+		int color = ring == 0 ? FxMath.hsv(0.11F + 0.03F * (float) Math.sin(time * 5.0F), 0.6F, 1.0F) : RING_COLORS[ring];
+		if (done >= 0.0F && done < 1.4F) {
+			Shapes.halo(graphics, x, y, half + 14.0F, FxMath.argb(0.5F * (1.0F - done / 1.4F) * visible, color));
+			Shapes.ring(graphics, x, y, 8.0F + 34.0F * FxMath.easeOutCubic(done / 1.4F), 1.0F, FxMath.argb(0.5F * (1.0F - done / 1.4F) * visible, color));
+		}
+		float grown = size * (1.0F + Math.min(punch, 5.0F / half));
+		small(graphics, font, text, x, y - 4.0F * grown, grown, FxMath.argb(visible, FxMath.mix(color, 0xFFFFFF, Math.min(0.8F, 2.0F * punch))), 0.5F);
+		small(graphics, font, Component.translatable("rngdropfx.plinko.multiplier").getString(), right, 22.5F, 0.6F,
+				FxMath.argb(visible, Theme.hudThemed() ? Theme.TEXT_MUTED : 0xC8B8E0), 1.0F);
 	}
 
 	/** What lands in a ring: the jackpots, or how much it is worth at least. */

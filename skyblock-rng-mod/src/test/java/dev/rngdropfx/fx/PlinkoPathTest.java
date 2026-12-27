@@ -1,6 +1,7 @@
 package dev.rngdropfx.fx;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 
@@ -28,5 +29,18 @@ class PlinkoPathTest {
 	@Test
 	void ringColoursCoverEveryRing() {
 		assertEquals(dev.rngdropfx.nucleus.NucleusLoot.RINGS, PlinkoAnimation.RING_COLORS.length);
+	}
+
+	@Test
+	void theMultipliersGrowTowardsTheMiddle() {
+		float[] multipliers = PlinkoAnimation.MULTIPLIERS;
+		assertEquals(dev.rngdropfx.nucleus.NucleusLoot.RINGS, multipliers.length);
+		for (int ring = 1; ring < multipliers.length; ring++) {
+			assertTrue(multipliers[ring] < multipliers[ring - 1]);
+		}
+		assertEquals("0.5x", PlinkoAnimation.multiplier(0.5F));
+		assertEquals("100x", PlinkoAnimation.multiplier(100.0F));
+		assertEquals("132.5x", PlinkoAnimation.multiplier(132.5F));
+		assertEquals("0x", PlinkoAnimation.multiplier(0.0F));
 	}
 }

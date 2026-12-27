@@ -838,6 +838,17 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(3);
 		check("BETTING".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "with the eye rule off the Crash did not start at the betting");
+		// As Hypixel tells it: whoever picks the loot up is named to everyone. Only your own name counts.
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		String finder = context.computeOnClient(client -> client.player.getName().getString());
+		for (String name : new String[] {"Dragon_Tamer", finder}) {
+			world.getServer().runCommand("tellraw @a [{\"text\":\"[VIP] " + name + " \",\"color\":\"green\"},{\"text\":\"has obtained \",\"color\":\"yellow\"},"
+					+ "{\"text\":\"Superior Dragon Chestplate\",\"color\":\"gold\"},{\"text\":\"!\",\"color\":\"yellow\"}]");
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check((name.equals(finder) ? "CrashAnimation" : "").equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())),
+					"the wrong animation after " + name + " picked up dragon loot");
+		}
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			RngConfig.get().dragonNeedsEye = true;
@@ -2602,6 +2613,12 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 
 	/** A Titanoboa on the hook: its cutscene leaves you alone until the boa is dead. */
 	private static void rareMob(ClientGameTestContext context, TestSingleplayerContext world) {
+		// What somebody else in the lobby fishes up is not yours.
+		int others = context.computeOnClient(client -> DropStats.sessionTotal());
+		world.getServer().runCommand("tellraw @a {\"text\":\"WOAH! [MVP+] Some_Fisher summoned a Reindrake from the depths!\",\"color\":\"aqua\"}");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == others, "the Reindrake of somebody else was counted");
 		String line = "tellraw @a {\"text\":\"A massive Titanoboa surfaces. Its body stretches as far as the eye can see.\",\"color\":\"red\",\"bold\":true}";
 		int before = context.computeOnClient(client -> DropStats.sessionTotal());
 		world.getServer().runCommand(line);

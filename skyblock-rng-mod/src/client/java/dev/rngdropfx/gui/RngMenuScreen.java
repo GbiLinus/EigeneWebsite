@@ -957,6 +957,7 @@ public final class RngMenuScreen extends Screen {
 		makers.put(Tab.PLINKO, () -> List.of(
 				new Section(section("plinko"), List.of(
 						toggle("plinko", () -> c.plinko, v -> c.plinko = v),
+						toggle("plinko_multiplier", () -> c.plinkoMultiplier, v -> c.plinkoMultiplier = v),
 						toggle("plinko_jackpot", () -> c.plinkoJackpotDrop, v -> c.plinkoJackpotDrop = v),
 						toggle("plinko_sounds", () -> c.plinkoSounds, v -> c.plinkoSounds = v))),
 				new Section(section("test"), List.of(
