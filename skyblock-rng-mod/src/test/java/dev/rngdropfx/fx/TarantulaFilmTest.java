@@ -54,6 +54,12 @@ class TarantulaFilmTest {
 	}
 
 	@Test
+	void theWarmUpRunsThrough() {
+		// It runs while the game starts, on a thread of its own: whatever goes wrong there only shows in the log.
+		assertDoesNotThrow(TarantulaActors::warmUp);
+	}
+
+	@Test
 	void theStoryNeverRunsBackwards() {
 		SceneClock clock = clock();
 		double before = 0.0;

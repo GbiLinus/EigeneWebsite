@@ -68,6 +68,7 @@ public final class FilmWarmUp {
 	public static void prepare() {
 		Models3D.warmUp();
 		TimeWarp.warmUp();
+		TarantulaActors.warmUp();
 	}
 
 	/** Makes the Enderman of the Voidgloom film once: Java reads some of its classes only then. */

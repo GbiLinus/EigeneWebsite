@@ -288,7 +288,10 @@ final class TarantulaAnimation implements HudAnimation {
 		frame.clip(graphics);
 		// The floor of the cave is pale: the titles get something dark to stand on.
 		double bed = PhoenixStory.ss(moment, TarantulaStory.NAME, TarantulaStory.NAME + 0.6) * (1.0 - PhoenixStory.ss(moment, TarantulaStory.LEAVE, TarantulaStory.LEAVE + 0.7));
-		Shapes.shadow(graphics, 160.0F, great ? 138.0F : 127.0F, 190.0F, 58.0F, FxMath.argb((float) (0.66 * bed), 0x0B0510));
+		float middle = great ? 138.0F : 127.0F;
+		Shapes.shadow(graphics, 160.0F, middle, 190.0F, 58.0F, FxMath.argb((float) (0.66 * bed), 0x0B0510));
+		// The last line is the smallest and stands where the floor is brightest.
+		Shapes.shadow(graphics, 160.0F, middle + 22.0F, 240.0F, 34.0F, FxMath.argb((float) (0.60 * bed), 0x0B0510));
 		drop.behind(graphics, false);
 		drop.draw(graphics);
 		frame.unclip(graphics);

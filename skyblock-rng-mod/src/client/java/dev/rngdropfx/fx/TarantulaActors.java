@@ -56,6 +56,33 @@ final class TarantulaActors {
 		shadow = new TarantulaHero(new BoxList(64), slim);
 	}
 
+	/**
+	 * Builds the cave, and what moves in it at some moments of the film. Java is slow at everything it does for the first
+	 * time: without this the first picture of the first film took a twentieth of a second. Any thread.
+	 */
+	static void warmUp() {
+		BoxList cave = TarantulaCave.set();
+		TarantulaActors actors = new TarantulaActors(false);
+		BoxSmear smear = new BoxSmear();
+		BoxSight sight = new BoxSight(cave.count);
+		BoxSmear.Moment now = new BoxSmear.Moment();
+		BoxSmear.Moment then = new BoxSmear.Moment();
+		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.0);
+		for (double t : new double[] {1.0, 3.6, 5.3, 7.3, 7.42, 8.4, 9.65, 10.8, 12.86, 13.6, 16.0, 18.6}) {
+			TarantulaStory.light(t, glow);
+			PhoenixStory.Camera camera = TarantulaStory.camera(t);
+			double high = camera.tangent();
+			double wide = high * 16.0 / 9.0;
+			now.take(actors.build(t, glow), actors.solid);
+			then.take(actors.build(t - 0.003, t, glow), actors.solid);
+			if (smear.smear(now, then, camera, wide, high, 6000)) {
+				sight.near(smear.rows, 0, smear.count, camera.eye());
+			}
+			sight.near(now.rows, 0, now.count, camera.eye());
+			sight.seen(cave.rows, 0, cave.count, camera, wide, high, 0.35);
+		}
+	}
+
 	BoxList build(double t, TarantulaStory.Glow glow) {
 		return build(t, t, glow);
 	}
