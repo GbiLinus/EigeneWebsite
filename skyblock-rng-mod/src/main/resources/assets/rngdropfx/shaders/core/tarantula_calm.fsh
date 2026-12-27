@@ -16,15 +16,15 @@ out vec4 fragColor;
 
 void main() {
     float far = texture(Sampler1, texCoord0).w;
-    vec3 sum = vec3(0.0);
+    vec4 sum = vec4(0.0);
     float weights = 0.0;
     for (int y = -2; y < 2; y++) {
         for (int x = -2; x < 2; x++) {
             vec2 uv = texCoord0 + (vec2(float(x), float(y)) + 0.5) * Numbers.xy;
             float weight = 1.0 / (0.02 + abs(texture(Sampler1, uv).w - far) / max(0.5, far) * Numbers.z);
-            sum += texture(Sampler0, uv).rgb * weight;
+            sum += texture(Sampler0, uv) * weight;
             weights += weight;
         }
     }
-    fragColor = vec4(sum / weights, 1.0);
+    fragColor = sum / weights;
 }

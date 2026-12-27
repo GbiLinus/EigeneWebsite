@@ -121,7 +121,7 @@ class Studio:
         if p not in self.programs:
             self.programs[p] = g.vertex_array(p, [])
         if add or over:
-            g.enable(moderngl.BLEND); g.blend_func = (moderngl.ONE, moderngl.ONE) if add else (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+            g.enable(moderngl.BLEND); g.blend_func = (moderngl.ONE, moderngl.ONE) if add else (moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
         else:
             g.disable(moderngl.BLEND)
         self.programs[p].render(moderngl.TRIANGLES, 3)
@@ -153,8 +153,10 @@ class Studio:
         self.full("airy", "tarantula_calm.fsh", [1 / w, 1 / h, 3.0, 0.0], "air", "shape")
         self.full("sum", "film_mean.fsh", [1, 0, 0, 0], "airy", add=True)
         if m["focus"][1] > 0 and m["focus"][2] > 0:
-            self.full("lens", "tarantula_lens.fsh", [m["focus"][1], m["focus"][2], self.w / self.h, m["focus"][3]], "sum", "shape")
-            self.full("sum", "film_copy.fsh", [0, 0, 0, 0], "lens", over=True)
+            self.full("air", "tarantula_calm.fsh", [1 / self.w, 1 / self.h, 3.0, 0.0], "sum", "shape")
+            self.full("lens", "tarantula_lens.fsh", [m["focus"][1], m["focus"][2], self.w / self.h, m["focus"][3]], "air", "shape")
+            self.full("airy", "tarantula_calm.fsh", [1 / w, 1 / h, 3.0, 0.0], "lens", "shape")
+            self.full("sum", "film_copy.fsh", [0, 0, 0, 0], "airy", over=True)
         last = "sum"
         for i in range(self.steps):
             w, h = T[last].size

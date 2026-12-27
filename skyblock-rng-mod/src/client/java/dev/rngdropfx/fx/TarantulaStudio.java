@@ -98,7 +98,7 @@ final class TarantulaStudio {
 	private static final RenderPipeline AIR = flat("tarantula_air", "AirNumbers", GpuFormat.RGBA16_FLOAT, 3);
 	private static final RenderPipeline LENS = flat("tarantula_lens", "FilmNumbers", GpuFormat.RGBA16_FLOAT, 2);
 	private static final RenderPipeline DEVELOP = flat("tarantula_develop", "DevelopNumbers", GpuFormat.RGBA8_UNORM, 2);
-	private static final FilmPass SOFT = new FilmPass("tarantula_soft", "film_copy", BlendFunction.TRANSLUCENT, GpuFormat.RGBA16_FLOAT);
+	private static final FilmPass SOFT = new FilmPass("tarantula_soft", "film_copy", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, GpuFormat.RGBA16_FLOAT);
 	private static final FilmPass DOWN = new FilmPass("tarantula_down", "tarantula_down", null, GpuFormat.RGBA16_FLOAT);
 	private static final FilmPass UP = new FilmPass("tarantula_up", "tarantula_up", BlendFunction.ADDITIVE, GpuFormat.RGBA16_FLOAT);
 
@@ -315,7 +315,10 @@ final class TarantulaStudio {
 			step(CALM, "FilmNumbers", write(1.0F / shape.width, 1.0F / shape.height, 3.0F, 0.0F), second, Seen.soft(first), Seen.soft(shape));
 			FilmStage.MEAN.run(second, mean, 1.0F, 0.0F, 0.0F, 0.0F);
 			if (quality.lens() && light.focus > 0.0 && light.soft > 0.0) {
-				step(LENS, "FilmNumbers", write((float) light.focus, (float) light.soft, (float) width / height, (float) light.deep), first, Seen.soft(mean), Seen.soft(shape));
+				// Half as big first, then soft, then without the grain of that.
+				step(CALM, "FilmNumbers", write(1.0F / width, 1.0F / height, 3.0F, 0.0F), first, Seen.soft(mean), Seen.soft(shape));
+				step(LENS, "FilmNumbers", write((float) light.focus, (float) light.soft, (float) width / height, (float) light.deep), second, Seen.soft(first), Seen.sharp(shape));
+				step(CALM, "FilmNumbers", write(1.0F / shape.width, 1.0F / shape.height, 3.0F, 0.0F), first, Seen.soft(second), Seen.soft(shape));
 				SOFT.run(first, mean);
 			}
 			develop(mean);
