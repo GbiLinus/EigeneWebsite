@@ -322,6 +322,11 @@ final class FilmReel {
 		}
 	}
 
+	/** The film is shot live again: nobody waits for a picture of this one. */
+	void rest() {
+		late = false;
+	}
+
 	static boolean isLate() {
 		return late;
 	}

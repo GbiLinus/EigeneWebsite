@@ -235,7 +235,9 @@ final class TarantulaAnimation implements HudAnimation {
 			reel.roll(moment);
 		}
 		FilmDrop drop = new FilmDrop(event, dropNumber, fallback, font, clock, t, great, 0.04F, GOLD, "TARANTULA BROODFATHER", PLACE_COLOR);
-		if (!staged || !film(graphics, window, moment, drop)) {
+		if (staged && film(graphics, window, moment, drop)) {
+			reel.rest();
+		} else {
 			window.plain(graphics, () -> plain(graphics, frame, moment, drop));
 		}
 		if (moment >= TarantulaStory.BURST) {
