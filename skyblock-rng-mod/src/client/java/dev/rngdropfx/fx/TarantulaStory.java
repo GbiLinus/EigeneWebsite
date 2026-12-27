@@ -596,8 +596,9 @@ final class TarantulaStory {
 		double jumped = t - 7.98;
 		if (landed > 0.0) {
 			set(k.puff, 0.35, 0.70, 0.15);
-			k.puff[3] = 1.0 + 3.2 * (1.0 - Math.exp(-2.2 * landed));
-			k.dust = 9.0 * Math.exp(-1.0 * landed) * ss(landed, 0.0, 0.1);
+			k.puff[3] = 1.0 + 3.9 * (1.0 - Math.exp(-4.5 * landed));
+			// A cloud at first, a haze by the next cut.
+			k.dust = 9.0 * Math.exp(-1.0 * landed) * ss(landed, 0.0, 0.1) + 95.0 * Math.exp(-3.2 * landed) * ss(landed, 0.0, 0.05) * (1.0 - ss(t, 9.90, COCOON));
 		} else if (jumped > 0.0) {
 			set(k.puff, 0.95, 3.1, 0.1);
 			k.puff[3] = 0.6 + 1.6 * (1.0 - Math.exp(-3.0 * jumped));

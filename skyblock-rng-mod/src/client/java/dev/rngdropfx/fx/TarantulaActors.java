@@ -65,6 +65,7 @@ final class TarantulaActors {
 			threads(t, glow);
 		}
 		splinters(t);
+		impact(t);
 		grit(t);
 		motes(t);
 		return to;
@@ -373,6 +374,27 @@ final class TarantulaActors {
 	}
 
 	// ----- Dust and stones -----
+
+	/** Chips that her weight strikes out of the floor, until the next cut. */
+	private void impact(double t) {
+		double after = t - TarantulaStory.FALLEN;
+		if (after <= 0.0 || t >= TarantulaStory.COCOON) {
+			return;
+		}
+		for (int i = 0; i < 90; i++) {
+			double up = chance(i + 900.0, 0.9, 3.3);
+			double z = 0.05 + up * after - 5.2 * after * after;
+			if (z < 0.03) {
+				continue;
+			}
+			double a = chance(i + 901.0, 0.0, Math.PI * 2.0);
+			double far = chance(i + 902.0, 0.35, 0.95) + chance(i + 903.0, 1.2, 4.6) * after;
+			double size = chance(i + 904.0, 0.018, 0.085) * chance(i + 905.0, 0.4, 1.0);
+			to.push().move(0.35 + Math.cos(a) * far * 1.25, 0.70 + Math.sin(a) * far, z)
+					.turn(chance(i + 906.0, -1.0, 1.0), chance(i + 907.0, -1.0, 1.0), 0.5, i + after * chance(i + 908.0, 6.0, 22.0))
+					.of(BoxList.ROCK).paint(0.42, 0.39, 0.56).box(0.0, 0.0, 0.0, size, size * 0.8, size * 0.5).pop();
+		}
+	}
 
 	/** Little stones that come loose above: when she drops, when she falls, when it bursts. */
 	private void grit(double t) {

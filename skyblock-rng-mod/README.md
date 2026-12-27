@@ -756,7 +756,7 @@ Bei Drops der Tarantula Broodfather (ab CRAZY RARE) spielt der Film **Kokon**. E
 2. **Schatten:** Etwas kriecht über das Loch, und sein Schatten läuft dir übers Gesicht. Du blickst nach oben.
 3. **Abstieg:** Die Broodfather seilt sich riesig vor dir ab, schlägt ihre Augen auf und schreit.
 4. **Hieb:** Du springst ihr entgegen. Die Zeit wird zäh, bis deine Klinge trifft.
-5. **Sturz:** Ihre Augen gehen aus, sie rollt sich ein, der Faden reißt.
+5. **Sturz:** Ihre Augen gehen aus, sie rollt sich ein, der Faden reißt. Ihr Aufprall schlägt Staub und Splitter aus dem Boden.
 6. **Kokon:** Neben dem Rest des Fadens hängt ein Kokon, und darin leuchtet etwas.
 7. **Riss:** Er strampelt, seine Bänder reißen eins nach dem anderen, und immer mehr Licht bricht durch die Seide.
 8. **Drop:** Er platzt, und aus dem Licht kommt dein Drop, darunter Name und Preis.

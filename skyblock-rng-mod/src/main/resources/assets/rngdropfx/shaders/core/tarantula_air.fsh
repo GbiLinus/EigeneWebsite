@@ -99,15 +99,19 @@ void main() {
             t1 = min(t1, far);
             if (t1 > t0) {
                 float much = 0.0;
+                float thrown = 0.0;
                 float one = (t1 - t0) / float(steps);
                 for (int i = 0; i < steps; i++) {
                     vec3 at = From.xyz + way * (t0 + one * (float(i) + start));
                     if (at.z < Lamp.z) {
                         float thick = 0.45 + 1.1 * mist(at * vec3(0.55, 0.55, 0.38) + vec3(From.w * 0.10, From.w * 0.05, From.w * 0.13));
-                        much += lamp(at) * (thick + dust(at));
+                        float lit = lamp(at);
+                        much += lit * thick;
+                        thrown += lit * dust(at);
                     }
                 }
-                sum += LampColor.rgb * much * one * Steps.w * 0.0048;
+                // What is thrown up comes from the floor and has its colour.
+                sum += LampColor.rgb * (much + thrown * vec3(1.04, 0.92, 1.22)) * one * Steps.w * 0.0048;
             }
         }
     }
