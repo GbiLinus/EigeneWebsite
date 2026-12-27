@@ -234,7 +234,8 @@ public final class ProfitTable {
 		return dev.rngdropfx.fx.PriceTag.coins(coins);
 	}
 
-	private static String count(long count) {
+	/** An amount of items: 4800, 768k. */
+	public static String count(long count) {
 		return count >= 10_000 ? coins(count) : String.valueOf(count);
 	}
 

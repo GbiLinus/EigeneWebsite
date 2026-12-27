@@ -141,6 +141,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.DON, dev.rngdropfx.tools.DonExpresso.INSTANCE::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "forge"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.FORGE, dev.rngdropfx.hud.ForgeHud::render));
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "forge_plan"),
+				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.PLAN, dev.rngdropfx.hud.ForgePlanHud::render));
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (RngConfig.get().menuButton && (screen instanceof net.minecraft.client.gui.screens.PauseScreen
 					|| screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen)) {

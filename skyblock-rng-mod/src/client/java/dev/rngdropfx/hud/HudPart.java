@@ -21,7 +21,9 @@ public enum HudPart {
 	/** The item plan pinned in the item planner. */
 	PLAN("plan"),
 	/** The running forges, or only the next one. */
-	FORGE("forge");
+	FORGE("forge"),
+	/** What the forge plan still needs. */
+	FORGE_PLAN("forge_plan");
 
 	private final String id;
 
@@ -42,6 +44,7 @@ public enum HudPart {
 			case PICKAXE -> 0x6FE3F2;
 			case PLAN -> 0xFF6BB5;
 			case FORGE -> 0xFF7A2E;
+			case FORGE_PLAN -> 0xFFA94D;
 		};
 	}
 
@@ -67,6 +70,7 @@ public enum HudPart {
 			case PICKAXE -> config.customHud && config.pickaxeHud;
 			case PLAN -> config.customHud && dev.rngdropfx.tools.ItemPlans.pinned() && dev.rngdropfx.tools.ItemPlans.kept() != null;
 			case FORGE -> config.forgeHud;
+			case FORGE_PLAN -> config.customHud && config.forgePlanHud && dev.rngdropfx.forge.ForgePlans.recipe() != null;
 		};
 	}
 }

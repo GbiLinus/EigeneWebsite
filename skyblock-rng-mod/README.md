@@ -120,6 +120,7 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | | Max-Enchants | Verzauberungen auf dem höchsten Level im Item-Text als Regenbogen, in deiner Farbe oder mit Glanz, mit Vorschau |
 | | Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
 | Werkzeuge | Item-Planer | was deinem Item zum Maximum fehlt: jede Verzauberung, jeder Stern, Edelstein und jedes Teil mit Preis, billigster nächster Schritt, Einkaufsliste |
+| | Schmiedeplan | was ein Item der Forge braucht: Zwischenstücke, Grund-Ressourcen, Bestand, Preis und Zeit |
 | | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Checklisten |
 | | Befehle | eigene Befehle auf Tasten, mit Strg/Shift/Alt, Warnung bei doppelt belegten Tasten |
 | | Leistung | live gemessen: wie viel die Mod von jedem Frame braucht, Verlauf der letzten Frames, jeder Teil einzeln, Speicher |
@@ -596,6 +597,20 @@ Die Zeiten liegen pro Account und Profil in `config/rngdropfx-forge.json` und la
 
 **Erinnerung.** Ist ein Auftrag fertig, erscheint auf jeder Insel ein Banner mit Ton, auch für andere Profile desselben Accounts. Was fertig wurde, während du offline warst, meldet es nach dem Beitreten. Auf Wunsch erinnert es alle 5 bis 60 Minuten noch einmal, bis du es abgeholt hast. Oben rechts läuft ein Countdown bis zum nächsten fertigen Auftrag, auf Wunsch für alle Plätze; im HUD-Editor lässt er sich verschieben.
 
+### Schmiedeplan
+
+Werkzeuge → **Schmiedeplan** zeigt für jedes Item der Forge, was du dafür brauchst, bis hinunter zu den Grund-Ressourcen. Such das Item (z. B. „655“) oder öffne in der Gewinnliste ein Rezept und klick auf „Materialliste öffnen“. Die Liste hat drei Teile:
+
+- **Kommt direkt hinein:** das Rezept selbst. Beim DR-X655 unter anderem 5 Refined Diamond und 10 Mithril Plate.
+- **Unterwegs schmieden:** jedes Zwischenstück mit Gesamtzahl, Zutaten und Dauer, in der Reihenfolge, in der du es schmieden kannst. In den Platten stecken 10 weitere Refined Diamond, also sind es 15.
+- **Grund-Ressourcen:** alles, was du abbauen, craften oder kaufen musst, zusammengezählt. Für die 15 Refined Diamond sind das 30 Enchanted Diamond Block; darunter steht, woraus sie bestehen (4.800 Enchanted Diamond, 768k Diamond).
+
+Bei Upgrades wählst du, was du schon hast: den DR-X555, einen älteren Bohrer oder nichts davon. Oben stehen Fortschritt, Preis der fehlenden Ressourcen, Schmiedezeit und nötige HotM-Stufe; planen lassen sich bis zu 64 Stück.
+
+- **Bestand:** Was im Inventar liegt, zählt von selbst. Was in Sacks und Kisten liegt, liest die Mod nicht: Klick auf die Zeile und tipp die Menge ein, oder klick auf den Kreis, wenn du alles hast. Hast du ein Zwischenstück, fallen auch seine Zutaten weg.
+- **Auf dem Bildschirm zeigen:** Die fehlenden Grund-Ressourcen stehen dann beim Spielen auf dem Bildschirm; Platz und Größe im HUD-Editor.
+- Ein Klick auf einen Preis öffnet das Item auf dem Bazaar oder im Auktionshaus.
+
 ### Item-Planer
 
 Werkzeuge → **Item-Planer** zeigt, was einem Item zum Maximum fehlt und was es kostet.
@@ -1057,6 +1072,8 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `forgeHotm` / `forgeQuick` | `0` / `0` | Heart-of-the-Mountain-Stufe (`0` = alle Rezepte) / Quick-Forge-Level; werden aus dem Spiel gelesen |
 | `forgeSort` | `"HOUR"` | Reihenfolge der Rezepte: `HOUR`, `PROFIT` oder `RETURN` |
 | `forgeBuyOrders` / `forgeInstaSell` | `false` / `false` | Material per Buy Order kaufen / im Bazaar sofort verkaufen |
+| `forgePlan` / `forgePlanStart` / `forgePlanCount` | `""` / `""` / `1` | Schmiedeplan: ID des Items / was schon da ist (`-` = nichts) / wie viele |
+| `forgePlanHave` / `forgePlanHud` | `{}` / `false` | Schmiedeplan: Bestand außerhalb des Inventars / auf dem Bildschirm zeigen |
 | `forgeShort` / `forgeRare` | `false` / `false` | 30-Sekunden-Rezepte / selten verkaufte Items zeigen |
 | `bazaarConfirmSacks` | `true` | „Sell Sacks Now“ braucht einen zweiten Klick |
 | `bazaarConfirmInventory` | `true` | „Sell Inventory Now“ braucht einen zweiten Klick |
@@ -1074,7 +1091,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `shardsLookupOnly` | `true` | intern: der Bereich Shards wurde einmal ausgeschaltet (3.8) |
 | `sharedSettings` | `true` | Einstellungen und Profile auch im gemeinsamen Ordner speichern; bleibt immer lokal |
 | `savedAt` | Zeitpunkt | wann die Datei gespeichert wurde; die jüngere Kopie gewinnt beim Start |
-| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `sidebar`, `don_timer`, `banner`, `profit`, `pickaxe`, `plan`, `forge`); fehlt ein Teil, sitzt er an seinem Standardplatz |
+| `hudLayout` | `{}` | Plätze und Größen aus dem HUD-Editor pro Teil (`hotbar`, `inventory`, `stats`, `sidebar`, `don_timer`, `banner`, `profit`, `pickaxe`, `plan`, `forge`, `forge_plan`); fehlt ein Teil, sitzt er an seinem Standardplatz |
 | `chatLog` | `false` | Chatzeilen, die nach Drops aussehen, in `rngdropfx/chat-log.txt` schreiben |
 | `clips` | `false` | Bildschirm laufend aufnehmen; Drops bekommen einen Clip im Trophäenschrank |
 | `clipMinTier` | `CRAZY_RARE` | Clip ab dieser Stufe; kleinere Drops kommen ohne Clip in den Schrank |
@@ -1136,7 +1153,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 586 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew test                 # 647 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Tarantula-Film per Chat (live und vorab gedreht dieselben Bilder, im Fenster, in der Vorschau), ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 

@@ -671,7 +671,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		for (int i = 0; i < shots.length; i++) {
 			waitForShot(context, TARANTULA, (String) shots[i][0]);
 			context.waitTicks((Integer) shots[i][1]);
+			// The film stands still for the picture, as the reel does below: the silk flies far within one tick.
+			clockStopped = true;
+			context.waitTick();
 			filmed[i] = context.takeScreenshot("rngdropfx-103" + (char) ('a' + i) + "-tarantula-" + shots[i][2]);
+			clockStopped = false;
 			checkNotBlack(filmed[i], (Integer) shots[i][3]);
 			checkNotGreen(filmed[i]);
 		}
@@ -1783,7 +1787,6 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(3);
 		MenuShots.forge(context, "rngdropfx-89-forge");
-		context.runOnClient(client -> client.gui.screen().onClose());
 		context.waitTicks(3);
 
 		// 33. Rare spawns are creatures, not items: a Golden Goblin shows its own head, not the area's icon.

@@ -20,7 +20,7 @@ import dev.rngdropfx.RngDropFxClient;
  * <p>Several steps can happen within one line. Then the item in the middle does not show: 25,600 coal leave, one
  * enchanted block of coal comes.
  */
-final class Compactor {
+public final class Compactor {
 	/** A sack line sums up at most 30 seconds, and may come a moment late. */
 	static final long WINDOW_MS = 45_000L;
 	private static final String FILE = "/assets/rngdropfx/compactor.txt";
@@ -80,6 +80,12 @@ final class Compactor {
 	/** The items one of these is made of. */
 	static List<String> madeOf(String key) {
 		return BY_OUT.getOrDefault(key, List.of()).stream().map(Recipe::in).toList();
+	}
+
+	/** Of what and how many an item is made, e.g. 160 Enchanted Diamonds for the block; {@code null} if nothing makes it. */
+	public static Map.Entry<String, Double> recipe(String key) {
+		List<Recipe> recipes = BY_OUT.getOrDefault(key, List.of());
+		return recipes.isEmpty() ? null : Map.entry(recipes.getFirst().in(), recipes.getFirst().per());
 	}
 
 	/** So many of an item came in. */

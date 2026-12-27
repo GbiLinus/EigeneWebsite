@@ -236,6 +236,7 @@ public final class HudLayout {
 			case PICKAXE -> pickaxeHome(place(HudPart.PROFIT, config, screenWidth, screenHeight), screenWidth, screenHeight, width, height);
 			case DON_TIMER -> new float[] {screenWidth - width - 6, 6};
 			case FORGE -> new float[] {screenWidth - width - 6, 24};
+			case FORGE_PLAN -> new float[] {MARGIN + PlanHud.WIDTH + 6, MARGIN + 18};
 			case SIDEBAR -> sidebarHome(config, screenWidth, screenHeight, width, height);
 			case BANNER -> new float[] {Math.round(screenWidth / 2.0F - width / 2.0F),
 					Math.round(clamp(screenHeight * 0.27F + config.hudYOffset - height / 2.0F, 0.0F, screenHeight - height))};
@@ -327,6 +328,7 @@ public final class HudLayout {
 			case PICKAXE -> PickaxeHud.WIDTH;
 			case PLAN -> PlanHud.WIDTH;
 			case FORGE -> ForgeHud.WIDTH;
+			case FORGE_PLAN -> ForgePlanHud.WIDTH;
 		};
 	}
 
@@ -342,6 +344,7 @@ public final class HudLayout {
 			case PICKAXE -> PickaxeHud.HEIGHT;
 			case PLAN -> PlanHud.height();
 			case FORGE -> ForgeHud.height();
+			case FORGE_PLAN -> ForgePlanHud.height();
 		};
 	}
 

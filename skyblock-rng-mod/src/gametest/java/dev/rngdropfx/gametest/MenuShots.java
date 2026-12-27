@@ -83,6 +83,11 @@ public final class MenuShots implements FabricClientGameTest {
 					context.takeScreenshot("menu-forge-live");
 					continue;
 				}
+				if (name.equals("forge-plan")) {
+					context.runOnClient(client -> client.gui.setScreen(null));
+					forgePlan(context, "menu-forge");
+					continue;
+				}
 				if (name.equals("forge")) {
 					forge(context, "menu-forge");
 					continue;
@@ -420,5 +425,78 @@ public final class MenuShots implements FabricClientGameTest {
 		context.getInput().scroll(-60);
 		context.waitTicks(16);
 		context.takeScreenshot(name + "-reminder-settings");
+		context.runOnClient(client -> client.gui.setScreen(null));
+		forgePlan(context, name);
+	}
+
+	/** The forge planner: a DR-X655 out of a DR-X555, with some of it in the inventory and some typed in. */
+	static void forgePlan(ClientGameTestContext context, String name) {
+		context.runOnClient(client -> {
+			var server = client.getSingleplayerServer();
+			java.util.UUID id = client.player.getUUID();
+			server.execute(() -> {
+				net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+				tag.putString("id", "ENCHANTED_DIAMOND_BLOCK");
+				net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_BLOCK, 12);
+				stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+				server.getPlayerList().getPlayer(id).getInventory().setItem(20, stack);
+			});
+		});
+		context.waitTicks(10);
+		context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
+		context.waitTicks(10);
+		context.runOnClient(client -> menu(client).openTab("forge_plan"));
+		context.waitTicks(14);
+		context.takeScreenshot(name + "-plan-empty");
+		context.runOnClient(client -> {
+			menu(client).planForge("Titanium Drill DR-X655");
+			dev.rngdropfx.forge.ForgePlans.store("PLASMA", 20);
+			dev.rngdropfx.forge.ForgePlans.store("REFINED_TITANIUM", 10);
+			dev.rngdropfx.forge.ForgePlans.store("CORLEONITE", 30);
+			RngConfig.get().forgePlanHud = true;
+		});
+		context.waitTicks(20);
+		String diamonds = context.computeOnClient(client -> dev.rngdropfx.forge.ForgePlans.result().base().stream()
+				.filter(piece -> piece.id().equals("ENCHANTED_DIAMOND_BLOCK")).map(piece -> piece.have() + "/" + piece.needed()).findFirst().orElse("none"));
+		if (!diamonds.equals("12/30")) {
+			throw new AssertionError("the plan for the DR-X655 needs 30 Enchanted Diamond Blocks and 12 are in the inventory, but it says " + diamonds);
+		}
+		context.waitTicks(40);
+		context.takeScreenshot(name + "-plan");
+		context.getInput().setCursorPos(760, 420);
+		for (int i = 1; i <= 3; i++) {
+			context.getInput().scroll(-9);
+			context.waitTicks(14);
+			context.takeScreenshot(name + "-plan-" + i);
+		}
+		// A row takes the amount that lies in the sacks.
+		java.util.Map<String, Integer> before = context.computeOnClient(client -> java.util.Map.copyOf(RngConfig.get().forgePlanHave));
+		int[] row = context.computeOnClient(client -> {
+			int[] point = menu(client).forgePlanRow();
+			int scale = client.getWindow().getGuiScale();
+			return point == null ? null : new int[] {point[0] * scale, point[1] * scale};
+		});
+		if (row == null) {
+			throw new AssertionError("no row of the forge plan is in the page's window");
+		}
+		context.getInput().setCursorPos(row[0], row[1]);
+		context.waitTicks(3);
+		context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTicks(4);
+		context.getInput().typeChars("7");
+		context.waitTicks(20);
+		context.takeScreenshot(name + "-plan-typed");
+		java.util.Map<String, Integer> after = context.computeOnClient(client -> java.util.Map.copyOf(RngConfig.get().forgePlanHave));
+		if (after.equals(before) || !after.containsValue(7)) {
+			throw new AssertionError("a click on a row and a typed 7 left the stock at " + after);
+		}
+		context.runOnClient(client -> client.gui.setScreen(null));
+		context.waitTicks(10);
+		context.takeScreenshot(name + "-plan-hud");
+		context.runOnClient(client -> {
+			RngConfig.get().forgePlanHud = false;
+			RngConfig.get().forgePlanHave.clear();
+			dev.rngdropfx.forge.ForgePlans.open(null);
+		});
 	}
 }

@@ -166,6 +166,7 @@ public final class RngMenuScreen extends Screen {
 		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
 		PLANNER(Category.TOOLS, Items.SMITHING_TABLE, 0xF5C542),
 		FORGE(Category.TOOLS, Items.LAVA_BUCKET, 0xFF7A2E),
+		FORGE_PLAN(Category.TOOLS, Items.ANVIL, 0xFFA94D),
 		TOOLS(Category.TOOLS, Items.SPYGLASS, 0x3FD9A0),
 		COMMANDS(Category.TOOLS, Items.COMMAND_BLOCK, 0xFF8A3D),
 		PERFORMANCE(Category.TOOLS, Items.REDSTONE, 0xA3E635),
@@ -673,6 +674,7 @@ public final class RngMenuScreen extends Screen {
 		makers.put(Tab.CLIPS, () -> clipPage(c));
 		makers.put(Tab.PLANNER, () -> List.of(new Section(section("planner"), List.of(itemPlanner))));
 		makers.put(Tab.FORGE, () -> forgePage(c));
+		makers.put(Tab.FORGE_PLAN, () -> List.of(new Section(section("forge_plan"), List.of(forgePlanner))));
 		makers.put(Tab.TOOLS, () -> toolsPage(c));
 		makers.put(Tab.HUD, () -> hudPage(c));
 		makers.put(Tab.SHARDS, () -> shardPage(c));
@@ -1433,6 +1435,18 @@ public final class RngMenuScreen extends Screen {
 	private static List<Status> forgeStatus() {
 		boolean cole = dev.rngdropfx.items.Mayor.has("Molten Forge");
 		return List.of(new Status(cole ? Theme.SUCCESS : Theme.INFO, tr(cole ? "rngdropfx.forge.cole_on" : "rngdropfx.forge.cole_off")));
+	}
+
+	private final ForgePlanner forgePlanner = new ForgePlanner(section("forge_plan"));
+
+	/** For the automated client test: plans an item of the Forge. */
+	public void planForge(String name) {
+		forgePlanner.pick(dev.rngdropfx.forge.ForgeRecipes.find(name));
+	}
+
+	/** For the automated client test: a point on a row of the forge plan, in the menu's own pixels. */
+	public int[] forgePlanRow() {
+		return forgePlanner.rowPoint();
 	}
 
 	/** For the automated client test: searches the Forge's recipes and opens one; returns how many are listed. */

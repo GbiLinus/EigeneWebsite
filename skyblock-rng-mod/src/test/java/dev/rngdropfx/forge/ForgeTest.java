@@ -308,4 +308,92 @@ class ForgeTest {
 		assertNotNull(ForgeReminder.clock(NOW, NOW, Locale.GERMANY));
 		assertTrue(ForgeReminder.clock(NOW + 48 * HOUR, NOW, Locale.GERMANY).length() > ForgeReminder.clock(NOW, NOW, Locale.GERMANY).length());
 	}
+
+	// ----- The planner -----
+
+	private static ForgePlan.Result plan(String name, int count, String start, Map<String, Long> stock) {
+		return ForgePlan.of(ForgeRecipes.find(name), count, start, stock, PLAIN);
+	}
+
+	private static ForgePlan.Piece piece(List<ForgePlan.Piece> pieces, String id) {
+		return pieces.stream().filter(piece -> piece.id().equals(id)).findFirst().orElse(null);
+	}
+
+	@Test
+	void plansADrillDownToTheBaseResources() {
+		ForgePlan.Result plan = plan("Titanium Drill DR-X655", 1, null, Map.of());
+		assertEquals("TITANIUM_DRILL_3", plan.start());
+		assertEquals(5, piece(plan.direct(), "REFINED_DIAMOND").needed());
+		// Five go in directly, ten more into the Golden Plates of the ten Mithril Plates.
+		assertEquals(15, piece(plan.forge(), "REFINED_DIAMOND").needed());
+		assertEquals(30, piece(plan.base(), "ENCHANTED_DIAMOND_BLOCK").needed());
+		assertEquals((32 + 10) * 16, piece(plan.base(), "ENCHANTED_TITANIUM").needed());
+		assertEquals(50 * 160, piece(plan.base(), "ENCHANTED_MITHRIL").needed());
+		assertEquals(16 * 320, piece(plan.base(), "SLUDGE_JUICE").needed());
+		assertNull(piece(plan.base(), "TITANIUM_DRILL_3"));
+		assertNull(piece(plan.base(), "ENCHANTED_COAL_BLOCK"));
+		assertEquals(0.0F, plan.progress());
+		// Refined Diamond, Golden Plate, Mithril Plate, drill.
+		assertEquals((8 + 6 + 18) * HOUR + 30_000L, plan.chain());
+		assertEquals((15 * 8 + 50 * 6 + 42 * 12 + 10 * 6 + 10 * 18 + 16 * 4) * HOUR + 30_000L, plan.work());
+		assertEquals(plan.work(), plan.time(1));
+		assertEquals(plan.work() / 7, plan.time(7));
+	}
+
+	@Test
+	void plansAnUpgradeFromAnyOlderVersion() {
+		List<ForgeRecipes.Recipe> starts = ForgePlan.starts(ForgeRecipes.find("Titanium Drill DR-X655"));
+		assertEquals(List.of("TITANIUM_DRILL_3", "TITANIUM_DRILL_2", "TITANIUM_DRILL_1"), starts.stream().map(ForgeRecipes.Recipe::id).toList());
+		assertEquals(30 + 60, piece(plan("Titanium Drill DR-X655", 1, "TITANIUM_DRILL_2", Map.of()).base(), "ENCHANTED_DIAMOND_BLOCK").needed());
+		ForgePlan.Result scratch = plan("Titanium Drill DR-X655", 1, ForgePlan.SCRATCH, Map.of());
+		assertNull(scratch.start());
+		assertNotNull(piece(scratch.forge(), "TITANIUM_DRILL_1"));
+		assertNotNull(piece(scratch.base(), "ENCHANTED_COAL_BLOCK"));
+		// A Drill Motor is a part of an engine, not its older version; a plate has none.
+		assertEquals("MITHRIL_DRILL_ENGINE", ForgePlan.older(ForgePlan.recipe("TITANIUM_DRILL_ENGINE")).id());
+		assertNull(ForgePlan.older(ForgePlan.recipe("MITHRIL_PLATE")));
+		assertNull(ForgePlan.older(ForgePlan.recipe("PET_MOLE:LEGENDARY")));
+	}
+
+	@Test
+	void whatThePlayerHasIsTakenOffWithAllThatIsInIt() {
+		ForgePlan.Result plan = plan("Titanium Drill DR-X655", 1, null, Map.of("MITHRIL_PLATE", 4L, "ENCHANTED_DIAMOND_BLOCK", 7L));
+		assertEquals(6, piece(plan.forge(), "MITHRIL_PLATE").missing());
+		assertEquals(11, piece(plan.forge(), "REFINED_DIAMOND").needed());
+		assertEquals(new ForgePlan.Piece("ENCHANTED_DIAMOND_BLOCK", "Enchanted Diamond Block", null, 22, 7), piece(plan.base(), "ENCHANTED_DIAMOND_BLOCK"));
+		assertTrue(plan.progress() > 0.0F && plan.progress() < 1.0F);
+		// More than needed is no more than all of it.
+		assertEquals(2, piece(plan("Refined Diamond", 1, null, Map.of("ENCHANTED_DIAMOND_BLOCK", 99L)).base(), "ENCHANTED_DIAMOND_BLOCK").have());
+		assertEquals(1.0F, plan("Refined Diamond", 1, null, Map.of("ENCHANTED_DIAMOND_BLOCK", 99L)).progress());
+	}
+
+	@Test
+	void everyRecipeCanBePlanned() {
+		for (ForgeRecipes.Recipe recipe : ForgeRecipes.all()) {
+			for (String start : new String[] {null, ForgePlan.SCRATCH}) {
+				ForgePlan.Result plan = ForgePlan.of(recipe, 3, start, Map.of(), PLAIN);
+				assertEquals(recipe.needs().size(), plan.direct().size(), recipe.name());
+				assertFalse(plan.base().isEmpty() && plan.start() == null, recipe.name());
+				Set<String> made = new HashSet<>();
+				for (ForgePlan.Piece piece : plan.forge()) {
+					// In the order it can be forged: everything that goes in and is forged itself came before.
+					for (ForgeRecipes.Need need : piece.recipe().needs()) {
+						assertTrue(ForgePlan.recipe(need.id()) == null || made.contains(need.id()), recipe.name() + ": " + need.name());
+					}
+					made.add(piece.id());
+					assertTrue(piece.needed() > 0L, recipe.name());
+				}
+				assertTrue(plan.chain() <= plan.work(), recipe.name());
+			}
+		}
+	}
+
+	@Test
+	void breaksABaseResourceDownToWhatIsMined() {
+		List<ForgeRecipes.Need> raw = ForgePlan.raw("ENCHANTED_DIAMOND_BLOCK", 30);
+		assertEquals(List.of("ENCHANTED_DIAMOND", "DIAMOND"), raw.stream().map(ForgeRecipes.Need::id).toList());
+		assertEquals(List.of(4_800, 768_000), raw.stream().map(ForgeRecipes.Need::count).toList());
+		assertEquals(80, ForgePlan.raw("FLAWLESS_RUBY_GEM", 1).getFirst().count());
+		assertTrue(ForgePlan.raw("PLASMA", 5).isEmpty());
+	}
 }

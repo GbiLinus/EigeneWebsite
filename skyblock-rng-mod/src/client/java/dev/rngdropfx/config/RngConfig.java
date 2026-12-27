@@ -352,6 +352,16 @@ public final class RngConfig {
 	public boolean forgeShort = false;
 	/** Forge: results that sell less than once a day are listed too. */
 	public boolean forgeRare = false;
+	/** Forge planner: the SkyBlock ID of the item to forge; empty without a plan. */
+	public String forgePlan = "";
+	/** Forge planner: the older version the player has ("TITANIUM_DRILL_3"), "-" for none; empty for the last one. */
+	public String forgePlanStart = "";
+	/** Forge planner: how many. */
+	public int forgePlanCount = 1;
+	/** Forge planner: what is still missing on the screen. */
+	public boolean forgePlanHud = false;
+	/** Forge planner: SkyBlock ID → how many the player has outside the inventory. */
+	public Map<String, Integer> forgePlanHave = new LinkedHashMap<>();
 	/** Tools: in the Bazaar, "Sell Sacks Now" needs a second click. */
 	public boolean bazaarConfirmSacks = true;
 	/** Tools: in the Bazaar, "Sell Inventory Now" needs a second click. */
@@ -754,6 +764,10 @@ public final class RngConfig {
 		return Math.max(0, Math.min(10, forgeHotm));
 	}
 
+	public int forgePlanCountValue() {
+		return Math.max(1, Math.min(64, forgePlanCount));
+	}
+
 	public int forgeQuickValue() {
 		return Math.max(0, Math.min(20, forgeQuick));
 	}
@@ -993,6 +1007,11 @@ public final class RngConfig {
 		if (tarantulaMinTier == null) {
 			tarantulaMinTier = "CRAZY_RARE";
 		}
+		forgePlan = forgePlan == null ? "" : forgePlan;
+		if (forgePlanHave == null) {
+			forgePlanHave = new LinkedHashMap<>();
+		}
+		forgePlanHave.values().removeIf(count -> count == null || count <= 0);
 		if (sceneDrops == null) {
 			sceneDrops = new LinkedHashMap<>();
 		}

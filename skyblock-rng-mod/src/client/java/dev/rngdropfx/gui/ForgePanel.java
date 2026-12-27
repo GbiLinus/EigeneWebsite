@@ -30,11 +30,11 @@ final class ForgePanel {
 	private ForgePanel() {
 	}
 
-	private static String tr(String key, Object... args) {
+	static String tr(String key, Object... args) {
 		return Component.translatable(key, args).getString();
 	}
 
-	private static String coins(double amount) {
+	static String coins(double amount) {
 		return ProfitTable.coins(Math.round(amount));
 	}
 
@@ -54,6 +54,11 @@ final class ForgePanel {
 	/** Prices for the automated client test; null for the live ones. */
 	private static ForgeProfit.Market testMarket;
 
+	/** Where the Forge's pages take their prices from. */
+	static ForgeProfit.Market market() {
+		return testMarket != null ? testMarket : ForgeProfit.LIVE;
+	}
+
 	static void useMarket(ForgeProfit.Market market) {
 		testMarket = market;
 		rankedAt = 0L;
@@ -64,7 +69,7 @@ final class ForgePanel {
 		ForgeProfit.Sort sort = ForgeProfit.Sort.of(RngConfig.get().forgeSort);
 		long now = System.currentTimeMillis();
 		if (now - rankedAt > 1000L || !settings.equals(rankedFor) || sort != rankedBy) {
-			ranking = ForgeProfit.ranking(settings, sort, testMarket != null ? testMarket : ForgeProfit.LIVE);
+			ranking = ForgeProfit.ranking(settings, sort, market());
 			rankedFor = settings;
 			rankedBy = sort;
 			rankedAt = now;
@@ -341,7 +346,7 @@ final class ForgePanel {
 			for (String note : notes(result)) {
 				notes += Rows.wrap(font, note, sumWidth(width), 4).size();
 			}
-			return ENTRY + 4 + (result.lines().size() + 3 + notes) * LINE + 6;
+			return ENTRY + 4 + (result.lines().size() + 3 + notes) * LINE + 6 + 20;
 		}
 
 		/** How wide the sum of an open recipe is in a page of this width: from its name to the right end. */
@@ -562,6 +567,15 @@ final class ForgePanel {
 					y += LINE;
 				}
 			}
+			String label = tr("rngdropfx.forge.plan_it");
+			int width = Rows.buttonWidth(font, label);
+			boolean on = hovered && inside(mouseX, mouseY, left, y + 3, width, 16);
+			Rows.drawButton(graphics, font, ui.palette(), left, y + 3, width, 16, label, true, hover("plan", on, ui));
+			hits.add(new Hit(left, y + 3, width, 16, () -> {
+				dev.rngdropfx.forge.ForgePlans.open(result.recipe());
+				ui.changed();
+				ui.openTab("forge_plan");
+			}));
 		}
 
 		/** One line of the sum; returns whether its name is shown whole. */
@@ -578,7 +592,7 @@ final class ForgePanel {
 		}
 
 		/** Opens an item on its market: one command per click, as if typed. */
-		private static void lookUp(String id, String name) {
+		static void lookUp(String id, String name) {
 			boolean bazaar = dev.rngdropfx.items.ItemPrices.bazaarQuote(id).known();
 			CommandKeys.send(Minecraft.getInstance(), (bazaar ? "bz " : "ahs ") + name);
 		}
