@@ -15,6 +15,7 @@ import static dev.rngdropfx.fx.PhoenixStory.ss;
 final class TarantulaActors {
 	private static final double[] EYES = {1.0, 0.040, 0.030};
 	private static final double[] BLADE = {0.42, 0.72, 1.0};
+	private static final double[] INSIDE = {0.95, 0.16, 0.66};
 
 	/**
 	 * The small ones that watch from the walls: where, how big, when they open their eyes, and how they are turned, in
@@ -134,12 +135,21 @@ final class TarantulaActors {
 		to.glow(0.0);
 	}
 
-	/** The glowing cut across her. */
+	/** The glowing cut across her: as white as the blade at first, then the colour of what is inside her, until it closes. */
 	private void wound(double much) {
-		to.push().move(0.0, 0.12, 0.33).turnZ(0.62).of(BoxList.GLARE).paint(BLADE).glow(5.0 * much * much);
+		double open = ss(much, 0.20, 0.62);
+		double old = 1.0 - ss(much, 0.45, 0.95);
+		if (open <= 0.0) {
+			return;
+		}
+		to.push().move(0.0, 0.12, 0.33).turnZ(0.62).of(BoxList.GLARE).glow(1.7 + 3.3 * much * much);
+		to.paint(BLADE[0] + (INSIDE[0] - BLADE[0]) * old, BLADE[1] + (INSIDE[1] - BLADE[1]) * old, BLADE[2] + (INSIDE[2] - BLADE[2]) * old);
 		for (int k = -6; k <= 6; k++) {
-			double wide = 1.0 - Math.abs(k) / 7.0;
-			to.box(k * 0.082, 0.0, -0.10 * Math.pow(k / 6.0, 2.0) + 0.03, 0.043, 0.030 * wide + 0.006, 0.030);
+			// It closes from its ends to the middle.
+			double wide = open * 1.15 - Math.abs(k) / 7.0;
+			if (wide > 0.0) {
+				to.box(k * 0.082, 0.0, -0.10 * Math.pow(k / 6.0, 2.0) + 0.03, 0.043, 0.032 * Math.min(1.0, wide) + 0.004, 0.030);
+			}
 		}
 		to.glow(0.0).pop();
 	}
@@ -257,9 +267,9 @@ final class TarantulaActors {
 
 	// ----- The blow -----
 
-	/** The light the blade leaves in the air. */
+	/** The light the blade leaves in the air. It stays bright and gets narrower: light that gets dark is only a hoop. */
 	private void trace(double t) {
-		double end = 7.92;
+		double end = 7.72;
 		if (t < 7.12 || t > end) {
 			return;
 		}
@@ -280,10 +290,11 @@ final class TarantulaActors {
 			double[] point = shadow.point.clone();
 			if (lastHilt != null) {
 				double much = Math.pow(u, 1.6) * fade;
+				double wide = ss(Math.pow(u, 0.8) * fade, 0.05, 0.55);
 				// From the middle of the blade to its point; the outer edge is brightest.
-				ribbon(lastHilt, lastPoint, hilt, point, 0.86, 1.04, 5.5 * much, 0.012 + 0.010 * much, BLADE[0], BLADE[1], BLADE[2]);
-				ribbon(lastHilt, lastPoint, hilt, point, 0.62, 0.88, 1.7 * much, 0.008, 0.26, 0.52, 1.0);
-				ribbon(lastHilt, lastPoint, hilt, point, 0.34, 0.64, 0.55 * much, 0.006, 0.20, 0.36, 1.0);
+				ribbon(lastHilt, lastPoint, hilt, point, 1.04 - 0.18 * wide, 1.04, 2.6 + 2.9 * much, 0.022 * wide, BLADE[0], BLADE[1], BLADE[2]);
+				ribbon(lastHilt, lastPoint, hilt, point, 1.04 - 0.42 * wide, 1.04 - 0.16 * wide, 1.7 * much, 0.008 * wide, 0.26, 0.52, 1.0);
+				ribbon(lastHilt, lastPoint, hilt, point, 1.04 - 0.70 * wide, 1.04 - 0.40 * wide, 0.55 * much, 0.006 * wide, 0.20, 0.36, 1.0);
 			}
 			lastHilt = hilt;
 			lastPoint = point;
@@ -291,7 +302,7 @@ final class TarantulaActors {
 	}
 
 	private void ribbon(double[] hilt0, double[] point0, double[] hilt1, double[] point1, double from, double until, double glow, double thin, double r, double g, double b) {
-		if (glow < 0.01) {
+		if (glow < 0.05 || thin < 0.0015) {
 			return;
 		}
 		double middle = (from + until) / 2.0;
@@ -334,7 +345,7 @@ final class TarantulaActors {
 			boolean hot = i % 3 == 0;
 			to.push().move(x, y, z).turn(chance(i + 705.0, -1.0, 1.0), chance(i + 706.0, -1.0, 1.0), 0.6, after * chance(i + 707.0, 3.0, 13.0));
 			if (hot) {
-				to.of(BoxList.GLARE).paint(0.80, 0.10, 0.62).glow(2.6 * Math.exp(-1.4 * after)).box(0.0, 0.0, 0.0, size * 0.7, size * 0.7, size * 0.7).glow(0.0);
+				to.of(BoxList.GLARE).paint(INSIDE).glow(2.4 * Math.exp(-1.4 * after)).box(0.0, 0.0, 0.0, size * 0.7, size * 0.7, size * 0.7).glow(0.0);
 			} else {
 				to.of(i % 3 == 1 ? BoxList.FUR : BoxList.SHELL).paint(i % 3 == 1 ? 0.055 : 0.24, 0.022, 0.040).box(0.0, 0.0, 0.0, size, size, size * 0.8);
 			}
@@ -354,8 +365,10 @@ final class TarantulaActors {
 			double x = Math.cos(a) * flat;
 			double y = Math.sin(a) * flat;
 			double long_ = 0.10 + 0.22 * Math.exp(-6.0 * after);
-			to.of(BoxList.GLARE).paint(0.62, 0.84, 1.0).glow(5.0 * (1.0 - after / life)).bar(0.10 + x * far, -0.40 + y * far, 2.85 + up * far, 0.10 + x * (far + long_), -0.40 + y * (far + long_),
-					2.85 + up * (far + long_), 0.011, 0.011).glow(0.0);
+			double left = 1.0 - after / life;
+			double thick = 0.011 * Math.min(1.0, 0.15 + 2.5 * left);
+			to.of(BoxList.GLARE).paint(0.62, 0.84, 1.0).glow(1.0 + 4.0 * left).bar(0.10 + x * far, -0.40 + y * far, 2.85 + up * far, 0.10 + x * (far + long_), -0.40 + y * (far + long_),
+					2.85 + up * (far + long_), thick, thick).glow(0.0);
 		}
 	}
 

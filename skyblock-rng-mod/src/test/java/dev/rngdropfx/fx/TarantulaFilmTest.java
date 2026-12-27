@@ -166,6 +166,29 @@ class TarantulaFilmTest {
 		assertTrue(TarantulaStory.Glow.of(1.0, 0xAA00AA).warm()[2] > TarantulaStory.Glow.of(1.0, 0xAA00AA).warm()[1], "an epic drop shines violet");
 	}
 
+	/** Light that goes out gets smaller, not darker: a dark blue-green stripe on a black spider is only a green stripe. */
+	@Test
+	void whatGlowsNeverTurnsGreen() {
+		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaStory.Glow glow = TarantulaStory.Glow.of(1.0, 0xFFAA00);
+		int glowing = 0;
+		for (double t = 0.02; t < TarantulaStory.END; t += 0.04) {
+			BoxList all = actors.build(t, t, glow);
+			for (int row = 0; row < all.count * BoxList.ROW; row += BoxList.ROW) {
+				if (all.rows[row + BoxList.MADE_OF] != BoxList.GLARE) {
+					continue;
+				}
+				glowing++;
+				float red = all.rows[row + 12];
+				float green = all.rows[row + 13];
+				float blue = all.rows[row + 14];
+				float bright = all.rows[row + 15] * Math.max(green, blue);
+				assertTrue(green < 1.15F * red || green < 0.6F * blue || bright > 0.45F, "at " + t + " something glows in " + red + " " + green + " " + blue + ", only " + bright + " bright");
+			}
+		}
+		assertTrue(glowing > 10_000, "there is light to look at: " + glowing);
+	}
+
 	// ----- What the camera sees -----
 
 	@Test
