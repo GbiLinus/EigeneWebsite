@@ -58,18 +58,21 @@ final class ProfitStatsPanel {
 		private int count;
 		private int top;
 
-		int draw(GuiGraphicsExtractor graphics, RngMenuScreen ui, int x, int y, List<String> labels, int chosen, int mouseX, int mouseY, boolean hovered) {
+		int draw(GuiGraphicsExtractor graphics, RngMenuScreen ui, int x, int y, int room, List<String> labels, int chosen, int mouseX, int mouseY, boolean hovered) {
 			Font font = ui.font();
 			count = labels.size();
 			top = y;
+			// In a narrow page the chips move together.
+			int texts = labels.stream().mapToInt(font::width).sum();
+			int pad = Math.clamp((room - texts - 4 * (count - 1)) / (2 * count), 3, 8);
 			int cursor = x;
 			for (int i = 0; i < count; i++) {
 				left[i] = cursor;
-				int width = font.width(labels.get(i)) + 16;
+				int width = font.width(labels.get(i)) + 2 * pad;
 				boolean over = hovered && mouseX >= cursor && mouseX < cursor + width && mouseY >= y && mouseY < y + 16;
 				int fill = i == chosen ? Theme.mix(ui.palette().strong(), ui.palette().accent(), 0.3F) : over ? Theme.LINE_STRONG : Theme.HOVER;
 				UiDraw.roundRect(graphics, cursor, y, cursor + width, y + 16, 8, Theme.argb(1.0F, fill));
-				UiDraw.text(graphics, font, labels.get(i), cursor + 8, y + 4, Theme.argb(1.0F, i == chosen ? 0xFFFFFF : Theme.TEXT_SUB));
+				UiDraw.text(graphics, font, labels.get(i), cursor + pad, y + 4, Theme.argb(1.0F, i == chosen ? 0xFFFFFF : Theme.TEXT_SUB));
 				cursor += width + 4;
 			}
 			left[count] = cursor;
@@ -94,15 +97,28 @@ final class ProfitStatsPanel {
 
 	/** The period to choose, four sums, and a bar that splits the income into purse, Bazaar and auction. */
 	static final class Overview extends Rows.Row {
+		private static final String[] SUMS = {"profit", "hour", "time", "sessions"};
+		private static final String[] SOURCES = {"purse", "bazaar", "auction", "costs"};
 		private final Chips chips = new Chips();
 
 		Overview(String title) {
 			super(title, tr("rngdropfx.menu.tab.profit_stats.desc"));
 		}
 
+		/** Four beside each other, or two and two where a name would be cut. */
+		private static int columns(Font font, int width) {
+			int room = (width - 2 * Rows.PAD_X - 12) / 4;
+			for (int i = 0; i < 4; i++) {
+				if (font.width(tr("rngdropfx.menu.profit.sum." + SUMS[i])) + 12 > room || font.width(tr("rngdropfx.menu.profit.from." + SOURCES[i])) + 14 > room) {
+					return 2;
+				}
+			}
+			return 4;
+		}
+
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return 110 + (stats().motes() != 0L ? 14 : 0);
+			return 110 + (columns(ui.font(), width) == 2 ? 40 + 24 : 0) + (stats().motes() != 0L ? 14 : 0);
 		}
 
 		@Override
@@ -117,26 +133,26 @@ final class ProfitStatsPanel {
 			int left = x + Rows.PAD_X;
 			int right = x + w - Rows.PAD_X;
 			List<String> labels = java.util.Arrays.stream(ProfitStats.Period.values()).map(p -> tr(p.translationKey())).toList();
-			chips.draw(graphics, ui, left, y + 6, labels, period.ordinal(), mouseX, mouseY, hovered);
+			chips.draw(graphics, ui, left, y + 6, right - left, labels, period.ordinal(), mouseX, mouseY, hovered);
 
-			String[] names = {tr("rngdropfx.menu.profit.sum.profit"), tr("rngdropfx.menu.profit.sum.hour"), tr("rngdropfx.menu.profit.sum.time"),
-					tr("rngdropfx.menu.profit.sum.sessions")};
 			String[] values = {ProfitTable.coins(stats.total()), ProfitTable.coins(stats.perHour()), time(stats.activeMs()), String.valueOf(stats.sessions())};
 			int top = y + 28;
-			int width = (right - left - 12) / 4;
+			int columns = columns(font, w);
+			int width = (right - left - 4 * (columns - 1)) / columns;
 			for (int i = 0; i < 4; i++) {
-				int from = left + i * (width + 4);
-				UiDraw.tile(graphics, from, top, from + width, top + 36, Theme.argb(1.0F, Theme.TILE), Theme.argb(1.0F, Theme.LINE));
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, names[i], width - 12), from + 6, top + 6, Theme.argb(1.0F, Theme.TEXT_MUTED));
+				int from = left + i % columns * (width + 4);
+				int tileTop = top + i / columns * 40;
+				UiDraw.tile(graphics, from, tileTop, from + width, tileTop + 36, Theme.argb(1.0F, Theme.TILE), Theme.argb(1.0F, Theme.LINE));
+				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.sum." + SUMS[i]), width - 12), from + 6, tileTop + 6,
+						Theme.argb(1.0F, Theme.TEXT_MUTED));
 				Component bold = Component.literal(values[i]).withStyle(net.minecraft.ChatFormatting.BOLD);
-				graphics.text(font, bold, from + 6, top + 20, Theme.argb(1.0F, i == 0 ? stats.total() < 0 ? Theme.DANGER : GOLD : Theme.TEXT), false);
+				graphics.text(font, bold, from + 6, tileTop + 20, Theme.argb(1.0F, i == 0 ? stats.total() < 0 ? Theme.DANGER : GOLD : Theme.TEXT), false);
 			}
 
-			top += 42;
+			top += 42 + (columns == 2 ? 40 : 0);
 			long income = Math.max(1L, stats.coins() + stats.bazaar() + stats.auction());
 			long[] parts = {stats.coins(), stats.bazaar(), stats.auction()};
 			int[] colors = {COINS, BAZAAR, AUCTION};
-			String[] keys = {"purse", "bazaar", "auction"};
 			UiDraw.roundRect(graphics, left, top, right, top + 8, 3, Theme.argb(1.0F, Theme.HOVER));
 			float cursor = left;
 			for (int i = 0; i < 3; i++) {
@@ -149,15 +165,18 @@ final class ProfitStatsPanel {
 				cursor += size;
 			}
 			top += 14;
-			int column = (right - left) / 4;
+			int column = (right - left) / columns;
 			for (int i = 0; i < 4; i++) {
-				int from = left + i * column;
+				if (i > 0 && i % columns == 0) {
+					top += 24;
+				}
+				int from = left + i % columns * column;
 				boolean cost = i == 3;
 				if (!cost) {
 					UiDraw.circle(graphics, from + 3.0F, top + 4.0F, 3.0F, Theme.argb(1.0F, colors[i]));
 				}
-				int textX = cost ? from : from + 10;
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.from." + (cost ? "costs" : keys[i])), column - 14), textX, top,
+				int textX = cost && columns == 4 ? from : from + 10;
+				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.from." + SOURCES[i]), column - 14), textX, top,
 						Theme.argb(1.0F, Theme.TEXT_MUTED));
 				String value = cost ? ProfitTable.coins(-stats.costs()) : ProfitTable.coins(parts[i]) + "  " + Math.round(100.0 * parts[i] / income) + "%";
 				UiDraw.text(graphics, font, UiDraw.ellipsize(font, value, column - 12), textX, top + 11,
@@ -319,7 +338,7 @@ final class ProfitStatsPanel {
 			Font font = ui.font();
 			int left = x + Rows.PAD_X;
 			int right = x + w - Rows.PAD_X;
-			chips.draw(graphics, ui, left, y + 6, List.of(tr("rngdropfx.menu.profit.by_place"), tr("rngdropfx.menu.profit.by_activity")), byActivity ? 1 : 0, mouseX,
+			chips.draw(graphics, ui, left, y + 6, right - left, List.of(tr("rngdropfx.menu.profit.by_place"), tr("rngdropfx.menu.profit.by_activity")), byActivity ? 1 : 0, mouseX,
 					mouseY, hovered);
 			List<ProfitStats.Part> parts = parts();
 			int cursor = y + 40;
@@ -434,34 +453,51 @@ final class ProfitStatsPanel {
 
 	/** What came in lately and was left out, so nothing is missing without a word. */
 	static final class LeftOut extends Rows.Row {
-		private static final int LINE = 12;
+		/** Between two entries. */
+		private static final int BETWEEN = 2;
 		private static final int MOST = 8;
+
+		/** One text per entry, or one for the empty list. */
+		private final List<Rows.Paragraph> texts = new java.util.ArrayList<>();
 
 		LeftOut(String title) {
 			super(title, "");
 		}
 
+		private static String text(ProfitTrackers.Left entry) {
+			return ProfitPanel.date(entry.at()) + "  ·  " + (entry.amount() >= 10_000 ? ProfitTable.coins(entry.amount()) : entry.amount())
+					+ (entry.why().equals("jump") ? " " : "× ") + entry.what() + "  ·  " + tr("rngdropfx.menu.profit.left." + entry.why());
+		}
+
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return 10 + Math.max(1, Math.min(MOST, ProfitTrackers.leftOut().size())) * LINE;
+			List<ProfitTrackers.Left> left = ProfitTrackers.leftOut();
+			int count = Math.max(1, Math.min(MOST, left.size()));
+			while (texts.size() > count) {
+				texts.remove(texts.size() - 1);
+			}
+			int height = 10;
+			for (int i = 0; i < count; i++) {
+				if (i == texts.size()) {
+					texts.add(new Rows.Paragraph());
+				}
+				height += texts.get(i).set(ui.font(), left.isEmpty() ? tr("rngdropfx.menu.profit.left.none") : text(left.get(i)), width - 2 * Rows.PAD_X) + BETWEEN;
+			}
+			return height;
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			height(ui, width);
+			return texts.stream().map(Rows.Paragraph::problem).filter(java.util.Objects::nonNull).findFirst().orElse(null);
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
-			Font font = ui.font();
 			int cursor = y + 6;
-			List<ProfitTrackers.Left> left = ProfitTrackers.leftOut();
-			if (left.isEmpty()) {
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.left.none"), w - 2 * Rows.PAD_X), x + Rows.PAD_X, cursor,
-						Theme.argb(1.0F, Theme.TEXT_MUTED));
-				return;
-			}
-			for (int i = 0; i < Math.min(MOST, left.size()); i++) {
-				ProfitTrackers.Left entry = left.get(i);
-				String line = ProfitPanel.date(entry.at()) + "  ·  " + (entry.amount() >= 10_000 ? ProfitTable.coins(entry.amount()) : entry.amount()) + (entry.why().equals("jump") ? " " : "× ")
-						+ entry.what() + "  ·  " + tr("rngdropfx.menu.profit.left." + entry.why());
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, line, w - 2 * Rows.PAD_X), x + Rows.PAD_X, cursor, Theme.argb(1.0F, Theme.TEXT_SUB));
-				cursor += LINE;
+			int color = Theme.argb(1.0F, ProfitTrackers.leftOut().isEmpty() ? Theme.TEXT_MUTED : Theme.TEXT_SUB);
+			for (Rows.Paragraph text : texts) {
+				cursor = text.draw(graphics, ui.font(), x + Rows.PAD_X, cursor, color) + BETWEEN;
 			}
 		}
 	}

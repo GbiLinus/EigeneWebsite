@@ -20,10 +20,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Pictures of single menu pages without the whole client test, to look at while building them:
- * {@code -Drngdropfx.menushots=planner} (several with commas, {@code search:word} for a search). The full test takes the same steps.
+ * {@code -Drngdropfx.menushots=planner} (several with commas, {@code search:word} for a search, {@code clips+3} for three pictures
+ * further down the page). {@code GERMAN} and {@code 1920x1080@4} (a window and its scale) hold for what follows. The full test takes
+ * the same steps.
  */
 public final class MenuShots implements FabricClientGameTest {
 	@Override
@@ -43,6 +46,14 @@ public final class MenuShots implements FabricClientGameTest {
 				context.waitTicks(10);
 			}
 			for (String name : wanted.split(",")) {
+				if (name.matches("\\d+x\\d+@\\d")) {
+					// Another window from here on: 1920x1080@4 is a full screen with the scale the game picks for it.
+					String[] size = name.split("[x@]");
+					context.getInput().resizeWindow(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
+					context.runOnClient(client -> client.options.guiScale().set(Integer.parseInt(size[2])));
+					context.waitTicks(6);
+					continue;
+				}
 				if (name.startsWith("tooltip")) {
 					tooltip(context, "menu-tooltip");
 					continue;
@@ -81,6 +92,13 @@ public final class MenuShots implements FabricClientGameTest {
 				switch (name) {
 					case "planner" -> planner(context, "menu-planner");
 					case "GAME", "GERMAN", "ENGLISH" -> context.runOnClient(client -> RngConfig.get().language = name);
+					case "narrow" -> {
+						// What of the menu does not fit into a page, from the narrowest to the widest.
+						for (int width = 222; width <= 462; width += 8) {
+							int page = width;
+							context.computeOnClient(client -> menu(client).tooNarrow(page)).forEach(line -> System.out.println("NARROW " + page + " | " + line));
+						}
+					}
 					case "singularity" -> {
 						// A clock that stands still at the moment wanted: drawing without a graphics card is slow.
 						java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1_000_000_000L);
@@ -143,13 +161,21 @@ public final class MenuShots implements FabricClientGameTest {
 						context.takeScreenshot("menu-cursor-arrow");
 					}
 					default -> {
-						if (name.startsWith("search:")) {
-							context.getInput().typeChars(name.substring(7));
+						// "clips+3": the page, and three more pictures further down.
+						int plus = name.indexOf('+');
+						String page = plus < 0 ? name : name.substring(0, plus);
+						if (page.startsWith("search:")) {
+							context.getInput().typeChars(page.substring(7));
 						} else {
-							context.runOnClient(client -> menu(client).openTab(name));
+							context.runOnClient(client -> menu(client).openTab(page));
 						}
 						context.waitTicks(12);
-						context.takeScreenshot("menu-" + name.replace(':', '-'));
+						context.takeScreenshot("menu-" + page.replace(':', '-'));
+						for (int i = 1; plus >= 0 && i <= Integer.parseInt(name.substring(plus + 1)); i++) {
+							context.getInput().pressKey(GLFW.GLFW_KEY_PAGE_DOWN);
+							context.waitTicks(12);
+							context.takeScreenshot("menu-" + page.replace(':', '-') + "-" + i);
+						}
 					}
 				}
 				context.runOnClient(client -> client.gui.screen().onClose());

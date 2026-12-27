@@ -60,7 +60,12 @@ public final class ForgeHud {
 		if (minecraft.player == null) {
 			return;
 		}
+		renderPanel(graphics, minecraft);
+		// Above the panel: in a narrow window the two meet.
 		ForgeReminder.INSTANCE.render(graphics, minecraft.font);
+	}
+
+	private static void renderPanel(GuiGraphicsExtractor graphics, Minecraft minecraft) {
 		if (!HudPart.FORGE.enabled(RngConfig.get()) || MovieHud.isHidden() || minecraft.gui.hud.isHidden()) {
 			return;
 		}

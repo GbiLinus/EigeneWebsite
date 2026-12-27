@@ -85,6 +85,9 @@ final class PerformancePanel {
 
 	static final class Overview extends Rows.Row {
 		private static final int GRAPH = 56;
+		private final Rows.Paragraph game = new Rows.Paragraph();
+		/** How far the lines for the game push the graph down. */
+		private int more;
 
 		Overview(String title) {
 			super(title, "");
@@ -97,7 +100,32 @@ final class PerformancePanel {
 
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return Rows.PAD_Y + 20 + 12 + 8 + GRAPH + 14 + Rows.PAD_Y;
+			Report report = report();
+			more = 0;
+			if (report.fps() > 0.0) {
+				String text = tr("rngdropfx.perf.game", ms(report.frameMs()), String.format(Locale.ROOT, "%.0f", report.fps()), ms(report.modPeakMs()));
+				more = Math.max(0, game.set(ui.font(), text, width - 2 * Rows.PAD_X) - Rows.Paragraph.LINE) + (verdictBelow(ui.font(), report, width) ? 18 : 0);
+			}
+			return Rows.PAD_Y + 20 + 12 + 8 + more + GRAPH + 14 + Rows.PAD_Y;
+		}
+
+		private static String value(Report report) {
+			return ms(report.modMsPerFrame()) + " ms";
+		}
+
+		private static String share(Report report) {
+			return tr("rngdropfx.perf.share", String.format(Locale.ROOT, "%.1f %%", report.share() * 100.0));
+		}
+
+		private static String verdictText(Report report) {
+			int verdict = verdict(report.share());
+			return tr("rngdropfx.perf.verdict." + (verdict == 0 ? "low" : verdict == 1 ? "medium" : "high"));
+		}
+
+		/** Whether the verdict finds no room to the right of the big number and its share. */
+		private static boolean verdictBelow(Font font, Report report, int width) {
+			int numbers = Math.round(font.width(value(report)) * 1.75F) + 8 + Math.max(font.width(share(report)), font.width(tr("rngdropfx.perf.per_frame")));
+			return numbers + 8 + font.width(verdictText(report)) + 14 > width - 2 * Rows.PAD_X;
 		}
 
 		@Override
@@ -113,7 +141,7 @@ final class PerformancePanel {
 				UiDraw.text(graphics, font, tr("rngdropfx.perf.waiting"), left, top + 6, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			} else {
 				// The big number: the mod's time per frame.
-				String value = ms(report.modMsPerFrame()) + " ms";
+				String value = value(report);
 				graphics.pose().pushMatrix();
 				graphics.pose().translate(left, top);
 				graphics.pose().scale(1.75F, 1.75F);
@@ -121,26 +149,26 @@ final class PerformancePanel {
 				graphics.pose().popMatrix();
 				int afterValue = left + Math.round(font.width(value) * 1.75F) + 8;
 				UiDraw.text(graphics, font, tr("rngdropfx.perf.per_frame"), afterValue, top + 1, Theme.argb(1.0F, Theme.TEXT_SUB));
-				String share = String.format(Locale.ROOT, "%.1f %%", report.share() * 100.0);
-				UiDraw.text(graphics, font, tr("rngdropfx.perf.share", share), afterValue, top + 11, Theme.argb(1.0F, Theme.TEXT_MUTED));
+				UiDraw.text(graphics, font, share(report), afterValue, top + 11, Theme.argb(1.0F, Theme.TEXT_MUTED));
 
 				int verdict = verdict(report.share());
 				int verdictColor = verdict == 0 ? Theme.SUCCESS : verdict == 1 ? Theme.WARNING : Theme.DANGER;
-				String verdictText = tr("rngdropfx.perf.verdict." + (verdict == 0 ? "low" : verdict == 1 ? "medium" : "high"));
+				String verdictText = verdictText(report);
 				int chipWidth = font.width(verdictText) + 14;
-				UiDraw.panel(graphics, right - chipWidth, top + 2, right, top + 16, 7, Theme.argb(1.0F, Theme.mix(Theme.TILE, verdictColor, 0.25F)),
+				boolean below = verdictBelow(font, report, w);
+				int chipLeft = below ? left : right - chipWidth;
+				int chipTop = below ? top + 20 : top + 2;
+				UiDraw.panel(graphics, chipLeft, chipTop, chipLeft + chipWidth, chipTop + 14, 7, Theme.argb(1.0F, Theme.mix(Theme.TILE, verdictColor, 0.25F)),
 						Theme.argb(1.0F, verdictColor));
-				UiDraw.text(graphics, font, verdictText, right - chipWidth + 7, top + 5, Theme.argb(1.0F, Theme.mix(Theme.TEXT, verdictColor, 0.3F)));
+				UiDraw.text(graphics, font, verdictText, chipLeft + 7, chipTop + 3, Theme.argb(1.0F, Theme.mix(Theme.TEXT, verdictColor, 0.3F)));
 
-				String game = tr("rngdropfx.perf.game", ms(report.frameMs()), String.format(Locale.ROOT, "%.0f", report.fps()),
-						ms(report.modPeakMs()));
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, game, right - left), left, top + 22, Theme.argb(1.0F, Theme.TEXT_MUTED));
+				game.draw(graphics, font, left, below ? top + 40 : top + 22, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			}
 
 			// The graph of the last frames: the whole frame faint, the mod's part of it in the page colour.
 			int gx1 = left;
 			int gx2 = right;
-			int gy1 = top + 20 + 12 + 8;
+			int gy1 = top + 20 + 12 + 8 + more;
 			int gy2 = gy1 + GRAPH;
 			UiDraw.panel(graphics, gx1, gy1, gx2, gy2, 4, Theme.argb(1.0F, Theme.BG), Theme.argb(1.0F, Theme.LINE));
 			float[][] frames = ModProfiler.frames();
@@ -238,7 +266,7 @@ final class PerformancePanel {
 				return List.of();
 			}
 			String text = tr("rngdropfx.perf.tip", tr(top.translationKey()), tr(top.hintKey()));
-			return Rows.wrap(ui.font(), text, w - 2 * Rows.PAD_X, 3);
+			return Rows.wrap(ui.font(), text, w - 2 * Rows.PAD_X, 8);
 		}
 
 		@Override

@@ -34,8 +34,9 @@ final class SoundPads extends Rows.Row {
 		return text.toString();
 	}
 
+	/** As many side by side as leave room for the longest name. */
 	private static int columns(int width) {
-		return width >= 480 ? 6 : 3;
+		return width >= 800 ? 6 : width >= 412 ? 3 : 2;
 	}
 
 	@Override
@@ -95,7 +96,7 @@ final class SoundPads extends Rows.Row {
 				Paint.fill(graphics, bx, py + PAD_HEIGHT / 2 + 7 - height, bx + 2, py + PAD_HEIGHT / 2 + 7,
 						Theme.argb(0.45F + 0.55F * Math.max(playing, hovers[i]), color));
 			}
-			String label = UiDraw.ellipsize(font, name(i), padWidth - 40);
+			String label = UiDraw.ellipsize(font, name(i), padWidth - 35);
 			int textColor = Theme.mix(Theme.TEXT_SUB, Theme.TEXT, Math.max(hovers[i], playing));
 			UiDraw.text(graphics, font, label, px + 11, py + 6, Theme.argb(1.0F, textColor));
 			UiDraw.text(graphics, font, "▶", px + 11, py + 17, Theme.argb(0.6F + 0.4F * hovers[i], color));

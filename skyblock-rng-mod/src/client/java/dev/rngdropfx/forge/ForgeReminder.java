@@ -14,6 +14,7 @@ import dev.rngdropfx.fx.MovieHud;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.ui.Paint;
+import dev.rngdropfx.ui.Lines;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
 import net.minecraft.client.Minecraft;
@@ -125,23 +126,29 @@ public final class ForgeReminder {
 		float alpha = Math.min(in, Math.min(1.0F, (bannerUntil - now) / 400.0F));
 		float pulse = 0.5F + 0.5F * (float) Math.sin(age * Math.PI * 2.0);
 		float scale = Math.min(1.5F, (width - 70) / (float) Math.max(1, font.width(title)));
-		String below = UiDraw.ellipsize(font, hint, Math.min(300, width - 70));
-		int text = Math.max(Math.round(font.width(title) * scale), font.width(below));
+		List<String> below = Lines.wrap(font::width, hint, Math.min(300, width - 70), 3);
+		int text = Math.round(font.width(title) * scale);
+		for (String line : below) {
+			text = Math.max(text, font.width(line));
+		}
 		int panel = text + 56;
+		int height = 32 + 10 * below.size();
 		int left = (width - panel) / 2;
 		int top = 34 - Math.round((1.0F - in) * 12.0F);
-		UiDraw.roundRect(graphics, left - 2, top - 2, left + panel + 2, top + 44, 10, Theme.argb(0.35F * alpha * pulse, COLOR));
-		UiDraw.roundRect(graphics, left, top, left + panel, top + 42, 9, Theme.argb(0.92F * alpha, Theme.BG));
+		UiDraw.roundRect(graphics, left - 2, top - 2, left + panel + 2, top + height + 2, 10, Theme.argb(0.35F * alpha * pulse, COLOR));
+		UiDraw.roundRect(graphics, left, top, left + panel, top + height, 9, Theme.argb(0.92F * alpha, Theme.BG));
 		Paint.fill(graphics, left + 9, top + 1, left + panel - 9, top + 2, Theme.argb(0.85F * alpha, COLOR));
 		if (alpha > 0.5F) {
-			ItemImages.draw(graphics, item, fallback(), left + 22.0F, top + 21.0F, 24.0F);
+			ItemImages.draw(graphics, item, fallback(), left + 22.0F, top + height / 2.0F, 24.0F);
 		}
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(left + 42.0F, top + 8.0F);
 		graphics.pose().scale(scale, scale);
 		UiDraw.text(graphics, font, title, 0, 0, Theme.argb(alpha, Theme.mix(COLOR, 0xFFFFFF, 0.25F)));
 		graphics.pose().popMatrix();
-		UiDraw.text(graphics, font, below, left + 42, top + 27, Theme.argb(alpha, Theme.TEXT_SUB));
+		for (int i = 0; i < below.size(); i++) {
+			UiDraw.text(graphics, font, below.get(i), left + 42, top + 27 + 10 * i, Theme.argb(alpha, Theme.TEXT_SUB));
+		}
 	}
 
 	// ----- Times as text -----

@@ -160,7 +160,7 @@ final class ShardBrowser extends Rows.Row {
 			return ENTRY;
 		}
 		int width = textWidth();
-		int height = 4 + LINE + Math.max(1, Rows.wrap(font, effect(shard), width, 6).size()) * LINE + 4 + LINE;
+		int height = 4 + LINE + Math.max(1, Rows.wrap(font, effect(shard), width, 6).size()) * LINE + 4 + Rows.wrap(font, facts(shard), width, 3).size() * LINE;
 		if (!shard.sources().isEmpty()) {
 			height += 3 + LINE;
 			for (String source : shard.sources()) {
@@ -168,6 +168,11 @@ final class ShardBrowser extends Rows.Row {
 			}
 		}
 		return height + 6;
+	}
+
+	/** Attribute and family. */
+	private static String facts(Shards.Shard shard) {
+		return tr("rngdropfx.shards.attribute", shard.attribute()) + (shard.family().isEmpty() ? "" : "  ·  " + tr("rngdropfx.shards.family", shard.family()));
 	}
 
 	private static String effect(Shards.Shard shard) {
@@ -274,10 +279,10 @@ final class ShardBrowser extends Rows.Row {
 			lineY += LINE;
 		}
 		lineY += 4;
-		String facts = tr("rngdropfx.shards.attribute", shard.attribute()) + (shard.family().isEmpty() ? "" : "  ·  "
-				+ tr("rngdropfx.shards.family", shard.family()));
-		UiDraw.text(graphics, font, UiDraw.ellipsize(font, facts, width), textLeft, lineY, Theme.argb(1.0F, Theme.TEXT_MUTED));
-		lineY += LINE;
+		for (String line : Rows.wrap(font, facts(shard), textWidth(), 3)) {
+			UiDraw.text(graphics, font, line, textLeft, lineY, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			lineY += LINE;
+		}
 		if (!shard.sources().isEmpty()) {
 			lineY += 3;
 			UiDraw.text(graphics, font, tr("rngdropfx.shards.sources"), textLeft, lineY, Theme.argb(1.0F, ui.palette().accent()));

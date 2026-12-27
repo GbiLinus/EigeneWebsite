@@ -16,6 +16,7 @@ import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.fx.AnimationPreview;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.Stacks;
+import dev.rngdropfx.ui.Lines;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -47,43 +48,43 @@ final class Rows {
 
 	// ----- Shared drawing -----
 
+	/** A text over as many lines as it needs; it is broken into lines only when it or its width changes. */
+	static final class Paragraph {
+		/** From one line to the next. */
+		static final int LINE = 10;
+		private static final int MOST = 8;
+		private String text = "";
+		private int width;
+		private List<String> lines = List.of();
+
+		/** Takes the text for this width; returns how high it is. */
+		int set(Font font, String text, int width) {
+			if (width != this.width || !text.equals(this.text)) {
+				this.text = text;
+				this.width = width;
+				lines = wrap(font, text, width, MOST);
+			}
+			return lines.size() * LINE;
+		}
+
+		/** Draws it; returns the y below its last line. */
+		int draw(GuiGraphicsExtractor graphics, Font font, int left, int top, int color) {
+			for (String line : lines) {
+				UiDraw.text(graphics, font, line, left, top, color);
+				top += LINE;
+			}
+			return top;
+		}
+
+		/** What is missing, or null if the whole text is there. Used by the automated client test. */
+		String problem() {
+			return Lines.whole(text, lines) ? null : "a text is cut to " + lines;
+		}
+	}
+
 	/** Word wrap for plain text; the last allowed line ends with "…" if text is left over. */
 	static List<String> wrap(Font font, String text, int width, int maxLines) {
-		List<String> lines = new ArrayList<>();
-		if (text == null || text.isBlank() || width <= 10) {
-			return lines;
-		}
-		String[] words = text.trim().split("\\s+");
-		StringBuilder line = new StringBuilder();
-		int i = 0;
-		while (i < words.length) {
-			String candidate = line.isEmpty() ? words[i] : line + " " + words[i];
-			if (font.width(candidate) <= width) {
-				line.setLength(0);
-				line.append(candidate);
-				i++;
-				continue;
-			}
-			if (line.isEmpty()) {
-				// A single word longer than the line: cut it.
-				line.append(UiDraw.ellipsize(font, words[i], width));
-				i++;
-			}
-			lines.add(line.toString());
-			line.setLength(0);
-			if (lines.size() == maxLines) {
-				break;
-			}
-		}
-		if (!line.isEmpty() && lines.size() < maxLines) {
-			lines.add(line.toString());
-		}
-		if (i < words.length && !lines.isEmpty()) {
-			// Text is left over: the next word did not fit, so this cuts the line and adds "…".
-			int last = lines.size() - 1;
-			lines.set(last, UiDraw.ellipsize(font, lines.get(last) + " " + words[i], width));
-		}
-		return lines;
+		return Lines.wrap(font::width, text, width, maxLines);
 	}
 
 	/**
@@ -194,13 +195,19 @@ final class Rows {
 		boolean highlights() {
 			return true;
 		}
+
+		/** What of this row does not fit if the row is so wide, or null. Used by the automated client test. */
+		String problem(RngMenuScreen ui, int width) {
+			return null;
+		}
 	}
 
-	/** Title and description on the left, a control on the right. */
+	/** Title and description on the left, a control on the right; {@link SettingLayout} says what stands where. */
 	abstract static class SettingRow extends Row {
-		private List<String> lines = List.of();
-		private int linesWidth = -1;
-		private String linesText = "";
+		private SettingLayout layout;
+		private int layoutWidth = -1;
+		private int layoutControl = -1;
+		private String layoutText = "";
 		int cx;
 		int cy;
 
@@ -213,10 +220,30 @@ final class Rows {
 			return description;
 		}
 
+		/** Everything {@link #descriptionText} can say. */
+		List<String> descriptions() {
+			return List.of(description);
+		}
+
 		abstract int controlWidth(RngMenuScreen ui);
 
 		int controlHeight() {
 			return 12;
+		}
+
+		/** How high the control is if it may be so wide at most. */
+		int controlHeight(Font font, int room) {
+			return controlHeight();
+		}
+
+		/** How much room the control needs at least. */
+		int leastWidth(RngMenuScreen ui) {
+			return controlWidth(ui);
+		}
+
+		/** Whether the control starts on the left where it stands under the texts. */
+		boolean startsLeft() {
+			return false;
 		}
 
 		abstract void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered);
@@ -225,37 +252,51 @@ final class Rows {
 			return mouseX >= cx - 2 && mouseX < cx + controlWidth(ui) + 2 && mouseY >= cy - 3 && mouseY < cy + controlHeight() + 3;
 		}
 
-		private List<String> lines(RngMenuScreen ui, int width) {
-			int textWidth = width - PAD_X * 2 - controlWidth(ui) - 14;
+		private SettingLayout layout(RngMenuScreen ui, int width) {
+			int control = controlWidth(ui);
 			String text = descriptionText();
-			if (textWidth != linesWidth || !text.equals(linesText)) {
-				linesWidth = textWidth;
-				linesText = text;
-				lines = wrap(ui.font(), text, textWidth, 3);
+			if (layout == null || width != layoutWidth || control != layoutControl || !text.equals(layoutText)) {
+				layoutWidth = width;
+				layoutControl = control;
+				layoutText = text;
+				Font font = ui.font();
+				layout = SettingLayout.of(font::width, title, descriptions(), text, width, control, room -> controlHeight(font, room));
 			}
-			return lines;
+			return layout;
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			int room = SettingLayout.room(width);
+			if (leastWidth(ui) > room) {
+				return "its control is " + leastWidth(ui) + " wide, with room for " + room;
+			}
+			SettingLayout at = layout(ui, width);
+			if (!Lines.whole(title, at.title())) {
+				return "its title is cut to " + at.title();
+			}
+			return Lines.whole(descriptionText(), at.text()) ? null : "its description is cut to " + at.text();
 		}
 
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			List<String> description = lines(ui, width);
-			int text = 9 + (description.isEmpty() ? 0 : 3 + description.size() * 10 - 1);
-			return Math.max(text, controlHeight()) + PAD_Y * 2 + (description.isEmpty() ? 2 : 0);
+			return layout(ui, width).height();
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
 			Font font = ui.font();
-			List<String> description = lines(ui, w);
-			int titleWidth = w - PAD_X * 2 - controlWidth(ui) - 14;
-			int textTop = description.isEmpty() ? y + (h - 8) / 2 : y + PAD_Y;
+			SettingLayout at = layout(ui, w);
 			int titleColor = Theme.mix(Theme.TEXT_SUB, Theme.TEXT, 0.6F + 0.4F * hover);
-			UiDraw.text(graphics, font, UiDraw.ellipsize(font, title, titleWidth), x + PAD_X, textTop, Theme.argb(1.0F, titleColor));
-			for (int i = 0; i < description.size(); i++) {
-				UiDraw.text(graphics, font, description.get(i), x + PAD_X, textTop + 12 + i * 10, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			for (int i = 0; i < at.title().size(); i++) {
+				UiDraw.text(graphics, font, at.title().get(i), x + PAD_X, y + at.titleTop() + i * SettingLayout.LINE, Theme.argb(1.0F, titleColor));
 			}
-			cx = x + w - PAD_X - controlWidth(ui);
-			cy = y + (h - controlHeight()) / 2;
+			for (int i = 0; i < at.text().size(); i++) {
+				UiDraw.text(graphics, font, at.text().get(i), x + PAD_X, y + at.textTop() + i * SettingLayout.LINE, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			}
+			boolean left = at.place() == SettingLayout.Place.UNDER && startsLeft();
+			cx = left ? x + PAD_X : x + w - PAD_X - controlWidth(ui);
+			cy = y + at.controlTop();
 			renderControl(graphics, ui, mouseX, mouseY, hovered);
 		}
 	}
@@ -301,6 +342,9 @@ final class Rows {
 
 	/** Cycles through a list of values with arrows; left half goes back, right half forward. */
 	static final class Choice<T> extends SettingRow {
+		/** For the arrows left and right of the value's name. */
+		private static final int BESIDE_NAME = 28;
+		private static final int MOST_WIDE = 190;
 		private final List<T> values;
 		private final Supplier<T> getter;
 		private final Consumer<T> setter;
@@ -313,6 +357,7 @@ final class Rows {
 		private int previousColor;
 		private float leftHover;
 		private float rightHover;
+		private int wide;
 
 		Choice(String title, String description, List<T> values, Supplier<T> getter, Consumer<T> setter, Function<T, String> names,
 				ToIntFunction<T> colors) {
@@ -336,6 +381,11 @@ final class Rows {
 		}
 
 		@Override
+		List<String> descriptions() {
+			return details == null ? super.descriptions() : values.stream().map(details).toList();
+		}
+
+		@Override
 		String searchText() {
 			StringBuilder text = new StringBuilder(super.searchText());
 			for (T value : values) {
@@ -344,9 +394,27 @@ final class Rows {
 			return text.toString();
 		}
 
+		/** All choices are equally wide, but for those with a value that needs more. */
 		@Override
 		int controlWidth(RngMenuScreen ui) {
-			return 124;
+			if (wide == 0) {
+				int longest = 0;
+				for (T value : values) {
+					longest = Math.max(longest, ui.font().width(names.apply(value)));
+				}
+				wide = Math.max(124, Math.min(MOST_WIDE, longest + BESIDE_NAME));
+			}
+			return wide;
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			for (T value : values) {
+				if (ui.font().width(names.apply(value)) > controlWidth(ui) - BESIDE_NAME) {
+					return "its value " + names.apply(value) + " is cut";
+				}
+			}
+			return super.problem(ui, width);
 		}
 
 		@Override
@@ -371,7 +439,7 @@ final class Rows {
 					Theme.argb(1.0F, Theme.mix(Theme.TEXT_FAINT, ui.palette().text(), rightHover)));
 
 			T value = getter.get();
-			String name = UiDraw.ellipsize(font, names.apply(value), width - 28);
+			String name = UiDraw.ellipsize(font, names.apply(value), width - BESIDE_NAME);
 			int color = colors.applyAsInt(value);
 			// A swipe: the old value slides out to one side while the new one comes in from the other.
 			float swipe = UiDraw.easeOut(changeAnim);
@@ -388,7 +456,7 @@ final class Rows {
 
 		private void step(RngMenuScreen ui, int direction) {
 			T current = getter.get();
-			previousName = UiDraw.ellipsize(ui.font(), names.apply(current), controlWidth(ui) - 28);
+			previousName = UiDraw.ellipsize(ui.font(), names.apply(current), controlWidth(ui) - BESIDE_NAME);
 			previousColor = colors.applyAsInt(current);
 			int index = values.indexOf(current);
 			int next = Math.floorMod(index + direction, values.size());
@@ -533,14 +601,20 @@ final class Rows {
 		}
 	}
 
-	/** One or more buttons on the right. */
+	/** One or more buttons: side by side on the right, or under the texts in as many lines as they need. */
 	static final class Buttons extends SettingRow {
+		private static final int HEIGHT = 16;
+		private static final int BETWEEN = 4;
 		private final List<Button> buttons;
 		private final float[] hovers;
 		/** Per button: menu time of the last click (negative: none) and where it landed. */
 		private final float[] rippleTime;
 		private final float[] rippleX;
 		private final float[] rippleY;
+		/** Per button: where it stands, seen from the control's corner, and how wide it is. */
+		private final int[] lefts;
+		private final int[] tops;
+		private final int[] widths;
 
 		Buttons(String title, String description, List<Button> buttons) {
 			super(title, description);
@@ -549,6 +623,9 @@ final class Rows {
 			this.rippleTime = new float[buttons.size()];
 			this.rippleX = new float[buttons.size()];
 			this.rippleY = new float[buttons.size()];
+			this.lefts = new int[buttons.size()];
+			this.tops = new int[buttons.size()];
+			this.widths = new int[buttons.size()];
 			java.util.Arrays.fill(rippleTime, -1.0F);
 		}
 
@@ -565,54 +642,76 @@ final class Rows {
 		int controlWidth(RngMenuScreen ui) {
 			int width = 0;
 			for (Button button : buttons) {
-				width += buttonWidth(ui.font(), button.label()) + 4;
+				width += buttonWidth(ui.font(), button.label()) + BETWEEN;
 			}
-			return Math.max(0, width - 4);
+			return Math.max(0, width - BETWEEN);
 		}
 
 		@Override
-		int controlHeight() {
-			return 16;
+		int leastWidth(RngMenuScreen ui) {
+			int width = 0;
+			for (Button button : buttons) {
+				width = Math.max(width, buttonWidth(ui.font(), button.label()));
+			}
+			return width;
 		}
 
-		private int buttonAt(RngMenuScreen ui, double mouseX, double mouseY) {
-			if (mouseY < cy || mouseY >= cy + 16) {
-				return -1;
-			}
-			int bx = cx;
+		/** Puts the buttons side by side, and the next one into another line where there is no more room. */
+		@Override
+		int controlHeight(Font font, int room) {
+			int left = 0;
+			int top = 0;
 			for (int i = 0; i < buttons.size(); i++) {
-				int width = buttonWidth(ui.font(), buttons.get(i).label());
-				if (mouseX >= bx && mouseX < bx + width) {
+				widths[i] = Math.min(room, buttonWidth(font, buttons.get(i).label()));
+				if (left > 0 && left + widths[i] > room) {
+					left = 0;
+					top += HEIGHT + BETWEEN;
+				}
+				lefts[i] = left;
+				tops[i] = top;
+				left += widths[i] + BETWEEN;
+			}
+			return top + HEIGHT;
+		}
+
+		@Override
+		boolean startsLeft() {
+			return true;
+		}
+
+		private int buttonAt(double mouseX, double mouseY) {
+			for (int i = 0; i < buttons.size(); i++) {
+				double inX = mouseX - cx - lefts[i];
+				double inY = mouseY - cy - tops[i];
+				if (inX >= 0.0 && inX < widths[i] && inY >= 0.0 && inY < HEIGHT) {
 					return i;
 				}
-				bx += width + 4;
 			}
 			return -1;
 		}
 
 		@Override
 		void renderControl(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
-			int under = hovered ? buttonAt(ui, mouseX, mouseY) : -1;
-			int bx = cx;
+			int under = hovered ? buttonAt(mouseX, mouseY) : -1;
 			for (int i = 0; i < buttons.size(); i++) {
 				Button button = buttons.get(i);
 				hovers[i] = UiDraw.approach(hovers[i], under == i ? 1.0F : 0.0F, ui.dt(), 16.0F);
-				int width = buttonWidth(ui.font(), button.label());
-				drawButton(graphics, ui.font(), ui.palette(), bx, cy, width, 16, button.label(), button.primary(), hovers[i]);
+				int bx = cx + lefts[i];
+				int by = cy + tops[i];
+				drawButton(graphics, ui.font(), ui.palette(), bx, by, widths[i], HEIGHT, button.label(), button.primary(), hovers[i]);
 				float since = rippleTime[i] < 0.0F ? -1.0F : ui.time() - rippleTime[i];
 				if (since >= 0.0F && since < 0.5F) {
 					float f = since / 0.5F;
-					graphics.enableScissor(bx + 1, cy + 1, bx + width - 1, cy + 15);
-					UiDraw.circle(graphics, rippleX[i], rippleY[i], 4.0F + width * UiDraw.easeOut(f), Theme.argb(0.3F * (1.0F - f), 0xFFFFFF));
+					graphics.enableScissor(bx + 1, by + 1, bx + widths[i] - 1, by + HEIGHT - 1);
+					UiDraw.circle(graphics, rippleX[i], rippleY[i], 4.0F + widths[i] * UiDraw.easeOut(f), Theme.argb(0.3F * (1.0F - f), 0xFFFFFF));
 					graphics.disableScissor();
 				}
-				bx += width + 4;
 			}
 		}
 
 		@Override
 		boolean click(RngMenuScreen ui, double mouseX, double mouseY, int button) {
-			int index = buttonAt(ui, mouseX, mouseY);
+			int index = buttonAt(mouseX, mouseY);
 			if (index < 0 || button != 0) {
 				return false;
 			}
@@ -626,7 +725,7 @@ final class Rows {
 
 		@Override
 		boolean clickableAt(double mouseX, double mouseY) {
-			return mouseY >= cy && mouseY < cy + 16 && mouseX >= cx;
+			return buttonAt(mouseX, mouseY) >= 0;
 		}
 
 		@Override
@@ -647,9 +746,14 @@ final class Rows {
 		private List<String> lines(RngMenuScreen ui, int width) {
 			if (width != linesWidth) {
 				linesWidth = width;
-				lines = wrap(ui.font(), description, width - PAD_X * 2, 12);
+				lines = wrap(ui.font(), description, width - PAD_X * 2, 20);
 			}
 			return lines;
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			return Lines.whole(description, lines(ui, width)) ? null : "the note is cut to " + lines(ui, width);
 		}
 
 		@Override
@@ -689,6 +793,11 @@ final class Rows {
 				lines = wrap(ui.font(), description, width - PAD_X * 2 - 26, 8);
 			}
 			return lines;
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			return Lines.whole(description, lines(ui, width)) ? null : "the sign's text is cut to " + lines(ui, width);
 		}
 
 		@Override
@@ -918,7 +1027,13 @@ final class Rows {
 
 	/** Live status lines, each with a coloured dot. */
 	static final class StatusList extends Row {
+		/** From the last line of one status to the first of the next. */
+		private static final int BETWEEN = 3;
 		private final Supplier<List<Status>> statuses;
+		/** What was last shown, broken into lines for this width. */
+		private List<Status> list = List.of();
+		private List<List<String>> lines = List.of();
+		private int linesWidth = -1;
 
 		StatusList(String title, Supplier<List<Status>> statuses) {
 			super(title, "");
@@ -926,20 +1041,47 @@ final class Rows {
 		}
 
 		@Override
+		String problem(RngMenuScreen ui, int width) {
+			read(ui.font(), width);
+			for (int i = 0; i < list.size(); i++) {
+				if (!Lines.whole(list.get(i).text(), lines.get(i))) {
+					return "a status is cut to " + lines.get(i);
+				}
+			}
+			return null;
+		}
+
+		private void read(Font font, int width) {
+			List<Status> now = statuses.get();
+			if (width != linesWidth || !now.equals(list)) {
+				linesWidth = width;
+				list = now;
+				lines = now.stream().map(status -> wrap(font, status.text(), width - PAD_X * 2 - 12, 8)).toList();
+			}
+		}
+
+		@Override
 		int height(RngMenuScreen ui, int width) {
-			return statuses.get().size() * 13 - 4 + PAD_Y * 2;
+			read(ui.font(), width);
+			int height = PAD_Y * 2 - BETWEEN - 1;
+			for (List<String> status : lines) {
+				height += status.size() * 10 + BETWEEN;
+			}
+			return height;
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
-			List<Status> list = statuses.get();
+			int lineY = y + PAD_Y;
 			for (int i = 0; i < list.size(); i++) {
-				Status status = list.get(i);
-				int lineY = y + PAD_Y + i * 13;
-				UiDraw.circle(graphics, x + PAD_X + 3.0F, lineY + 4.0F, 3.5F, Theme.argb(0.25F, status.color()));
-				UiDraw.circle(graphics, x + PAD_X + 3.0F, lineY + 4.0F, 2.0F, Theme.argb(1.0F, status.color()));
-				UiDraw.text(graphics, ui.font(), UiDraw.ellipsize(ui.font(), status.text(), w - PAD_X * 2 - 12), x + PAD_X + 12, lineY,
-						Theme.argb(1.0F, Theme.TEXT_SUB));
+				int color = list.get(i).color();
+				UiDraw.circle(graphics, x + PAD_X + 3.0F, lineY + 4.0F, 3.5F, Theme.argb(0.25F, color));
+				UiDraw.circle(graphics, x + PAD_X + 3.0F, lineY + 4.0F, 2.0F, Theme.argb(1.0F, color));
+				for (String line : lines.get(i)) {
+					UiDraw.text(graphics, ui.font(), line, x + PAD_X + 12, lineY, Theme.argb(1.0F, Theme.TEXT_SUB));
+					lineY += 10;
+				}
+				lineY += BETWEEN;
 			}
 		}
 
@@ -1342,39 +1484,70 @@ final class Rows {
 			return false;
 		}
 
-		private static net.minecraft.network.chat.MutableComponent line(String name) {
-			net.minecraft.network.chat.MutableComponent line = Component.empty();
-			line.append(Component.literal("[96] ").withColor(0xFFFF55));
-			line.append(Component.literal("[MVP").withColor(0x55FFFF));
-			line.append(Component.literal("+").withColor(0xFF55FF));
-			line.append(Component.literal("] " + name).withColor(0x55FFFF));
-			line.append(Component.literal(": " + Component.translatable("rngdropfx.name_style.sample").getString()).withColor(0xFFFFFF));
-			return line;
+		/** The line in chat; {@code above} puts the labels over the two lines, where there is no room beside them. */
+		private record Shown(Component plain, Component own, String others, String yours, int labels, boolean above) {
+			static Shown of(Font font, int room) {
+				String name = dev.rngdropfx.chat.NameStyle.ownName();
+				if (name.isEmpty()) {
+					name = "Steve";
+				}
+				String others = Component.translatable("rngdropfx.name_style.others").getString();
+				String yours = Component.translatable("rngdropfx.name_style.yours").getString();
+				int labels = Math.max(font.width(others), font.width(yours)) + 8;
+				Component plain = line(name, "rngdropfx.name_style.sample");
+				boolean above = labels + font.width(plain) > room;
+				if (above && font.width(plain) > room) {
+					plain = line(name, "rngdropfx.name_style.sample_short");
+				}
+				return new Shown(plain, dev.rngdropfx.chat.NameStyle.preview(plain, name), others, yours, labels, above);
+			}
+
+			private static Component line(String name, String sample) {
+				net.minecraft.network.chat.MutableComponent line = Component.empty();
+				line.append(Component.literal("[96] ").withColor(0xFFFF55));
+				line.append(Component.literal("[MVP").withColor(0x55FFFF));
+				line.append(Component.literal("+").withColor(0xFF55FF));
+				line.append(Component.literal("] " + name).withColor(0x55FFFF));
+				line.append(Component.literal(": " + Component.translatable(sample).getString()).withColor(0xFFFFFF));
+				return line;
+			}
+
+			int height() {
+				return above ? 56 : 34;
+			}
+		}
+
+		private static int room(int width) {
+			return width - PAD_X * 2 - 10;
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			Shown shown = Shown.of(ui.font(), room(width));
+			int wide = ui.font().width(shown.plain()) + (shown.above() ? 0 : shown.labels());
+			return wide > room(width) ? "the preview of the name is " + wide + " wide" : null;
 		}
 
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return PAD_Y * 2 + 34;
+			return PAD_Y * 2 + Shown.of(ui.font(), room(width)).height();
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
 			Font font = ui.font();
-			String name = dev.rngdropfx.chat.NameStyle.ownName();
-			if (name.isEmpty()) {
-				name = "Steve";
-			}
-			int left = x + PAD_X;
+			Shown shown = Shown.of(font, room(w));
+			int left = x + PAD_X + 5;
 			int top = y + PAD_Y;
-			UiDraw.roundRect(graphics, left, top, x + w - PAD_X, top + 34, 4, 0x90000000);
-			String others = Component.translatable("rngdropfx.name_style.others").getString();
-			String yours = Component.translatable("rngdropfx.name_style.yours").getString();
-			int labelWidth = Math.max(font.width(others), font.width(yours)) + 8;
-			UiDraw.text(graphics, font, others, left + 5, top + 5, Theme.argb(1.0F, Theme.TEXT_FAINT));
-			UiDraw.text(graphics, font, yours, left + 5, top + 20, Theme.argb(1.0F, Theme.TEXT_FAINT));
-			Component plain = line(name);
-			graphics.text(font, plain, left + 5 + labelWidth, top + 5, 0xFFFFFFFF, true);
-			graphics.text(font, dev.rngdropfx.chat.NameStyle.preview(plain, name), left + 5 + labelWidth, top + 20, 0xFFFFFFFF, true);
+			UiDraw.roundRect(graphics, x + PAD_X, top, x + w - PAD_X, top + shown.height(), 4, 0x90000000);
+			int faint = Theme.argb(1.0F, Theme.TEXT_FAINT);
+			int second = top + (shown.above() ? 31 : 20);
+			int beside = shown.above() ? 0 : shown.labels();
+			int below = shown.above() ? 11 : 0;
+			UiDraw.text(graphics, font, shown.others(), left, top + 5, faint);
+			graphics.text(font, shown.plain(), left + beside, top + 5 + below, 0xFFFFFFFF, true);
+			UiDraw.text(graphics, font, shown.yours(), left, second, faint);
+			graphics.text(font, shown.own(), left + beside, second + below, 0xFFFFFFFF, true);
 		}
 	}
 

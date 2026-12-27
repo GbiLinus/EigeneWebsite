@@ -342,6 +342,18 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 		check(context.computeOnClient(client -> RngMenuScreen.untranslated().isEmpty()),
 				"the menu has no text for " + context.computeOnClient(client -> RngMenuScreen.untranslated().toString()));
+		// Every page shows all of its texts and controls, from the narrowest the menu can have to the widest.
+		context.runOnClient(client -> {
+			String language = RngConfig.get().language;
+			for (String speech : List.of("GERMAN", "ENGLISH")) {
+				RngConfig.get().language = speech;
+				for (int width = 222; width <= 462; width += 8) {
+					List<String> cut = menu(client).tooNarrow(width);
+					check(cut.isEmpty(), "in a page " + width + " wide, in " + speech + ", this does not fit: " + String.join("; ", cut));
+				}
+			}
+			RngConfig.get().language = language;
+		});
 		context.runOnClient(client -> menu(client).openTab("clips"));
 		context.waitTicks(8);
 

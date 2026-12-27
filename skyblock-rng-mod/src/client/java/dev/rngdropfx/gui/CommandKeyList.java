@@ -27,7 +27,6 @@ import net.minecraft.network.chat.Component;
 final class CommandKeyList extends Rows.Row {
 	private static final int TOP = 26;
 	private static final int LINE = 22;
-	private static final int WARNING = 10;
 	private static final int KEY_WIDTH = 104;
 
 	private final List<TextInput> inputs = new ArrayList<>();
@@ -81,8 +80,10 @@ final class CommandKeyList extends Rows.Row {
 		}
 	}
 
-	private int lineHeight(Minecraft minecraft, CommandKey entry) {
-		return LINE + (CommandKeys.conflicts(minecraft, entry).isEmpty() ? 0 : WARNING);
+	/** What else the game does on this key, over as many lines as it needs; empty if nothing. */
+	private static List<String> warning(Font font, Minecraft minecraft, CommandKey entry, int width) {
+		List<String> conflicts = CommandKeys.conflicts(minecraft, entry);
+		return conflicts.isEmpty() ? List.of() : Rows.wrap(font, tr("rngdropfx.command_keys.conflict", String.join(", ", conflicts)), width - 2 * Rows.PAD_X - 2, 6);
 	}
 
 	@Override
@@ -90,7 +91,7 @@ final class CommandKeyList extends Rows.Row {
 		Minecraft minecraft = Minecraft.getInstance();
 		int height = TOP;
 		for (CommandKey entry : entries()) {
-			height += lineHeight(minecraft, entry);
+			height += LINE + 10 * warning(ui.font(), minecraft, entry, width).size();
 		}
 		if (entries().isEmpty()) {
 			height += LINE;
@@ -152,12 +153,11 @@ final class CommandKeyList extends Rows.Row {
 			textLefts.add(input.render(graphics, font, palette, ui.dt(), hovered && input.contains(mouseX, mouseY),
 					tr("rngdropfx.command_keys.placeholder"), "", invalid, false));
 
-			List<String> conflicts = CommandKeys.conflicts(minecraft, entry);
-			if (!conflicts.isEmpty()) {
-				String warning = UiDraw.ellipsize(font, tr("rngdropfx.command_keys.conflict", String.join(", ", conflicts)), w - 2 * Rows.PAD_X);
-				UiDraw.text(graphics, font, warning, x + Rows.PAD_X + 2, rowY + LINE - 1, Theme.argb(1.0F, Theme.WARNING));
+			rowY += LINE;
+			for (String line : warning(font, minecraft, entry, w)) {
+				UiDraw.text(graphics, font, line, x + Rows.PAD_X + 2, rowY - 1, Theme.argb(1.0F, Theme.WARNING));
+				rowY += 10;
 			}
-			rowY += lineHeight(minecraft, entry);
 		}
 	}
 

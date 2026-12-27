@@ -96,6 +96,29 @@ final class ProfitPanel {
 		}
 	}
 
+	/** What an empty list says instead. */
+	private static final class Empty {
+		private final Rows.Paragraph text = new Rows.Paragraph();
+		private final String key;
+
+		Empty(String key) {
+			this.key = key;
+		}
+
+		int height(RngMenuScreen ui, int width) {
+			return 20 + text.set(ui.font(), tr(key), width - Rows.PAD_X * 2);
+		}
+
+		void draw(GuiGraphicsExtractor graphics, RngMenuScreen ui, Rows.Row row) {
+			text.draw(graphics, ui.font(), row.x + Rows.PAD_X, row.y + 11, Theme.argb(1.0F, Theme.TEXT_MUTED));
+		}
+
+		String problem(RngMenuScreen ui, int width) {
+			height(ui, width);
+			return text.problem();
+		}
+	}
+
 	// ----- Your own tracker -----
 
 	/** Start, pause, go on, finish; once finished, a name and save or throw away. */
@@ -103,6 +126,8 @@ final class ProfitPanel {
 		private final TextInput input = new TextInput(40, codePoint -> codePoint >= 32 && codePoint != 127, text -> {
 		});
 		private final ButtonBar buttons = new ButtonBar();
+		private final Rows.Paragraph status = new Rows.Paragraph();
+		private int statusColor;
 		private int textLeft;
 		private ProfitSession prefilledFor;
 		private String done;
@@ -133,9 +158,36 @@ final class ProfitPanel {
 			}
 		}
 
+		/** What the tracker does now. */
+		private Rows.Status status() {
+			ProfitSession custom = ProfitTrackers.custom();
+			ProfitSession pending = ProfitTrackers.pending();
+			if (pending != null) {
+				ProfitValues.Valuation value = ProfitValues.of(pending, RngConfig.get().profitInstaSell);
+				return new Rows.Status(Theme.WARNING,
+						tr("rngdropfx.menu.profit.status.pending", ProfitTable.duration(pending.activeMs), ProfitTable.coins(value.total())));
+			}
+			if (custom != null) {
+				boolean running = ProfitTrackers.customRunning();
+				ProfitValues.Valuation value = ProfitValues.of(custom, RngConfig.get().profitInstaSell);
+				return new Rows.Status(running ? Theme.SUCCESS : Theme.WARNING,
+						tr(running ? "rngdropfx.menu.profit.status.running" : "rngdropfx.menu.profit.status.paused", ProfitTable.duration(custom.activeMs),
+								ProfitTable.coins(value.total()), custom.itemCount()));
+			}
+			return done != null ? new Rows.Status(Theme.SUCCESS, done) : new Rows.Status(Theme.TEXT_MUTED, tr("rngdropfx.menu.profit.status.idle"));
+		}
+
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return 56;
+			Rows.Status now = status();
+			statusColor = now.color();
+			return 46 + status.set(ui.font(), now.text(), width - Rows.PAD_X * 2 - 12);
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			height(ui, width);
+			return status.problem();
 		}
 
 		@Override
@@ -185,28 +237,9 @@ final class ProfitPanel {
 					? tr("rngdropfx.menu.profit.name_running") : custom.name : tr("rngdropfx.menu.profit.name");
 			textLeft = input.render(graphics, font, ui.palette(), ui.dt(), hovered && input.contains(mouseX, mouseY), placeholder, "", false, false);
 
-			// What the tracker does now.
-			String status;
-			int color;
-			if (pending != null) {
-				ProfitValues.Valuation value = ProfitValues.of(pending, RngConfig.get().profitInstaSell);
-				status = tr("rngdropfx.menu.profit.status.pending", ProfitTable.duration(pending.activeMs), ProfitTable.coins(value.total()));
-				color = Theme.WARNING;
-			} else if (custom != null) {
-				ProfitValues.Valuation value = ProfitValues.of(custom, RngConfig.get().profitInstaSell);
-				status = tr(ProfitTrackers.customRunning() ? "rngdropfx.menu.profit.status.running" : "rngdropfx.menu.profit.status.paused",
-						ProfitTable.duration(custom.activeMs), ProfitTable.coins(value.total()), custom.itemCount());
-				color = ProfitTrackers.customRunning() ? Theme.SUCCESS : Theme.WARNING;
-			} else if (done != null) {
-				status = done;
-				color = Theme.SUCCESS;
-			} else {
-				status = tr("rngdropfx.menu.profit.status.idle");
-				color = Theme.TEXT_MUTED;
-			}
 			int lineY = y + 32;
-			UiDraw.circle(graphics, x + Rows.PAD_X + 3.0F, lineY + 4.0F, 2.5F, Theme.argb(1.0F, color));
-			UiDraw.text(graphics, font, UiDraw.ellipsize(font, status, w - Rows.PAD_X * 2 - 12), x + Rows.PAD_X + 10, lineY, Theme.argb(1.0F, Theme.TEXT_SUB));
+			UiDraw.circle(graphics, x + Rows.PAD_X + 3.0F, lineY + 4.0F, 2.5F, Theme.argb(1.0F, statusColor));
+			status.draw(graphics, font, x + Rows.PAD_X + 10, lineY, Theme.argb(1.0F, Theme.TEXT_SUB));
 		}
 
 		@Override
@@ -230,23 +263,28 @@ final class ProfitPanel {
 	/** The tracker the HUD shows, as a big table; with nothing running, a hint. */
 	static final class Live extends Rows.Row {
 		private static final int ROWS = 14;
+		private final Empty none = new Empty("rngdropfx.menu.profit.live.none");
 
 		Live(String title) {
 			super(title, "");
 		}
 
 		@Override
+		String problem(RngMenuScreen ui, int width) {
+			return none.problem(ui, width);
+		}
+
+		@Override
 		int height(RngMenuScreen ui, int width) {
 			ProfitTrackers.Shown shown = ProfitTrackers.shown();
-			return shown == null ? 30 : ProfitTable.height(shown.session(), shown.tracker(), ROWS, !shown.extra().isEmpty()) + 8;
+			return shown == null ? none.height(ui, width) : ProfitTable.height(shown.session(), shown.tracker(), ROWS, !shown.extra().isEmpty()) + 8;
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
 			ProfitTrackers.Shown shown = ProfitTrackers.shown();
 			if (shown == null) {
-				UiDraw.text(graphics, ui.font(), UiDraw.ellipsize(ui.font(), tr("rngdropfx.menu.profit.live.none"), w - Rows.PAD_X * 2), x + Rows.PAD_X,
-						y + 11, Theme.argb(1.0F, Theme.TEXT_MUTED));
+				none.draw(graphics, ui, this);
 				return;
 			}
 			ProfitTable.draw(graphics, ui.font(), shown.session(), shown.tracker(), shown.title(), shown.running(), x + 4, y + 4, w - 8, ROWS,
@@ -262,6 +300,7 @@ final class ProfitPanel {
 		private static final int SESSION_LINE = 13;
 		private static final int SESSIONS = 10;
 		private static final long KEEP_MS = 500L;
+		private final Empty none = new Empty("rngdropfx.menu.profit.trackers.none");
 		private final ButtonBar buttons = new ButtonBar();
 		private final Map<TrackerId, Float> hover = new HashMap<>();
 		/** What the list shows, worked out twice a second: totals and sessions are sums over many items. */
@@ -276,6 +315,11 @@ final class ProfitPanel {
 
 		Trackers(String title) {
 			super(title, "");
+		}
+
+		@Override
+		String problem(RngMenuScreen ui, int width) {
+			return none.problem(ui, width);
 		}
 
 		private void refresh() {
@@ -315,7 +359,7 @@ final class ProfitPanel {
 		int height(RngMenuScreen ui, int width) {
 			refresh();
 			if (list.isEmpty()) {
-				return 30;
+				return none.height(ui, width);
 			}
 			int height = 6 + list.size() * LINE + 26 + ProfitTable.height(totalOf(selected), selected, 10, false) + 18
 					+ Math.max(1, Math.min(SESSIONS, sessions.size())) * SESSION_LINE + 6;
@@ -328,8 +372,7 @@ final class ProfitPanel {
 			buttons.clear();
 			Font font = ui.font();
 			if (list.isEmpty()) {
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.trackers.none"), w - Rows.PAD_X * 2), x + Rows.PAD_X, y + 11,
-						Theme.argb(1.0F, Theme.TEXT_MUTED));
+				none.draw(graphics, ui, this);
 				return;
 			}
 			boolean insta = RngConfig.get().profitInstaSell;
@@ -518,6 +561,7 @@ final class ProfitPanel {
 	/** Your saved trackers: name, date, time and profit; click one for its items, and to delete it. */
 	static final class Saved extends Rows.Row {
 		private static final int LINE = 22;
+		private final Empty none = new Empty("rngdropfx.menu.profit.saved.none");
 		private final ButtonBar buttons = new ButtonBar();
 		private ProfitSession selected;
 		private boolean confirmDelete;
@@ -527,10 +571,15 @@ final class ProfitPanel {
 		}
 
 		@Override
+		String problem(RngMenuScreen ui, int width) {
+			return none.problem(ui, width);
+		}
+
+		@Override
 		int height(RngMenuScreen ui, int width) {
 			List<ProfitSession> saved = ProfitTrackers.saved();
 			if (saved.isEmpty()) {
-				return 30;
+				return none.height(ui, width);
 			}
 			int height = 6 + saved.size() * LINE;
 			if (selected != null && saved.contains(selected)) {
@@ -545,8 +594,7 @@ final class ProfitPanel {
 			buttons.clear();
 			List<ProfitSession> saved = ProfitTrackers.saved();
 			if (saved.isEmpty()) {
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.saved.none"), w - Rows.PAD_X * 2), x + Rows.PAD_X, y + 11,
-						Theme.argb(1.0F, Theme.TEXT_MUTED));
+				none.draw(graphics, ui, this);
 				return;
 			}
 			boolean insta = RngConfig.get().profitInstaSell;

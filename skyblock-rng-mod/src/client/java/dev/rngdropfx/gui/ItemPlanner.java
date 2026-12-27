@@ -313,8 +313,11 @@ final class ItemPlanner extends Rows.Row {
 			if (graphics != null) {
 				UiDraw.circle(graphics, left + PAD + 3.0F, top + 4.0F, 2.5F, Theme.argb(1.0F, messageColor));
 			}
-			text(UiDraw.ellipsize(font, message, inner - 12), left + PAD + 10, top, Theme.TEXT_SUB);
-			top += 13;
+			for (String line : Rows.wrap(font, message, inner - 12, 4)) {
+				text(line, left + PAD + 10, top, Theme.TEXT_SUB);
+				top += 11;
+			}
+			top += 2;
 		}
 		top = suggestions(left, top, inner);
 		top = chips(left, top, inner);
@@ -322,7 +325,7 @@ final class ItemPlanner extends Rows.Row {
 		ItemPlans.Plan plan = ItemPlans.selected();
 		if (plan == null) {
 			for (int i = 1; i <= 3; i++) {
-				for (String line : Rows.wrap(font, tr("rngdropfx.plan.intro." + i), inner - 12, 3)) {
+				for (String line : Rows.wrap(font, tr("rngdropfx.plan.intro." + i), inner - 12, 8)) {
 					text(line, left + PAD + 10, top, i == 1 ? Theme.TEXT : Theme.TEXT_MUTED);
 					top += 11;
 				}
@@ -500,13 +503,16 @@ final class ItemPlanner extends Rows.Row {
 			}
 		}
 		String steps = tr("rngdropfx.plan.progress", Math.round(target * 100.0F), sum.done(), sum.counted());
-		text(steps, textX, top + 52, maxed ? Theme.SUCCESS : Theme.TEXT_SUB);
+		String missing = maxed ? tr("rngdropfx.plan.maxed") : tr("rngdropfx.plan.missing", cost(sum.coins(), sum.loading(), sum.unknown()));
+		// Beside each other, or one under the other in a narrow page.
+		boolean under = font.width(steps) + 10 + font.width(missing) > room;
+		int missingX = under ? textX : right - 8 - font.width(missing);
+		int missingTop = under ? top + 58 : top + 52;
+		text(steps, textX, under ? top + 48 : top + 52, maxed ? Theme.SUCCESS : Theme.TEXT_SUB);
 		// What is missing, and the list to take shopping.
 		if (!maxed) {
-			String missing = tr("rngdropfx.plan.missing", cost(sum.coins(), sum.loading(), sum.unknown()));
-			int missingX = right - 8 - font.width(missing);
-			boolean hovered = inside(missingX - 4, top + 48, right - 4 - missingX, 16);
-			text(missing, missingX, top + 52, hovered ? Theme.TEXT : 0xF5C542);
+			boolean hovered = inside(missingX - 4, missingTop - 4, font.width(missing) + 8, 16);
+			text(missing, missingX, missingTop, hovered ? Theme.TEXT : 0xF5C542);
 			if (hovered) {
 				List<Component> lines = new ArrayList<>();
 				lines.add(line(tr("rngdropfx.plan.shopping"), 0xFFFFFF));
@@ -520,10 +526,9 @@ final class ItemPlanner extends Rows.Row {
 				lines.add(line(tr("rngdropfx.plan.copy_hint"), Theme.INFO));
 				ui.tooltipLines(lines, mouseX, mouseY);
 			}
-			hit(missingX - 4, top + 48, right - 4 - missingX, 16, button -> copyShopping(plan, sum));
+			hit(missingX - 4, missingTop - 4, font.width(missing) + 8, 16, button -> copyShopping(plan, sum));
 		} else {
-			String done = tr("rngdropfx.plan.maxed");
-			text(done, right - 8 - font.width(done), top + 52, Theme.SUCCESS);
+			text(missing, missingX, missingTop, Theme.SUCCESS);
 		}
 	}
 

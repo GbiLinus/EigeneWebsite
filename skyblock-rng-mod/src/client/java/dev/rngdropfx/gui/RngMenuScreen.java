@@ -40,6 +40,7 @@ import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.items.Stacks;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
+import dev.rngdropfx.ui.Lines;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
@@ -67,6 +68,10 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class RngMenuScreen extends Screen {
 	private static final java.util.Set<String> UNTRANSLATED = new java.util.TreeSet<>();
+	/** More lines than the description of any page needs. */
+	private static final int MOST_LINES = 8;
+	/** The widest line of a tooltip. */
+	private static final int TOOLTIP = 220;
 	/** The top groups of the sidebar: the open page's group shows its pages, the others fold away. */
 	private enum Category {
 		ANIMATIONS(Items.NETHER_STAR, 0xFF6BB5),
@@ -335,6 +340,26 @@ public final class RngMenuScreen extends Screen {
 		return null;
 	}
 
+	/** The texts and controls of all pages that do not fit into a page so wide, each with the reason. Used by the automated client test. */
+	public List<String> tooNarrow(int width) {
+		List<String> found = new ArrayList<>();
+		for (Tab page : Tab.values()) {
+			String description = tr(page.key() + ".desc");
+			if (!Lines.whole(description, Rows.wrap(font, description, width, MOST_LINES))) {
+				found.add(page + ": the page's description is cut");
+			}
+			for (Section section : makers.get(page).get()) {
+				for (Row row : section.rows()) {
+					String problem = row.problem(this, width);
+					if (problem != null) {
+						found.add(page + ", " + row.title + ": " + problem);
+					}
+				}
+			}
+		}
+		return found;
+	}
+
 	/**
 	 * Centre of one switch of a row with two switches, e.g. 1 for "hide chat", in GUI pixels; null if the row
 	 * is not visible. Used by the automated client test.
@@ -466,10 +491,19 @@ public final class RngMenuScreen extends Screen {
 		}
 	}
 
+	/** A tooltip; a long text goes on in further lines, so it never runs out of the window. */
 	void tooltip(Component text, int mouseX, int mouseY) {
-		if (frameGraphics != null) {
-			frameGraphics.setTooltipForNextFrame(font, text, mouseX, mouseY);
+		if (font.width(text) <= TOOLTIP) {
+			if (frameGraphics != null) {
+				frameGraphics.setTooltipForNextFrame(font, text, mouseX, mouseY);
+			}
+			return;
 		}
+		List<Component> lines = new ArrayList<>();
+		for (String line : Rows.wrap(font, text.getString(), TOOLTIP, 10)) {
+			lines.add(Component.literal(line));
+		}
+		tooltipLines(lines, mouseX, mouseY);
 	}
 
 	/** A tooltip of several lines, each with its own colour. */
@@ -2719,7 +2753,7 @@ public final class RngMenuScreen extends Screen {
 			}
 		}
 		y += 15;
-		for (String line : Rows.wrap(font, description, innerWidth, 4)) {
+		for (String line : Rows.wrap(font, description, innerWidth, MOST_LINES)) {
 			UiDraw.text(graphics, font, line, left, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			y += 10;
 		}

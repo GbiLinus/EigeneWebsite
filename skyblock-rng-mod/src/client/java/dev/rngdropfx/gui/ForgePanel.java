@@ -144,7 +144,7 @@ final class ForgePanel {
 		private List<String> footer(Font font, List<ForgeState.Process> processes) {
 			int width = w - 2 * Rows.PAD_X - 9;
 			if (!ForgeState.known()) {
-				return Rows.wrap(font, tr("rngdropfx.forge.unknown"), width, 5);
+				return Rows.wrap(font, tr("rngdropfx.forge.unknown"), width, 8);
 			}
 			List<String> lines = new ArrayList<>();
 			int free = Math.max(0, ForgeState.unlocked() - processes.size());
@@ -158,7 +158,7 @@ final class ForgePanel {
 			if (free > 0) {
 				ForgeProfit.Result best = best();
 				if (best != null) {
-					lines.addAll(Rows.wrap(font, tr("rngdropfx.forge.free", free, best.recipe().name(), signed(best.perHour())), width, 2));
+					lines.addAll(Rows.wrap(font, tr("rngdropfx.forge.free", free, best.recipe().name(), signed(best.perHour())), width, 4));
 				}
 			}
 			return lines;
@@ -333,11 +333,28 @@ final class ForgePanel {
 			}
 		}
 
-		private int entryHeight(ForgeProfit.Result result) {
+		private int entryHeight(Font font, ForgeProfit.Result result, int width) {
 			if (!result.recipe().id().equals(open)) {
 				return ENTRY;
 			}
-			return ENTRY + 4 + (result.lines().size() + 4 + (result.recipe().alsoNeeds().isEmpty() ? 0 : 1)) * LINE + 6;
+			int notes = 0;
+			for (String note : notes(result)) {
+				notes += Rows.wrap(font, note, sumWidth(width), 4).size();
+			}
+			return ENTRY + 4 + (result.lines().size() + 3 + notes) * LINE + 6;
+		}
+
+		/** How wide the sum of an open recipe is in a page of this width: from its name to the right end. */
+		private static int sumWidth(int width) {
+			return width - 2 * Rows.PAD_X - 43 - 7;
+		}
+
+		/** What stands under the sum of an open recipe: what else it needs, then what limits it or what a click does. */
+		private static List<String> notes(ForgeProfit.Result result) {
+			String also = result.recipe().alsoNeeds();
+			String last = result.state() == ForgeProfit.State.KNOWN && result.limited() ? tr("rngdropfx.forge.limited", amount(result.perDay()))
+					: tr("rngdropfx.forge.look_up");
+			return also.isEmpty() ? List.of(last) : List.of(tr("rngdropfx.forge.also", also), last);
 		}
 
 		private int count(List<ForgeProfit.Result> list) {
@@ -350,7 +367,7 @@ final class ForgePanel {
 			List<ForgeProfit.Result> list = shown();
 			int height = Rows.PAD_Y + SEARCH_HEIGHT + 6 + lay(ui.font(), Rows.PAD_X, 0, width - Rows.PAD_X) + 8 + 12;
 			for (int i = 0; i < count(list); i++) {
-				height += entryHeight(list.get(i)) + 2;
+				height += entryHeight(ui.font(), list.get(i), width) + 2;
 			}
 			if (list.isEmpty()) {
 				height += ENTRY;
@@ -386,7 +403,7 @@ final class ForgePanel {
 			int shown = count(list);
 			for (int i = 0; i < shown; i++) {
 				ForgeProfit.Result result = list.get(i);
-				int height = entryHeight(result);
+				int height = entryHeight(font, result, w);
 				if (ui.visible(rowY, rowY + height)) {
 					drawEntry(graphics, font, ui, result, i + 1, left, rowY, right, height, hovered, mouseX, mouseY);
 				}
@@ -478,7 +495,12 @@ final class ForgePanel {
 			} else if (unsure(result)) {
 				facts.append(" · ").append(tr("rngdropfx.forge.sales_unknown"));
 			}
-			UiDraw.text(graphics, font, UiDraw.ellipsize(font, facts.toString(), textRight - textLeft - font.width(side) - 8), textLeft, top + 14,
+			int room = textRight - textLeft - font.width(side) - 8;
+			if (font.width(facts.toString()) > room && result.perDay() >= 0.0) {
+				facts.setLength(facts.lastIndexOf(" · "));
+				facts.append(" · ").append(tr("rngdropfx.forge.per_day_short", amount(result.perDay())));
+			}
+			UiDraw.text(graphics, font, UiDraw.ellipsize(font, facts.toString(), room), textLeft, top + 14,
 					Theme.argb(1.0F, Theme.TEXT_MUTED));
 			if (isOpen) {
 				drawSum(graphics, font, result, textLeft, top + ENTRY + 2, textRight, hovered, mouseX, mouseY);
@@ -516,12 +538,14 @@ final class ForgePanel {
 			row(graphics, font, tr("rngdropfx.forge.profit"), known ? signed(result.profit()) : "–", left, right, y, Theme.TEXT,
 					known ? profitColor(result.profit()) : Theme.TEXT_MUTED);
 			y += LINE;
-			if (!result.recipe().alsoNeeds().isEmpty()) {
-				row(graphics, font, tr("rngdropfx.forge.also", result.recipe().alsoNeeds()), "", left, right, y, Theme.INFO, Theme.INFO);
-				y += LINE;
+			List<String> notes = notes(result);
+			for (int i = 0; i < notes.size(); i++) {
+				int color = Theme.argb(1.0F, i < notes.size() - 1 ? Theme.INFO : Theme.TEXT_FAINT);
+				for (String line : Rows.wrap(font, notes.get(i), right - left, 4)) {
+					UiDraw.text(graphics, font, line, left, y, color);
+					y += LINE;
+				}
 			}
-			String note = known && result.limited() ? tr("rngdropfx.forge.limited", amount(result.perDay())) : tr("rngdropfx.forge.look_up");
-			UiDraw.text(graphics, font, UiDraw.ellipsize(font, note, right - left), left, y, Theme.argb(1.0F, Theme.TEXT_FAINT));
 		}
 
 		private static void row(GuiGraphicsExtractor graphics, Font font, String name, String value, int left, int right, int y, int nameColor, int valueColor) {
