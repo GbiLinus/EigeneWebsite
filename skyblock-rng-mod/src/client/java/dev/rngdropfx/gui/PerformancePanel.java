@@ -225,6 +225,29 @@ final class PerformancePanel {
 	// ----- Parts: every measured part, the costliest first -----
 
 	static final class Parts extends Rows.Row {
+		/** From the left edge to a part's name: its dot stands before it. */
+		private static final int NAME = 9;
+
+		/** Where the columns end and where the bar with a part's share stands, seen from the row's left edge. */
+		private record Columns(boolean wide, int calls, int peak, int average, int barLeft, int barRight) {
+			/** Narrow windows leave out the share bar and the runs per second, so the names stay readable. */
+			static Columns of(int width) {
+				boolean wide = width >= 420;
+				int right = width - Rows.PAD_X;
+				int peak = wide ? right - 50 : right;
+				int average = peak - 56;
+				int barRight = average - 66;
+				int barLeft = wide ? Rows.PAD_X + Math.max(90, Math.min(160, (barRight - Rows.PAD_X) / 2)) : barRight;
+				return new Columns(wide, right, peak, average, barLeft, barRight);
+			}
+
+			/** How much room a part's name has: up to its bar, its first number or the word that it is not active. */
+			int nameRoom(Font font, boolean active, String number) {
+				int end = !active ? peak - font.width(tr("rngdropfx.perf.idle")) : wide ? barLeft : average - font.width(number);
+				return end - 6 - Rows.PAD_X - NAME;
+			}
+		}
+
 		private static final int LINE = 13;
 
 		Parts(String title) {
@@ -270,6 +293,18 @@ final class PerformancePanel {
 		}
 
 		@Override
+		String problem(RngMenuScreen ui, int width) {
+			Columns at = Columns.of(width);
+			int room = Math.min(at.nameRoom(ui.font(), true, "99.99 ms"), at.nameRoom(ui.font(), false, ""));
+			for (Part part : Part.values()) {
+				if (ui.font().width(tr(part.translationKey())) > room) {
+					return "the part " + tr(part.translationKey()) + " is cut";
+				}
+			}
+			return null;
+		}
+
+		@Override
 		int height(RngMenuScreen ui, int width) {
 			w = width;
 			int tipLines = tip(ui, report()).size();
@@ -280,16 +315,15 @@ final class PerformancePanel {
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
 			Font font = ui.font();
 			Report report = report();
+			Columns at = Columns.of(w);
+			boolean wide = at.wide();
 			int left = x + Rows.PAD_X;
-			int right = x + w - Rows.PAD_X;
 			int top = y + Rows.PAD_Y;
-			// Narrow windows leave out the share bar and the runs per second, so the names stay readable.
-			boolean wide = w >= 420;
-			int columnCalls = right;
-			int columnPeak = wide ? right - 50 : right;
-			int columnAverage = columnPeak - 56;
-			int barRight = columnAverage - 66;
-			int barLeft = wide ? left + Math.max(90, Math.min(160, (barRight - left) / 2)) : barRight;
+			int columnCalls = x + at.calls();
+			int columnPeak = x + at.peak();
+			int columnAverage = x + at.average();
+			int barLeft = x + at.barLeft();
+			int barRight = x + at.barRight();
 
 			int faint = Theme.argb(1.0F, Theme.TEXT_FAINT);
 			UiDraw.text(graphics, font, tr("rngdropfx.perf.col.part"), left, top, faint);
@@ -308,8 +342,8 @@ final class PerformancePanel {
 				UiDraw.circle(graphics, left + 2.5F, rowY + 4.5F, 2.5F, Theme.argb(active ? 1.0F : 0.35F, color));
 				String name = tr(part.translationKey());
 				int nameColor = active ? Theme.TEXT : Theme.TEXT_FAINT;
-				int nameRoom = (active ? (wide ? barLeft : columnAverage - 56) : columnPeak - font.width(tr("rngdropfx.perf.idle")) - 6) - left - 14;
-				UiDraw.text(graphics, font, UiDraw.ellipsize(font, name, nameRoom), left + 9, rowY + 1, Theme.argb(1.0F, nameColor));
+				String average = ms(numbers.msPerFrame()) + " ms";
+				UiDraw.text(graphics, font, UiDraw.ellipsize(font, name, at.nameRoom(font, active, average)), left + NAME, rowY + 1, Theme.argb(1.0F, nameColor));
 				if (active) {
 					if (wide) {
 						// The part's share of the mod's time.
@@ -321,7 +355,7 @@ final class PerformancePanel {
 						drawRight(graphics, font, String.format(Locale.ROOT, "%.0f", numbers.callsPerSecond()), columnCalls, rowY + 1,
 								Theme.argb(1.0F, Theme.TEXT_MUTED));
 					}
-					drawRight(graphics, font, ms(numbers.msPerFrame()) + " ms", columnAverage, rowY + 1, Theme.argb(1.0F, Theme.TEXT_SUB));
+					drawRight(graphics, font, average, columnAverage, rowY + 1, Theme.argb(1.0F, Theme.TEXT_SUB));
 					drawRight(graphics, font, ms(numbers.peakMs()) + " ms", columnPeak, rowY + 1, Theme.argb(1.0F, Theme.TEXT_MUTED));
 				} else {
 					String idle = tr("rngdropfx.perf.idle");

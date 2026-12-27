@@ -489,27 +489,36 @@ final class ForgePanel {
 			UiDraw.text(graphics, font, side, textRight - font.width(side), top + 14, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			UiDraw.text(graphics, font, UiDraw.ellipsize(font, recipe.name(), textRight - textLeft - font.width(main) - 8), textLeft, top + 4,
 					Theme.argb(1.0F, Theme.TEXT));
-			StringBuilder facts = new StringBuilder(ForgeReminder.length(result.millis())).append(" · ").append(tr("rngdropfx.forge.hotm", recipe.hotm()));
-			if (result.perDay() >= 0.0) {
-				facts.append(" · ").append(tr("rngdropfx.forge.per_day", amount(result.perDay())));
-			} else if (unsure(result)) {
-				facts.append(" · ").append(tr("rngdropfx.forge.sales_unknown"));
-			}
+			List<String> facts = facts(result);
 			int room = textRight - textLeft - font.width(side) - 8;
-			if (font.width(facts.toString()) > room && result.perDay() >= 0.0) {
-				facts.setLength(facts.lastIndexOf(" · "));
-				facts.append(" · ").append(tr("rngdropfx.forge.per_day_short", amount(result.perDay())));
+			int fits = 0;
+			while (fits < facts.size() - 1 && font.width(facts.get(fits)) > room) {
+				fits++;
 			}
-			UiDraw.text(graphics, font, UiDraw.ellipsize(font, facts.toString(), room), textLeft, top + 14,
-					Theme.argb(1.0F, Theme.TEXT_MUTED));
+			UiDraw.text(graphics, font, UiDraw.ellipsize(font, facts.get(fits), room), textLeft, top + 14, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			if (fits > 0 && hovered && inside(mouseX, mouseY, left, top, right - left, ENTRY)) {
+				ui.tooltipLines(List.of(Component.literal(recipe.name()).withColor(Theme.TEXT), Component.literal(facts.getFirst()).withColor(Theme.TEXT_SUB)),
+						mouseX, mouseY);
+			}
 			if (isOpen) {
-				drawSum(graphics, font, result, textLeft, top + ENTRY + 2, textRight, hovered, mouseX, mouseY);
+				drawSum(graphics, font, ui, result, textLeft, top + ENTRY + 2, textRight, hovered, mouseX, mouseY);
 			}
 		}
 
+		/** Time, tier and sales of a recipe, from the longest way to say it to the shortest: no number is ever cut in half. */
+		private static List<String> facts(ForgeProfit.Result result) {
+			String time = ForgeReminder.length(result.millis());
+			String base = time + " · " + tr("rngdropfx.forge.hotm", result.recipe().hotm());
+			if (result.perDay() >= 0.0) {
+				String sales = amount(result.perDay());
+				return List.of(base + " · " + tr("rngdropfx.forge.per_day", sales), base + " · " + tr("rngdropfx.forge.per_day_short", sales), base, time);
+			}
+			return unsure(result) ? List.of(base + " · " + tr("rngdropfx.forge.sales_unknown"), base, time) : List.of(base, time);
+		}
+
 		/** The materials with their prices, then the sale, the fee and what is left. */
-		private void drawSum(GuiGraphicsExtractor graphics, Font font, ForgeProfit.Result result, int left, int top, int right, boolean hovered, int mouseX,
-				int mouseY) {
+		private void drawSum(GuiGraphicsExtractor graphics, Font font, RngMenuScreen ui, ForgeProfit.Result result, int left, int top, int right,
+				boolean hovered, int mouseX, int mouseY) {
 			Paint.fill(graphics, left, top - 1, right, top, Theme.argb(1.0F, Theme.LINE_STRONG));
 			int y = top + 3;
 			for (ForgeProfit.Line line : result.lines()) {
@@ -518,7 +527,10 @@ final class ForgePanel {
 				String price = line.own() ? tr("rngdropfx.forge.own") : line.loading() ? "…" : line.each() <= 0.0 ? tr("rngdropfx.forge.state.no_price")
 						: "-" + coins(line.total());
 				boolean over = !coins && !line.own() && hovered && inside(mouseX, mouseY, left, y - 1, right - left, LINE);
-				row(graphics, font, name, price, left, right, y, over ? Theme.TEXT : Theme.TEXT_SUB, line.own() ? Theme.INFO : Theme.TEXT_SUB);
+				boolean whole = row(graphics, font, name, price, left, right, y, over ? Theme.TEXT : Theme.TEXT_SUB, line.own() ? Theme.INFO : Theme.TEXT_SUB);
+				if (over && !whole) {
+					ui.tooltip(Component.literal(name), mouseX, mouseY);
+				}
 				if (!coins && !line.own()) {
 					hits.add(new Hit(left, y - 1, right - left, LINE, () -> lookUp(line.need().id(), line.need().name())));
 				}
@@ -528,7 +540,11 @@ final class ForgePanel {
 			boolean known = result.state() == ForgeProfit.State.KNOWN;
 			String market = tr(result.bazaar() ? RngConfig.get().forgeInstaSell ? "rngdropfx.forge.sale.now" : "rngdropfx.forge.sale.order" : "rngdropfx.forge.sale.bin");
 			boolean over = result.sale() > 0.0 && hovered && inside(mouseX, mouseY, left, y - 1, right - left, LINE);
-			row(graphics, font, market, result.sale() > 0.0 ? "+" + coins(result.sale()) : "–", left, right, y, over ? Theme.TEXT : Theme.TEXT_SUB, Theme.TEXT_SUB);
+			boolean whole = row(graphics, font, market, result.sale() > 0.0 ? "+" + coins(result.sale()) : "–", left, right, y,
+					over ? Theme.TEXT : Theme.TEXT_SUB, Theme.TEXT_SUB);
+			if (over && !whole) {
+				ui.tooltip(Component.literal(market), mouseX, mouseY);
+			}
 			if (result.sale() > 0.0) {
 				hits.add(new Hit(left, y - 1, right - left, LINE, () -> lookUp(result.recipe().id(), result.recipe().name())));
 			}
@@ -548,9 +564,13 @@ final class ForgePanel {
 			}
 		}
 
-		private static void row(GuiGraphicsExtractor graphics, Font font, String name, String value, int left, int right, int y, int nameColor, int valueColor) {
-			UiDraw.text(graphics, font, UiDraw.ellipsize(font, name, right - left - font.width(value) - 8), left, y, Theme.argb(1.0F, nameColor));
+		/** One line of the sum; returns whether its name is shown whole. */
+		private static boolean row(GuiGraphicsExtractor graphics, Font font, String name, String value, int left, int right, int y, int nameColor,
+				int valueColor) {
+			int room = right - left - font.width(value) - 8;
+			UiDraw.text(graphics, font, UiDraw.ellipsize(font, name, room), left, y, Theme.argb(1.0F, nameColor));
 			UiDraw.text(graphics, font, value, right - font.width(value), y, Theme.argb(1.0F, valueColor));
+			return font.width(name) <= room;
 		}
 
 		private static String amount(double perDay) {
