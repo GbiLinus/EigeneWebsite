@@ -128,6 +128,30 @@ public final class SummoningEyes {
 	}
 
 	/**
+	 * A line of the fight for the player's report, without any name: "you" or "(player)" stands there instead. {@code null}
+	 * if it is no such line, above all player chat.
+	 */
+	static String nameless(String text, String playerName) {
+		String line = text.strip();
+		if (DOWN.matcher(line).matches()) {
+			return "DRAGON DOWN!";
+		}
+		if (AWOKEN.matcher(line).matches()) {
+			return "Your Sleeping Eyes have been awoken";
+		}
+		Matcher placed = PLACED.matcher(line);
+		if (placed.matches()) {
+			return who(placed, playerName) + " placed an eye (" + placed.group("count") + "/8)";
+		}
+		Matcher back = RECOVERED.matcher(line);
+		return back.matches() ? who(back, playerName) + " took an eye back" : null;
+	}
+
+	private static String who(Matcher matcher, String playerName) {
+		return DragonPickup.isYou(matcher.group("name"), playerName) ? "you" : "(player)";
+	}
+
+	/**
 	 * When the dragon went down, or, while that is not seen, when the altar was full: from then on there may be loot. {@link
 	 * Long#MIN_VALUE} if there is no fight or it is too long ago, whoever placed the eyes.
 	 */

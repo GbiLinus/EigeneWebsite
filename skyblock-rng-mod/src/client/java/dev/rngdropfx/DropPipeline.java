@@ -80,9 +80,7 @@ public final class DropPipeline {
 		}
 		StyledText styled = StyledText.of(message);
 		boolean eye = SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis());
-		if (eye || styled.text().endsWith("DRAGON DOWN!")) {
-			DragonLootWatch.INSTANCE.note(styled.text());
-		}
+		DragonLootWatch.INSTANCE.heard(styled.text(), playerName());
 		if (eye) {
 			heard(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
 			return;

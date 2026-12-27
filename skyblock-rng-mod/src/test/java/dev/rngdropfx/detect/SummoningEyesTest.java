@@ -1,6 +1,7 @@
 package dev.rngdropfx.detect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -160,5 +161,15 @@ class SummoningEyesTest {
 		assertEquals(Long.MIN_VALUE, eyes.fight(90_000L + SummoningEyes.LOOT_WINDOW_MILLIS + 1L));
 		eyes.onMessage("[VIP] Steve: SUPERIOR DRAGON DOWN!", "Steve", 9_000_000L);
 		assertEquals(Long.MIN_VALUE, eyes.fight(9_000_000L));
+	}
+
+	@Test
+	void theReportNamesNobody() {
+		assertEquals("(player) placed an eye (3/8)", SummoningEyes.nameless("☬ [MVP+] Eye_Guy placed a Summoning Eye! (3/8)", "Steve"));
+		assertEquals("you placed an eye (8/8)", SummoningEyes.nameless("☬ Steve placed a Summoning Eye! Brace yourselves! (8/8)", "Steve"));
+		assertEquals("(player) took an eye back", SummoningEyes.nameless("☬ Eye_Guy recovered a Summoning Eye!", "Steve"));
+		assertEquals("DRAGON DOWN!", SummoningEyes.nameless("      SUPERIOR DRAGON DOWN!", "Steve"));
+		assertNull(SummoningEyes.nameless("[VIP] Eye_Guy: DRAGON DOWN!", "Steve"));
+		assertNull(SummoningEyes.nameless("Guild > Eye_Guy: hello", "Steve"));
 	}
 }

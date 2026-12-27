@@ -134,8 +134,15 @@ public final class DragonLootWatch {
 				(one, other) -> new Found(one.name(), one.color(), one.count() + other.count()));
 	}
 
-	/** Remembers the last lines and finds of a fight, for the player's report. */
-	public synchronized void note(String line) {
+	/** Remembers a chat line for the player's report if it belongs to a fight; names of players are left out right away. */
+	public void heard(String line, String playerName) {
+		String nameless = SummoningEyes.nameless(line, playerName);
+		if (nameless != null) {
+			note(nameless);
+		}
+	}
+
+	private synchronized void note(String line) {
 		notes.addLast(line);
 		while (notes.size() > REMEMBERED) {
 			notes.removeFirst();
@@ -149,7 +156,8 @@ public final class DragonLootWatch {
 		return lines;
 	}
 
-	public void reset() {
+	public synchronized void reset() {
+		notes.clear();
 		fight = Long.MIN_VALUE;
 		level = null;
 	}
