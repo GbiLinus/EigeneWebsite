@@ -182,12 +182,12 @@ def read(path):
     with open(path, "rb") as f:
         ints = lambda n: struct.unpack("<%di" % n, f.read(4 * n))
         floats = lambda n: np.frombuffer(f.read(4 * n), "<f4")
-        moments, takes, count = ints(3)
+        moments, count = ints(2)
         yield floats(count * ROW).reshape(-1, ROW)
         for _ in range(moments):
             m = {name: floats(NUMBERS) for name in ("lamp", "before", "behind", "cave", "air", "develop")}
             m["focus"] = floats(4); m["takes"] = []
-            for _ in range(takes):
+            for _ in range(ints(1)[0]):
                 numbers = floats(NUMBERS); n, solid = ints(2)
                 m["takes"].append((numbers, floats(n * ROW).reshape(-1, ROW), solid))
             yield m

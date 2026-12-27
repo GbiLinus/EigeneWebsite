@@ -4,7 +4,7 @@
 #
 #   JAVA_HOME=... PYTHON=... ./bake.sh [folder for the pictures]
 #
-# FPS, WIDTH, HEIGHT, TAKES (pictures that make one) and ROUGH (the higher, the smaller the file) can be set as well.
+# FPS, WIDTH, HEIGHT, TAKES (at least so many pictures make one) and ROUGH (the higher, the smaller the file) can be set as well.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 java=$here/../../src/client/java/dev/rngdropfx/fx

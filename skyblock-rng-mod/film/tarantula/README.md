@@ -52,7 +52,7 @@ java -cp out/classes dev.rngdropfx.fx.Reel out/momente.bin 1280 720 4 7.3 13.4
 python render.py out/momente.bin out 1280 720 hero.png     # out/00000.png, out/00001.png
 ```
 
-`-Dname=0xAA00AA` und `-Drare=0.8` geben dem Licht im Kokon die Farbe und die Helligkeit eines anderen Drops.
+`-Dname=0xAA00AA` und `-Drare=0.8` geben dem Licht im Kokon die Farbe und die Helligkeit eines anderen Drops. Jedes Bild ist das Mittel aus mehreren, die über die Belichtungszeit verteilt sind; die Zahl nach der Größe (hier 4) sagt, aus wie vielen mindestens. Wo etwas vorbeirast, nimmt `Reel` von selbst mehr, sonst sähe ein schnelles Bein aus wie ein Kamm.
 
 ## Der gepackte Film
 

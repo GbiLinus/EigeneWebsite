@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
 /**
  * Writes down what the mod would give the graphics card for some moments of the Tarantula film, so that render.py can
  * film them without the game: Reel (file) (width) (height) (pictures per moment) (moment) (moment) ... "Reel cuts" only
- * says at which seconds there is a cut.
+ * says at which seconds there is a cut. Where something rushes past, a moment gets more pictures than that.
  *
  * <p>-Drare and -Dname are the brightness and the colour of the light in the cocoon, -Dclean=true leaves the grain out, and
  * -Dshutter=60 leaves the shutter open for a 60th of a second.
@@ -24,6 +24,10 @@ public final class Reel {
 	private static final double SHUTTER = 1.0 / Double.parseDouble(System.getProperty("shutter", "110"));
 	/** How often each picture looks up a shadow. */
 	private static final int LOOKS = Integer.getInteger("looks", 4);
+	/** So far, in heights of the picture, a box may jump from one picture of a moment to the next: else a fast leg looks like a comb. */
+	private static final double STEP = 0.006;
+	/** More pictures than this never make one. */
+	private static final int MOST = 72;
 	private static final TarantulaActors ACTORS = new TarantulaActors(Boolean.getBoolean("slim"));
 
 	private Reel() {
@@ -40,7 +44,7 @@ public final class Reel {
 		int takes = Integer.parseInt(args[3]);
 		try (DataOutputStream to = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(Path.of(args[0])), 1 << 20))) {
 			BoxList cave = TarantulaCave.build();
-			ints(to, args.length - 4, takes, cave.count);
+			ints(to, args.length - 4, cave.count);
 			rows(to, cave);
 			for (int i = 4; i < args.length; i++) {
 				moment(to, Double.parseDouble(args[i]), width, height, takes);
@@ -49,7 +53,7 @@ public final class Reel {
 		}
 	}
 
-	private static void moment(DataOutputStream to, double t, double width, double height, int takes) throws IOException {
+	private static void moment(DataOutputStream to, double t, double width, double height, int least) throws IOException {
 		TarantulaStory.Glow glow = TarantulaStory.Glow.of(Double.parseDouble(System.getProperty("rare", "1")), Integer.decode(System.getProperty("name", "0xFFAA00")));
 		TarantulaStory.Light light = TarantulaStory.light(t, glow);
 		boolean look = System.getProperty("look") != null;
@@ -67,6 +71,8 @@ public final class Reel {
 		}
 		floats(to, develop);
 		floats(to, new float[] {(float) t, (float) light.focus, (float) light.soft, (float) light.deep});
+		int takes = look || least == 1 ? least : Math.clamp((int) Math.ceil(way(t, glow, width / height) / STEP), least, Math.max(least, MOST));
+		ints(to, takes);
 		for (int i = 0; i < takes; i++) {
 			// Points of a sunflower: no two of them in one row or column.
 			double r = Math.sqrt((i + 0.5) / takes) * (takes > 1 ? 0.62 : 0.0);
@@ -79,9 +85,46 @@ public final class Reel {
 			ints(to, boxes.count, look ? boxes.count : ACTORS.solid);
 			rows(to, boxes);
 			if (i == 0) {
-				System.err.printf("%.2f: %d boxes, %d solid%n", t, boxes.count, look ? boxes.count : ACTORS.solid);
+				System.err.printf("%.2f: %d boxes, %d solid, %d pictures%n", t, boxes.count, look ? boxes.count : ACTORS.solid, takes);
 			}
 		}
+	}
+
+	/** How far the fastest box runs over the picture while the shutter is open, in heights of the picture. */
+	private static double way(double t, TarantulaStory.Glow glow, double shape) {
+		double before = Math.max(TarantulaStory.cut(t), t - SHUTTER);
+		double[][] now = sides(TarantulaStory.camera(t), ACTORS.build(t, t, glow));
+		double[][] then = sides(TarantulaStory.camera(before, t), ACTORS.build(before, t, glow));
+		// From where on something came or went, the same box stands farther up or down the list.
+		int moved = then.length - now.length;
+		double most = 0.0;
+		for (int i = 0; i < now.length; i++) {
+			if (seen(now[i], shape)) {
+				most = Math.max(most, Math.min(way(now[i], then, i), way(now[i], then, i + moved)));
+			}
+		}
+		return most;
+	}
+
+	private static double way(double[] now, double[][] then, int i) {
+		return i < 0 || i >= then.length || then[i][2] < 0.3 ? 0.0 : Math.hypot(now[0] - then[i][0], now[1] - then[i][1]) / 2.0;
+	}
+
+	private static boolean seen(double[] place, double shape) {
+		return place[2] > 0.3 && Math.abs(place[0]) < shape * 1.1 && Math.abs(place[1]) < 1.1;
+	}
+
+	/** Where the middle of every side is seen of the boxes that throw shadows. */
+	private static double[][] sides(PhoenixStory.Camera camera, BoxList boxes) {
+		double[][] sides = new double[ACTORS.solid * 6][];
+		for (int i = 0; i < sides.length; i++) {
+			int row = i / 6 * BoxList.ROW;
+			int axis = row + 3 + i % 3 * 3;
+			int side = i % 6 < 3 ? 1 : -1;
+			float[] r = boxes.rows;
+			sides[i] = camera.see(r[row] + side * r[axis], r[row + 1] + side * r[axis + 1], r[row + 2] + side * r[axis + 2]);
+		}
+		return sides;
 	}
 
 	private static void ints(DataOutputStream to, int... numbers) throws IOException {
