@@ -25,8 +25,9 @@ flat out vec3 wayZ;
 flat out vec4 tint;
 flat out vec2 own;
 #ifdef RUSHING
-// A box that rushes past is there several times, see BoxSmear: from where to where the pixels go that show this one.
-flat out vec2 share;
+// A box that rushes past is there several times, see BoxSmear: from where to where the pixels go that show this one. And
+// how fast it is: 1 stands still, 0 has as many copies as there can be.
+flat out vec3 share;
 #endif
 
 void main() {
@@ -41,7 +42,8 @@ void main() {
 #ifdef RUSHING
     float copy = floor(Own.x / 8192.0);
     own.x -= copy * 8192.0;
-    share = (mod(copy, 16.0) + vec2(0.0, 1.0)) / max(1.0, floor(copy / 16.0));
+    float many = max(1.0, floor(copy / 32.0));
+    share = vec3((mod(copy, 32.0) + vec2(0.0, 1.0)) / many, 1.0 - many / 32.0);
 #endif
     world = Middle + AxisX * Corner.x + AxisY * Corner.y + AxisZ * Corner.z;
     gl_Position = Camera * vec4(world, 1.0);

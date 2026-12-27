@@ -2658,9 +2658,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		waitForPhase(context, "FLIGHT");
 		check("PhoenixRebirth".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "the command did not play the long film");
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
-		// It fades out where it is, long before its end.
-		for (long end = System.currentTimeMillis() + 8_000L; System.currentTimeMillis() < end
-				&& !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); ) {
+		// It fades out where it is, long before its end. The key may take a moment on a computer that is busy.
+		for (int i = 0; i < 40 && !context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(); i++) {
 			context.waitTicks(2);
 		}
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skip key did not end the long Phoenix film");

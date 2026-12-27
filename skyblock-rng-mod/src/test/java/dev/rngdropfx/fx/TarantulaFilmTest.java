@@ -399,6 +399,64 @@ class TarantulaFilmTest {
 	}
 
 	@Test
+	void theSmearKnowsWhereInThePictureItIs() {
+		TarantulaActors actors = new TarantulaActors(false);
+		TarantulaStory.Glow glow = TarantulaStory.Glow.gold(1.3);
+		BoxSmear smear = new BoxSmear();
+		int room = TarantulaStudio.ACTORS + TarantulaStudio.COPIES;
+		int all = 0;
+		double covered = 0.0;
+		int pictures = 0;
+		for (double t = TarantulaStudio.SHUTTER; t < TarantulaStory.END; t += TarantulaStudio.SHUTTER) {
+			PhoenixStory.Camera camera = TarantulaStory.camera(t);
+			double high = camera.tangent();
+			double wide = high * 16.0 / 9.0;
+			List<BoxSmear.Moment> moments = moments(actors, t, 4, glow);
+			for (int i = 0; i < 4; i++) {
+				if (!smear.smear(moments.get(i), moments.get(i + 1), camera, wide, high, room)) {
+					continue;
+				}
+				PhoenixStory.Camera from = TarantulaStory.camera(Math.max(TarantulaStory.cut(t), t - TarantulaStudio.SHUTTER * i / 4), t);
+				covered += Math.max(0.0, smear.right - smear.left) * Math.max(0.0, smear.up - smear.low) / 4.0;
+				pictures++;
+				for (int row = smear.still * BoxList.ROW; row < smear.count * BoxList.ROW; row += BoxList.ROW) {
+					all += inside(smear, row, from, wide, high, "at " + t);
+				}
+			}
+		}
+		assertTrue(all > 100_000, "corners in the picture: " + all);
+		assertTrue(covered / pictures < 0.7, "on average it is only a part of the picture: " + covered / pictures);
+	}
+
+	/** @return how many corners of the box are in the picture; each of them has to be in the part the smear knows */
+	private static int inside(BoxSmear smear, int row, PhoenixStory.Camera camera, double wide, double high, String when) {
+		double[] basis = camera.basis();
+		double[] eye = camera.eye();
+		int seen = 0;
+		for (int corner = 0; corner < 8; corner++) {
+			double[] to = new double[3];
+			for (int k = 0; k < 3; k++) {
+				to[k] = smear.rows[row + k] - eye[k] + ((corner & 1) * 2 - 1) * smear.rows[row + 3 + k] + ((corner >> 1 & 1) * 2 - 1) * smear.rows[row + 6 + k]
+						+ ((corner >> 2 & 1) * 2 - 1) * smear.rows[row + 9 + k];
+			}
+			double far = -(basis[6] * to[0] + basis[7] * to[1] + basis[8] * to[2]);
+			if (far < 0.05) {
+				continue;
+			}
+			double x = (basis[0] * to[0] + basis[1] * to[1] + basis[2] * to[2]) / (far * wide);
+			double y = (basis[3] * to[0] + basis[4] * to[1] + basis[5] * to[2]) / (far * high);
+			if (Math.abs(x) > 1.0 || Math.abs(y) > 1.0) {
+				continue;
+			}
+			seen++;
+			double more = TarantulaStudio.SHAKE * high / wide;
+			assertTrue(x > smear.left - more && x < smear.right + more && y > smear.low - TarantulaStudio.SHAKE && y < smear.up + TarantulaStudio.SHAKE,
+					when + " a corner at " + x + " " + y + " is outside of " + smear.left + " " + smear.low + " " + smear.right + " " + smear.up);
+		}
+		return seen;
+	}
+
+	@Test
 	void smearedOrNotThereIsAlwaysRoom() {
 		TarantulaActors actors = new TarantulaActors(false);
 		BoxSmear smear = new BoxSmear();

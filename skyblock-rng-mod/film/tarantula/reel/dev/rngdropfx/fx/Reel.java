@@ -103,41 +103,39 @@ public final class Reel {
 		return new BoxSmear.Moment().take(ACTORS.build(Math.max(TarantulaStory.cut(t), t - SHUTTER * i / takes), t, glow), ACTORS.solid);
 	}
 
-	/** How far the fastest box runs over the picture while the shutter is open, in heights of the picture. */
+	/** How far the fastest box that throws a shadow runs over the picture while the shutter is open, in heights of the picture. */
 	private static double way(double t, TarantulaStory.Glow glow, double shape) {
 		double before = Math.max(TarantulaStory.cut(t), t - SHUTTER);
-		double[][] now = sides(TarantulaStory.camera(t), ACTORS.build(t, t, glow));
-		double[][] then = sides(TarantulaStory.camera(before, t), ACTORS.build(before, t, glow));
-		// From where on something came or went, the same box stands farther up or down the list.
-		int moved = then.length - now.length;
+		BoxSmear.Moment now = new BoxSmear.Moment().take(ACTORS.build(t, t, glow), ACTORS.solid);
+		BoxSmear.Moment then = new BoxSmear.Moment().take(ACTORS.build(before, t, glow), ACTORS.solid);
+		PhoenixStory.Camera camera = TarantulaStory.camera(t);
+		PhoenixStory.Camera moved = TarantulaStory.camera(before, t);
 		double most = 0.0;
-		for (int i = 0; i < now.length; i++) {
-			if (seen(now[i], shape)) {
-				most = Math.max(most, Math.min(way(now[i], then, i), way(now[i], then, i + moved)));
+		int next = 0;
+		for (int i = 0; i < now.solid; i++) {
+			int row = i * BoxList.ROW;
+			int same = BoxSmear.find(now.rows, row, then, next);
+			if (same < 0) {
+				continue;
+			}
+			next = same + 1;
+			for (int axis = 3; axis < BoxList.TINT; axis += 3) {
+				float way = BoxSmear.way(now.rows, row + axis, then.rows, same * BoxList.ROW + axis);
+				for (int side = -1; side <= 1; side += 2) {
+					double[] here = side(camera, now.rows, row, axis, side);
+					double[] there = side(moved, then.rows, same * BoxList.ROW, axis, side * way);
+					if (here[2] > 0.3 && there[2] > 0.3 && Math.abs(here[0]) < shape * 1.1 && Math.abs(here[1]) < 1.1) {
+						most = Math.max(most, Math.hypot(here[0] - there[0], here[1] - there[1]) / 2.0);
+					}
+				}
 			}
 		}
 		return most;
 	}
 
-	private static double way(double[] now, double[][] then, int i) {
-		return i < 0 || i >= then.length || then[i][2] < 0.3 ? 0.0 : Math.hypot(now[0] - then[i][0], now[1] - then[i][1]) / 2.0;
-	}
-
-	private static boolean seen(double[] place, double shape) {
-		return place[2] > 0.3 && Math.abs(place[0]) < shape * 1.1 && Math.abs(place[1]) < 1.1;
-	}
-
-	/** Where the middle of every side is seen of the boxes that throw shadows. */
-	private static double[][] sides(PhoenixStory.Camera camera, BoxList boxes) {
-		double[][] sides = new double[ACTORS.solid * 6][];
-		for (int i = 0; i < sides.length; i++) {
-			int row = i / 6 * BoxList.ROW;
-			int axis = row + 3 + i % 3 * 3;
-			int side = i % 6 < 3 ? 1 : -1;
-			float[] r = boxes.rows;
-			sides[i] = camera.see(r[row] + side * r[axis], r[row + 1] + side * r[axis + 1], r[row + 2] + side * r[axis + 2]);
-		}
-		return sides;
+	/** Where the middle of a side of a box is seen. */
+	private static double[] side(PhoenixStory.Camera camera, float[] rows, int row, int axis, double side) {
+		return camera.see(rows[row] + side * rows[row + axis], rows[row + 1] + side * rows[row + axis + 1], rows[row + 2] + side * rows[row + axis + 2]);
 	}
 
 	private static void ints(DataOutputStream to, int... numbers) throws IOException {

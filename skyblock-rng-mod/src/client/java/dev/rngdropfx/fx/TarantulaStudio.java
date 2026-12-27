@@ -63,13 +63,15 @@ final class TarantulaStudio {
 	private static final Vector4f EMPTY = new Vector4f(0.0F, 0.0F, 0.0F, 60.0F);
 	/** The shutter stays open so long, in seconds of the film. */
 	static final double SHUTTER = 1.0 / 110.0;
+	/** Meanwhile the camera moves less than this, in halves of the height of the picture. */
+	static final double SHAKE = 0.05;
 	/** What the lamp sees is so many pixels wide and high; what the light in the cocoon sees, half as many high. */
 	private static final int LAMP_SIZE = 2048;
 	private static final Identifier STUFF = Identifier.fromNamespaceAndPath(RngDropFxClient.MOD_ID, "textures/film/tarantula.png");
 	/** So many boxes that move there is room for per picture; there are never more, see {@code TarantulaFilmTest}. */
 	static final int ACTORS = 2600;
-	/** And for so many copies of those that rush past. */
-	static final int COPIES = 1400;
+	/** And for so many copies of those that rush past, see {@link BoxSmear}. */
+	static final int COPIES = 4000;
 	/** And for so many of the cave. */
 	static final int CAVE = 4300;
 	private static final int BYTES = BoxList.ROW * Float.BYTES;
@@ -270,8 +272,12 @@ final class TarantulaStudio {
 		private final Part[] rushing;
 		/** Those that throw shadows, where they are at this moment. */
 		private Part thick;
-		/** Whether something rushes past. */
+		/** Whether something rushes past; and the part of the picture in which it does, see {@link BoxSmear}. */
 		private boolean fast;
+		private double left = 1.0;
+		private double low = 1.0;
+		private double right = -1.0;
+		private double up = -1.0;
 		private Part seen;
 
 		Take(FilmStage stage, SceneFrame frame, double t, TarantulaStory.Glow glow, Quality quality, float shown) {
@@ -330,8 +336,8 @@ final class TarantulaStudio {
 				}
 			}
 			if (fast) {
-				step(SMOOTH, "FilmNumbers", write(1.0F / width, 1.0F / height, 0.0F, 0.0F), one, Seen.sharp(sum));
-				mean = one;
+				step(SMOOTH, "FilmNumbers", write(1.0F / width, 1.0F / height, 0.999F, 0.0F), one, rush(8), Seen.sharp(sum));
+				step(SMOOTH, "FilmNumbers", write(3.0F / width, 3.0F / height, 0.9F, 1.0F), sum, rush(5), Seen.sharp(one));
 			}
 			step(AIR, "AirNumbers", air, first, Seen.soft(shape), Seen.sharp(lamp), Seen.sharp(heart));
 			step(CALM, "FilmNumbers", write(1.0F / shape.width, 1.0F / shape.height, 3.0F, 0.0F), second, Seen.soft(first), Seen.soft(shape));
@@ -378,6 +384,10 @@ final class TarantulaStudio {
 			for (int i = 0; i < takes; i++) {
 				if (fast && (i == 0 || SMEAR.smear(MOMENTS[i], MOMENTS[i + 1], camera, wide, tangent, ACTORS + COPIES))) {
 					hand(i, SMEAR.rows, SMEAR.hidden, SMEAR.solid, SMEAR.still, SMEAR.count);
+					left = Math.min(left, SMEAR.left);
+					low = Math.min(low, SMEAR.low);
+					right = Math.max(right, SMEAR.right);
+					up = Math.max(up, SMEAR.up);
 				} else {
 					hand(i, MOMENTS[i].rows, 0, MOMENTS[i].solid, MOMENTS[i].count, MOMENTS[i].count);
 				}
@@ -396,6 +406,16 @@ final class TarantulaStudio {
 					put(view.data().order(ByteOrder.nativeOrder()).asFloatBuffer(), set.rows, count);
 				}
 			}
+		}
+
+		/** The part of the picture in which something rushes past: left, low, width and height, and so many pixels more around it. */
+		private int[] rush(int more) {
+			// The camera is not everywhere the same while the shutter is open.
+			int x = (int) Math.max(0.0, Math.floor(((left + 1.0) * width - height * SHAKE) / 2.0) - more);
+			int y = (int) Math.max(0.0, Math.floor((low + 1.0 - SHAKE) * height / 2.0) - more);
+			int toX = (int) Math.min(width, Math.ceil(((right + 1.0) * width + height * SHAKE) / 2.0) + more);
+			int toY = (int) Math.min(height, Math.ceil((up + 1.0 + SHAKE) * height / 2.0) + more);
+			return new int[] {x, y, Math.max(1, toX - x), Math.max(1, toY - y)};
 		}
 
 		/** Builds what moves as it is in one of the pictures; the one after the last is the moment at which the shutter opens. */
@@ -497,9 +517,17 @@ final class TarantulaStudio {
 	}
 
 	private static void step(RenderPipeline pipeline, String name, GpuBufferSlice numbers, RenderTarget to, Seen... pictures) {
+		step(pipeline, name, numbers, to, null, pictures);
+	}
+
+	/** @param part of the picture that is worked on, or null for all of it; the rest stays as it was */
+	private static void step(RenderPipeline pipeline, String name, GpuBufferSlice numbers, RenderTarget to, int[] part, Seen... pictures) {
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "RNG Drop FX tarantula", to.getColorTextureView(), Optional.empty())) {
 			pass.setPipeline(pipeline);
 			pass.setUniform(name, numbers);
+			if (part != null) {
+				pass.enableScissor(part[0], part[1], part[2], part[3]);
+			}
 			bind(pass, List.of(pictures));
 			pass.draw(3, 1, 0, 0);
 		}

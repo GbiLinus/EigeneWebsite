@@ -12,18 +12,21 @@ package dev.rngdropfx.fx;
  */
 final class BoxSmear {
 	/** What jumps less than this from one picture to the next, in heights of the picture, looks good without help. */
-	static final double FAST = 0.009;
+	static final double FAST = 0.003;
 	/** So far apart two copies of a box may lie. */
-	static final double STEP = 0.006;
-	/** But there are never more of them than this. The shader can count to 15. */
-	static final int MOST = 12;
+	static final double STEP = 0.003;
+	/** But there are never more of them than this. The shader can count to 31. */
+	static final int MOST = 31;
 	/** A box that small, together with a jump no longer than itself, draws an even line without help. */
 	private static final double SPECK = 0.012;
-	/** What jumps farther than this from one picture to the next does not fly, it is somewhere else all of a sudden. */
-	private static final double OTHER = 0.12;
+	/**
+	 * What jumps farther than this from one picture to the next does not fly, it is somewhere else all of a sudden: a mote
+	 * of dust that begins its way again. With only two pictures the fastest leg jumps half as far.
+	 */
+	private static final double OTHER = 0.4;
 	/** The number of a copy is written before the number of what the box is made of. */
 	static final int COPY = 8192;
-	static final int COPIES = 16;
+	static final int COPIES = 32;
 
 	/** The boxes of one moment. */
 	static final class Moment {
@@ -56,6 +59,11 @@ final class BoxSmear {
 	/** So many come before the copies. */
 	int still;
 	int count;
+	/** The part of the picture in which something rushes past: -1 is its left and its lower side, 1 the right and the upper one. */
+	double left;
+	double low;
+	double right;
+	double up;
 
 	private int[] copies = new int[0];
 	private int[] partners = new int[0];
@@ -77,6 +85,10 @@ final class BoxSmear {
 		}
 		double[] basis = camera.basis();
 		double[] eye = camera.eye();
+		left = 1.0;
+		low = 1.0;
+		right = -1.0;
+		up = -1.0;
 		int all = 0;
 		int fast = 0;
 		int next = 0;
@@ -92,6 +104,7 @@ final class BoxSmear {
 			double jump = look(now.rows, row, then.rows, same * BoxList.ROW, basis, eye, wide, high);
 			if (jump >= FAST && jump <= OTHER) {
 				copies[i] = (int) Math.clamp(Math.ceil(jump / STEP), 2.0, MOST);
+				cover(now.rows, row, then.rows, same * BoxList.ROW, basis, eye, wide, high);
 				fast++;
 				all += copies[i];
 			}
@@ -170,7 +183,7 @@ final class BoxSmear {
 	}
 
 	/** The same box in the next picture: both lists have the same order, but in each some may be missing. -1 if it is not there. */
-	private static int find(float[] rows, int row, Moment then, int from) {
+	static int find(float[] rows, int row, Moment then, int from) {
 		for (int i = from; i < then.count; i++) {
 			if (then.rows[i * BoxList.ROW + BoxList.SEED] == rows[row + BoxList.SEED]) {
 				return i;
@@ -198,8 +211,30 @@ final class BoxSmear {
 		return reach * seen < SPECK && jump < 2.0 * Math.min(a, Math.min(b, c)) ? 0.0 : jump * seen;
 	}
 
+	/** Makes the part of the picture in which something rushes past big enough for a box and its way. */
+	private void cover(float[] now, int row, float[] then, int same, double[] basis, double[] eye, double wide, double high) {
+		double x = now[row] - eye[0];
+		double y = now[row + 1] - eye[1];
+		double z = now[row + 2] - eye[2];
+		double reach = reach(now, row, 3) + reach(now, row, 6) + reach(now, row, 9) + jump(now, row, then, same);
+		double far = -(basis[6] * x + basis[7] * y + basis[8] * z);
+		double near = Math.max(1.0E-3, far - reach);
+		far += reach;
+		double beside = basis[0] * x + basis[1] * y + basis[2] * z;
+		double above = basis[3] * x + basis[4] * y + basis[5] * z;
+		left = Math.min(left, Math.max(-1.0, side(beside - reach, near, far, wide)));
+		right = Math.max(right, Math.min(1.0, -side(-beside - reach, near, far, wide)));
+		low = Math.min(low, Math.max(-1.0, side(above - reach, near, far, high)));
+		up = Math.max(up, Math.min(1.0, -side(-above - reach, near, far, high)));
+	}
+
+	/** Where something is seen at most that is so far to the left and somewhere between near and far. */
+	private static double side(double left, double near, double far, double wide) {
+		return left / ((left < 0.0 ? near : far) * wide);
+	}
+
 	/** A box looks the same if an axis points the other way: 1, or -1 if it does. */
-	private static float way(float[] now, int a, float[] then, int b) {
+	static float way(float[] now, int a, float[] then, int b) {
 		return now[a] * then[b] + now[a + 1] * then[b + 1] + now[a + 2] * then[b + 2] < 0.0F ? -1.0F : 1.0F;
 	}
 

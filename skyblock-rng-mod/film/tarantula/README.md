@@ -55,7 +55,7 @@ python render.py out/momente.bin out 1280 720 hero.png     # out/00000.png, out/
 
 `-Dname=0xAA00AA` und `-Drare=0.8` geben dem Licht im Kokon die Farbe und die Helligkeit eines anderen Drops. Jedes Bild ist das Mittel aus mehreren, die über die Belichtungszeit verteilt sind; die Zahl nach der Größe (hier 4) sagt, aus wie vielen mindestens. Wo etwas vorbeirast, nimmt `Reel` von selbst mehr, sonst sähe ein schnelles Bein aus wie ein Kamm.
 
-Im Spiel ist dafür keine Zeit, dort sind es höchstens vier Bilder. Stattdessen verteilt `BoxSmear` jeden schnellen Kasten als mehrere Kopien über seinen Weg. Jeder Bildpunkt zeigt nur eine davon, seine Nachbarn andere, und am Ende glättet `tarantula_smooth.fsh` das Muster. Das kostet ein paar hundert Kästen und kein weiteres Bild. `-Dlive=true` macht es genauso, so sieht man ohne das Spiel, was die Mod zeigt.
+Im Spiel ist dafür keine Zeit, dort sind es höchstens vier Bilder. Stattdessen verteilt `BoxSmear` jeden schnellen Kasten als mehrere Kopien über seinen Weg. Jeder Bildpunkt zeigt nur eine davon, seine Nachbarn andere, und am Ende glättet `tarantula_smooth.fsh` das Muster. Das kostet höchstens ein paar tausend Kästen und kein weiteres Bild, und das Ergebnis lässt sich kaum von einem mit 72 Bildern unterscheiden. `-Dlive=true` macht es genauso, so sieht man ohne das Spiel, was die Mod zeigt.
 
 ## Der gepackte Film
 

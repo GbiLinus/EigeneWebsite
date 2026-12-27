@@ -26,12 +26,12 @@ flat in vec3 wayY;
 flat in vec3 wayZ;
 flat in vec4 tint;
 flat in vec2 own;
-// What the fourth number of the picture says: whether this stands still. tarantula_smooth.fsh wants to know it.
+// The fourth number of the picture says how fast this is: 1 stands still. tarantula_smooth.fsh wants to know it.
 #ifdef RUSHING
-flat in vec2 share;
-const float STILL = 0.0;
+flat in vec3 share;
+#define STILL share.z
 #else
-const float STILL = 1.0;
+#define STILL 1.0
 #endif
 
 out vec4 fragColor;
