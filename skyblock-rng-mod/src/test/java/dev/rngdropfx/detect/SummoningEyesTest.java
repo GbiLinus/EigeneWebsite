@@ -79,4 +79,72 @@ class SummoningEyesTest {
 		assertEquals(0, eyes.eyes(0L));
 		assertEquals(0, eyes.altarEyes());
 	}
+
+	@Test
+	void youIsYou() {
+		SummoningEyes eyes = new SummoningEyes();
+		assertTrue(eyes.onMessage("☬ Alex placed a Summoning Eye! (1/8)", ME, 0L));
+		assertTrue(eyes.onMessage("☬ You placed a Summoning Eye! (2/8)", ME, 1000L));
+		assertTrue(eyes.onMessage("You placed a Summoning Eye! (3/8)", ME, 2000L));
+		assertTrue(eyes.onMessage("☬ [MVP++] [♔] Steve ✯ placed a Summoning Eye! (4/8)", ME, 3000L));
+		assertEquals(3, eyes.eyes(4000L));
+	}
+
+	@Test
+	void anEyeTakenBackCountsNoLonger() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage("☬ You placed a Summoning Eye! (1/8)", ME, 0L);
+		eyes.onMessage("☬ You placed a Summoning Eye! (2/8)", ME, 1000L);
+		assertTrue(eyes.onMessage("You recovered a Summoning Eye!", ME, 2000L));
+		assertEquals(1, eyes.eyes(3000L));
+		assertEquals(1, eyes.altarEyes());
+	}
+
+	/** The mod was started, or the lines were missed, while your eyes were already in the altar. */
+	@Test
+	void theAwokenEyesTellThatSomeAreYours() {
+		SummoningEyes eyes = new SummoningEyes();
+		String awoken = "Your Sleeping Eyes have been awoken by the magic of the Dragon. They are now Remnants of the Eye!";
+		assertTrue(eyes.onMessage(awoken, ME, 0L));
+		assertEquals(1, eyes.eyes(1000L));
+		eyes.reset();
+		eyes.onMessage(placed(ME, 6), ME, 0L);
+		eyes.onMessage(placed(ME, 7), ME, 0L);
+		eyes.onMessage(placed(ME, 8), ME, 0L);
+		assertTrue(eyes.onMessage(awoken, ME, 1000L));
+		assertEquals(3, eyes.eyes(2000L));
+	}
+
+	@Test
+	void theEyesCountForTheLootAfterTheFight() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage(placed(ME, 8), ME, 0L);
+		assertFalse(eyes.onMessage("SUPERIOR DRAGON DOWN!", ME, 25 * MINUTE));
+		assertEquals(1, eyes.eyes(25 * MINUTE + SummoningEyes.LOOT_WINDOW_MILLIS));
+		assertEquals(0, eyes.eyes(25 * MINUTE + SummoningEyes.LOOT_WINDOW_MILLIS + 1L));
+		// Only the next altar: its first line was missed.
+		eyes.onMessage(placed("Alex", 2), ME, 26 * MINUTE);
+		assertEquals(0, eyes.eyes(26 * MINUTE));
+		eyes.onMessage(placed(ME, 3), ME, 26 * MINUTE);
+		assertEquals(1, eyes.eyes(27 * MINUTE));
+	}
+
+	@Test
+	void anotherIslandForgetsAnAltarThatNeverGotFull() {
+		SummoningEyes eyes = new SummoningEyes();
+		eyes.onMessage(placed(ME, 2), ME, 0L);
+		eyes.onNewWorld();
+		assertEquals(0, eyes.eyes(1L));
+		eyes.onMessage(placed(ME, 8), ME, 2L);
+		eyes.onNewWorld();
+		assertEquals(1, eyes.eyes(3L));
+	}
+
+	@Test
+	void playersCannotFakeThem() {
+		SummoningEyes eyes = new SummoningEyes();
+		assertFalse(eyes.onMessage("Party > Alex: You placed a Summoning Eye! (3/8)", ME, 0L));
+		assertFalse(eyes.onMessage("[VIP] Alex: Your Sleeping Eyes have been awoken by the magic of the Dragon.", ME, 0L));
+		assertEquals(0, eyes.eyes(1L));
+	}
 }

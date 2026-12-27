@@ -32,7 +32,7 @@ import net.minecraft.network.chat.TextColor;
 public final class ChatLog {
 	/** Words that drop lines, rare spawns and loot lines contain. */
 	private static final Pattern CANDIDATE = Pattern.compile(
-			"(?i)\\b(drop|drops|catch|reward|loot|bundle|spawn|spawned|rng|wow!|found an?|summoning eye|treasure|trophy|pet)\\b");
+			"(?i)\\b(drop|drops|catch|reward|loot|bundle|spawn|spawned|rng|wow!|found an?|summoning eye|treasure|trophy|pet|obtained)\\b");
 	private static final long MAX_BYTES = 512L * 1024L;
 	private static final String FILE_NAME = "chat-log.txt";
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");

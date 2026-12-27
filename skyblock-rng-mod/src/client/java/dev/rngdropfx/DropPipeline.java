@@ -10,6 +10,7 @@ import dev.rngdropfx.clips.ClipRecorder;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.detect.ChatLog;
 import dev.rngdropfx.detect.CheckReport;
+import dev.rngdropfx.detect.DragonPickup;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.KillWatch;
@@ -37,7 +38,11 @@ public final class DropPipeline {
 	/** After a Plinko jackpot, the same item in a normal drop message shortly after is not celebrated twice. */
 	private static final long SUPPRESS_NANOS = 60_000_000_000L;
 
+	/** Should the same find be told by two different lines, "RARE DROP!" and "has obtained", it is one find. */
+	private static final long RETOLD_NANOS = 5_000_000_000L;
+
 	private static String lastText = "";
+	private static String lastKey = "";
 	private static long lastNanos;
 	private static final Map<String, Long> SUPPRESSED = new HashMap<>();
 
@@ -48,6 +53,7 @@ public final class DropPipeline {
 	/** Ticks between two looks at the name tags. */
 	private static final int LOOK_EVERY = 4;
 	private static ClientLevel killLevel;
+	private static ClientLevel lastLevel;
 	private static int lookIn;
 	private static long lastFilmMillis;
 
@@ -72,12 +78,12 @@ public final class DropPipeline {
 			heard(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
 			return;
 		}
-		DropEvent phoenix = PhoenixPet.found(styled, playerName());
-		if (phoenix != null) {
-			boolean accepted = DropDetector.accepts(phoenix);
-			heard(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, message, styled.text(), phoenix);
+		DropEvent named = namesYou(styled);
+		if (named != null) {
+			boolean accepted = DropDetector.accepts(named);
+			heard(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, message, styled.text(), named);
 			if (accepted) {
-				play(phoenix);
+				celebrate(named);
 			}
 			return;
 		}
@@ -91,20 +97,38 @@ public final class DropPipeline {
 			ChatLog.Outcome outcome = event != null ? ChatLog.Outcome.DETECTED : seen != null ? ChatLog.Outcome.FILTERED : ChatLog.Outcome.NOT_DETECTED;
 			heard(outcome, message, styled.text(), seen);
 		}
-		if (event == null) {
-			return;
+		if (event != null) {
+			celebrate(event);
 		}
+	}
+
+	/** Lines that tell the whole lobby what somebody found: a drop only if they name you. */
+	private static DropEvent namesYou(StyledText styled) {
+		DropEvent phoenix = PhoenixPet.found(styled, playerName());
+		return phoenix != null ? phoenix : DragonPickup.found(styled, playerName());
+	}
+
+	/** Plays a drop unless it is one that was celebrated a moment ago. */
+	private static void celebrate(DropEvent event) {
 		long now = System.nanoTime();
-		Long suppressedAt = SUPPRESSED.get(ItemNames.key(event.itemName()));
+		String key = ItemNames.key(event.itemName());
+		Long suppressedAt = SUPPRESSED.get(key);
 		if (suppressedAt != null && now - suppressedAt < SUPPRESS_NANOS) {
 			return;
 		}
-		if (styled.text().equals(lastText) && now - lastNanos < DUPLICATE_WINDOW_NANOS) {
+		boolean same = event.message().equals(lastText);
+		if (same && now - lastNanos < DUPLICATE_WINDOW_NANOS || !same && key.equals(lastKey) && now - lastNanos < RETOLD_NANOS
+				&& isPickup(event.message()) != isPickup(lastText)) {
 			return;
 		}
-		lastText = styled.text();
+		lastText = event.message();
+		lastKey = key;
 		lastNanos = now;
 		play(event);
+	}
+
+	private static boolean isPickup(String line) {
+		return line.contains(" obtained ");
 	}
 
 	/** Notes what became of a line: for the report, and in the chat log if that is on. */
@@ -117,7 +141,12 @@ public final class DropPipeline {
 
 	/** Called every client tick: hands a finished Crystal Nucleus loot bundle to the Plinko board. */
 	public static void tick() {
-		watchKills(Minecraft.getInstance());
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.level != null && minecraft.level != lastLevel) {
+			lastLevel = minecraft.level;
+			SummoningEyes.INSTANCE.onNewWorld();
+		}
+		watchKills(minecraft);
 		NucleusLoot.tick();
 		List<NucleusReward> rewards = NucleusLoot.takeFinished();
 		if (rewards.isEmpty() || !RngConfig.get().enabled) {
@@ -161,10 +190,10 @@ public final class DropPipeline {
 		if (SummoningEyes.INSTANCE.onMessage(styled.text(), playerName(), System.currentTimeMillis())) {
 			return null;
 		}
-		DropEvent phoenix = PhoenixPet.found(styled, playerName());
-		if (phoenix != null) {
-			playTest(phoenix);
-			return phoenix;
+		DropEvent named = namesYou(styled);
+		if (named != null) {
+			playTest(named);
+			return named;
 		}
 		if (NucleusLoot.onMessage(styled)) {
 			return null;
@@ -253,6 +282,7 @@ public final class DropPipeline {
 	public static void reset() {
 		KILLS.clear();
 		killLevel = null;
+		lastLevel = null;
 	}
 
 	/** What the last rare mob's name tag looked like and how it ended, for {@code /rngfx report}. */

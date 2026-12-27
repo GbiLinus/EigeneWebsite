@@ -62,8 +62,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Item list for the item pictures; loads from the cache or downloads in the background.
 		SkyblockItemIndex.start();
 
-		// Drops are found in the line as the server sent it, before any mod (this one included) changes it for the chat.
-		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+		// Drops are found in the line as the server sent it, before any mod (this one included) changes it for the chat. And
+		// before any mod hides it: once one says no, nobody after it is asked, and many hide the Summoning Eye lines.
+		Identifier first = Identifier.fromNamespaceAndPath(MOD_ID, "first");
+		ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+		ClientReceiveMessageEvents.ALLOW_GAME.register(first, (message, overlay) -> {
 			if (overlay) {
 				dev.rngdropfx.profit.ProfitTrackers.onActionBar(message);
 				return true;

@@ -1,7 +1,6 @@
 package dev.rngdropfx.detect;
 
 import java.util.Locale;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -62,20 +61,6 @@ public final class DropDetector {
 
 	private static final Pattern VANQUISHER = Pattern.compile(
 			"\\bVanquisher\\b.*\\b(?:spawning|spawned|spawns|appeared|appears)\\b", Pattern.CASE_INSENSITIVE);
-
-	private static final String SEA_CREATURES = "Lord Jawbus|Thunder|Plhlegblast|Ragnarok|Fiery Scuttler|Great White Shark|"
-			+ "Phantom Fisher|Grim Reaper|Water Hydra|Sea Emperor|The Loch Emperor|Abyssal Miner|Reindrake|Titanoboa|Wiki Tiki|Yeti";
-
-	private static final Pattern SEA_CREATURE = Pattern.compile(
-			"\\b(?<item>" + SEA_CREATURES + ")\\b.*\\b(?:arrived|appeared|appears|emerged|emerges|surfaced|surfaces|rises|risen|spawned|has come|from the depths)\\b",
-			Pattern.CASE_INSENSITIVE);
-
-	private static final Pattern SEA_CREATURE_REVERSED = Pattern.compile(
-			"\\b(?:You have angered|You hooked|You fished up|You reeled in|you have disturbed)\\b.*\\b(?<item>" + SEA_CREATURES + ")\\b",
-			Pattern.CASE_INSENSITIVE);
-
-	private static final Set<String> TOP_SEA_CREATURES = Set.of(
-			"lord jawbus", "thunder", "plhlegblast", "ragnarok", "titanoboa", "wiki tiki", "the loch emperor");
 
 	private static final Pattern GOBLIN = Pattern.compile(
 			"\\b(?<item>Golden Goblin|Diamond Goblin)\\b.*\\b(?:spawned|appeared|appears|is nearby|has spawned)\\b",
@@ -389,17 +374,10 @@ public final class DropDetector {
 		if (matcher.find() && before(colon, matcher.start())) {
 			return spawn(styled, DropTier.CRAZY_RARE, DropCategory.CRIMSON_ISLE, "Vanquisher", matcher.start());
 		}
-		matcher = SEA_CREATURE.matcher(text);
-		if (!matcher.find() || !before(colon, matcher.start())) {
-			matcher = SEA_CREATURE_REVERSED.matcher(text);
-			if (!matcher.find() || !before(colon, matcher.start())) {
-				matcher = null;
-			}
-		}
-		if (matcher != null) {
-			String creature = matcher.group("item");
-			DropTier tier = TOP_SEA_CREATURES.contains(creature.toLowerCase(Locale.ROOT)) ? DropTier.PRAY_RNGESUS : DropTier.CRAZY_RARE;
-			return spawn(styled, tier, DropCategory.FISHING, creature, matcher.start("item"));
+		SeaCreatures.Catch creature = SeaCreatures.yours(text);
+		if (creature != null) {
+			DropTier tier = creature.top() ? DropTier.PRAY_RNGESUS : DropTier.CRAZY_RARE;
+			return spawn(styled, tier, DropCategory.FISHING, creature.name(), Math.max(0, creature.start()));
 		}
 		matcher = GOBLIN.matcher(text);
 		if (matcher.find() && before(colon, matcher.start())) {
