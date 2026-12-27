@@ -40,6 +40,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -763,17 +764,23 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Two pictures of the same moment, made in two ways: seen from far away they are one. */
+	/**
+	 * Two pictures of the same moment, made in two ways: seen from far away they are one. Only the player looks different in
+	 * them, and never fills half of the picture. So the half that fits best counts: two pictures of one moment are at most 2
+	 * apart there, those of two moments at least 6.
+	 */
 	private static void checkSameScene(Path one, Path other) {
 		int across = 16;
 		int down = 9;
 		double[] a = seenFromAfar(one, across, down);
 		double[] b = seenFromAfar(other, across, down);
-		double sum = 0.0;
+		double[] apart = new double[across * down];
 		for (int i = 0; i < a.length; i++) {
-			sum += Math.abs(a[i] - b[i]);
+			apart[i / 3] += Math.abs(a[i] - b[i]) / 3.0;
 		}
-		check(sum / a.length < 9.0, other.getFileName() + " shows something else than " + one.getFileName() + ": " + sum / a.length + " apart");
+		Arrays.sort(apart);
+		double half = apart[apart.length / 2];
+		check(half < 4.0, other.getFileName() + " shows something else than " + one.getFileName() + ": " + half + " apart");
 	}
 
 	private static double[] seenFromAfar(Path screenshot, int across, int down) {
