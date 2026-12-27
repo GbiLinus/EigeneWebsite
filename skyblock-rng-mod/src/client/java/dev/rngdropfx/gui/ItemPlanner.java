@@ -473,8 +473,9 @@ final class ItemPlanner extends Rows.Row {
 		if (!type && !tier.isEmpty()) {
 			sub.append("  ·  ").append(tier.charAt(0)).append(tier.substring(1).toLowerCase(Locale.ROOT).replace('_', ' '));
 		}
-		if (!plan.uuid.isEmpty()) {
-			sub.append("  ·  ").append(tr("rngdropfx.plan.from_item"));
+		String read = plan.uuid.isEmpty() ? "" : "  ·  " + tr("rngdropfx.plan.from_item");
+		if (font.width(sub + read) <= room) {
+			sub.append(read);
 		}
 		text(UiDraw.ellipsize(font, sub.toString(), room), textX, top + 24, Theme.TEXT_MUTED);
 
