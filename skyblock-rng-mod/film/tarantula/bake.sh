@@ -9,7 +9,7 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 java=$here/../../src/client/java/dev/rngdropfx/fx
 out=${1:-$here/out}
-fps=${FPS:-30} width=${WIDTH:-960} height=${HEIGHT:-540} takes=${TAKES:-8} rough=${ROUGH:-28}
+fps=${FPS:-30} width=${WIDTH:-960} height=${HEIGHT:-540} takes=${TAKES:-16} rough=${ROUGH:-28}
 python=${PYTHON:-python3}
 bin=${JAVA_HOME:+$JAVA_HOME/bin/}
 mkdir -p "$out/classes" "$out/pictures" "$here/../../src/main/resources/assets/rngdropfx/film"

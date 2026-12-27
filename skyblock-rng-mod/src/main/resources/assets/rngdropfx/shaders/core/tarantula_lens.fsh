@@ -41,7 +41,7 @@ void main() {
     // What gets less soft than the filter makes it stays as it is.
     float soft = smoothstep(0.9, 2.6, size * float(textureSize(Sampler1, 0).y));
     float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-    vec3 sum = texture(Sampler0, texCoord0).rgb;
+    vec3 sum = textureLod(Sampler0, texCoord0, 0.0).rgb;
     float weights = 1.0;
     // What is nearer and out of focus reaches over everything behind it, like a veil.
     vec3 veil = vec3(0.0);
@@ -53,7 +53,7 @@ void main() {
         if (soft > 0.0) {
             vec2 uv = texCoord0 + way * size;
             if (depth(uv) > own - 0.3) {
-                sum += texture(Sampler0, uv).rgb;
+                sum += textureLod(Sampler0, uv, 0.0).rgb;
                 weights += 1.0;
             }
         }
@@ -63,7 +63,7 @@ void main() {
             float other = blur(far);
             if (other > r * WIDEST) {
                 float share = WIDEST * WIDEST / (other * other);
-                veil += texture(Sampler0, uv).rgb * share;
+                veil += textureLod(Sampler0, uv, 0.0).rgb * share;
                 thick += share;
             }
         }
