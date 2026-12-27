@@ -569,7 +569,7 @@ final class PlinkoAnimation implements HudAnimation {
 		}
 		String text = multiplier(total);
 		float right = PANEL_WIDTH / 2.0F - 8.0F;
-		float room = 58.0F;
+		float room = 53.0F;
 		// The middle stays where it is, so the number grows to all sides.
 		float size = Math.min(1.7F, room / Math.max(1, font.width(text)));
 		float half = font.width(text) * size / 2.0F;
@@ -580,7 +580,7 @@ final class PlinkoAnimation implements HudAnimation {
 			Shapes.halo(graphics, x, y, half + 14.0F, FxMath.argb(0.5F * (1.0F - done / 1.4F) * visible, color));
 			Shapes.ring(graphics, x, y, 8.0F + 34.0F * FxMath.easeOutCubic(done / 1.4F), 1.0F, FxMath.argb(0.5F * (1.0F - done / 1.4F) * visible, color));
 		}
-		float grown = size * (1.0F + Math.min(punch, 5.0F / half));
+		float grown = size * (1.0F + Math.min(punch, 3.5F / half));
 		small(graphics, font, text, x, y - 4.0F * grown, grown, FxMath.argb(visible, FxMath.mix(color, 0xFFFFFF, Math.min(0.8F, 2.0F * punch))), 0.5F);
 		small(graphics, font, Component.translatable("rngdropfx.plinko.multiplier").getString(), right, 22.5F, 0.6F,
 				FxMath.argb(visible, Theme.hudThemed() ? Theme.TEXT_MUTED : 0xC8B8E0), 1.0F);

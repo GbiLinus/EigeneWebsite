@@ -138,7 +138,7 @@
   "rngdropfx.menu.option.plinko": "Nucleus Plinko",
   "rngdropfx.menu.option.plinko.tip": "Plinko board for the loot of a Crystal Nucleus run.",
   "rngdropfx.menu.option.plinko_multiplier": "Multipliers",
-  "rngdropfx.menu.option.plinko_multiplier.tip": "Every slot has a multiplier: 0.5x outside, then 2x, 5x and 25x, and 100x in the middle. The sum of the run counts up at the top right. Off: below the slots stands from which worth on a ball lands there.",
+  "rngdropfx.menu.option.plinko_multiplier.tip": "Every slot has a multiplier: 0.5x outside, then 2x, 5x and 25x, and 100x in the middle. The sum of the run counts up at the top right. Off: the slots show from which value on a ball lands there.",
   "rngdropfx.menu.option.plinko_jackpot": "Jackpot animation",
   "rngdropfx.menu.option.plinko_jackpot.tip": "A Quick Claw, Divan's Alloy or Jade Dye in the middle slot also plays a drop animation (or cutscene) afterwards.",
   "rngdropfx.menu.option.plinko_sounds": "Pin clicks",
