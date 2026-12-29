@@ -2707,6 +2707,10 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("scoreboard players set place hollows 1");
 		world.getServer().runCommand("scoreboard players display name place hollows \"Crystal Hollows\"");
 		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(4);
+		// Outside of Hypixel the mod does not look at the sidebar by itself.
+		context.runOnClient(dev.rngdropfx.detect.AreaDetector::update);
+		// Whatever is there on arrival is no drop.
 		waitMillis(context, 2_500L);
 		check(context.computeOnClient(client -> dev.rngdropfx.detect.AreaDetector.area()) == DropCategory.MINING, "the Crystal Hollows were not found in the sidebar");
 		giveScatha(world, 1);
@@ -2721,6 +2725,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("clear @a minecraft:player_head");
 		world.getServer().runCommand("scoreboard objectives remove hollows");
 		context.runOnClient(client -> {
+			dev.rngdropfx.detect.AreaDetector.reset();
 			AnimationManager.INSTANCE.clear();
 			RngConfig.get().durationMultiplier = 1.0F;
 		});
