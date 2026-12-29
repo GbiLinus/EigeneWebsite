@@ -2718,10 +2718,14 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 1, "a pet without a line in the chat was not found");
 		check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a pet without a line in the chat played nothing");
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		// The same pet told in two ways within five seconds is one drop, so the next one comes later.
+		waitMillis(context, 6_000L);
 		giveScatha(world, 2);
+		context.waitTicks(4);
 		world.getServer().runCommand("tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,\"extra\":[{\"text\":\"Scatha\",\"color\":\"white\",\"bold\":false}]}");
 		waitMillis(context, 4_000L);
 		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 2, "a pet that the chat told of was counted twice");
+		waitMillis(context, 2_000L);
 		world.getServer().runCommand("clear @a minecraft:player_head");
 		world.getServer().runCommand("scoreboard objectives remove hollows");
 		context.runOnClient(client -> {
