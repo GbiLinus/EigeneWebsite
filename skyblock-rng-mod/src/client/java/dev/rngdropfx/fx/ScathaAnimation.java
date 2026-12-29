@@ -46,9 +46,17 @@ final class ScathaAnimation implements HudAnimation {
 	private static final int BULLET = 8;
 	private static final int HEADSHOT = 9;
 	private static final int REVEAL = 10;
-	/** The film of a kill that left no pet: it starts with the held breath, ends with the burst head and shows no drop. */
+	/** The film of a kill that left no pet: it starts with the held breath, and the last shot misses. */
 	private static final float[] KILL_LENGTHS = {0.35F, 1.35F, 0.8F, 0.74F, 0.74F, 0.74F, 0.74F, 0.85F, 1.2F, 1.15F, 0.0F, 0.45F};
 	private static final float KILL_FADE = 0.25F;
+	/** It plays faster than the film of the pet. */
+	private static final float KILL_SPEED = 1.3F;
+	/** The bullet that misses ends in a crystal behind the Scatha, so many seconds after it passed the head. */
+	private static final float[] ASTRAY = {-3.2F, 1.3F, -17.2F};
+	private static final float PASSES = 0.12F;
+	/** Then the Scatha digs itself in: from here on, for so long. */
+	private static final float DIGS = 0.36F;
+	private static final float DIG_TIME = 0.42F;
 	/** In a shot: the trigger is pulled after this many seconds, and the bullet takes {@link #FLIGHT_TIME} to arrive. */
 	private static final float FIRE = 0.27F;
 	private static final float FLIGHT_TIME = 0.05F;
@@ -138,7 +146,7 @@ final class ScathaAnimation implements HudAnimation {
 	private final ScathaPet.Rarity rarity;
 	private final float speed;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final SceneClock clock;
 	/** The Scatha slows down with the bullet. */
 	private final TimeWarp crawl;
@@ -164,7 +172,7 @@ final class ScathaAnimation implements HudAnimation {
 		this(event, dropNumber, durationMultiplier, preview, false);
 	}
 
-	/** The headshot for a Scatha that left no pet. */
+	/** The missed shot for a Scatha that left no pet. */
 	static ScathaAnimation kill(float durationMultiplier) {
 		return new ScathaAnimation(ScathaPet.killed(), 0, durationMultiplier, false, true);
 	}
@@ -174,7 +182,7 @@ final class ScathaAnimation implements HudAnimation {
 		this.kill = kill;
 		this.dropNumber = dropNumber;
 		this.rarity = ScathaPet.rarity(event);
-		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
+		this.speed = (kill ? KILL_SPEED : 1.0F) / Math.max(0.5F, durationMultiplier);
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.SCATHA);
 		this.clock = new SceneClock(PARTS, kill ? KILL_LENGTHS : LENGTHS, REVEAL, kill ? 0.0F : 2.0F);
@@ -187,7 +195,7 @@ final class ScathaAnimation implements HudAnimation {
 			this.hit = SHOTS;
 		}
 		float bullet = clock.start(BULLET);
-		this.crawl = new TimeWarp(List.of(new TimeWarp.Segment(bullet, bullet + 20.0F, 0.08F, 0.3F, 0.0F)), clock.duration() + 1.0F);
+		this.crawl = new TimeWarp(List.of(new TimeWarp.Segment(bullet, kill ? clock.start(HEADSHOT) : bullet + 20.0F, 0.08F, 0.3F, 0.0F)), clock.duration() + 1.0F);
 		float at = impact(ScathaPet.HEAD);
 		float lurches = 0.0F;
 		for (int part = ScathaPet.TAIL; part > ScathaPet.HEAD; part--) {
@@ -210,6 +218,11 @@ final class ScathaAnimation implements HudAnimation {
 	/** Reads the sets of the film in the background. */
 	static void prepare() {
 		PlateShot.prepare(AnimationKind.SCATHA, SETS);
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override
@@ -354,6 +367,13 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		if (!headshot && clock.partAt(t) >= HEADSHOT) {
 			headshot = true;
+			if (kill) {
+				SoundScheduler.playNow(minecraft, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.5F, 0.7F);
+				SoundScheduler.playNow(minecraft, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7F, 0.9F);
+				SoundScheduler.playNow(minecraft, SoundEvents.SILVERFISH_AMBIENT, 0.5F, 1.0F);
+				SoundScheduler.playNow(minecraft, SoundEvents.GRAVEL_BREAK, 0.6F, 1.0F);
+				return;
+			}
 			SoundScheduler.playNow(minecraft, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8F, 1.0F);
 			SoundScheduler.playNow(minecraft, SoundEvents.PLAYER_ATTACK_CRIT, 0.9F, 1.0F);
 			SoundScheduler.playNow(minecraft, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2F, 0.8F);
@@ -404,7 +424,8 @@ final class ScathaAnimation implements HudAnimation {
 
 	/** The centre of a part at film time {@code t}, or where it was when it was shot off: x, y, z and its facing. */
 	private float[] part(int part, float t) {
-		float at = Math.min(t, impact(part));
+		boolean dodges = kill && part == ScathaPet.HEAD;
+		float at = dodges ? t : Math.min(t, impact(part));
 		float z = headZ(at) - part * GAP;
 		float x = pathX(z);
 		float y = HEAD / 2.0F + 0.03F + 0.06F * (float) Math.sin(3.1F * at + z * 2.0F);
@@ -425,7 +446,18 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		float ahead = z + 0.1F;
 		float facing = Camera3D.facing(x, z, pathX(ahead), ahead);
+		if (dodges && t > impact(part)) {
+			// Off to the side, and head first into the ground.
+			float since = t - impact(part);
+			x += 0.5F * FilmRig.smooth(since / 0.2F);
+			y += 0.3F * (float) Math.sin(Math.PI * Math.min(1.0F, since / 0.32F)) - 1.5F * buried(t) * buried(t);
+		}
 		return new float[] {x, y, z, facing};
+	}
+
+	/** How far the Scatha that got away is in the ground: 0 to 1. */
+	private float buried(float t) {
+		return kill ? FxMath.clamp01((t - impact(ScathaPet.HEAD) - DIGS) / DIG_TIME) : 0.0F;
 	}
 
 	/** The middle of a part's face, the side it turns towards you: where the scope aims and the bullet hits. */
@@ -547,6 +579,11 @@ final class ScathaAnimation implements HudAnimation {
 	/** Where the last bullet is: {@code u} of the way from the muzzle to the head's face. */
 	private float[] bullet(float u) {
 		float[] face = face(ScathaPet.HEAD, impact(ScathaPet.HEAD));
+		if (kill) {
+			// Past the head: the way to the crystal behind it, as far as the head is.
+			u *= (MUZZLE[2] - face[2]) / (MUZZLE[2] - ASTRAY[2]);
+			face = ASTRAY;
+		}
 		return new float[] {FilmRig.lerp(MUZZLE[0], face[0], u), FilmRig.lerp(MUZZLE[1], face[1], u), FilmRig.lerp(MUZZLE[2], face[2], u)};
 	}
 
@@ -645,8 +682,8 @@ final class ScathaAnimation implements HudAnimation {
 				float f = (s - BESIDE) / (clock.length(BULLET) - BESIDE);
 				zoom = FilmRig.lerp(1.04F, 1.12F, f);
 			} else if (part == HEADSHOT) {
-				zoom = 1.12F + 0.10F * (float) Math.exp(-Math.max(0.0F, burst) * 7.0F) + 0.02F * u;
-				trauma = burst < 0.0F ? 0.55F * (1.0F - s / HOLD) : FilmRig.trauma(burst, 1.0F, 0.6F);
+				zoom = kill ? 1.12F + 0.02F * u : 1.12F + 0.10F * (float) Math.exp(-Math.max(0.0F, burst) * 7.0F) + 0.02F * u;
+				trauma = kill ? 0.35F * (1.0F - FxMath.clamp01(s / 0.7F)) : burst < 0.0F ? 0.55F * (1.0F - s / HOLD) : FilmRig.trauma(burst, 1.0F, 0.6F);
 			} else {
 				zoom = FilmRig.lerp(1.14F, 1.05F, FilmRig.settle(clock.sinceReveal(t) / 2.6F));
 				trauma = FilmRig.trauma(clock.sinceReveal(t), 0.4F, 0.3F);
@@ -703,6 +740,8 @@ final class ScathaAnimation implements HudAnimation {
 				look.panX = 15.0F * frame.scale;
 				look.flare = 0.30F;
 				look.exposure = flash ? 0.9F * (1.0F - FxMath.clamp01(s / 0.12F)) : 0.0F;
+			} else if (kill) {
+				look.flare = 0.14F + 0.3F * (1.0F - FxMath.clamp01(s / 0.3F));
 			} else if (part == HEADSHOT) {
 				float[] face = face(ScathaPet.HEAD, t);
 				camera.project(face[0], face[1], face[2], p);
@@ -811,7 +850,7 @@ final class ScathaAnimation implements HudAnimation {
 			}
 			on(graphics);
 			for (int body = 0; body < ScathaPet.PARTS; body++) {
-				if (t >= gone(body)) {
+				if (t >= gone(body) || body == ScathaPet.HEAD && buried(t) > 0.5F) {
 					continue;
 				}
 				float[] at = part(body, t);
@@ -825,7 +864,7 @@ final class ScathaAnimation implements HudAnimation {
 
 		/** Film time at which a part flies apart: the head holds still for a moment first. */
 		private float gone(int body) {
-			return impact(body) + (body == ScathaPet.HEAD ? HOLD : 0.0F);
+			return body != ScathaPet.HEAD ? impact(body) : kill ? Float.MAX_VALUE : impact(body) + HOLD;
 		}
 
 		/** What it stirs up as it crawls. */
@@ -886,13 +925,24 @@ final class ScathaAnimation implements HudAnimation {
 			for (int body = 0; body < ScathaPet.PARTS; body++) {
 				if (t < gone(body)) {
 					float[] at = part(body, t);
-					if (camera.depth(at[0], at[1], at[2]) > camera.distance - 1.2F) {
+					if (camera.depth(at[0], at[1], at[2]) > camera.distance - 1.2F || body == ScathaPet.HEAD && buried(t) >= 1.0F) {
 						continue;
 					}
 					int index = body;
 					// A slow twist along the chain, so it does not look like a row of boxes.
 					float roll = 0.12F * (float) Math.sin(t * 2.4F + body * 0.9F);
-					pieces.add(new Piece(camera.depth(at[0], at[1], at[2]), () -> segment(graphics, index, at, roll)));
+					pieces.add(new Piece(camera.depth(at[0], at[1], at[2]), () -> {
+						boolean digs = index == ScathaPet.HEAD && buried(t) > 0.0F;
+						if (digs) {
+							// What is in the ground cannot be seen.
+							camera.project(at[0], 0.0F, at[2] + 0.3F, p);
+							graphics.enableScissor(-40, -40, 360, Math.round(p[1]));
+						}
+						segment(graphics, index, at, roll);
+						if (digs) {
+							graphics.disableScissor();
+						}
+					}));
 				}
 				float since = t - gone(body);
 				if (since >= 0.0F && (since < 3.0F || part >= REVEAL)) {
@@ -1053,7 +1103,11 @@ final class ScathaAnimation implements HudAnimation {
 		/** The bullet comes from beside the lens and shrinks towards the head: nearly still in the air. */
 		private void arrival(GuiGraphicsExtractor graphics) {
 			float f = (s - BESIDE) / (clock.length(BULLET) - BESIDE);
-			float way = FilmRig.lerp(0.878F, 0.995F, f * (0.6F + 0.4F * f));
+			arrival(graphics, FilmRig.lerp(0.878F, 0.995F, f * (0.6F + 0.4F * f)));
+		}
+
+		/** The bullet in the air, {@code way} of the way to the head's face. */
+		private void arrival(GuiGraphicsExtractor graphics, float way) {
 			float[] at = bullet(way);
 			camera.project(at[0], at[1], at[2], p);
 			float x = p[0];
@@ -1099,7 +1153,7 @@ final class ScathaAnimation implements HudAnimation {
 			}
 			on(graphics);
 			if (part < REVEAL) {
-				if (t < gone(ScathaPet.HEAD)) {
+				if (t < gone(ScathaPet.HEAD) && buried(t) < 0.35F) {
 					gaze(graphics);
 				}
 				if (SCOPED.equals(set)) {
@@ -1107,6 +1161,8 @@ final class ScathaAnimation implements HudAnimation {
 				}
 				if (part == BULLET) {
 					arrival(graphics);
+				} else if (part == HEADSHOT && kill) {
+					missed(graphics);
 				} else if (part == HEADSHOT) {
 					headBurst(graphics);
 				}
@@ -1281,6 +1337,45 @@ final class ScathaAnimation implements HudAnimation {
 			}
 		}
 
+		/** The shot that misses: past the head into a crystal behind it, and the Scatha is gone into the ground. */
+		private void missed(GuiGraphicsExtractor graphics) {
+			if (s < PASSES) {
+				float[] face = face(ScathaPet.HEAD, impact(ScathaPet.HEAD));
+				arrival(graphics, FilmRig.lerp(0.995F, (MUZZLE[2] - ASTRAY[2]) / (MUZZLE[2] - face[2]), s / PASSES));
+			} else {
+				float since = s - PASSES;
+				puffs(graphics, 720, 7, ASTRAY[0], ASTRAY[1], ASTRAY[2], since, 0.8F, 1.0F, DUST, 0x8C82AC);
+				splinters(graphics, 8600, 40, ASTRAY[0], ASTRAY[1], ASTRAY[2], 3, since, 4.0F, 0.20F);
+				for (int i = 0; i < 40; i++) {
+					int n = 9600 + i * 5;
+					float own = 0.2F + 0.4F * Shapes.hash(n);
+					if (since < own) {
+						double around = Math.PI * 2.0 * Shapes.hash(n + 1);
+						float force = 2.0F + 6.0F * Shapes.hash(n + 2);
+						spark(graphics, ASTRAY[0], ASTRAY[1], ASTRAY[2], (float) Math.cos(around) * force, (float) Math.sin(around) * force + 1.0F, 4.0F * Shapes.hash(n + 3),
+								since, own, 0xFFFFFF, i % 3 == 0 ? CYAN : FIRELIGHT);
+					}
+				}
+				float flash = 1.0F - FxMath.clamp01(since / 0.2F);
+				camera.project(ASTRAY[0], ASTRAY[1], ASTRAY[2], p);
+				Shapes.light(graphics, p[0], p[1], 2.4F * camera.zoom * p[2] * flash, FxMath.argb(0.8F * flash, 0xC8F0FF));
+			}
+			float digging = s - DIGS;
+			if (digging > 0.0F) {
+				float[] at = part(ScathaPet.HEAD, t);
+				puffs(graphics, 760, 11, at[0], 0.15F, at[2] + 0.45F, digging, 0.85F, 1.05F, 0xB4A8CC, 0x5C5478);
+				for (int i = 0; i < 46; i++) {
+					int n = 9900 + i * 5;
+					float born = DIG_TIME * Shapes.hash(n + 4);
+					float own = 0.35F + 0.35F * Shapes.hash(n);
+					if (digging > born && digging < born + own) {
+						spark(graphics, at[0] + 0.8F * (Shapes.hash(n + 1) - 0.5F), 0.05F, at[2] + 0.45F, 3.4F * (Shapes.hash(n + 2) - 0.5F), 1.6F + 2.6F * Shapes.hash(n + 3), 0.8F,
+								digging - born, own, 0xC8BCE4, 0x5A4C80);
+					}
+				}
+			}
+		}
+
 		/** The head: hit, still for a moment, then it bursts, and what was in it rises as a bright point. */
 		private void headBurst(GuiGraphicsExtractor graphics) {
 			float[] face = face(ScathaPet.HEAD, t);
@@ -1312,9 +1407,7 @@ final class ScathaAnimation implements HudAnimation {
 			float flash = 1.0F - FxMath.clamp01(burst / 0.22F);
 			Shapes.light(graphics, x, y, size * 2.1F * flash, FxMath.argb(0.8F * flash, 0xC8A8FF));
 			Shapes.light(graphics, x, y, size * 0.9F * flash, FxMath.argb(flash, 0xFFFFFF));
-			if (!kill) {
-				comet(graphics, x, y);
-			}
+			comet(graphics, x, y);
 		}
 
 		/** The pet shoots out of the cloud as a point of light and climbs to the middle of the picture. */
@@ -1370,15 +1463,16 @@ final class ScathaAnimation implements HudAnimation {
 			on.pop(graphics);
 		}
 
-		/** "HEADSHOT!", slammed over the burst. */
+		/** "HEADSHOT!", slammed over the burst; or that it went wrong, in cold white. */
 		private void headshotTitle(GuiGraphicsExtractor graphics) {
+			float burst = kill ? s - PASSES : this.burst;
 			if (burst < 0.0F) {
 				return;
 			}
-			String text = Component.translatable("rngdropfx.scatha.headshot").getString();
+			String text = Component.translatable(kill ? "rngdropfx.scatha.missed" : "rngdropfx.scatha.headshot").getString();
 			float slam = 1.0F - FxMath.clamp01(burst / 0.11F);
 			float pop = 2.7F + 1.6F * slam * slam + 0.10F * burst;
-			float seen = 1.0F - FxMath.clamp01((burst - 0.62F) / 0.2F);
+			float seen = 1.0F - FxMath.clamp01((burst - (kill ? 0.8F : 0.62F)) / 0.2F);
 			float textWidth = DropAnimation.textWidth(font, text, true) * pop;
 			float[] shake = FilmRig.shake(t, FilmRig.trauma(burst, 0.7F, 0.35F));
 			float x = 160.0F - textWidth / 2.0F + shake[0];
@@ -1389,10 +1483,10 @@ final class ScathaAnimation implements HudAnimation {
 				DropAnimation.drawChars(graphics, font, text, x - slip, y, pop, true, 0.55F * seen, 0.0F, t, (i, center) -> 0xFF2A3C, false);
 				DropAnimation.drawChars(graphics, font, text, x + slip, y, pop, true, 0.55F * seen, 0.0F, t, (i, center) -> 0x28D8FF, false);
 			}
-			DropAnimation.drawChars(graphics, font, text, x, y, pop, true, seen, 0.0F, t, (i, center) -> FxMath.mix(0xFFFFFF, 0xFF5048, FxMath.clamp01(burst * 2.4F)));
+			DropAnimation.drawChars(graphics, font, text, x, y, pop, true, seen, 0.0F, t, (i, center) -> FxMath.mix(0xFFFFFF, kill ? 0x9CB2E8 : 0xFF5048, FxMath.clamp01(burst * 2.4F)));
 			float line = FxMath.easeOutCubic(FxMath.clamp01((burst - 0.06F) / 0.2F));
-			Paint.sprite(graphics, STREAK, 160.0F, y + 9.0F * pop + 2.0F, textWidth * 1.25F * line, 2.4F, 0.0F, FxMath.argb(seen, 0xFF8A70), true);
-			String kind = (kill ? ScathaPet.NAME : ScathaPet.NAME + "  ·  " + rarity.label()).toUpperCase(Locale.ROOT);
+			Paint.sprite(graphics, STREAK, 160.0F, y + 9.0F * pop + 2.0F, textWidth * 1.25F * line, 2.4F, 0.0F, FxMath.argb(seen, kill ? 0x9CB2E8 : 0xFF8A70), true);
+			String kind = (kill ? Component.translatable("rngdropfx.scatha.no_pet").getString() : ScathaPet.NAME + "  ·  " + rarity.label()).toUpperCase(Locale.ROOT);
 			FilmDrop.credit(graphics, font, kind, 160.0F, y + 9.0F * pop + 6.0F, 0.55F, 2.5F, burst - 0.12F, 0xF0E8FF, seen);
 		}
 

@@ -601,6 +601,8 @@ public final class RngMenuScreen extends Screen {
 		rows.add(new Rows.Buttons(tr("rngdropfx.menu.all_hide_chat"), tr("rngdropfx.menu.all_hide_chat.tip"), List.of(
 				new Button(tr("rngdropfx.menu.all_on"), false, () -> setAll(c, false, true)),
 				new Button(tr("rngdropfx.menu.all_off"), false, () -> setAll(c, false, false)))));
+		String key = RngDropFxClient.fullscreenKeyName();
+		rows.add(new Rows.Note(key.isEmpty() ? tr("rngdropfx.menu.fullscreen_key.unbound") : tr("rngdropfx.menu.fullscreen_key", key)));
 		rows.add(new Rows.Note(tr("rngdropfx.menu.animations.note")));
 		return rows;
 	}

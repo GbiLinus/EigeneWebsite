@@ -44,7 +44,7 @@ final class Cutscene implements HudAnimation {
 	private CameraType previousCamera;
 	private final boolean preview;
 	/** Plays on a dark stage that covers the world, with a bigger item. */
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	/** How visible the footer (tier and drop number) is in the last frame; a film draws it itself. */
 	private float footerVisible;
 
@@ -76,6 +76,11 @@ final class Cutscene implements HudAnimation {
 
 	private float elapsed() {
 		return (SceneTime.nanos() - startNanos) / 1.0E9F;
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

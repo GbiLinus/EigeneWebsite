@@ -137,7 +137,7 @@ final class PlinkoAnimation implements HudAnimation {
 	private final List<Integer> pendingBursts = new ArrayList<>();
 	private final float speed;
 	/** The board fills the screen on a dark stage. */
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final long startNanos;
 	private final long seed;
 	private float endTime;
@@ -212,6 +212,11 @@ final class PlinkoAnimation implements HudAnimation {
 
 	private float time() {
 		return (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

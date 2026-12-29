@@ -54,7 +54,7 @@ final class DyeAnimation implements HudAnimation {
 	private final Dyes.Dye dye;
 	private final int dropNumber;
 	private final long startNanos;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	/** How the dye itself is drawn: its head (the default) or its flask. */
 	private final DyeLook look;
 	private final DyeTotem totem;
@@ -81,6 +81,11 @@ final class DyeAnimation implements HudAnimation {
 
 	private float elapsed() {
 		return (SceneTime.nanos() - startNanos) / 1.0E9F;
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

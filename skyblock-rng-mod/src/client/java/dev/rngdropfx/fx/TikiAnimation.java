@@ -99,7 +99,7 @@ final class TikiAnimation implements HudAnimation {
 	private final SceneClock clock;
 	private final float speed;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	/** The parts of the film: the first row, the finale (or -1), the reveal. */
 	private final int firstRow;
 	private final int finale;
@@ -183,6 +183,11 @@ final class TikiAnimation implements HudAnimation {
 
 	private static String fires(int row) {
 		return "tiki_fire" + (row + 1);
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

@@ -94,7 +94,7 @@ final class SlotMachineAnimation implements HudAnimation {
 	private final int dropNumber;
 	private final float speed;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final SceneClock clock;
 	private final List<Symbol> symbols = new ArrayList<>();
 	private final List<ItemStack> fallbacks = new ArrayList<>();
@@ -134,6 +134,11 @@ final class SlotMachineAnimation implements HudAnimation {
 			symbols.add(new Symbol(event.itemName(), () -> event.category().icon().copy()));
 		}
 		this.reels = new SlotReels(symbols.size(), target, SceneTime.nanos() ^ event.itemName().hashCode());
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

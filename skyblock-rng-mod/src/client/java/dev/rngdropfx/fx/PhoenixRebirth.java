@@ -60,7 +60,7 @@ final class PhoenixRebirth implements HudAnimation {
 	private final DropEvent event;
 	private final int dropNumber;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final SceneClock clock = new SceneClock(PARTS, LENGTHS, REVEAL, MIN_REVEAL);
 	private long startNanos = -1L;
 	/** From here on a hurried reveal runs faster; and when the film was skipped. */
@@ -85,6 +85,11 @@ final class PhoenixRebirth implements HudAnimation {
 	}
 
 	// ----- Running it -----
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
+	}
 
 	@Override
 	public AnimationKind kind() {

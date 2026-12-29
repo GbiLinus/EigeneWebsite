@@ -110,7 +110,7 @@ final class VoidgloomAnimation implements HudAnimation {
 	private final int dropNumber;
 	private final float speed;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final boolean great;
 	private final int reveal;
 	private final SceneClock clock;
@@ -267,6 +267,11 @@ final class VoidgloomAnimation implements HudAnimation {
 		float vy = 3.0F + 6.0F * Shapes.hash(seed * 5 + 3) + (height - 1.5F) * 1.2F;
 		float spin = (Shapes.hash(seed * 5 + 4) - 0.5F) * 16.0F;
 		chunks.add(new Chunk(u, v, BOSS_X + (Shapes.hash(seed * 5 + 6) - 0.5F) * 0.3F, height, side, vx, vy, vz, spin));
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

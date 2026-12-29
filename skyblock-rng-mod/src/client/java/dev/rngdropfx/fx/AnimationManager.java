@@ -245,7 +245,7 @@ public final class AnimationManager {
 		enqueue(AnimationKind.TARANTULA, () -> new TarantulaAnimation(event, dropNumber, false));
 	}
 
-	/** A Scatha is dead and left no pet: the headshot alone, if it is wanted. */
+	/** A Scatha is dead and left no pet: the short film of the missed shot, if it is wanted. */
 	public void onScathaKill() {
 		RngConfig settings = RngConfig.get();
 		if (settings.scathaKill && !settings.isAntiDowntime(DropCategory.MINING)) {
@@ -253,7 +253,7 @@ public final class AnimationManager {
 		}
 	}
 
-	/** Queues the headshot without a pet, whatever the settings say. */
+	/** Queues the missed shot, whatever the settings say. */
 	public void triggerScathaKill() {
 		enqueue(AnimationKind.SCATHA, () -> ScathaAnimation.kill(RngConfig.get().durationMultiplierValue()));
 	}
@@ -462,6 +462,22 @@ public final class AnimationManager {
 	/** True while a scene runs (anything but the small banner): HUD panels step aside so they do not cover it. */
 	public boolean playsScene() {
 		return current != null && current.kind() != AnimationKind.BANNER;
+	}
+
+	/**
+	 * The key for the size of the films: from the whole screen to a small window above the game and back, for every scene
+	 * and at once for the one that plays. The banner is no scene and keeps its size.
+	 *
+	 * @return true if scenes fill the screen now
+	 */
+	public boolean toggleFullscreen() {
+		RngConfig config = RngConfig.get();
+		boolean on = config.toggleFullscreen(playsScene() ? current.kind() : null);
+		RngConfig.save();
+		if (playsScene()) {
+			current.setFullscreen(on);
+		}
+		return on;
 	}
 
 	/** Kind of the running animation, or null. */

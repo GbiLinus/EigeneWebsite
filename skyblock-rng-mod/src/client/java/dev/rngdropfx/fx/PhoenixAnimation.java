@@ -54,7 +54,7 @@ final class PhoenixAnimation implements HudAnimation {
 	private final float speed;
 	private final boolean preview;
 	/** True: the screen goes fully black. False: the world stays faintly visible behind. */
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private long startNanos = -1L;
 	private SoundScheduler sounds;
 	private ItemStack fallback;
@@ -80,6 +80,11 @@ final class PhoenixAnimation implements HudAnimation {
 	/** Reads its sheets in the background; the long film needs none. */
 	static void prepare() {
 		Atlas.prepare("phoenix", "fire", "reborn");
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

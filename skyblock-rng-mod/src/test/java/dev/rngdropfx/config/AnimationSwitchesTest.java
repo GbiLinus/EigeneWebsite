@@ -82,4 +82,22 @@ class AnimationSwitchesTest {
 		assertFalse(fresh.get("BANNER"));
 		assertTrue(fresh.get("CUTSCENE"));
 	}
+
+	@Test
+	void theKeyTurnsEverySceneButNotTheBanner() {
+		RngConfig config = new RngConfig();
+		// Some are big by default: the first press makes all of them small.
+		assertFalse(config.toggleFullscreen(null));
+		for (AnimationKind kind : AnimationKind.values()) {
+			assertFalse(config.isFullscreen(kind));
+		}
+		assertTrue(config.toggleFullscreen(null));
+		for (AnimationKind kind : AnimationKind.values()) {
+			assertEquals(kind != AnimationKind.BANNER, config.isFullscreen(kind));
+		}
+		// The scene that plays decides, whatever the others are.
+		config.setFullscreen(AnimationKind.PLINKO, false);
+		assertTrue(config.toggleFullscreen(AnimationKind.PLINKO));
+		assertTrue(config.isFullscreen(AnimationKind.PLINKO));
+	}
 }

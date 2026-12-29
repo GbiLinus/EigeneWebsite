@@ -36,6 +36,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static boolean openHudEditor;
 	private static KeyMapping hudEditorKey;
 	private static KeyMapping hudToggleKey;
+	private static KeyMapping fullscreenKey;
 	private static String openMenuTab;
 	private static KeyMapping skipKey;
 	private static KeyMapping clipKey;
@@ -137,6 +138,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		hudEditorKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_editor", GLFW.GLFW_KEY_UNKNOWN, category));
 		// Switches the whole own HUD on or off; no key by default.
 		hudToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
+		// Films on the whole screen or in a small window; works while one plays.
+		fullscreenKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.fullscreen", GLFW.GLFW_KEY_F9, category));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.DON, dev.rngdropfx.tools.DonExpresso.INSTANCE::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "forge"),
@@ -255,6 +258,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 		return hudToggleKey.getTranslatedKeyMessage().getString();
 	}
 
+	/** Name of the key that changes the size of the films; empty if it is not bound. */
+	public static String fullscreenKeyName() {
+		return fullscreenKey == null || fullscreenKey.isUnbound() ? "" : fullscreenKey.getTranslatedKeyMessage().getString();
+	}
+
 	/** Switches the whole own HUD on or off and saves; with {@code say}, it says so above the hotbar. */
 	public static void toggleCustomHud(Minecraft minecraft, boolean say) {
 		RngConfig config = RngConfig.get();
@@ -327,6 +335,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 			}
 			while (hudToggleKey != null && hudToggleKey.consumeClick()) {
 				toggleCustomHud(minecraft, true);
+			}
+			while (fullscreenKey != null && fullscreenKey.consumeClick()) {
+				boolean big = dev.rngdropfx.fx.AnimationManager.INSTANCE.toggleFullscreen();
+				minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
+						big ? "rngdropfx.hud.films_big" : "rngdropfx.hud.films_small"), false);
 			}
 			while (donKey != null && donKey.consumeClick()) {
 				if (minecraft.player != null) {

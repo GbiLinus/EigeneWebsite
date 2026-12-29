@@ -123,7 +123,7 @@ final class RevenantAnimation implements HudAnimation {
 	private final boolean good;
 	private final float speed;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final SceneClock clock;
 	private final int drop;
 	private final int impact;
@@ -164,6 +164,11 @@ final class RevenantAnimation implements HudAnimation {
 	/** Reads the sets of the film in the background. */
 	static void prepare() {
 		PlateShot.prepare(AnimationKind.REVENANT, SETS);
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

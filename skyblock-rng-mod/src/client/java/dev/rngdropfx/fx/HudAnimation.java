@@ -14,6 +14,10 @@ interface HudAnimation {
 	/** Which animation this is; decides its fullscreen and hide-chat switches. */
 	AnimationKind kind();
 
+	/** Changes between the whole screen and the small window while it plays. */
+	default void setFullscreen(boolean on) {
+	}
+
 	/** Called every client tick while the animation runs. */
 	void tick(Minecraft minecraft);
 

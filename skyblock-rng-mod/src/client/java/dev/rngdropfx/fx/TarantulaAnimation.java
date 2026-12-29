@@ -52,7 +52,7 @@ final class TarantulaAnimation implements HudAnimation {
 	private final DropEvent event;
 	private final int dropNumber;
 	private final boolean preview;
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private final boolean great;
 	private final TarantulaStory.Glow glow;
 	private final SceneClock clock = new SceneClock(PARTS, lengths(), REVEAL, MIN_REVEAL);
@@ -91,6 +91,11 @@ final class TarantulaAnimation implements HudAnimation {
 	}
 
 	// ----- Running it -----
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
+	}
 
 	@Override
 	public AnimationKind kind() {

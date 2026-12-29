@@ -82,7 +82,7 @@ final class MovieCutscene implements HudAnimation {
 	private CameraType previousCamera;
 	private final boolean preview;
 	/** The film plays on a dark stage that covers the world. */
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private int lastHurtTime;
 	private int lastCard = -1;
 	private int lastCount;
@@ -127,6 +127,12 @@ final class MovieCutscene implements HudAnimation {
 	}
 
 	// ----- Life cycle -----
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
+		scene.setFullscreen(on);
+	}
 
 	@Override
 	public AnimationKind kind() {

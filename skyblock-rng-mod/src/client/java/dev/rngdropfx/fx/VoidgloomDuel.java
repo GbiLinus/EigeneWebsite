@@ -92,7 +92,7 @@ abstract class VoidgloomDuel implements HudAnimation {
 	final int dropNumber;
 	final float speed;
 	final boolean preview;
-	final boolean fullscreen;
+	boolean fullscreen;
 	final boolean great;
 	final int reveal;
 	final SceneClock clock;
@@ -194,6 +194,11 @@ abstract class VoidgloomDuel implements HudAnimation {
 			}
 		}
 		return film;
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

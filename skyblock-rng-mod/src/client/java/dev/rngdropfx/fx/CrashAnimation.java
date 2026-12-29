@@ -74,7 +74,7 @@ final class CrashAnimation implements HudAnimation {
 	private final float speed;
 	private final boolean preview;
 	/** The panel fills the screen on a dark stage. */
-	private final boolean fullscreen;
+	private boolean fullscreen;
 	private Loot best;
 	private long startNanos = -1L;
 	private SoundScheduler sounds;
@@ -125,6 +125,11 @@ final class CrashAnimation implements HudAnimation {
 
 	private float time() {
 		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
+	}
+
+	@Override
+	public void setFullscreen(boolean on) {
+		fullscreen = on;
 	}
 
 	@Override

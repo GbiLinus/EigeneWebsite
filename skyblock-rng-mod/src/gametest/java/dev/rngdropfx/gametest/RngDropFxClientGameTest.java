@@ -2672,7 +2672,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		world.getConnection().waitForClientboundPackets();
 	}
 
-	/** Every Scatha you kill gets the short headshot, a Stoneworm nothing; and a pet without a line in the chat is found. */
+	/** Every Scatha you kill gets the short missed shot, a Stoneworm nothing; and a pet without a line in the chat is found. */
 	private static void scathaKills(ClientGameTestContext context, TestSingleplayerContext world) {
 		worm(context, world, "[Lv175] Stoneworm 5/5❤", "[Lv175] Stoneworm 1/5❤");
 		waitMillis(context, 4_000L);
@@ -2684,7 +2684,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				&& !context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()); ) {
 			context.waitTicks(2);
 		}
-		check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no headshot for the killed Scatha");
+		check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no missed shot for the killed Scatha");
 		String[] parts = {"AIM", "BULLET", "HEADSHOT", "OUTRO"};
 		waitForShot(context, parts, "AIM");
 		context.waitTicks(20);
@@ -2693,13 +2693,33 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		checkNotBlack(context.takeScreenshot("rngdropfx-68b-scatha-kill-bullet"));
 		waitForShot(context, parts, "HEADSHOT");
-		context.waitTicks(24);
-		checkNotBlack(context.takeScreenshot("rngdropfx-68c-scatha-kill-headshot"));
+		for (int i = 0; i < 5; i++) {
+			context.waitTicks(i == 0 ? 3 : 9);
+			checkNotBlack(context.takeScreenshot("rngdropfx-68c-scatha-kill-missed-" + i));
+		}
 		for (int i = 0; i < 300 && context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()); i++) {
 			context.waitTicks(2);
 		}
-		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()), "the short headshot did not end");
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()), "the missed shot did not end");
 		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before, "a killed Scatha was counted as a drop");
+
+		// The key changes the size of all films, also of the one that plays.
+		context.runOnClient(client -> AnimationManager.INSTANCE.triggerScathaKill());
+		waitForShot(context, parts, "AIM");
+		boolean big = context.computeOnClient(client -> RngConfig.get().isFullscreen(AnimationKind.SCATHA));
+		for (int press = 0; press < 2; press++) {
+			context.getInput().pressKey(GLFW.GLFW_KEY_F9);
+			context.waitTicks(6);
+			boolean now = press == 1 ? big : !big;
+			check(context.computeOnClient(client -> RngConfig.get().isFullscreen(AnimationKind.SCATHA) == now
+					&& RngConfig.get().isFullscreen(AnimationKind.CRASH) == now && !RngConfig.get().isFullscreen(AnimationKind.BANNER)),
+					"the key did not change the size of the films");
+			context.takeScreenshot("rngdropfx-68d-film-size-" + (now ? "big" : "small"));
+		}
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig.get().fullscreen.clear();
+		});
 
 		// A pet nobody told of, in the Crystal Hollows; one that the chat told of plays once.
 		world.getServer().runCommand("scoreboard objectives add hollows dummy \"SKYBLOCK\"");

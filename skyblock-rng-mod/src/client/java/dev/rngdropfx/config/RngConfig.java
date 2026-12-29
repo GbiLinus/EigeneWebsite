@@ -219,7 +219,7 @@ public final class RngConfig {
 
 	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
 	public boolean scatha = true;
-	/** The headshot alone, a few seconds, for every Scatha you kill that leaves no pet. */
+	/** A last shot that misses, a few seconds, for every Scatha you kill that leaves no pet. */
 	public boolean scathaKill = true;
 
 	/** Wiki Tiki drops: a tower of Tiki masks, played to a phonk beat; the drop decides how high you climb. */
@@ -652,6 +652,25 @@ public final class RngConfig {
 	public boolean isFullscreen(AnimationKind kind) {
 		Boolean value = fullscreen == null ? null : fullscreen.get(kind.id());
 		return value == null ? kind.defaultFullscreen() : value;
+	}
+
+	/**
+	 * Turns every scene (not the banner) to the other size.
+	 *
+	 * @param playing the scene that plays now and decides which size that is, or null: then small if any is big
+	 * @return true if they fill the screen now
+	 */
+	public boolean toggleFullscreen(AnimationKind playing) {
+		boolean big = playing != null && isFullscreen(playing);
+		for (AnimationKind kind : AnimationKind.values()) {
+			big |= playing == null && kind != AnimationKind.BANNER && isFullscreen(kind);
+		}
+		for (AnimationKind kind : AnimationKind.values()) {
+			if (kind != AnimationKind.BANNER) {
+				setFullscreen(kind, !big);
+			}
+		}
+		return !big;
 	}
 
 	public void setFullscreen(AnimationKind kind, boolean value) {
