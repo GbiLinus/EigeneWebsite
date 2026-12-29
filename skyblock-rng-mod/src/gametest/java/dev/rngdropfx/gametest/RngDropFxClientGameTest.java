@@ -1370,6 +1370,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(10);
 
+		scathaKills(context, world);
+
 		// The Scatha pet, from the real chat line (white: the Common pet, the only one the Scatha drops), is sniped part by part
 		// and ends in a headshot. Like the Voidgloom film it runs at a third of its speed under software rendering.
 		context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
@@ -2652,6 +2654,83 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		while (System.currentTimeMillis() < end) {
 			context.waitTicks(2);
 		}
+	}
+
+	private static final String WORM = "tellraw @a {\"text\":\"You hear the sound of something approaching...\",\"color\":\"gray\",\"italic\":true}";
+
+	private static void worm(ClientGameTestContext context, TestSingleplayerContext world, String full, String hurt) {
+		world.getServer().runCommand(WORM);
+		world.getServer().runCommand("execute at @p run summon minecraft:armor_stand ~4 ~ ~4 {Tags:[\"worm\"],Invisible:1b,NoGravity:1b,CustomNameVisible:1b,"
+				+ "CustomName:\"" + full + "\"}");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 1_500L);
+		world.getServer().runCommand("data merge entity @e[type=minecraft:armor_stand,tag=worm,limit=1] {CustomName:\"" + hurt + "\"}");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 1_000L);
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()), "an animation plays while the worm is alive");
+		world.getServer().runCommand("kill @e[type=minecraft:armor_stand,tag=worm]");
+		world.getConnection().waitForClientboundPackets();
+	}
+
+	/** Every Scatha you kill gets the short headshot, a Stoneworm nothing; and a pet without a line in the chat is found. */
+	private static void scathaKills(ClientGameTestContext context, TestSingleplayerContext world) {
+		worm(context, world, "[Lv175] Stoneworm 5/5❤", "[Lv175] Stoneworm 1/5❤");
+		waitMillis(context, 4_000L);
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()), "a Stoneworm played an animation");
+		int before = context.computeOnClient(client -> DropStats.sessionTotal());
+		context.runOnClient(client -> RngConfig.get().durationMultiplier = 3.0F);
+		worm(context, world, "[Lv181] Scatha 10/10❤", "[Lv181] Scatha 1/10❤");
+		for (long end = System.currentTimeMillis() + 10_000L; System.currentTimeMillis() < end
+				&& !context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()); ) {
+			context.waitTicks(2);
+		}
+		check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "no headshot for the killed Scatha");
+		String[] parts = {"AIM", "BULLET", "HEADSHOT", "OUTRO"};
+		waitForShot(context, parts, "AIM");
+		context.waitTicks(20);
+		checkNotBlack(context.takeScreenshot("rngdropfx-68a-scatha-kill-aim"));
+		waitForShot(context, parts, "BULLET");
+		context.waitTicks(10);
+		checkNotBlack(context.takeScreenshot("rngdropfx-68b-scatha-kill-bullet"));
+		waitForShot(context, parts, "HEADSHOT");
+		context.waitTicks(24);
+		checkNotBlack(context.takeScreenshot("rngdropfx-68c-scatha-kill-headshot"));
+		for (int i = 0; i < 300 && context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()); i++) {
+			context.waitTicks(2);
+		}
+		check(!context.computeOnClient(client -> AnimationManager.INSTANCE.isPlaying()), "the short headshot did not end");
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before, "a killed Scatha was counted as a drop");
+
+		// A pet nobody told of, in the Crystal Hollows; one that the chat told of plays once.
+		world.getServer().runCommand("scoreboard objectives add hollows dummy \"SKYBLOCK\"");
+		world.getServer().runCommand("scoreboard objectives setdisplay sidebar hollows");
+		world.getServer().runCommand("scoreboard players set place hollows 1");
+		world.getServer().runCommand("scoreboard players display name place hollows \"Crystal Hollows\"");
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2_500L);
+		check(context.computeOnClient(client -> dev.rngdropfx.detect.AreaDetector.area()) == DropCategory.MINING, "the Crystal Hollows were not found in the sidebar");
+		giveScatha(world, 1);
+		waitMillis(context, 4_000L);
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 1, "a pet without a line in the chat was not found");
+		check("ScathaAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a pet without a line in the chat played nothing");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		giveScatha(world, 2);
+		world.getServer().runCommand("tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,\"extra\":[{\"text\":\"Scatha\",\"color\":\"white\",\"bold\":false}]}");
+		waitMillis(context, 4_000L);
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 2, "a pet that the chat told of was counted twice");
+		world.getServer().runCommand("clear @a minecraft:player_head");
+		world.getServer().runCommand("scoreboard objectives remove hollows");
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig.get().durationMultiplier = 1.0F;
+		});
+		context.waitTicks(30);
+	}
+
+	private static void giveScatha(TestSingleplayerContext world, int number) {
+		world.getServer().runCommand("give @a minecraft:player_head[minecraft:custom_name={\"text\":\"[Lvl 1] \",\"color\":\"gray\",\"italic\":false,"
+				+ "\"extra\":[{\"text\":\"Scatha\",\"color\":\"white\"}]},minecraft:custom_data={id:\"PET\",uuid:\"scatha-" + number + "\"}]");
+		world.getConnection().waitForClientboundPackets();
 	}
 
 	private static final String DRAGON_PET_DROP = "tellraw @a {\"text\":\"PET DROP! \",\"color\":\"gold\",\"bold\":true,"

@@ -46,6 +46,9 @@ final class ScathaAnimation implements HudAnimation {
 	private static final int BULLET = 8;
 	private static final int HEADSHOT = 9;
 	private static final int REVEAL = 10;
+	/** The film of a kill that left no pet: it starts with the held breath, ends with the burst head and shows no drop. */
+	private static final float[] KILL_LENGTHS = {0.35F, 1.35F, 0.8F, 0.74F, 0.74F, 0.74F, 0.74F, 0.85F, 1.2F, 1.15F, 0.0F, 0.45F};
+	private static final float KILL_FADE = 0.25F;
 	/** In a shot: the trigger is pulled after this many seconds, and the bullet takes {@link #FLIGHT_TIME} to arrive. */
 	private static final float FIRE = 0.27F;
 	private static final float FLIGHT_TIME = 0.05F;
@@ -128,6 +131,9 @@ final class ScathaAnimation implements HudAnimation {
 	}
 
 	private final DropEvent event;
+	/** Without a pet, see {@link #KILL_LENGTHS}; it starts so many seconds into the film. */
+	private final boolean kill;
+	private final float from;
 	private final int dropNumber;
 	private final ScathaPet.Rarity rarity;
 	private final float speed;
@@ -155,13 +161,31 @@ final class ScathaAnimation implements HudAnimation {
 	private boolean revealed;
 
 	ScathaAnimation(DropEvent event, int dropNumber, float durationMultiplier, boolean preview) {
+		this(event, dropNumber, durationMultiplier, preview, false);
+	}
+
+	/** The headshot for a Scatha that left no pet. */
+	static ScathaAnimation kill(float durationMultiplier) {
+		return new ScathaAnimation(ScathaPet.killed(), 0, durationMultiplier, false, true);
+	}
+
+	private ScathaAnimation(DropEvent event, int dropNumber, float durationMultiplier, boolean preview, boolean kill) {
 		this.event = event;
+		this.kill = kill;
 		this.dropNumber = dropNumber;
 		this.rarity = ScathaPet.rarity(event);
 		this.speed = 1.0F / Math.max(0.5F, durationMultiplier);
 		this.preview = preview;
 		this.fullscreen = RngConfig.get().isFullscreen(AnimationKind.SCATHA);
-		this.clock = new SceneClock(PARTS, LENGTHS, REVEAL, 2.0F);
+		this.clock = new SceneClock(PARTS, kill ? KILL_LENGTHS : LENGTHS, REVEAL, kill ? 0.0F : 2.0F);
+		this.from = kill ? clock.start(AIM) : 0.0F;
+		if (kill) {
+			// The body is gone already, and so are its sounds.
+			this.squelches = 3;
+			this.scoped = true;
+			this.fired = SHOTS;
+			this.hit = SHOTS;
+		}
 		float bullet = clock.start(BULLET);
 		this.crawl = new TimeWarp(List.of(new TimeWarp.Segment(bullet, bullet + 20.0F, 0.08F, 0.3F, 0.0F)), clock.duration() + 1.0F);
 		float at = impact(ScathaPet.HEAD);
@@ -171,6 +195,10 @@ final class ScathaAnimation implements HudAnimation {
 		}
 		this.start = HIT_Z - CRAWL * crawl.story(at) - lurches;
 		int seed = dropNumber * 7919 + event.itemName().hashCode();
+		// The film cannot know of the Bran, so it promises none.
+		while (kill && ScathaPet.branDrops(seed)) {
+			seed++;
+		}
 		for (int part = 0; part < ScathaPet.PARTS; part++) {
 			loot.add(ScathaPet.loot(part, seed));
 			chunks.add(makeChunks(part, part == ScathaPet.HEAD ? 46 : 16, seed + part * 101));
@@ -190,7 +218,7 @@ final class ScathaAnimation implements HudAnimation {
 	}
 
 	private float time() {
-		return startNanos < 0L ? 0.0F : (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
+		return startNanos < 0L ? from : from + (SceneTime.nanos() - startNanos) / 1.0E9F * speed;
 	}
 
 	@Override
@@ -235,7 +263,7 @@ final class ScathaAnimation implements HudAnimation {
 
 	@Override
 	public float progress() {
-		return clock.progress(time());
+		return FxMath.clamp01((time() - from) / Math.max(0.01F, clock.duration() - from));
 	}
 
 	@Override
@@ -244,7 +272,7 @@ final class ScathaAnimation implements HudAnimation {
 		if (startNanos < 0L || clock.isDone(t)) {
 			return;
 		}
-		float cover = clock.cover(t);
+		float cover = kill ? Math.min(clock.cover(t), FxMath.clamp01((t - from) / KILL_FADE)) : clock.cover(t);
 		if (cover <= 0.01F) {
 			return;
 		}
@@ -332,7 +360,7 @@ final class ScathaAnimation implements HudAnimation {
 			SoundScheduler.playNow(minecraft, SoundEvents.SILVERFISH_DEATH, 0.5F, 1.0F);
 			SoundScheduler.playNow(minecraft, SoundEvents.GENERIC_EXPLODE.value(), 1.4F, 0.5F);
 		}
-		if (!revealed && clock.sinceReveal(t) >= 0.0F) {
+		if (!kill && !revealed && clock.sinceReveal(t) >= 0.0F) {
 			revealed = true;
 			SoundScheduler.playTotemReveal(minecraft);
 		}
@@ -536,7 +564,7 @@ final class ScathaAnimation implements HudAnimation {
 		Shot(Font font, SceneFrame frame, float t, boolean plain, Skin skin) {
 			super(font, frame, t, plain);
 			this.skin = skin;
-			this.part = Math.min(clock.partAt(t), REVEAL + 1);
+			this.part = kill ? killPart(t) : Math.min(clock.partAt(t), REVEAL + 1);
 			this.s = clock.since(part, t);
 			this.u = clock.local(part, t);
 			this.burst = t - impact(ScathaPet.HEAD) - HOLD;
@@ -545,6 +573,11 @@ final class ScathaAnimation implements HudAnimation {
 			light();
 			this.prize = new FilmDrop(event, dropNumber, fallback, font, clock, t, true, 0.0F, ACCENT, "SCATHA", 0xE4D8FF);
 			cameraman();
+		}
+
+		/** Without a drop the last picture stays while it fades, also when it was skipped before the shot. */
+		private int killPart(float t) {
+			return t >= clock.start(HEADSHOT) ? HEADSHOT : t >= clock.start(BULLET) ? BULLET : AIM;
 		}
 
 		/** The crystals shine on the Scatha as they do on the painted set. */
@@ -1279,7 +1312,9 @@ final class ScathaAnimation implements HudAnimation {
 			float flash = 1.0F - FxMath.clamp01(burst / 0.22F);
 			Shapes.light(graphics, x, y, size * 2.1F * flash, FxMath.argb(0.8F * flash, 0xC8A8FF));
 			Shapes.light(graphics, x, y, size * 0.9F * flash, FxMath.argb(flash, 0xFFFFFF));
-			comet(graphics, x, y);
+			if (!kill) {
+				comet(graphics, x, y);
+			}
 		}
 
 		/** The pet shoots out of the cloud as a point of light and climbs to the middle of the picture. */
@@ -1357,7 +1392,7 @@ final class ScathaAnimation implements HudAnimation {
 			DropAnimation.drawChars(graphics, font, text, x, y, pop, true, seen, 0.0F, t, (i, center) -> FxMath.mix(0xFFFFFF, 0xFF5048, FxMath.clamp01(burst * 2.4F)));
 			float line = FxMath.easeOutCubic(FxMath.clamp01((burst - 0.06F) / 0.2F));
 			Paint.sprite(graphics, STREAK, 160.0F, y + 9.0F * pop + 2.0F, textWidth * 1.25F * line, 2.4F, 0.0F, FxMath.argb(seen, 0xFF8A70), true);
-			String kind = (ScathaPet.NAME + "  ·  " + rarity.label()).toUpperCase(Locale.ROOT);
+			String kind = (kill ? ScathaPet.NAME : ScathaPet.NAME + "  ·  " + rarity.label()).toUpperCase(Locale.ROOT);
 			FilmDrop.credit(graphics, font, kind, 160.0F, y + 9.0F * pop + 6.0F, 0.55F, 2.5F, burst - 0.12F, 0xF0E8FF, seen);
 		}
 

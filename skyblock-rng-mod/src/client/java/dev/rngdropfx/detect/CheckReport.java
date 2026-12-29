@@ -127,6 +127,12 @@ public final class CheckReport {
 		}
 		parts.put("Last rare mob", DropPipeline.killReport());
 		parts.put("Last dragon", DragonLootWatch.INSTANCE.report(System.currentTimeMillis()));
+		List<String> pets = new ArrayList<>(PetWatch.INSTANCE.report());
+		dev.rngdropfx.config.RngConfig config = dev.rngdropfx.config.RngConfig.get();
+		pets.add("Mod on: " + config.enabled + ", pets on: " + config.isCategoryEnabled(DropCategory.PETS) + ", Scatha film: " + config.scatha
+				+ ", for every kill: " + config.scathaKill + ", Anti Downtime for pets: " + config.isAntiDowntime(DropCategory.PETS) + ", for mining: "
+				+ config.isAntiDowntime(DropCategory.MINING) + ", from tier: " + config.minTierValue() + ", ignored: " + config.ignoredItems);
+		parts.put("Last pets", pets);
 		parts.put("Films", FilmStage.report());
 		// The files a mod brings along count as a pack too; those are in the list of mods.
 		String packs = minecraft.getResourcePackRepository().getSelectedIds().stream().filter(id -> !FabricLoader.getInstance().isModLoaded(id))

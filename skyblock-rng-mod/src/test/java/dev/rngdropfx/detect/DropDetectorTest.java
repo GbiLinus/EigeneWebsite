@@ -320,4 +320,21 @@ class DropDetectorTest {
 		assertNull(DropTier.parse("nonsense", null));
 		assertEquals(DropCategory.SLAYER_VOIDGLOOM, DropCategory.parse("slayer_voidgloom", null));
 	}
+
+	@Test
+	void noMinimumTierHidesAPet() {
+		RngConfig config = RngConfig.get();
+		String before = config.minTier;
+		config.minTier = "RNGESUS_INCARNATE";
+		try {
+			DropEvent scatha = detect(S + "6" + S + "lPET DROP! " + S + "r" + S + "fScatha " + S + "r" + S + "b(+284% ✯ Magic Find)");
+			assertNotNull(scatha);
+			// Common and white, but still a drop of less than 1 %.
+			assertEquals(DropTier.VERY_RARE, scatha.tier());
+			assertNotNull(detect("PET DROP! Some Pet"));
+			assertNull(detect("RARE DROP! Foul Flesh"));
+		} finally {
+			config.minTier = before;
+		}
+	}
 }

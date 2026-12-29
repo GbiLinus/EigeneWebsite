@@ -160,4 +160,26 @@ class KillWatchTest {
 		watch.clear();
 		assertTrue(watch.isEmpty());
 	}
+
+	@Test
+	void aScathaThatDigsAwayUnhurtWasNotKilled() {
+		watch.watch("Scatha", "scatha", now, true);
+		look(5_000L, tag(9, "[Lv181] Scatha 10/10❤", 8.0));
+		look(5_000L);
+		ends("scatha GONE");
+		over.clear();
+		watch.watch("Scatha", "scatha", now, true);
+		look(5_000L, tag(10, "[Lv181] Scatha 10/10❤", 8.0));
+		look(2_000L, tag(10, "[Lv181] Scatha 2/10❤", 8.0));
+		look(5_000L);
+		ends("scatha KILLED");
+	}
+
+	@Test
+	void aStonewormIsNoScatha() {
+		watch.watch("Scatha", "scatha", now, true);
+		look(5_000L, tag(9, "[Lv175] Stoneworm 2/5❤", 8.0));
+		look(15_000L);
+		ends("scatha UNSEEN");
+	}
 }

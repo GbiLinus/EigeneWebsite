@@ -38,6 +38,7 @@ public final class KillWatch<T> {
 	private static final double JUMP = 30.0;
 
 	private static final Pattern HEALTH = Pattern.compile("([\\d.,]+)\\s*[kKmMbB]?(?:\\s*/\\s*[\\d.,]+\\s*[kKmMbB]?)?\\s*❤");
+	private static final Pattern FULL = Pattern.compile("([\\d.,]+\\s*[kKmMbB]?)\\s*/\\s*([\\d.,]+\\s*[kKmMbB]?)\\s*❤");
 	private static final Pattern LEVEL = Pattern.compile("\\[Lv\\.?\\s?\\d+]");
 
 	/** How it ended. */
@@ -68,15 +69,18 @@ public final class KillWatch<T> {
 		private final String creature;
 		private final T what;
 		private final long since;
+		/** It takes many hits: gone at full health, it only left. */
+		private final boolean tough;
 		private Sight tag;
 		private long seenAt;
 		private long deadAt = -1L;
 		private boolean lost;
 
-		private Hunt(String creature, T what, long since) {
+		private Hunt(String creature, T what, long since, boolean tough) {
 			this.creature = creature;
 			this.what = what;
 			this.since = since;
+			this.tough = tough;
 		}
 	}
 
@@ -85,7 +89,12 @@ public final class KillWatch<T> {
 
 	/** From now on this mob is followed. */
 	public void watch(String creature, T what, long now) {
-		hunts.add(new Hunt(key(creature), what, now));
+		watch(creature, what, now, false);
+	}
+
+	/** @param tough no single hit can kill it, so it must have been hurt before it was killed */
+	public void watch(String creature, T what, long now, boolean tough) {
+		hunts.add(new Hunt(key(creature), what, now, tough));
 		notes.clear();
 		notes.add("Waiting for the kill of: " + creature);
 	}
@@ -162,7 +171,7 @@ public final class KillWatch<T> {
 		if (now - hunt.seenAt < AWAY) {
 			return null;
 		}
-		return hunt.seenAt - hunt.since >= LIFE ? End.GONE : End.KILLED;
+		return hunt.seenAt - hunt.since >= LIFE || hunt.tough && unhurt(hunt.tag.text()) ? End.GONE : End.KILLED;
 	}
 
 	/** The tag of this mob: the one it had, or the best of those no other hunt has. */
@@ -231,6 +240,12 @@ public final class KillWatch<T> {
 	private static boolean names(String text, String creature) {
 		return text.toLowerCase(Locale.ROOT).contains(creature)
 				&& (text.indexOf('❤') >= 0 || LEVEL.matcher(text).find() && !text.contains("'s ") && !text.contains("’s "));
+	}
+
+	/** Whether the tag shows full health, "10/10❤". */
+	static boolean unhurt(String text) {
+		Matcher matcher = FULL.matcher(text);
+		return matcher.find() && matcher.group(1).equals(matcher.group(2));
 	}
 
 	/** The health on a tag without its unit, so only 0 says something; -1 if there is none. */

@@ -110,7 +110,8 @@ public final class DropDetector {
 	}
 
 	private static boolean passesFilters(DropEvent event, RngConfig config) {
-		if (!event.tier().atLeast(config.minTierValue())) {
+		// Most pets drop at Common rarity since SkyBlock 0.28, and yet each is a big find: no minimum tier hides one.
+		if (event.category() != DropCategory.PETS && !event.tier().atLeast(config.minTierValue())) {
 			return false;
 		}
 		if (!config.isCategoryEnabled(event.category())) {
@@ -238,7 +239,7 @@ public final class DropDetector {
 			category = DropCategory.GARDEN;
 		} else if (upper.startsWith("PET ")) {
 			category = DropCategory.PETS;
-			tier = DropTier.max(tier, tierFromRarityColor(itemColor));
+			tier = DropTier.max(tier, petTier(item, itemColor));
 		}
 
 		// Some items cannot drop at all (the Spirit Sceptre is crafted): such a line is no drop.
@@ -326,6 +327,18 @@ public final class DropDetector {
 			return DropTier.VERY_RARE;
 		}
 		return DropTier.RARE;
+	}
+
+	/** A pet that lies in the inventory without a line in the chat that told of it. */
+	static DropEvent petInInventory(String name, int color) {
+		return new DropEvent(petTier(name, color), DropCategory.PETS, "PET DROP!", name, color, "", "You obtained " + name);
+	}
+
+	/** By its colour and by how rarely it drops; the chat calls a pet "Scatha", the list of drops "Scatha Pet". */
+	private static DropTier petTier(String name, int color) {
+		ItemDatabase.Entry known = ItemDatabase.find(name.toLowerCase(Locale.ROOT).endsWith(" pet") ? name : name + " Pet");
+		DropTier tier = tierFromRarityColor(color);
+		return known == null ? tier : DropTier.max(tier, known.minTier());
 	}
 
 	/** Rarity colours of SkyBlock: mythic and legendary pets are a big deal, epic a medium one. */

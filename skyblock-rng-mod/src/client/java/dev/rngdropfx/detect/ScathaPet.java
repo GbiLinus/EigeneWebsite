@@ -68,6 +68,16 @@ public final class ScathaPet {
 	public record Loot(String name, int count, int color, int gem) {
 	}
 
+	/** The line for a worm that digs its way to you, a Scatha or a Stoneworm: only its name tag tells which. */
+	public static boolean isWormComing(String text) {
+		return text.strip().equals("You hear the sound of something approaching...");
+	}
+
+	/** A Scatha that is dead and left no pet: no drop, only the reason for the short film. */
+	public static DropEvent killed() {
+		return new DropEvent(DropTier.RARE, DropCategory.MINING, "SCATHA", NAME, Rarity.COMMON.color(), "", NAME);
+	}
+
 	private ScathaPet() {
 	}
 

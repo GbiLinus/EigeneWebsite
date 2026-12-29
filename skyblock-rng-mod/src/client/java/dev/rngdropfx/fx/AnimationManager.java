@@ -245,6 +245,19 @@ public final class AnimationManager {
 		enqueue(AnimationKind.TARANTULA, () -> new TarantulaAnimation(event, dropNumber, false));
 	}
 
+	/** A Scatha is dead and left no pet: the headshot alone, if it is wanted. */
+	public void onScathaKill() {
+		RngConfig settings = RngConfig.get();
+		if (settings.scathaKill && !settings.isAntiDowntime(DropCategory.MINING)) {
+			triggerScathaKill();
+		}
+	}
+
+	/** Queues the headshot without a pet, whatever the settings say. */
+	public void triggerScathaKill() {
+		enqueue(AnimationKind.SCATHA, () -> ScathaAnimation.kill(RngConfig.get().durationMultiplierValue()));
+	}
+
 	/** Queues the Scatha gemstone wall, whatever the settings say. Used for the Scatha pet, the test buttons and commands. */
 	public void triggerScatha(DropEvent event, int dropNumber) {
 		prepare(event);

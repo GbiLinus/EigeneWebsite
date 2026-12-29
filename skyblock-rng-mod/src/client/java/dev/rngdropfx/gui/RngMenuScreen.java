@@ -900,10 +900,12 @@ public final class RngMenuScreen extends Screen {
 				scenePreview(() -> preview.playScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))),
 				new Section(section("scatha"), List.of(
 						toggle("scatha", () -> c.scatha, v -> c.scatha = v),
+						toggle("scathaKill", () -> c.scathaKill, v -> c.scathaKill = v),
 						new Rows.Note(tr("rngdropfx.menu.scatha.note")),
 						new Rows.Buttons(tr("rngdropfx.menu.test_scatha"), tr("rngdropfx.menu.test_scatha.tip"), List.of(
 								new Button(tr("rngdropfx.menu.scatha_play"), true, () -> closeAndRun(() ->
-										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))))))))));
+										AnimationManager.INSTANCE.triggerScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample())))),
+								new Button(tr("rngdropfx.menu.scatha_kill"), true, () -> closeAndRun(AnimationManager.INSTANCE::triggerScathaKill))))))));
 		makers.put(Tab.TIKI, () -> List.of(
 				scenePreview(() -> preview.playTiki(RngCommands.tikiSample(3), DropStats.next(RngCommands.tikiSample(3)))),
 				new Section(section("tiki"), List.of(

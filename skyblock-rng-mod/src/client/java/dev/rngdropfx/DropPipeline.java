@@ -13,10 +13,13 @@ import dev.rngdropfx.detect.CheckReport;
 import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DragonLootWatch;
 import dev.rngdropfx.detect.DragonPickup;
+import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.KillWatch;
+import dev.rngdropfx.detect.PetWatch;
 import dev.rngdropfx.detect.PhoenixPet;
+import dev.rngdropfx.detect.ScathaPet;
 import dev.rngdropfx.detect.StyledText;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
@@ -66,6 +69,9 @@ public final class DropPipeline {
 	private record Waiting(DropEvent event, int number, Trophies.Trophy trophy) {
 	}
 
+	/** Stands for a Scatha, whose kill is no drop. */
+	private static final Waiting SCATHA = new Waiting(ScathaPet.killed(), 0, null);
+
 	private DropPipeline() {
 	}
 
@@ -83,6 +89,11 @@ public final class DropPipeline {
 		DragonLootWatch.INSTANCE.heard(styled.text(), playerName());
 		if (eye) {
 			heard(ChatLog.Outcome.SUMMONING_EYE, message, styled.text(), null);
+			return;
+		}
+		if (config.scathaKill && ScathaPet.isWormComing(styled.text())) {
+			killLevel = Minecraft.getInstance().level;
+			KILLS.watch(ScathaPet.NAME, SCATHA, System.currentTimeMillis(), true);
 			return;
 		}
 		DropEvent named = namesYou(styled);
@@ -137,9 +148,9 @@ public final class DropPipeline {
 		play(event);
 	}
 
-	/** Dragon loot that a "RARE DROP!" already told is not celebrated again when it is picked up minutes later. */
+	/** Dragon loot or a pet that its own line already told is not celebrated again when it is picked up minutes later. */
 	private static boolean told(DropEvent event, String key, long now) {
-		if (DragonLoot.classify(event.itemName(), event.itemColor()) == null) {
+		if (event.category() != DropCategory.PETS && DragonLoot.classify(event.itemName(), event.itemColor()) == null) {
 			return false;
 		}
 		if (isPickup(event.message())) {
@@ -170,7 +181,7 @@ public final class DropPipeline {
 			SummoningEyes.INSTANCE.onNewWorld();
 		}
 		watchKills(minecraft);
-		watchDragonLoot(minecraft);
+		watchLoot(minecraft);
 		NucleusLoot.tick();
 		List<NucleusReward> rewards = NucleusLoot.takeFinished();
 		if (rewards.isEmpty() || !RngConfig.get().enabled) {
@@ -289,6 +300,13 @@ public final class DropPipeline {
 		long now = System.currentTimeMillis();
 		for (KillWatch.Verdict<Waiting> over : KILLS.look(now, minecraft.player.getX(), minecraft.player.getY(), minecraft.player.getZ(), tags)) {
 			Waiting waiting = over.what();
+			if (waiting == SCATHA) {
+				// Its pet has a film of its own, which stands for the kill.
+				if (over.end() == KillWatch.End.KILLED && RngConfig.get().enabled && now - lastFilmMillis > LOOT_MILLIS) {
+					AnimationManager.INSTANCE.onScathaKill();
+				}
+				continue;
+			}
 			if (over.end() == KillWatch.End.GONE || !RngConfig.get().enabled) {
 				continue;
 			}
@@ -302,13 +320,19 @@ public final class DropPipeline {
 		}
 	}
 
-	/** Hypixel does not say what a dragon dropped: what you pick up after the fight is the drop. */
-	private static void watchDragonLoot(Minecraft minecraft) {
+	/** Hypixel does not say what a dragon dropped: what you pick up after the fight is the drop. So is a pet nobody told of. */
+	private static void watchLoot(Minecraft minecraft) {
 		RngConfig config = RngConfig.get();
 		if (!config.enabled || config.onlyOnHypixel && !isOnHypixel()) {
 			return;
 		}
-		for (DropEvent event : DragonLootWatch.INSTANCE.tick(minecraft, System.currentTimeMillis())) {
+		long now = System.currentTimeMillis();
+		pickedUp(DragonLootWatch.INSTANCE.tick(minecraft, now));
+		pickedUp(PetWatch.INSTANCE.tick(minecraft, now));
+	}
+
+	private static void pickedUp(List<DropEvent> events) {
+		for (DropEvent event : events) {
 			boolean accepted = DropDetector.accepts(event);
 			heard(accepted ? ChatLog.Outcome.DETECTED : ChatLog.Outcome.FILTERED, Component.literal(event.message()), event.message(), event);
 			if (accepted) {
@@ -322,6 +346,7 @@ public final class DropPipeline {
 		KILLS.clear();
 		TOLD.clear();
 		DragonLootWatch.INSTANCE.reset();
+		PetWatch.INSTANCE.reset();
 		killLevel = null;
 		lastLevel = null;
 	}

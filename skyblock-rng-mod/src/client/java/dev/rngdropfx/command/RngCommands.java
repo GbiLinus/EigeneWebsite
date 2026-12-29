@@ -170,7 +170,12 @@ public final class RngCommands {
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> scathaCommand() {
-		return literal("scatha").executes(context -> scatha(context.getSource()));
+		return literal("scatha").executes(context -> scatha(context.getSource()))
+				.then(literal("kill").executes(context -> {
+					AnimationManager.INSTANCE.triggerScathaKill();
+					send(context.getSource(), tr("rngdropfx.cmd.scatha"));
+					return 1;
+				}));
 	}
 
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> tikiCommand() {

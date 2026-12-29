@@ -219,6 +219,8 @@ public final class RngConfig {
 
 	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
 	public boolean scatha = true;
+	/** The headshot alone, a few seconds, for every Scatha you kill that leaves no pet. */
+	public boolean scathaKill = true;
 
 	/** Wiki Tiki drops: a tower of Tiki masks, played to a phonk beat; the drop decides how high you climb. */
 	public boolean tiki = true;
