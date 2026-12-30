@@ -61,6 +61,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		dev.rngdropfx.profit.ProfitTrackers.load();
 		dev.rngdropfx.stats.Trophies.load();
 		cleanAlbumOnce();
+		dev.rngdropfx.clips.ClipRecorder.INSTANCE.start();
 		// Item list for the item pictures; loads from the cache or downloads in the background.
 		SkyblockItemIndex.start();
 
@@ -286,7 +287,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		boolean saved = dev.rngdropfx.clips.ClipRecorder.INSTANCE.saveNow(minecraft,
 				net.minecraft.network.chat.Component.translatable("rngdropfx.clips.manual").getString());
 		if (!saved) {
-			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable("rngdropfx.clips.off"), false);
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(RngConfig.get().clips ? "rngdropfx.clips.starting" : "rngdropfx.clips.off"), false);
 		}
 	}
 

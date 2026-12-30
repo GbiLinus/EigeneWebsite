@@ -236,6 +236,37 @@ public final class Trophies {
 		save();
 	}
 
+	/** Takes out entries that stand only for a clip saved by hand, if there is none after all. */
+	public static synchronized void forgetEmpty(Collection<String> ids) {
+		ensureLoaded();
+		if (data.trophies.removeIf(trophy -> trophy.manual && !trophy.hasClip() && ids.contains(trophy.id))) {
+			save();
+		}
+	}
+
+	/** A clip file nobody knew comes back as one saved by hand: whether it was a drop is not known any more. */
+	public static synchronized void adoptClip(String name, long time, String file, float seconds, boolean mic, long bytes) {
+		ensureLoaded();
+		Trophy trophy = new Trophy();
+		trophy.id = UUID.randomUUID().toString();
+		trophy.time = time;
+		trophy.item = name;
+		trophy.tier = "RARE";
+		trophy.category = "GENERAL";
+		trophy.color = 0xFFFFFF;
+		trophy.manual = true;
+		trophy.clip = file;
+		trophy.clipSeconds = seconds;
+		trophy.clipMic = mic;
+		trophy.clipBytes = bytes;
+		int at = 0;
+		while (at < data.trophies.size() && data.trophies.get(at).time > time) {
+			at++;
+		}
+		data.trophies.add(at, trophy);
+		save();
+	}
+
 	/** Forgets the clip of every trophy that shows this file; the trophies stay. */
 	public static synchronized void detachClip(String file) {
 		ensureLoaded();

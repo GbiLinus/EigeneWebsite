@@ -89,17 +89,22 @@ class ClipFilesTest {
 		ring.add(new EncodedFrame(300, new byte[3], 1, 1));
 		assertEquals(3, ring.size());
 		assertEquals(100, ring.between(0, 1000).get(0).nanos());
-		// A fourth picture is over the memory limit: the oldest goes.
+		// A fourth picture is over the memory limit: one from the middle goes, the first and the last moment stay.
 		ring.add(new EncodedFrame(400, new byte[3], 1, 1));
 		assertEquals(3, ring.size());
-		assertEquals(200, ring.between(0, 1000).get(0).nanos());
+		assertEquals(100, ring.between(0, 1000).get(0).nanos());
+		assertEquals(400, ring.between(0, 1000).get(2).nanos());
 		ring.trimBefore(350);
 		assertEquals(1, ring.size());
+		// The newest stays however old it is: nothing newer comes from a minimised window.
+		ring.trimBefore(9000);
+		assertEquals(1, ring.size());
+		assertEquals(400, ring.between(5000, 9000).get(0).nanos());
 	}
 
 	@Test
 	void protectedPicturesStay() {
-		FrameRing ring = new FrameRing(6);
+		FrameRing ring = new FrameRing(9);
 		ring.add(new EncodedFrame(100, new byte[3], 1, 1));
 		ring.protectFrom(100);
 		ring.add(new EncodedFrame(200, new byte[3], 1, 1));
@@ -112,15 +117,45 @@ class ClipFilesTest {
 	}
 
 	@Test
-	void protectionEndsBeforeMemoryRunsOut() {
-		FrameRing ring = new FrameRing(10);
-		ring.protectFrom(0);
-		for (int i = 0; i < 10; i++) {
-			ring.add(new EncodedFrame(i, new byte[3], 1, 1));
+	void littleMemoryMeansFewerPicturesNotFewerSeconds() {
+		FrameRing ring = new FrameRing(300);
+		// Ten times as many as there is room for.
+		for (int i = 0; i < 1000; i++) {
+			ring.add(new EncodedFrame(i * 100L, new byte[3], 1, 1));
 		}
-		// Half over the limit is the most even protected pictures may take.
-		assertTrue(ring.bytes() <= 15);
-		assertEquals(9, ring.between(0, 100).get(ring.size() - 1).nanos());
+		assertTrue(ring.bytes() <= 300);
+		var frames = ring.between(0, 200_000);
+		assertEquals(100, frames.size());
+		assertEquals(0, frames.get(0).nanos());
+		assertEquals(99_900, frames.get(99).nanos());
+		// Spread evenly: nowhere a gap of more than a few times the average.
+		for (int i = 1; i < frames.size(); i++) {
+			long gap = frames.get(i).nanos() - frames.get(i - 1).nanos();
+			assertTrue(gap <= 4000, "a gap of " + gap + " at " + i);
+		}
+		ring.useLess();
+		assertTrue(ring.bytes() <= 300);
+	}
+
+	@Test
+	void aFileThatIsHeldIsMovedOnceItIsFree() throws IOException {
+		java.nio.file.Path from = dir.resolve("clip.avi.part");
+		java.nio.file.Path to = dir.resolve("clip.avi");
+		// A folder with something in it in the way: moving fails until it is gone.
+		java.nio.file.Files.createDirectories(to.resolve("held"));
+		java.nio.file.Files.writeString(from, "film");
+		Thread free = new Thread(() -> {
+			try {
+				Thread.sleep(400L);
+				java.nio.file.Files.delete(to.resolve("held"));
+				java.nio.file.Files.delete(to);
+			} catch (IOException | InterruptedException e) {
+				throw new IllegalStateException(e);
+			}
+		});
+		free.start();
+		ClipRecorder.moveSurely(from, to);
+		assertEquals("film", java.nio.file.Files.readString(to));
 	}
 
 	@Test

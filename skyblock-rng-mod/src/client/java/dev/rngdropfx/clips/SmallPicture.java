@@ -38,9 +38,13 @@ final class SmallPicture {
 	private Boolean works;
 	private int count;
 
-	/** The frame at the size of a clip, or the frame itself if it is no bigger or the graphics card cannot do it. Render thread. */
-	RenderTarget of(RenderTarget frame, int maxHeight) {
-		if (frame.height <= maxHeight || frame.getColorTextureView() == null || !works()) {
+	/**
+	 * The frame at the size of a clip, or the frame itself if it is no bigger or the graphics card cannot do it. Render thread.
+	 *
+	 * @param always also if it is no bigger: its format cannot be read back
+	 */
+	RenderTarget of(RenderTarget frame, int maxHeight, boolean always) {
+		if (frame.height <= maxHeight && !always || frame.getColorTextureView() == null || !works()) {
 			return frame;
 		}
 		int[] size = JpegCodec.targetSize(frame.width, frame.height, maxHeight);

@@ -27,6 +27,10 @@ final class MicRecorder {
 
 	private final PcmRing ring;
 	private volatile State state = State.OFF;
+	/** How long after a failure the microphone is tried again. */
+	private static final long RETRY_NANOS = 10_000_000_000L;
+	private volatile long failedAt;
+	private volatile boolean noDeviceLogged;
 	private volatile boolean running;
 	/** Each start gets a new number; an old thread that sees another number ends. */
 	private volatile int generation;
@@ -69,9 +73,14 @@ final class MicRecorder {
 	synchronized void start(String deviceName) {
 		String wanted = deviceName == null ? "" : deviceName;
 		if (running && wanted.equals(device)) {
-			return;
+			boolean broken = state == State.NO_DEVICE || state == State.FAILED;
+			if (!broken || System.nanoTime() - failedAt < RETRY_NANOS) {
+				return;
+			}
+			// Unplugged, or taken by another program: maybe it is back. What was recorded stays.
+		} else {
+			stop();
 		}
-		stop();
 		device = wanted;
 		running = true;
 		state = State.STARTING;
@@ -110,14 +119,19 @@ final class MicRecorder {
 			line.open(FORMAT, SAMPLE_RATE / 5 * 2);
 			line.start();
 		} catch (LineUnavailableException | IllegalArgumentException | SecurityException e) {
-			RngDropFxClient.LOGGER.warn("Clips: no microphone: {}", e.toString());
+			if (!noDeviceLogged) {
+				noDeviceLogged = true;
+				RngDropFxClient.LOGGER.warn("Clips: no microphone: {}", e.toString());
+			}
 			if (generation == mine) {
+				failedAt = System.nanoTime();
 				state = State.NO_DEVICE;
 			}
 			return;
 		} catch (RuntimeException | LinkageError e) {
 			RngDropFxClient.LOGGER.warn("Clips: the microphone cannot be opened", e);
 			if (generation == mine) {
+				failedAt = System.nanoTime();
 				state = State.FAILED;
 			}
 			return;
@@ -127,12 +141,19 @@ final class MicRecorder {
 		}
 		byte[] bytes = new byte[SAMPLE_RATE / 50 * 2];
 		short[] samples = new short[bytes.length / 2];
+		int empty = 0;
 		try {
 			while (running && generation == mine) {
 				int read = line.read(bytes, 0, bytes.length);
 				if (read <= 0) {
+					// Nothing for three seconds: it was unplugged.
+					if (++empty > 150) {
+						throw new IllegalStateException("no sound comes any more");
+					}
+					Thread.sleep(20L);
 					continue;
 				}
+				empty = 0;
 				int count = read / 2;
 				for (int i = 0; i < count; i++) {
 					samples[i] = (short) ((bytes[i * 2] & 0xFF) | bytes[i * 2 + 1] << 8);
@@ -144,8 +165,11 @@ final class MicRecorder {
 		} catch (RuntimeException e) {
 			RngDropFxClient.LOGGER.warn("Clips: the microphone stopped", e);
 			if (generation == mine) {
+				failedAt = System.nanoTime();
 				state = State.FAILED;
 			}
+		} catch (InterruptedException e) {
+			// Switched off.
 		} finally {
 			line.stop();
 			line.close();

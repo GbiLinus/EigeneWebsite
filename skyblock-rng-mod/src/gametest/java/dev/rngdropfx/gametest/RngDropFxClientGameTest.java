@@ -61,7 +61,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()
-				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank()) {
+				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck")) {
 			// Measuring or only looking at a page instead of testing; see AnimationBench and MenuShots.
 			return;
 		}
@@ -1701,6 +1701,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> Trophies.all().get(0).manual), "the hand-saved clip is not marked as such");
 		String byHand = context.computeOnClient(client -> Trophies.all().get(0).clip);
 		clipShowsTheSkyAboveTheGround(ClipRecorder.folder().resolve(byHand));
+		ClipCheck.run(context);
 		// Then clips off: recording stops.
 		context.runOnClient(client -> RngConfig.get().clips = false);
 		context.waitTicks(5);

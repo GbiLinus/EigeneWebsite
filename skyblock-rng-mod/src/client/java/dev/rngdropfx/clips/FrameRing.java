@@ -6,12 +6,12 @@ import java.util.List;
 /**
  * The last seconds of the screen, as compressed pictures in the order they were on screen. Pictures
  * come from several encoder threads and may arrive out of order; they are sorted in. When the pictures
- * take more memory than allowed, the oldest ones go first, unless they are protected because a clip
- * still needs them.
+ * take more memory than allowed, those with the closest neighbours go first: the seconds before a drop
+ * stay complete, only with fewer pictures.
  */
 public final class FrameRing {
 	private final List<EncodedFrame> frames = new ArrayList<>();
-	private final long maxBytes;
+	private long maxBytes;
 	private long bytes;
 	private long protectFrom = Long.MAX_VALUE;
 
@@ -26,17 +26,38 @@ public final class FrameRing {
 		}
 		frames.add(index, frame);
 		bytes += frame.jpeg().length;
-		// Protected pictures may go over the limit by half; beyond that even they go, before memory runs out.
-		while (bytes > maxBytes && !frames.isEmpty() && (frames.get(0).nanos() < protectFrom || bytes > maxBytes + maxBytes / 2)) {
-			bytes -= frames.remove(0).jpeg().length;
+		while (bytes > maxBytes && frames.size() > 2) {
+			thin();
 		}
 	}
 
-	/** Forgets pictures older than this moment, except protected ones. */
+	/** Takes out the picture that is missed least: the one whose neighbours are closest to each other. */
+	private void thin() {
+		int least = 1;
+		long gap = Long.MAX_VALUE;
+		for (int i = 1; i < frames.size() - 1; i++) {
+			long between = frames.get(i + 1).nanos() - frames.get(i - 1).nanos();
+			if (between < gap) {
+				gap = between;
+				least = i;
+			}
+		}
+		bytes -= frames.remove(least).jpeg().length;
+	}
+
+	/** Java's memory is running out: from now on half as much is kept. */
+	public synchronized void useLess() {
+		maxBytes = Math.max(8L * 1024 * 1024, maxBytes / 2);
+		while (bytes > maxBytes && frames.size() > 2) {
+			thin();
+		}
+	}
+
+	/** Forgets pictures older than this moment, except protected ones and the newest: while the window is minimised nothing newer comes. */
 	public synchronized void trimBefore(long nanos) {
 		long limit = Math.min(nanos, protectFrom);
 		int count = 0;
-		while (count < frames.size() && frames.get(count).nanos() < limit) {
+		while (count < frames.size() - 1 && frames.get(count).nanos() < limit) {
 			bytes -= frames.get(count).jpeg().length;
 			count++;
 		}

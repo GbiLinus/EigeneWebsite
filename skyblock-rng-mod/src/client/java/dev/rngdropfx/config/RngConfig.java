@@ -838,8 +838,13 @@ public final class RngConfig {
 
 	/** Whether a drop of this item and tier gets a clip: the item's own switch, else {@link #clipMinTier}. */
 	public boolean clipFor(String itemName, DropTier tier) {
+		return clipFor(itemName, tier, false);
+	}
+
+	/** As {@link #clipFor(String, DropTier)}; a drop with a film of its own gets a clip whatever its tier, unless its item is off. */
+	public boolean clipFor(String itemName, DropTier tier, boolean film) {
 		Boolean choice = clipItemChoice(itemName);
-		return choice != null ? choice : tier.atLeast(clipMinTierValue());
+		return choice != null ? choice : film || tier.atLeast(clipMinTierValue());
 	}
 
 	/** Sets the switch of one item; {@code null} hands it back to the tier rule. */

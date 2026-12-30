@@ -1798,7 +1798,7 @@ public final class RngMenuScreen extends Screen {
 		if (!c.clips) {
 			lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.menu.clip_status.off")));
 		} else if (status.failed()) {
-			lines.add(new Status(Theme.DANGER, tr("rngdropfx.menu.clip_status.failed")));
+			lines.add(new Status(Theme.WARNING, tr("rngdropfx.menu.clip_status.failed")));
 		} else if (!status.recording()) {
 			lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.clip_status.starting")));
 		} else {
@@ -1830,6 +1830,9 @@ public final class RngMenuScreen extends Screen {
 		}
 		if (status.saving() > 0) {
 			lines.add(new Status(Theme.INFO, tr("rngdropfx.menu.clip_status.saving")));
+		}
+		if (c.clips && status.last() != null) {
+			lines.add(new Status(status.last().saved() ? Theme.SUCCESS : Theme.WARNING, tr(status.last().key(), status.last().detail())));
 		}
 		return lines;
 	}

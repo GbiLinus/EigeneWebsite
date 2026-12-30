@@ -26,14 +26,46 @@ class ClipEncodingTest {
 		int blue = 0xFFFF0000;
 		int[] source = {red, red, blue, blue};
 		int[] target = new int[2];
-		JpegCodec.downscale(source, 2, 2, target, 2, 1);
+		JpegCodec.downscale(source, 2, 2, target, 2, 1, true);
 		// One row left: half red, half blue in each pixel.
 		assertEquals(0x7F007F, target[0]);
 		int[] upright = new int[4];
-		JpegCodec.downscale(source, 2, 2, upright, 2, 2);
+		JpegCodec.downscale(source, 2, 2, upright, 2, 2, true);
 		// The top row of the picture is the last row of the buffer: blue on top.
 		assertEquals(0x0000FF, upright[0]);
 		assertEquals(0xFF0000, upright[2]);
+	}
+
+	@Test
+	void minecraftsLibraryDoesItWhereJavaCannot() throws IOException {
+		JpegCodec.useStbForTest(true);
+		try {
+			jpegRoundTrip();
+			// Left half red, right half blue: nothing is mirrored and no colour swapped.
+			JpegCodec codec = new JpegCodec();
+			int[] canvas = codec.canvas(32, 16);
+			for (int i = 0; i < canvas.length; i++) {
+				canvas[i] = i % 32 < 16 ? 0xE01010 : 0x1010E0;
+			}
+			JpegCodec.Decoded decoded = JpegCodec.decode(codec.encode(0.9F));
+			assertTrue((decoded.abgr()[4] & 0xFF) > 200);
+			assertTrue((decoded.abgr()[28] >> 16 & 0xFF) > 200);
+		} finally {
+			JpegCodec.useStbForTest(false);
+		}
+	}
+
+	@Test
+	void aPictureOfAnotherSizeIsFittedIn() throws IOException {
+		JpegCodec codec = new JpegCodec();
+		java.util.Arrays.fill(codec.canvas(40, 40), 0xF0F0F0);
+		JpegCodec.Decoded decoded = JpegCodec.decode(codec.fit(codec.encode(0.9F), 160, 80, 0.9F));
+		assertEquals(160, decoded.width());
+		assertEquals(80, decoded.height());
+		// Bright in the middle, black bars left and right.
+		assertTrue((decoded.abgr()[40 * 160 + 80] & 0xFF) > 200);
+		assertTrue((decoded.abgr()[40 * 160 + 5] & 0xFF) < 40);
+		assertTrue((decoded.abgr()[40 * 160 + 155] & 0xFF) < 40);
 	}
 
 	@Test

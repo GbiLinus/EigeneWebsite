@@ -1,5 +1,14 @@
 package dev.rngdropfx.clips;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.IntBuffer;
+import dev.rngdropfx.RngDropFxClient;
+import org.lwjgl.stb.STBIWriteCallback;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.stb.STBImageWrite;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.io.ByteArrayInputStream;
@@ -35,8 +44,53 @@ public final class JpegCodec {
 		return ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();
 	}
 
+	/** Set once the JDK's own codec turned out not to work here (a Java without it): then Minecraft's library does it. */
+	private static volatile boolean useStb;
+
+	/** For the tests. */
+	static void useStbForTest(boolean on) {
+		useStb = on;
+	}
+
 	/** Compresses what was put into {@link #canvas}. */
 	public byte[] encode(float jpegQuality) throws IOException {
+		if (!useStb) {
+			try {
+				return encodeWithJava(jpegQuality);
+			} catch (IOException | RuntimeException | LinkageError e) {
+				RngDropFxClient.LOGGER.warn("Clips: this Java cannot compress pictures; Minecraft's library does it", e);
+				useStb = true;
+				writer = null;
+			}
+		}
+		return encodeWithStb(jpegQuality);
+	}
+
+	private byte[] encodeWithStb(float jpegQuality) throws IOException {
+		int width = canvas.getWidth();
+		int height = canvas.getHeight();
+		int[] source = ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();
+		ByteArrayOutputStream out = new ByteArrayOutputStream(64 * 1024);
+		ByteBuffer data = MemoryUtil.memAlloc(width * height * 3);
+		try (STBIWriteCallback callback = STBIWriteCallback.create((context, bytes, size) -> {
+			byte[] part = new byte[size];
+			STBIWriteCallback.getData(bytes, size).get(part);
+			out.write(part, 0, size);
+		})) {
+			for (int i = 0; i < width * height; i++) {
+				int p = source[i];
+				data.put(i * 3, (byte) (p >> 16)).put(i * 3 + 1, (byte) (p >> 8)).put(i * 3 + 2, (byte) p);
+			}
+			if (STBImageWrite.stbi_write_jpg_to_func(callback, 0L, width, height, 3, data, Math.round(jpegQuality * 100.0F)) == 0 || out.size() == 0) {
+				throw new IOException("The picture could not be compressed");
+			}
+		} finally {
+			MemoryUtil.memFree(data);
+		}
+		return out.toByteArray();
+	}
+
+	private byte[] encodeWithJava(float jpegQuality) throws IOException {
 		if (writer == null) {
 			Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
 			if (!writers.hasNext()) {
@@ -65,6 +119,59 @@ public final class JpegCodec {
 	 * @return width, height and the pixels, or null if the picture cannot be read
 	 */
 	public static Decoded decode(byte[] jpeg) throws IOException {
+		if (!useStb) {
+			try {
+				return decodeWithJava(jpeg);
+			} catch (LinkageError e) {
+				RngDropFxClient.LOGGER.warn("Clips: this Java cannot read pictures; Minecraft's library does it", e);
+				useStb = true;
+			}
+		}
+		return decodeWithStb(jpeg);
+	}
+
+	private static Decoded decodeWithStb(byte[] jpeg) {
+		ByteBuffer data = MemoryUtil.memAlloc(jpeg.length);
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			data.put(jpeg).flip();
+			IntBuffer width = stack.mallocInt(1);
+			IntBuffer height = stack.mallocInt(1);
+			ByteBuffer pixels = STBImage.stbi_load_from_memory(data, width, height, stack.mallocInt(1), 4);
+			if (pixels == null) {
+				return null;
+			}
+			try {
+				int[] abgr = new int[width.get(0) * height.get(0)];
+				pixels.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(abgr);
+				return new Decoded(width.get(0), height.get(0), abgr);
+			} finally {
+				STBImage.stbi_image_free(pixels);
+			}
+		} finally {
+			MemoryUtil.memFree(data);
+		}
+	}
+
+	/** The same picture in another size, with black bars where the shapes differ; null if it cannot be read. */
+	byte[] fit(byte[] jpeg, int width, int height, float jpegQuality) throws IOException {
+		Decoded picture = decode(jpeg);
+		if (picture == null) {
+			return null;
+		}
+		double scale = Math.min((double) width / picture.width(), (double) height / picture.height());
+		int w = Math.max(1, Math.min(width, (int) Math.round(picture.width() * scale)));
+		int h = Math.max(1, Math.min(height, (int) Math.round(picture.height() * scale)));
+		int[] scaled = new int[w * h];
+		downscale(picture.abgr(), picture.width(), picture.height(), scaled, w, h, false);
+		int[] target = canvas(width, height);
+		java.util.Arrays.fill(target, 0);
+		for (int y = 0; y < h; y++) {
+			System.arraycopy(scaled, y * w, target, ((height - h) / 2 + y) * width + (width - w) / 2, w);
+		}
+		return encode(jpegQuality);
+	}
+
+	private static Decoded decodeWithJava(byte[] jpeg) throws IOException {
 		try (ImageInputStream stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(jpeg))) {
 			Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
 			if (!readers.hasNext()) {
@@ -93,10 +200,11 @@ public final class JpegCodec {
 	}
 
 	/**
-	 * Copies a picture read back from the graphics card (pixels {@code 0xAABBGGRR}, bottom row first)
+	 * Copies a picture (pixels {@code 0xAABBGGRR}; read back from the graphics card with the bottom row first)
 	 * into a smaller one ({@code 0xRRGGBB}, top row first), averaging the pixels each target pixel covers.
 	 */
-	public static void downscale(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight) {
+	public static void downscale(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight,
+			boolean bottomFirst) {
 		int[] x0 = new int[targetWidth];
 		int[] x1 = new int[targetWidth];
 		for (int x = 0; x < targetWidth; x++) {
@@ -113,8 +221,7 @@ public final class JpegCodec {
 				int b = 0;
 				int n = 0;
 				for (int sy = y0; sy < y1; sy++) {
-					// The graphics card's picture starts with the bottom row.
-					int sourceRow = (sourceHeight - 1 - sy) * sourceWidth;
+					int sourceRow = (bottomFirst ? sourceHeight - 1 - sy : sy) * sourceWidth;
 					for (int sx = x0[x]; sx < x1[x]; sx++) {
 						int p = source[sourceRow + sx];
 						r += p & 0xFF;

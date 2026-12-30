@@ -267,10 +267,16 @@ public final class DropPipeline {
 			KILLS.watch(event.itemName(), new Waiting(event, number, trophy), System.currentTimeMillis());
 			return;
 		}
-		if (AnimationManager.INSTANCE.trigger(event, number)) {
-			lastFilmMillis = System.currentTimeMillis();
+		boolean film = false;
+		try {
+			film = AnimationManager.INSTANCE.trigger(event, number);
+			if (film) {
+				lastFilmMillis = System.currentTimeMillis();
+			}
+		} finally {
+			// Whatever becomes of the animation, the drop gets its clip.
+			ClipRecorder.INSTANCE.onDrop(event, trophy, film);
 		}
-		ClipRecorder.INSTANCE.onDrop(event, trophy);
 	}
 
 	/** Looks for the name tags of the rare mobs and celebrates those that are dead. */
@@ -310,13 +316,14 @@ public final class DropPipeline {
 			if (over.end() == KillWatch.End.GONE || !RngConfig.get().enabled) {
 				continue;
 			}
+			boolean film = false;
 			if (over.end() == KillWatch.End.UNSEEN) {
 				// Nobody can tell when it dies, so the fight gets no film at all.
 				AnimationManager.INSTANCE.banner(waiting.event(), waiting.number());
 			} else if (now - lastFilmMillis > LOOT_MILLIS) {
-				AnimationManager.INSTANCE.trigger(waiting.event(), waiting.number());
+				film = AnimationManager.INSTANCE.trigger(waiting.event(), waiting.number());
 			}
-			ClipRecorder.INSTANCE.onDrop(waiting.event(), waiting.trophy());
+			ClipRecorder.INSTANCE.onDrop(waiting.event(), waiting.trophy(), film);
 		}
 	}
 
