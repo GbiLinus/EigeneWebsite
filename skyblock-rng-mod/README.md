@@ -238,17 +238,17 @@ Gestartet wird die Animation, sobald der Loot am Boden liegt ([weiße Boxen](#we
 
 ### Weiße Boxen um Loot
 
-Loot, der am Boden liegt, steckt in einer weißen Box mit Fragezeichen, und seine Animation startet sofort. Du musst also nichts aufheben und siehst vorher nicht, was gedroppt ist. Nach der Animation springt die Box auf.
+Der Loot eines Ender Dragons, der am Boden liegt, steckt in weißen Boxen mit Fragezeichen, und seine Animation startet sofort. Du musst also nichts aufheben und siehst vorher nicht, was gedroppt ist. Nach der Animation springen die Boxen auf. **Andere Drops bekommen nie eine Box**, ihre Animationen laufen wie bisher.
 
-- Alles, was im selben Moment erscheint, kommt in eine Animation: Beim Dragon läuft der ganze Loot in einer Crash-Runde.
-- Nach `DRAGON DOWN!` bekommt jedes neue Item eine Box, auch Fragmente; Namensschilder darüber sind so lange verborgen. Liegen nur Fragmente da, springen die Boxen nach einem Moment ohne Animation auf.
-- Außerhalb eines Dragon-Kampfes bekommen nur Drops eine Box, die die Mod im aktuellen Bereich kennt, etwa vom End Stone Protector. Loot, den Hypixel direkt ins Inventar legt, war nie am Boden und läuft wie bisher.
+- Alles, was im selben Moment erscheint, kommt in eine Crash-Runde.
+- Eine Box bekommen der Loot aus der Tabelle oben, Dragon Fragments und Dragon Essence. Liegen nur Fragmente da, springen die Boxen nach einem Moment ohne Animation auf. Ender Pearls bleiben ohne Box, weil sie auch von jedem Enderman kommen.
+- Sagt ein Item in den ersten 25 Sekunden nach `DRAGON DOWN!` selbst nicht, was es ist, bekommt es auch eine Box, bis die Mod sein Namensschild gelesen hat. Die Schilder über den Boxen sind so lange verborgen.
 - Die Mod hebt nichts auf. Das Item gehört dir erst, wenn du es einsammelst; dabei zählt es kein zweites Mal.
 - Eine Box siehst du nur dort, wo du auch das Item sehen würdest, nie durch Wände.
-- Weggeworfene Items, Pets anderer Spieler und Loot aus Dungeons oder dem Garden bekommen keine Box. Erkennt die Mod Loot am Boden nicht, startet die Animation wie früher beim Aufheben.
+- Weggeworfene Items und Pets anderer Spieler bekommen keine Box. Erkennt die Mod den Loot am Boden nicht, startet die Animation wie früher beim Aufheben.
 - Keine Box bleibt länger als 90 Sekunden zu.
 
-Einstellen kannst du das im Menü unter „Ender-Drache“ und „Allgemein“: aus, nur Dragons oder alle Drops. Der Knopf „Boxen ausprobieren“ und `/rngfx lootbox` legen Beispiel-Loot vor dich, den nur du siehst.
+Ein- und ausschalten kannst du die Boxen im Menü unter „Ender-Drache“. Der Knopf „Boxen ausprobieren“ und `/rngfx lootbox` legen Beispiel-Loot vor dich, den nur du siehst.
 
 Wie Hypixel den Loot genau hinlegt (als Item, auf einem Rüstungsständer, mit eigenem Schild), ist noch nicht in einem echten Kampf geprüft. Was am Boden lag und was die Mod daraus gemacht hat, steht in `/rngfx report` unter „Loot on the ground“.
 
@@ -935,7 +935,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-7.0.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-7.0.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -946,7 +946,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.0.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.0.1.jar`.
 
 ### Bilder aus Blender
 
@@ -1110,7 +1110,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
 | `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
 | `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
-| `lootBoxes` | `"ALL"` | weiße Boxen um Loot am Boden: `ALL`, `DRAGONS` (nur Ender Dragons), `OFF` |
+| `lootBoxes` | `"DRAGONS"` | weiße Boxen um den Loot eines Ender Dragons: `DRAGONS` (an), `OFF` (aus) |
 | `fireOverlay` | `"OFF"` | Feuer vor der Kamera beim Brennen: `NORMAL`, `LOW` (tiefer), `OFF` (keins) |
 | `commandKeys` | `true` | Befehls-Tasten an/aus |
 | `commandKeyList` | `[]` | Befehle auf Tasten: `command`, `key` (GLFW-Tastencode), `ctrl`, `shift`, `alt`; bleibt immer lokal |

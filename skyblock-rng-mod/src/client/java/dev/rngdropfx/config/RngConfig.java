@@ -167,10 +167,10 @@ public final class RngConfig {
 	public boolean dragonNeedsEye = true;
 
 	/**
-	 * Loot on the ground is wrapped in white boxes, a {@link LootBoxMode}, and its animation starts before you pick it up:
-	 * ALL for every known drop, DRAGONS for that of an Ender Dragon, OFF for none.
+	 * The loot an Ender Dragon leaves on the ground is wrapped in white boxes, and its animation starts before you pick it
+	 * up: a {@link LootBoxMode}, DRAGONS or OFF. No other drop gets a box; "ALL" of 7.0 now means DRAGONS.
 	 */
-	public String lootBoxes = LootBoxMode.ALL.name();
+	public String lootBoxes = LootBoxMode.DRAGONS.name();
 
 	/** The Phoenix pet drop: the screen goes black and a phoenix flies across it. */
 	public boolean phoenix = true;
@@ -785,7 +785,7 @@ public final class RngConfig {
 				}
 			}
 		}
-		return LootBoxMode.ALL;
+		return LootBoxMode.DRAGONS;
 	}
 
 	public int donFirstWarningValue() {

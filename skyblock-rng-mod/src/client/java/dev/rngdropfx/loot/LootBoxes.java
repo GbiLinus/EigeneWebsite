@@ -15,9 +15,7 @@ import java.util.regex.Pattern;
 
 import dev.rngdropfx.DropPipeline;
 import dev.rngdropfx.config.RngConfig;
-import dev.rngdropfx.detect.AreaDetector;
 import dev.rngdropfx.detect.DragonLoot;
-import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.StyledText;
@@ -46,8 +44,8 @@ import net.minecraft.world.item.component.CustomData;
  * Reads the loot that lies on the ground, so that its animation starts before you pick it up, and wraps it in a white
  * box until then ({@link LootBoxRenderer}). The mod picks nothing up and shows no box where you would not see the item.
  *
- * <p>After an Ender Dragon everything new is wrapped for a moment, as the name of a piece may come later than the piece
- * itself. Everywhere else only a drop the mod knows from this area is. What a player threw away is never loot.
+ * <p>Only what an Ender Dragon leaves gets a box. An item that does not say what it is gets one as well for a moment after
+ * the fight, as its name tag may come later; any other drop, and what a player threw away, never.
  */
 public final class LootBoxes {
 	public static final LootBoxes INSTANCE = new LootBoxes();
@@ -56,14 +54,9 @@ public final class LootBoxes {
 	public record Look(boolean box, float opening, float ageSeconds, float seed, float height) {
 	}
 
-	/** So long after "DRAGON DOWN!" everything new is wrapped until it is known. */
-	private static final long EVERYTHING_MILLIS = 25_000L;
+	/** So long after "DRAGON DOWN!" also an item without a name of its own is wrapped until it is known. */
+	private static final long UNNAMED_MILLIS = 25_000L;
 	private static final double FARTHEST = 32.0;
-	/** Away from a dragon only what appears near you: farther off, things come into view that have lain there for long, */
-	private static final double FARTHEST_ELSEWHERE = 18.0;
-	/** just as they do right after you teleported. */
-	private static final long SETTLES_MILLIS = 1_000L;
-	private static final double JUMP = 6.0;
 	/** Ticks an entity gets until what it carries has arrived. */
 	private static final int PATIENCE = 40;
 	private static final int LOOK_AT_INVENTORY_EVERY = 10;
@@ -89,9 +82,6 @@ public final class LootBoxes {
 	private int nextSample = FIRST_SAMPLE_ID;
 	private ClientLevel level;
 	private int inventoryIn;
-	private long jumped;
-	private double lastX;
-	private double lastZ;
 	private boolean chimed;
 
 	private LootBoxes() {
@@ -115,15 +105,7 @@ public final class LootBoxes {
 			clear();
 			fresh.putAll(kept);
 			level = minecraft.level;
-			jumped = now + 2_000L;
 		}
-		double dx = minecraft.player.getX() - lastX;
-		double dz = minecraft.player.getZ() - lastZ;
-		if (dx * dx + dz * dz > JUMP * JUMP) {
-			jumped = Math.max(jumped, now);
-		}
-		lastX = minecraft.player.getX();
-		lastZ = minecraft.player.getZ();
 		if (--inventoryIn <= 0) {
 			inventoryIn = LOOK_AT_INVENTORY_EVERY;
 			rememberInventory(minecraft);
@@ -200,7 +182,7 @@ public final class LootBoxes {
 		// The rule of your own eyes: without one there is no animation, and nothing to wrap.
 		boolean fight = SummoningEyes.INSTANCE.fight(now) != Long.MIN_VALUE && (!config.dragonNeedsEye || SummoningEyes.INSTANCE.eyes(now) > 0);
 		long down = SummoningEyes.INSTANCE.down(now);
-		boolean everything = sample || fight && down != Long.MIN_VALUE && now - down < EVERYTHING_MILLIS;
+		boolean unnamed = sample || fight && down != Long.MIN_VALUE && now - down < UNNAMED_MILLIS;
 		ItemStack stack = carried(entity);
 		if (stack.isEmpty()) {
 			if (fight && entity.getCustomName() != null && !loot.isEmpty()) {
@@ -209,8 +191,9 @@ public final class LootBoxes {
 			}
 			return false;
 		}
-		if (entity instanceof ArmorStand && !fight || stack.is(Items.BONE)) {
-			// Elsewhere things on armour stands are decoration; bones fly around whoever wears a skeleton's hat.
+		if (entity instanceof ArmorStand && !fight || stack.is(Items.BONE) || stack.is(Items.ENDER_PEARL)) {
+			// Elsewhere things on armour stands are decoration; bones fly around whoever wears a skeleton's hat; pearls also
+			// come from any Enderman.
 			return true;
 		}
 		double distance = Math.sqrt(Minecraft.getInstance().player.distanceToSqr(entity));
@@ -218,25 +201,24 @@ public final class LootBoxes {
 			return true;
 		}
 		Item item = Item.of(stack);
-		DropEvent drop = null;
-		if (fight || sample) {
-			drop = dragonDrop(item.name(), item.color());
+		DropEvent drop = fight || sample ? dragonDrop(item.name(), item.color()) : null;
+		// Fragments and essence are wrapped too, without an animation of their own.
+		boolean ofDragon = (fight || sample) && DragonLoot.isDropped(item.name(), item.color());
+		if (item.data()) {
+			unnamed = false;
 		}
 		if (entity instanceof ArmorStand && (stack.is(Items.PLAYER_HEAD) || entity.getDeltaMovement().horizontalDistanceSqr() > 0.0001)) {
 			// Pets and thrown weapons are armour stands too.
-			everything = false;
-		}
-		if (drop == null && !sample && mode == LootBoxMode.ALL && distance <= FARTHEST_ELSEWHERE && now - jumped > SETTLES_MILLIS) {
-			drop = areaDrop(item);
+			unnamed = false;
 		}
 		if (drop != null && !DropDetector.accepts(drop)) {
 			drop = null;
-			everything &= sample;
+			ofDragon &= sample;
 		}
 		boolean had = !item.own().isEmpty() && owned.contains(item.own());
 		GroundLoot.Thing thing = new GroundLoot.Thing(entity.getId(), item.own().isEmpty() ? item.name() : item.own(), !item.own().isEmpty(), drop,
 				entity.getX(), entity.getY(), entity.getZ(), !sample && thrown(entity, item), had, sample);
-		GroundLoot.Verdict verdict = loot.appeared(thing, now, everything);
+		GroundLoot.Verdict verdict = loot.appeared(thing, now, ofDragon || unnamed);
 		if (verdict != GroundLoot.Verdict.NO_DROP || fight) {
 			note(verdict.name().toLowerCase(Locale.ROOT) + ": " + item.name() + ", " + (entity instanceof ArmorStand ? "armor stand" : "item")
 					+ (entity.isPassenger() ? " riding " + entity.getVehicle().getType().toShortString() : "") + (item.data() ? "" : ", no item data")
@@ -247,7 +229,7 @@ public final class LootBoxes {
 	}
 
 	/** What an item on the ground says about itself. */
-	private record Item(String name, int color, String own, String id, boolean freshPet, boolean data) {
+	private record Item(String name, int color, String own, boolean data) {
 		static Item of(ItemStack stack) {
 			StyledText styled = StyledText.of(stack.getHoverName());
 			CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
@@ -257,14 +239,12 @@ public final class LootBoxes {
 			int color = styled.colorAt(start);
 			String name = text.strip();
 			Matcher pet = LEVEL.matcher(name);
-			boolean freshPet = false;
 			if (pet.find()) {
-				freshPet = pet.group(1).equals("1");
 				color = styled.colorAt(start + pet.end());
 				name = name.substring(pet.end()).strip();
 			}
 			if (tag == null) {
-				return new Item(name, color, "", "", freshPet, false);
+				return new Item(name, color, "", false);
 			}
 			if (name.equals("Enchanted Book")) {
 				CompoundTag enchants = tag.getCompoundOrEmpty("enchantments");
@@ -274,7 +254,7 @@ public final class LootBoxes {
 					color = id.equals("power") ? DragonLoot.Kind.POWER_VII.color() : color;
 				}
 			}
-			return new Item(name, color, tag.getStringOr("uuid", ""), tag.getStringOr("id", ""), freshPet, true);
+			return new Item(name, color, tag.getStringOr("uuid", ""), true);
 		}
 	}
 
@@ -291,15 +271,6 @@ public final class LootBoxes {
 
 	private static DropEvent dragonDrop(String name, int color) {
 		return DropDetector.dragonOnGround(name, color);
-	}
-
-	private static DropEvent areaDrop(Item item) {
-		DropCategory area = AreaDetector.area();
-		// Loot of a dungeon and of the Garden never lies on the ground; what does was thrown there or is a crop.
-		if (!item.data() || area == null || area == DropCategory.DUNGEONS || area == DropCategory.GARDEN) {
-			return null;
-		}
-		return DropDetector.onGround(item.name(), item.color(), item.id().equals("PET"), item.freshPet(), area, AreaDetector.slayer());
 	}
 
 	/** An item leaves a player's hand at the height of the eyes and flies away; you may have run on in the meantime. */

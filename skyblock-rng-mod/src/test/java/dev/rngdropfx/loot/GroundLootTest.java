@@ -9,10 +9,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import dev.rngdropfx.detect.DropCategory;
+import dev.rngdropfx.detect.DragonLoot;
 import dev.rngdropfx.detect.DropDetector;
 import dev.rngdropfx.detect.DropEvent;
-import dev.rngdropfx.detect.DropTier;
 
 class GroundLootTest {
 	private static final DropEvent SWORD = DropDetector.dragonOnGround("Aspect of the Dragons", 0xFFAA00);
@@ -102,19 +101,15 @@ class GroundLootTest {
 	}
 
 	@Test
-	void onlyDropsOfTheAreaCount() {
-		DropEvent core = DropDetector.onGround("Tier Boost Core", 0xFFAA00, false, false, DropCategory.END, null);
-		assertEquals(DropCategory.END, core.category());
-		assertEquals(DropTier.CRAZY_RARE, core.tier());
-		assertNull(DropDetector.onGround("Tier Boost Core", 0xFFAA00, false, false, DropCategory.MINING, null));
-		// Dragon loot outside of a fight is somebody's own.
-		assertNull(DropDetector.onGround("Aspect of the Dragons", 0xFFAA00, false, false, DropCategory.END, null));
-		assertNull(DropDetector.onGround("Cobblestone", 0xFFFFFF, false, false, DropCategory.MINING, null));
-		assertEquals(DropCategory.SLAYER_REVENANT,
-				DropDetector.onGround("Scythe Blade", 0xFFAA00, false, false, DropCategory.GENERAL, DropCategory.SLAYER_REVENANT).category());
-		// A pet somebody has levelled is none that dropped.
-		assertNull(DropDetector.onGround("Enderman", 0xFFAA00, true, false, DropCategory.END, null));
-		assertEquals(DropCategory.PETS, DropDetector.onGround("Enderman", 0xFFAA00, true, true, DropCategory.END, null).category());
+	void onlyADragonLeavesBoxedLoot() {
+		for (String name : new String[] {"Superior Dragon Chestplate", "Aspect of the Dragons", "Young Dragon Fragment", "Dragon Essence", "Dragon Claw", "Pearlescent Dye"}) {
+			assertTrue(DragonLoot.isDropped(name, 0xFFAA00), name);
+		}
+		for (String name : new String[] {"Tier Boost Core", "Ender Pearl", "Enchanted Ender Pearl", "Scythe Blade", "End Stone Sword", "Enderman", "Judgement Core", ""}) {
+			assertFalse(DragonLoot.isDropped(name, 0xFFAA00), name);
+			assertNull(DropDetector.dragonOnGround(name, 0xFFAA00), name);
+		}
+		assertNull(DropDetector.dragonOnGround("Young Dragon Fragment", 0xAA00AA));
 	}
 
 	@Test

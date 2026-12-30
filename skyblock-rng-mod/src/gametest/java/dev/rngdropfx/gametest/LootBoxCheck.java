@@ -80,7 +80,7 @@ public final class LootBoxCheck implements FabricClientGameTest {
 			AnimationManager.INSTANCE.clear();
 			SummoningEyes.INSTANCE.reset();
 			LootBoxes.INSTANCE.clear();
-			RngConfig.get().lootBoxes = LootBoxMode.ALL.name();
+			RngConfig.get().lootBoxes = LootBoxMode.DRAGONS.name();
 			RngConfig.get().dragonNeedsEye = true;
 			client.player.setXRot(28.0F);
 			client.player.setYRot(0.0F);
@@ -156,13 +156,9 @@ public final class LootBoxCheck implements FabricClientGameTest {
 		int off = lay(world, 5.0, 0.0, "Superior Dragon Leggings", UUID.randomUUID().toString(), null);
 		context.waitTicks(30);
 		check(!shut(context, off) && kind(context).isEmpty(), "with the boxes off loot on the ground was wrapped or played");
-		context.runOnClient(client -> RngConfig.get().lootBoxes = LootBoxMode.ALL.name());
+		context.runOnClient(client -> RngConfig.get().lootBoxes = LootBoxMode.DRAGONS.name());
 
-		// A drop without a dragon: known in this area, close by, not thrown by anybody.
-		context.runOnClient(client -> {
-			AnimationManager.INSTANCE.clear();
-			SummoningEyes.INSTANCE.reset();
-		});
+		// Everything else stays as it is, right after a dragon and without one, also in the End.
 		world.getServer().runCommand("scoreboard objectives add lootarea dummy {\"text\":\"SKYBLOCK\",\"color\":\"yellow\",\"bold\":true}");
 		world.getServer().runCommand("scoreboard objectives setdisplay sidebar lootarea");
 		world.getServer().runCommand("scoreboard players set line0 lootarea 1");
@@ -171,28 +167,20 @@ public final class LootBoxCheck implements FabricClientGameTest {
 		context.waitTicks(5);
 		// The area is only read by itself on Hypixel.
 		context.runOnClient(dev.rngdropfx.detect.AreaDetector::update);
-		int core = lay(world, 5.0, 1.0, "Tier Boost Core", UUID.randomUUID().toString(), null);
-		int plain = lay(world, 5.0, -1.0, "Old Boots", UUID.randomUUID().toString(), null);
-		waitForItems(context, core, plain);
-		context.waitTicks(2);
-		check(shut(context, core), "a drop of the area got no box: " + report(context));
-		check(!shut(context, plain), "something that is no drop got a box: " + report(context));
-		for (int i = 0; i < 100 && kind(context).isEmpty(); i++) {
-			context.waitTick();
+		check(context.computeOnClient(client -> dev.rngdropfx.detect.AreaDetector.area()) == dev.rngdropfx.detect.DropCategory.END, "the End was not found in the sidebar");
+		for (boolean fight : new boolean[] {true, false}) {
+			if (!fight) {
+				context.runOnClient(client -> SummoningEyes.INSTANCE.reset());
+			}
+			check(context.computeOnClient(client -> SummoningEyes.INSTANCE.down(System.currentTimeMillis()) != Long.MIN_VALUE) == fight, "the fight is not as expected");
+			int core = lay(world, 5.0, 1.0, "Tier Boost Core", UUID.randomUUID().toString(), null);
+			int plain = lay(world, 5.0, -1.0, "Old Boots", UUID.randomUUID().toString(), null);
+			waitForItems(context, core, plain);
+			context.waitTicks(3);
+			check(!shut(context, core) && !shut(context, plain), "something that is no dragon loot got a box: " + report(context));
+			context.waitTicks(25);
+			check(kind(context).isEmpty() && context.computeOnClient(client -> DropStats.sessionTotal()) == before + 3, "something that is no dragon loot was played from the ground");
 		}
-		check(!kind(context).isEmpty(), "a drop of the area on the ground played nothing");
-		context.waitTicks(3);
-		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 4, "the drop of the area was not counted once");
-		context.runOnClient(client -> {
-			AnimationManager.INSTANCE.clear();
-			RngConfig.get().lootBoxes = LootBoxMode.DRAGONS.name();
-		});
-		context.waitTicks(30);
-		int only = lay(world, 5.0, 3.0, "Tier Boost Core", UUID.randomUUID().toString(), null);
-		waitForItems(context, only);
-		context.waitTicks(3);
-		check(!shut(context, only), "with boxes for dragons only another drop got one");
-		context.runOnClient(client -> RngConfig.get().lootBoxes = LootBoxMode.ALL.name());
 		context.runOnClient(client -> dev.rngdropfx.detect.AreaDetector.reset());
 		world.getServer().runCommand("scoreboard objectives remove lootarea");
 
@@ -207,7 +195,7 @@ public final class LootBoxCheck implements FabricClientGameTest {
 			context.waitTick();
 		}
 		check("CrashAnimation".equals(kind(context)), "the sample played nothing");
-		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 4, "the sample was counted");
+		check(context.computeOnClient(client -> DropStats.sessionTotal()) == before + 3, "the sample was counted");
 		context.runOnClient(client -> {
 			AnimationManager.INSTANCE.clear();
 			SummoningEyes.INSTANCE.reset();
@@ -221,8 +209,7 @@ public final class LootBoxCheck implements FabricClientGameTest {
 
 	private static String report(ClientGameTestContext context) {
 		return context.computeOnClient(client -> String.join(" | ", LootBoxes.INSTANCE.report()) + " | " + dev.rngdropfx.detect.DragonLootWatch.INSTANCE.report(System.currentTimeMillis())
-				+ ", down " + SummoningEyes.INSTANCE.down(System.currentTimeMillis()) + ", area " + dev.rngdropfx.detect.AreaDetector.area() + ", drop "
-				+ dev.rngdropfx.detect.DropDetector.onGround("Tier Boost Core", 0xFFAA00, false, false, dev.rngdropfx.detect.DropCategory.END, null) + ", items " + items(client));
+				+ ", down " + SummoningEyes.INSTANCE.down(System.currentTimeMillis()) + ", area " + dev.rngdropfx.detect.AreaDetector.area() + ", items " + items(client));
 	}
 
 	private static String items(net.minecraft.client.Minecraft client) {

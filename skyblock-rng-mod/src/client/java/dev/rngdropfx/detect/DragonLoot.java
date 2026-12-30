@@ -162,6 +162,15 @@ public final class DragonLoot {
 		return null;
 	}
 
+	/** Whether an Ender Dragon drops this: loot of the Crash, a Dragon Fragment or Dragon Essence. Ender Pearls are not told from those of an Enderman. */
+	public static boolean isDropped(String itemName, int itemColor) {
+		if (itemName == null) {
+			return false;
+		}
+		String name = itemName.toLowerCase(Locale.ROOT);
+		return classify(itemName, itemColor) != null || name.contains("dragon fragment") || name.contains("dragon essence");
+	}
+
 	/**
 	 * The crash point for one drop. 100x and 75x are exact; smaller values vary by up to 4 %, so the
 	 * same drop does not always crash at the same point. The Pearlescent Dye flies on past 100x and
