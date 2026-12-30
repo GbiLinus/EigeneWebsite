@@ -53,8 +53,14 @@ public final class Ffmpeg {
 
 	private static Path search(String configured) {
 		if (!configured.isEmpty()) {
-			Path path = Path.of(configured);
-			return Files.isRegularFile(path) ? path : null;
+			try {
+				// "Copy as path" in Windows puts the path in quotes.
+				Path path = Path.of(configured.replace("\"", "").trim());
+				return Files.isRegularFile(path) ? path : null;
+			} catch (RuntimeException e) {
+				// No path at all, for example with characters the system does not allow.
+				return null;
+			}
 		}
 		String path = System.getenv("PATH");
 		if (path == null) {

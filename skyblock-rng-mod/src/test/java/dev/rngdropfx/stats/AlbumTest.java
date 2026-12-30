@@ -115,4 +115,56 @@ class AlbumTest {
 		}
 		assertTrue(page(Album.build(trophies), DropCategory.SLAYER_RIFTSTALKER).complete());
 	}
+
+	@Test
+	void anAlbumLongerThanTheListLosesNoFind() {
+		List<Trophies.Trophy> all = new ArrayList<>();
+		// The oldest find of all is the only one of its item; then 700 of two others, some with a clip.
+		all.add(trophy("Warden Heart", DropCategory.SLAYER_REVENANT, DropTier.RNGESUS_INCARNATE, 1, 90_000_000));
+		for (int i = 2; i <= 701; i++) {
+			Trophies.Trophy find = trophy(i % 2 == 0 ? "Foul Flesh" : "Beheaded Horror", DropCategory.SLAYER_REVENANT,
+					i == 2 ? DropTier.CRAZY_RARE : DropTier.RARE, i, i == 3 ? 5_000 : 100);
+			if (i % 100 == 0) {
+				find.clip = i + ".avi";
+			}
+			all.add(0, find);
+		}
+		// Looked at first: shortening changes the finds themselves.
+		Album.Page before = page(Album.build(all), DropCategory.SLAYER_REVENANT);
+		// As in the game: one more every time, shortened every time.
+		List<Trophies.Trophy> kept = new ArrayList<>();
+		for (int i = all.size() - 1; i >= 0; i--) {
+			kept.add(0, all.get(i));
+			Trophies.shorten(kept, 50);
+		}
+		assertEquals(50, kept.size());
+		assertEquals(7, kept.stream().filter(Trophies.Trophy::hasClip).count());
+		Album.Page after = page(Album.build(kept), DropCategory.SLAYER_REVENANT);
+		assertEquals(before.collected(), after.collected());
+		assertEquals(701, after.drops());
+		for (String key : List.of("wardenheart", "foulflesh", "beheadedhorror")) {
+			Album.Found was = before.found().get(key);
+			Album.Found is = after.found().get(key);
+			assertEquals(was.count(), is.count(), key);
+			assertEquals(was.first(), is.first(), key);
+			assertEquals(was.last(), is.last(), key);
+			assertEquals(was.bestCoins(), is.bestCoins(), key);
+			assertEquals(was.bestTier(), is.bestTier(), key);
+		}
+		long worth = 0L;
+		for (Trophies.Trophy trophy : kept) {
+			worth += trophy.coins + trophy.moreCoins;
+		}
+		assertEquals(90_000_000L + 5_000L + 699 * 100L, worth);
+	}
+
+	@Test
+	void moreItemsThanThePlacesOfTheListAllStay() {
+		List<Trophies.Trophy> kept = new ArrayList<>();
+		for (int i = 0; i < 60; i++) {
+			kept.add(0, trophy("Thing " + (char) ('a' + i % 26) + (char) ('a' + i / 26), DropCategory.GENERAL, DropTier.RARE, i + 1, -1));
+			Trophies.shorten(kept, 50);
+		}
+		assertEquals(60, kept.size());
+	}
 }

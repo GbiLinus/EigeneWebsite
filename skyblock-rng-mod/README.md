@@ -915,7 +915,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.9.3.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-6.9.4.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -926,7 +926,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.9.3.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.9.4.jar`.
 
 ### Bilder aus Blender
 
@@ -1158,13 +1158,13 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 655 Unit-Tests: Zählung pro Item, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew test                 # 663 Unit-Tests: Zählung pro Item, kaputte Dateien, Sammelalbum über 500 Funde, ausfallende Teile, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Tarantula-Film per Chat (live und vorab gedreht dieselben Bilder, im Fenster, in der Vorschau), ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
 
-Der Client-Test besteht aus sieben Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
+Der Client-Test besteht aus sieben Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. `rngdropfx.monkey=<Zahl>` klickt, zieht und tippt zufällig durch alle Menüseiten und füttert die Erkennung mit verstümmelten Chatzeilen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
 
 ## Statistik
 
@@ -1174,4 +1174,6 @@ Die Zahl in jeder Animation („3× gedroppt“) zählt nur dieses eine Item, se
 
 Statistik und Trophäenschrank schreibt die Mod im Hintergrund auf die Platte: Ein Drop (auch mehrere auf einmal beim Öffnen einer Truhe) wartet nie auf die Festplatte, die Animation startet sofort. Wird kurz hintereinander gespeichert, schreibt sie nur den neuesten Stand; beim Beenden des Spiels wartet sie, bis alles geschrieben ist.
 
-Der Trophäenschrank steht in `.minecraft/config/rngdropfx-trophies.json` (bis zu 500 Trophäen; die ältesten ohne Clip gehen zuerst), die Clips in `.minecraft/rngdropfx/clips`.
+**Kaputte Dateien:** Lässt sich eine Datei der Mod nicht lesen (Stromausfall, Tippfehler von Hand), bleibt sie als `<Name>.broken` liegen, und die Kopie vom letzten Start (`<Name>.bak`) springt ein. Das gilt für Einstellungen, Statistik, Sammelalbum, Checklisten, Item-Pläne, Forge und Profile.
+
+Der Trophäenschrank steht in `.minecraft/config/rngdropfx-trophies.json` (bis zu 500 einzelne Funde; ältere ohne Clip zählen danach beim neuesten Fund desselben Items mit, Anzahl, Wert und erster Fund bleiben also erhalten), die Clips in `.minecraft/rngdropfx/clips`.

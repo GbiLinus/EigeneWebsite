@@ -1,8 +1,5 @@
 package dev.rngdropfx.stats;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -13,9 +10,8 @@ import java.util.TreeMap;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
-import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.KeptFile;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropEvent;
 import dev.rngdropfx.detect.DropTier;
@@ -62,18 +58,8 @@ public final class DropStats {
 	}
 
 	public static void load() {
-		Path path = path();
-		if (!Files.exists(path)) {
-			data = new Data();
-			return;
-		}
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			Data loaded = GSON.fromJson(reader, Data.class);
-			data = loaded == null ? new Data() : loaded;
-		} catch (IOException | JsonParseException e) {
-			RngDropFxClient.LOGGER.error("Could not read {}, starting with empty statistics", path, e);
-			data = new Data();
-		}
+		Data loaded = KeptFile.read(path(), reader -> GSON.fromJson(reader, Data.class)).value();
+		data = loaded == null ? new Data() : loaded;
 		if (data.byCategory == null) {
 			data.byCategory = new LinkedHashMap<>();
 		}
@@ -144,8 +130,8 @@ public final class DropStats {
 	/** The drops of each item. Files from before 6.0 only knew the sum: there the album says what dropped how often. */
 	private static Map<String, Integer> items() {
 		if (data.byItem == null) {
-			List<String> album = Trophies.all().stream().filter(trophy -> !trophy.manual).map(trophy -> trophy.item).toList();
-			data.byItem = countItems(album.isEmpty() ? data.history.stream().map(entry -> entry.item).toList() : album);
+			Map<String, Integer> album = Trophies.counts();
+			data.byItem = album.isEmpty() ? countItems(data.history.stream().map(entry -> entry.item).toList()) : album;
 		}
 		return data.byItem;
 	}

@@ -1,21 +1,21 @@
 package dev.rngdropfx.stats;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
-import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.config.KeptFile;
 import dev.rngdropfx.detect.DropEvent;
+import dev.rngdropfx.detect.DropTier;
+import dev.rngdropfx.items.ItemNames;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -26,7 +26,10 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class Trophies {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final String FILE_NAME = "rngdropfx-trophies.json";
-	/** The cabinet keeps this many trophies; the oldest without a clip go first. */
+	/**
+	 * The cabinet keeps this many trophies one by one. Of those over it, the oldest without a clip are counted at a newer
+	 * find of the same item (see {@link Trophy#more}); the last find of an item always stays.
+	 */
 	public static final int MAX = 500;
 
 	/** One trophy. */
@@ -52,6 +55,32 @@ public final class Trophies {
 		public long clipBytes;
 		/** A clip saved by hand, without a drop. */
 		public boolean manual;
+		/** Older finds of this item that are no longer kept one by one: how many, the first of them, what they were worth, the best of them. */
+		public int more;
+		public long moreFirst;
+		public long moreCoins;
+		public long moreBest;
+		public String moreTier;
+
+		/** How many finds this trophy stands for. */
+		public int finds() {
+			return 1 + Math.max(0, more);
+		}
+
+		/** Counts an older find of the same item here, with all it stands for itself. */
+		void takeIn(Trophy older) {
+			more = Math.max(0, more) + older.finds();
+			long first = older.more > 0 && older.moreFirst > 0L ? Math.min(older.time, older.moreFirst) : older.time;
+			moreFirst = moreFirst > 0L ? Math.min(moreFirst, first) : first;
+			moreCoins += Math.max(0L, older.coins) + older.moreCoins;
+			moreBest = Math.max(moreBest, Math.max(older.coins, older.moreBest));
+			DropTier best = DropTier.parse(moreTier, DropTier.RARE);
+			for (String name : new String[] {older.tier, older.moreTier}) {
+				DropTier tier = DropTier.parse(name, DropTier.RARE);
+				best = tier.compareTo(best) > 0 ? tier : best;
+			}
+			moreTier = best.name();
+		}
 
 		public boolean hasClip() {
 			return clip != null && !clip.isEmpty();
@@ -83,18 +112,8 @@ public final class Trophies {
 
 	public static synchronized void load() {
 		loaded = true;
-		Path path = path();
-		if (!Files.exists(path)) {
-			data = new Data();
-			return;
-		}
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			Data read = GSON.fromJson(reader, Data.class);
-			data = read == null ? new Data() : read;
-		} catch (IOException | JsonParseException e) {
-			RngDropFxClient.LOGGER.error("Could not read {}, the trophy cabinet starts empty", path, e);
-			data = new Data();
-		}
+		Data read = KeptFile.read(path(), reader -> GSON.fromJson(reader, Data.class)).value();
+		data = read == null ? new Data() : read;
 		if (data.trophies == null) {
 			data.trophies = new ArrayList<>();
 		}
@@ -154,12 +173,53 @@ public final class Trophies {
 
 	private static void add(Trophy trophy) {
 		data.trophies.add(0, trophy);
-		for (int i = data.trophies.size() - 1; i >= 0 && data.trophies.size() > MAX; i--) {
-			if (!data.trophies.get(i).hasClip()) {
-				data.trophies.remove(i);
+		shorten(data.trophies, MAX);
+		save();
+	}
+
+	/** Brings the list (newest first) down to {@code most}, without losing a find or a clip. */
+	static void shorten(List<Trophy> trophies, int most) {
+		if (trophies.size() <= most) {
+			return;
+		}
+		Map<String, Trophy> newest = new HashMap<>();
+		for (Trophy trophy : trophies) {
+			if (!trophy.manual) {
+				newest.putIfAbsent(place(trophy), trophy);
 			}
 		}
-		save();
+		for (int i = trophies.size() - 1; i >= 0 && trophies.size() > most; i--) {
+			Trophy old = trophies.get(i);
+			if (old.hasClip()) {
+				continue;
+			}
+			Trophy into = old.manual ? null : newest.get(place(old));
+			if (into == old) {
+				// The only find of this item: without it the sticker would be gone.
+				continue;
+			}
+			if (into != null) {
+				into.takeIn(old);
+			}
+			trophies.remove(i);
+		}
+	}
+
+	/** Finds with the same place are on the same sticker of the album. */
+	private static String place(Trophy trophy) {
+		return ItemNames.key(trophy.item) + "|" + trophy.category;
+	}
+
+	/** How often each item was found, by its key. */
+	static synchronized Map<String, Integer> counts() {
+		ensureLoaded();
+		Map<String, Integer> counts = new TreeMap<>();
+		for (Trophy trophy : data.trophies) {
+			if (!trophy.manual && trophy.item != null) {
+				counts.merge(ItemNames.key(trophy.item), trophy.finds(), Integer::sum);
+			}
+		}
+		return counts;
 	}
 
 	/** Links a saved clip to the trophies it shows. */
@@ -209,6 +269,11 @@ public final class Trophies {
 	 * @return how many finds were taken out
 	 */
 	public static synchronized int removeItem(String key) {
+		return removeItem(key, Long.MAX_VALUE);
+	}
+
+	/** As {@link #removeItem(String)}, but only finds from before {@code before} (milliseconds since 1970). */
+	public static synchronized int removeItem(String key, long before) {
 		ensureLoaded();
 		if (key == null || key.isEmpty()) {
 			return 0;
@@ -217,12 +282,14 @@ public final class Trophies {
 		java.util.Iterator<Trophy> iterator = data.trophies.iterator();
 		while (iterator.hasNext()) {
 			Trophy trophy = iterator.next();
-			if (trophy.manual || trophy.item == null || !key.equals(dev.rngdropfx.items.ItemNames.key(trophy.item))) {
+			if (trophy.manual || trophy.item == null || trophy.time >= before || !key.equals(dev.rngdropfx.items.ItemNames.key(trophy.item))) {
 				continue;
 			}
-			removed++;
+			removed += trophy.finds();
 			if (trophy.hasClip()) {
 				trophy.manual = true;
+				trophy.more = 0;
+				trophy.moreCoins = 0L;
 			} else {
 				iterator.remove();
 			}
@@ -286,8 +353,8 @@ public final class Trophies {
 		ensureLoaded();
 		long total = 0L;
 		for (Trophy trophy : data.trophies) {
-			if (trophy.coins > 0L && !trophy.manual) {
-				total += trophy.coins;
+			if (!trophy.manual) {
+				total += Math.max(0L, trophy.coins) + trophy.moreCoins;
 			}
 		}
 		return total;

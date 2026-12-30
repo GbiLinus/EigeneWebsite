@@ -1,9 +1,6 @@
 package dev.rngdropfx.tools;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,8 +10,8 @@ import java.util.UUID;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
+import dev.rngdropfx.config.KeptFile;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SharedStore;
@@ -123,25 +120,18 @@ public final class ItemPlans {
 		if (file == null) {
 			SharedStore.restore(path, sharing(), false, java.util.Set.of());
 		}
-		if (!Files.exists(path)) {
-			return;
-		}
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			Data read = GSON.fromJson(reader, Data.class);
-			if (read != null && read.plans != null) {
-				read.plans.removeIf(plan -> plan == null || plan.id == null || plan.item == null);
-				for (Plan plan : read.plans) {
-					plan.name = plan.name == null ? plan.item : plan.name;
-					plan.uuid = plan.uuid == null ? "" : plan.uuid;
-					plan.have = plan.have == null ? new HashMap<>() : plan.have;
-					plan.have.values().removeIf(java.util.Objects::isNull);
-					plan.choices = plan.choices == null ? new HashMap<>() : plan.choices;
-					plan.skipped = plan.skipped == null ? new HashMap<>() : plan.skipped;
-				}
-				data = read;
+		Data read = KeptFile.read(path, reader -> GSON.fromJson(reader, Data.class)).value();
+		if (read != null && read.plans != null) {
+			read.plans.removeIf(plan -> plan == null || plan.id == null || plan.item == null);
+			for (Plan plan : read.plans) {
+				plan.name = plan.name == null ? plan.item : plan.name;
+				plan.uuid = plan.uuid == null ? "" : plan.uuid;
+				plan.have = plan.have == null ? new HashMap<>() : plan.have;
+				plan.have.values().removeIf(java.util.Objects::isNull);
+				plan.choices = plan.choices == null ? new HashMap<>() : plan.choices;
+				plan.skipped = plan.skipped == null ? new HashMap<>() : plan.skipped;
 			}
-		} catch (IOException | JsonParseException e) {
-			RngDropFxClient.LOGGER.error("Could not read {}, the item plans start empty", path, e);
+			data = read;
 		}
 	}
 

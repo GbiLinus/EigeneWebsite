@@ -1,9 +1,5 @@
 package dev.rngdropfx.config;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,7 +12,6 @@ import java.util.regex.PatternSyntaxException;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.detect.DropCategory;
@@ -33,6 +28,8 @@ public final class RngConfig {
 	private static final String FILE_NAME = "rngdropfx.json";
 
 	private static RngConfig instance = new RngConfig();
+	/** Whether {@link #instance} was loaded already, or is still the defaults. */
+	private static boolean inUse;
 	private static List<CompiledTrigger> compiledTriggers = List.of();
 
 	// ----- Settings (field names are the JSON keys) -----
@@ -888,26 +885,24 @@ public final class RngConfig {
 		// What was saved a moment ago may still be on its way to the disk.
 		BackgroundWriter.flush(2000L);
 		Path path = path();
-		RngConfig loaded = null;
 		boolean writeBack = true;
 		// A newer copy in the shared folder (or, on the first start, in another instance) takes this one's place.
 		SharedStore.restore(path, SharedStore.enabledIn(path, "sharedSettings"), true, SettingsCode.LOCAL);
 
-		if (Files.exists(path)) {
-			try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-				loaded = GSON.fromJson(reader, RngConfig.class);
-			} catch (IOException | JsonParseException e) {
-				problems.add("Config file could not be read: " + e.getMessage());
-				RngDropFxClient.LOGGER.error("Could not read {}, using defaults", path, e);
-				// Keep the broken file so the player can fix it; do not overwrite it.
-				writeBack = false;
-			}
+		KeptFile.Result<RngConfig> file = KeptFile.read(path, reader -> GSON.fromJson(reader, RngConfig.class));
+		if (file.broken()) {
+			problems.add("Config file could not be read: " + file.problem() + " (kept as " + FILE_NAME + ".broken)");
+			// Leave the broken file for now so the player can fix it.
+			writeBack = false;
 		}
+		// Settings in use already are newer than the copy of the last start.
+		RngConfig loaded = file.broken() && inUse ? instance : file.value();
 
 		RngConfig config = loaded == null ? new RngConfig() : loaded;
 		config.repair();
 		compiledTriggers = compile(config, problems);
 		instance = config;
+		inUse = true;
 
 		if (writeBack) {
 			save();

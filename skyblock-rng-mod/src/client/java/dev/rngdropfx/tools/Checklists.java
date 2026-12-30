@@ -1,9 +1,6 @@
 package dev.rngdropfx.tools;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +9,8 @@ import java.util.function.Function;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
+import dev.rngdropfx.config.KeptFile;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.BackgroundWriter;
 import net.fabricmc.loader.api.FabricLoader;
@@ -104,16 +101,8 @@ public final class Checklists {
 		}
 		loaded = true;
 		Path path = path();
-		if (!Files.exists(path)) {
-			return;
-		}
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			Data read = GSON.fromJson(reader, Data.class);
-			data = read == null || read.lists == null ? new Data() : read;
-		} catch (IOException | JsonParseException e) {
-			RngDropFxClient.LOGGER.error("Could not read {}, the checklists start empty", path, e);
-			data = new Data();
-		}
+		Data read = KeptFile.read(path, reader -> GSON.fromJson(reader, Data.class)).value();
+		data = read == null || read.lists == null ? new Data() : read;
 		data.lists.removeIf(list -> list == null || list.id == null);
 		for (Checklist list : data.lists) {
 			if (list.steps == null) {

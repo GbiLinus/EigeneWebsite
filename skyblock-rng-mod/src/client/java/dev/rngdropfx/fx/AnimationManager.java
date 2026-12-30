@@ -5,6 +5,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.function.Supplier;
 
+import dev.rngdropfx.Guard;
 import dev.rngdropfx.RngDropFxClient;
 import dev.rngdropfx.config.AnimationKind;
 import dev.rngdropfx.config.RngConfig;
@@ -19,6 +20,7 @@ import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.profit.ProfitTrackers;
+import dev.rngdropfx.stats.DropStats;
 import net.minecraft.client.DeltaTracker;
 import dev.rngdropfx.items.Dyes;
 import net.minecraft.client.Minecraft;
@@ -35,13 +37,15 @@ public final class AnimationManager {
 	private static final int MAX_QUEUE = 8;
 
 	/** A queued animation; its kind is known early, so the chat can hide before it starts. */
-	private record Pending(AnimationKind kind, Supplier<HudAnimation> factory) {
+	private record Pending(AnimationKind kind, Supplier<HudAnimation> factory, DropEvent event, int dropNumber) {
 	}
 
 	private final Deque<Pending> queue = new ArrayDeque<>();
 	private final Confetti confetti = new Confetti();
 	private final SoundScheduler sounds = new SoundScheduler();
 	private HudAnimation current;
+	/** What {@link #current} was made from. */
+	private Pending playing;
 	/** The newest Dragon Crash round, queued or running: more dragon loot joins it while it still flies. */
 	private CrashAnimation lastCrash;
 	private boolean renderErrorLogged;
@@ -97,7 +101,7 @@ public final class AnimationManager {
 		if (settings.dyeAnimation && !settings.isAntiDowntime(event.category())) {
 			Dyes.Dye dye = Dyes.find(event.itemName());
 			if (dye != null) {
-				enqueue(AnimationKind.DYE, () -> new DyeAnimation(event, dye, dropNumber, RngConfig.get().durationMultiplierValue()));
+				enqueue(AnimationKind.DYE, event, dropNumber, () -> new DyeAnimation(event, dye, dropNumber, RngConfig.get().durationMultiplierValue()));
 				return true;
 			}
 		}
@@ -177,13 +181,13 @@ public final class AnimationManager {
 			triggerMovie(event, dropNumber);
 			return;
 		}
-		enqueue(AnimationKind.CUTSCENE, () -> new Cutscene(event, dropNumber, RngConfig.get().durationMultiplierValue()));
+		enqueue(AnimationKind.CUTSCENE, event, dropNumber, () -> new Cutscene(event, dropNumber, RngConfig.get().durationMultiplierValue()));
 	}
 
 	/** Queues a MovieMode film, even if MovieMode is off. Used by the test buttons and commands. */
 	public void triggerMovie(DropEvent event, int dropNumber) {
 		prepare(event);
-		enqueue(AnimationKind.MOVIE, () -> new MovieCutscene(event, dropNumber, RngConfig.get()));
+		enqueue(AnimationKind.MOVIE, event, dropNumber, () -> new MovieCutscene(event, dropNumber, RngConfig.get()));
 	}
 
 	/** Queues the Phoenix flight, whatever the settings say. Used for the Phoenix pet, the test buttons and commands. */
@@ -195,7 +199,7 @@ public final class AnimationManager {
 	/** The same with one of the two films: the long one with the singularity, or the flight. */
 	public void triggerPhoenix(DropEvent event, int dropNumber, boolean singularity) {
 		prepare(event);
-		enqueue(AnimationKind.PHOENIX, () -> phoenixFilm(event, dropNumber, singularity, false));
+		enqueue(AnimationKind.PHOENIX, event, dropNumber, () -> phoenixFilm(event, dropNumber, singularity, false));
 	}
 
 	static HudAnimation phoenixFilm(DropEvent event, int dropNumber, boolean singularity, boolean preview) {
@@ -210,13 +214,13 @@ public final class AnimationManager {
 	/** Queues the dungeon slot machine, whatever the settings say. Used for dungeon loot, the test buttons and commands. */
 	public void triggerSlots(DropEvent event, int dropNumber) {
 		prepare(event);
-		enqueue(AnimationKind.SLOTS, () -> new SlotMachineAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+		enqueue(AnimationKind.SLOTS, event, dropNumber, () -> new SlotMachineAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/** Queues the Voidgloom Seraph kill, whatever the settings say. Used for Voidgloom drops, the test buttons and commands. */
 	public void triggerVoidgloom(DropEvent event, int dropNumber) {
 		prepare(event);
-		enqueue(AnimationKind.VOIDGLOOM, () -> voidgloomFilm(event, dropNumber, false));
+		enqueue(AnimationKind.VOIDGLOOM, event, dropNumber, () -> voidgloomFilm(event, dropNumber, false));
 	}
 
 	/** The Voidgloom film in the style of the settings. */
@@ -236,13 +240,13 @@ public final class AnimationManager {
 	 */
 	public void triggerRevenant(DropEvent event, int dropNumber, boolean good) {
 		prepare(event);
-		enqueue(AnimationKind.REVENANT, () -> new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), false));
+		enqueue(AnimationKind.REVENANT, event, dropNumber, () -> new RevenantAnimation(event, dropNumber, good, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/** Queues the Tarantula film, whatever the settings say. Used for Tarantula drops, the test buttons and commands. */
 	public void triggerTarantula(DropEvent event, int dropNumber) {
 		prepare(event);
-		enqueue(AnimationKind.TARANTULA, () -> new TarantulaAnimation(event, dropNumber, false));
+		enqueue(AnimationKind.TARANTULA, event, dropNumber, () -> new TarantulaAnimation(event, dropNumber, false));
 	}
 
 	/** A Scatha is dead and left no pet: the short film of the missed shot, if it is wanted. */
@@ -261,7 +265,7 @@ public final class AnimationManager {
 	/** Queues the Scatha gemstone wall, whatever the settings say. Used for the Scatha pet, the test buttons and commands. */
 	public void triggerScatha(DropEvent event, int dropNumber) {
 		prepare(event);
-		enqueue(AnimationKind.SCATHA, () -> new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
+		enqueue(AnimationKind.SCATHA, event, dropNumber, () -> new ScathaAnimation(event, dropNumber, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/**
@@ -271,7 +275,7 @@ public final class AnimationManager {
 	public void triggerTiki(DropEvent event, int dropNumber) {
 		prepare(event);
 		int level = Math.max(1, WikiTiki.level(event.itemName()));
-		enqueue(AnimationKind.TIKI, () -> new TikiAnimation(event, dropNumber, level, RngConfig.get().durationMultiplierValue(), false));
+		enqueue(AnimationKind.TIKI, event, dropNumber, () -> new TikiAnimation(event, dropNumber, level, RngConfig.get().durationMultiplierValue(), false));
 	}
 
 	/**
@@ -302,7 +306,7 @@ public final class AnimationManager {
 		}
 		CrashAnimation crash = new CrashAnimation(event, kind, multiplier, eyes, RngConfig.get().durationMultiplierValue(), false);
 		lastCrash = crash;
-		enqueue(AnimationKind.CRASH, () -> crash);
+		enqueue(AnimationKind.CRASH, event, Math.max(1, DropStats.next(event) - 1), () -> crash);
 	}
 
 	/**
@@ -323,17 +327,36 @@ public final class AnimationManager {
 	}
 
 	private void enqueue(AnimationKind kind, Supplier<HudAnimation> factory) {
+		enqueue(kind, null, 0, factory);
+	}
+
+	/** @param event the drop it shows, so that it is still shown if the scene fails; null if there is none */
+	private void enqueue(AnimationKind kind, DropEvent event, int dropNumber, Supplier<HudAnimation> factory) {
 		Sheets.prepare(kind);
 		if (queue.size() >= MAX_QUEUE) {
-			queue.pollFirst();
+			Pending dropped = queue.pollFirst();
+			if (dropped.kind() == AnimationKind.CRASH) {
+				// It will never play: later dragon drops must not be added to it.
+				lastCrash = null;
+			}
 		}
-		queue.addLast(new Pending(kind, factory));
+		queue.addLast(new Pending(kind, factory, event, dropNumber));
 		if (current != null) {
 			current.hurry();
 		}
 	}
 
 	public void tick(Minecraft minecraft) {
+		try {
+			play(minecraft);
+		} catch (RuntimeException e) {
+			fail(e);
+		}
+		sounds.tick(minecraft);
+		SoundScheduler.tickShared(minecraft);
+	}
+
+	private void play(Minecraft minecraft) {
 		if (current != null && current.isFinished()) {
 			HudAnimation finished = current;
 			current = null;
@@ -343,6 +366,7 @@ public final class AnimationManager {
 		if (current == null) {
 			Pending next = queue.pollFirst();
 			if (next != null) {
+				playing = next;
 				current = next.factory().get();
 				current.begin(minecraft, sounds);
 			}
@@ -353,8 +377,6 @@ public final class AnimationManager {
 			}
 			current.tick(minecraft);
 		}
-		sounds.tick(minecraft);
-		SoundScheduler.tickShared(minecraft);
 	}
 
 	/** Plays a tier's drop sound in the chosen style, for the listen pads in the menu. */
@@ -383,18 +405,28 @@ public final class AnimationManager {
 			}
 		} catch (RuntimeException e) {
 			// Never crash the game because of an animation.
-			if (!renderErrorLogged) {
-				renderErrorLogged = true;
-				RngDropFxClient.LOGGER.error("Drop animation failed and was stopped", e);
-			}
-			stopCurrent();
-			confetti.clear();
+			renderErrorLogged = true;
+			fail(e);
+		}
+	}
+
+	/** Stops an animation that broke. The drop is still shown: as a banner, unless it was the banner that broke. */
+	private void fail(RuntimeException e) {
+		Pending broken = playing;
+		Guard.failed("animation " + (broken == null ? "" : broken.kind()), e);
+		stopCurrent();
+		sounds.clear();
+		confetti.clear();
+		if (broken != null && broken.event() != null) {
+			queue.addFirst(new Pending(AnimationKind.BANNER,
+					() -> new DropAnimation(broken.event(), broken.dropNumber(), RngConfig.get().durationMultiplierValue()), null, 0));
 		}
 	}
 
 	private void stopCurrent() {
 		HudAnimation stopped = current;
 		current = null;
+		playing = null;
 		if (stopped == lastCrash) {
 			lastCrash = null;
 		}

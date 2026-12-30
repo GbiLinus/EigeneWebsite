@@ -38,6 +38,9 @@ public final class SkyblockItemIndex {
 	private static volatile Map<String, SkyblockItem> byId = Map.of();
 	private static volatile State state = State.NOT_LOADED;
 	private static volatile int version;
+	private static final long RETRY_NANOS = 120_000_000_000L;
+	/** When to look again after a failure; 0 while no time is set. */
+	private static long retryAt;
 
 	private SkyblockItemIndex() {
 	}
@@ -58,6 +61,20 @@ public final class SkyblockItemIndex {
 		state = State.LOADING;
 		boolean internet = RngConfig.get().internetAccess;
 		Net.EXECUTOR.execute(() -> load(internet));
+	}
+
+	/** Once a tick: without the list (no internet when the game started) looks for it again now and then. */
+	public static void tick() {
+		if (state != State.FAILED || !RngConfig.get().internetAccess) {
+			return;
+		}
+		long now = System.nanoTime();
+		if (retryAt == 0L) {
+			retryAt = now + RETRY_NANOS;
+		} else if (now - retryAt >= 0L) {
+			retryAt = 0L;
+			start();
+		}
 	}
 
 	private static void load(boolean internet) {
@@ -108,8 +125,9 @@ public final class SkyblockItemIndex {
 				throw new IOException("The item list was empty");
 			}
 			publish(items, ids);
-			writeCache(file, compact.toString());
 			state = State.READY;
+			haveCache = true;
+			writeCache(file, compact.toString());
 			RngDropFxClient.LOGGER.info("SkyBlock item list loaded: {} names", items.size());
 		} catch (IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.warn("SkyBlock item list could not be downloaded: {}", e.toString());

@@ -146,6 +146,11 @@ public final class AuctionList {
 			Thread.sleep(PAUSE_MS);
 		} catch (IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.debug("No sales for {}: {}", id, e.toString());
+			Sales before = SALES.get(id);
+			if (before != null && before.known()) {
+				// The last answer stays, and the next look comes soon.
+				found = new Sales(before.median(), before.perDay(), System.currentTimeMillis() - SALES_AGE_MS + RETRY_MS, false);
+			}
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		} finally {

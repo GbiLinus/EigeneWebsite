@@ -188,8 +188,8 @@ public final class Album {
 		}
 
 		void add(Trophies.Trophy trophy) {
-			count++;
-			first = Math.min(first, trophy.time);
+			count += trophy.finds();
+			first = Math.min(first, trophy.more > 0 && trophy.moreFirst > 0L ? Math.min(trophy.time, trophy.moreFirst) : trophy.time);
 			if (trophy.time >= last) {
 				last = trophy.time;
 				newest = trophy;
@@ -197,10 +197,12 @@ public final class Album {
 					color = trophy.color & 0xFFFFFF;
 				}
 			}
-			bestCoins = Math.max(bestCoins, trophy.coins);
-			DropTier tier = DropTier.parse(trophy.tier, DropTier.RARE);
-			if (tier.compareTo(bestTier) > 0) {
-				bestTier = tier;
+			bestCoins = Math.max(bestCoins, trophy.more > 0 ? Math.max(trophy.coins, trophy.moreBest) : trophy.coins);
+			for (String name : new String[] {trophy.tier, trophy.moreTier}) {
+				DropTier tier = DropTier.parse(name, DropTier.RARE);
+				if (tier.compareTo(bestTier) > 0) {
+					bestTier = tier;
+				}
 			}
 			if (trophy.hasClip() && (newestClip == null || trophy.time >= newestClip.time)) {
 				newestClip = trophy;

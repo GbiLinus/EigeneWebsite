@@ -30,10 +30,10 @@ public final class RngDropFxClient implements ClientModInitializer {
 	public static final String MOD_ID = "rngdropfx";
 	public static final Logger LOGGER = LoggerFactory.getLogger("RNG Drop FX");
 
-	private static boolean tickErrorLogged;
-	private static boolean chatErrorLogged;
 	private static boolean openMenu;
 	private static boolean openHudEditor;
+	/** When version 4.4 came out (2026-12-20, 16:34 UTC): the ones before put test drops into the album. */
+	private static final long ALBUM_COUNTED_TESTS_UNTIL = 1_797_784_446_000L;
 	private static KeyMapping hudEditorKey;
 	private static KeyMapping hudToggleKey;
 	private static KeyMapping fullscreenKey;
@@ -53,7 +53,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// Statistics and trophies are written in the background; the last of them before the game closes.
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
 				.register(client -> {
-					dev.rngdropfx.profit.ProfitTrackers.close();
+					Guard.run("profit at the end", dev.rngdropfx.profit.ProfitTrackers::close);
+					dev.rngdropfx.clips.ClipRecorder.INSTANCE.finishWriting(5000L);
 					dev.rngdropfx.config.BackgroundWriter.flush(5000L);
 				});
 		DropStats.load();
@@ -69,24 +70,20 @@ public final class RngDropFxClient implements ClientModInitializer {
 		ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
 		ClientReceiveMessageEvents.ALLOW_GAME.register(first, (message, overlay) -> {
 			if (overlay) {
-				dev.rngdropfx.profit.ProfitTrackers.onActionBar(message);
+				Guard.run("profit from the action bar", () -> dev.rngdropfx.profit.ProfitTrackers.onActionBar(message));
 				return true;
 			}
 			long measured = dev.rngdropfx.perf.ModProfiler.start();
-			try {
-				dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis());
+			// Each on its own: whatever goes wrong in one of them, a drop is still found.
+			Guard.run("drops from the chat", () -> DropPipeline.onGameMessage(message));
+			Guard.run("profit from the chat", () -> dev.rngdropfx.profit.ProfitTrackers.onChat(message));
+			Guard.run("Don Expresso from the chat",
+					() -> dev.rngdropfx.tools.DonExpresso.INSTANCE.onChat(message.getString().trim(), System.currentTimeMillis()));
+			Guard.run("pickaxe ability from the chat", () -> {
 				String plain = net.minecraft.ChatFormatting.stripFormatting(message.getString());
 				dev.rngdropfx.tools.PickaxeAbility.INSTANCE.onChat(plain == null ? "" : plain.trim(), System.currentTimeMillis());
-				DropPipeline.onGameMessage(message);
-				dev.rngdropfx.profit.ProfitTrackers.onChat(message);
-			} catch (RuntimeException e) {
-				if (!chatErrorLogged) {
-					chatErrorLogged = true;
-					LOGGER.error("Could not check a chat message for drops", e);
-				}
-			} finally {
-				dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.CHAT, measured);
-			}
+			});
+			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.CHAT, measured);
 			return true;
 		});
 		// Your own name in its colours; only the chat shown to you changes.
@@ -95,11 +92,12 @@ public final class RngDropFxClient implements ClientModInitializer {
 		// For the profit trackers: what you fight, and items you take out of the sacks by command, which are no profit.
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide()) {
-				dev.rngdropfx.profit.ProfitTrackers.onHit(entity);
+				Guard.run("profit from a hit", () -> dev.rngdropfx.profit.ProfitTrackers.onHit(entity));
 			}
 			return net.minecraft.world.InteractionResult.PASS;
 		});
-		net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.COMMAND.register(dev.rngdropfx.profit.ProfitTrackers::onCommand);
+		net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.COMMAND.register(
+				command -> Guard.run("profit from a command", () -> dev.rngdropfx.profit.ProfitTrackers.onCommand(command)));
 
 		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::measuredTick);
 
@@ -242,7 +240,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 		if (config.albumTestsCleaned) {
 			return;
 		}
-		int removed = dev.rngdropfx.stats.Trophies.removeItem(dev.rngdropfx.items.ItemNames.key("Jade Dye"));
+		// Only finds from before that version: a Jade Dye found since is a real one, even if this mark got lost.
+		int removed = dev.rngdropfx.stats.Trophies.removeItem(dev.rngdropfx.items.ItemNames.key("Jade Dye"), ALBUM_COUNTED_TESTS_UNTIL);
 		if (removed > 0) {
 			LOGGER.info("Took {} test drop(s) of the Jade Dye out of the album", removed);
 		}
@@ -316,57 +315,58 @@ public final class RngDropFxClient implements ClientModInitializer {
 			}
 			minecraft.gui.setScreen(menu);
 		}
-		try {
-			while (skipKey != null && skipKey.consumeClick()) {
-				AnimationManager.INSTANCE.skipCurrent();
-			}
-			while (clipKey != null && clipKey.consumeClick()) {
-				saveClip(minecraft);
-			}
-			while (menuKey != null && menuKey.consumeClick()) {
-				if (minecraft.gui.screen() == null) {
-					minecraft.gui.setScreen(new RngMenuScreen(null));
-				}
-			}
-			while (hudEditorKey != null && hudEditorKey.consumeClick()) {
-				if (minecraft.gui.screen() == null) {
-					minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(null));
-				}
-			}
-			while (hudToggleKey != null && hudToggleKey.consumeClick()) {
-				toggleCustomHud(minecraft, true);
-			}
-			while (fullscreenKey != null && fullscreenKey.consumeClick()) {
-				boolean big = dev.rngdropfx.fx.AnimationManager.INSTANCE.toggleFullscreen();
-				minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
-						big ? "rngdropfx.hud.films_big" : "rngdropfx.hud.films_small"), false);
-			}
-			while (donKey != null && donKey.consumeClick()) {
-				if (minecraft.player != null) {
-					minecraft.player.connection.sendCommand("tptodonexpresso");
-				}
-			}
-			dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft);
-			dev.rngdropfx.forge.ForgeState.tick(minecraft);
-			dev.rngdropfx.forge.ForgeReminder.INSTANCE.tick(minecraft);
-			dev.rngdropfx.tools.CommandKeys.tick(minecraft);
-			dev.rngdropfx.tools.ItemPlans.tick(minecraft);
-			dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft);
+		Guard.run("keys", () -> keys(minecraft));
+		Guard.run("Don Expresso", () -> dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft));
+		Guard.run("Forge", () -> dev.rngdropfx.forge.ForgeState.tick(minecraft));
+		Guard.run("Forge reminder", () -> dev.rngdropfx.forge.ForgeReminder.INSTANCE.tick(minecraft));
+		Guard.run("command keys", () -> dev.rngdropfx.tools.CommandKeys.tick(minecraft));
+		Guard.run("item plans", () -> dev.rngdropfx.tools.ItemPlans.tick(minecraft));
+		Guard.run("clips", () -> dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft));
+		Guard.run("ping", () -> {
 			RngConfig settings = RngConfig.get();
 			dev.rngdropfx.hud.NetStats.tick(minecraft, settings.showStatsHud() && settings.statsPing);
-			DropPipeline.tick();
-			if (minecraft.level != null && DropPipeline.isOnHypixel()) {
-				AreaDetector.tick(minecraft);
-			}
-			dev.rngdropfx.profit.ProfitTrackers.tick(minecraft);
-			dev.rngdropfx.tools.PickaxeAbility.INSTANCE.tick(minecraft);
-			AnimationManager.INSTANCE.tick(minecraft);
-		} catch (RuntimeException e) {
-			if (!tickErrorLogged) {
-				tickErrorLogged = true;
-				LOGGER.error("Drop effects failed and were stopped", e);
-			}
+		});
+		Guard.run("drops", DropPipeline::tick);
+		if (minecraft.level != null && DropPipeline.isOnHypixel()) {
+			Guard.run("area", () -> AreaDetector.tick(minecraft));
+		}
+		Guard.run("profit", () -> dev.rngdropfx.profit.ProfitTrackers.tick(minecraft));
+		Guard.run("pickaxe ability", () -> dev.rngdropfx.tools.PickaxeAbility.INSTANCE.tick(minecraft));
+		Guard.run("item list", SkyblockItemIndex::tick);
+		if (!Guard.run("animations", () -> AnimationManager.INSTANCE.tick(minecraft))) {
 			AnimationManager.INSTANCE.clear();
+		}
+	}
+
+	private static void keys(Minecraft minecraft) {
+		while (skipKey != null && skipKey.consumeClick()) {
+			AnimationManager.INSTANCE.skipCurrent();
+		}
+		while (clipKey != null && clipKey.consumeClick()) {
+			saveClip(minecraft);
+		}
+		while (menuKey != null && menuKey.consumeClick()) {
+			if (minecraft.gui.screen() == null) {
+				minecraft.gui.setScreen(new RngMenuScreen(null));
+			}
+		}
+		while (hudEditorKey != null && hudEditorKey.consumeClick()) {
+			if (minecraft.gui.screen() == null) {
+				minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(null));
+			}
+		}
+		while (hudToggleKey != null && hudToggleKey.consumeClick()) {
+			toggleCustomHud(minecraft, true);
+		}
+		while (fullscreenKey != null && fullscreenKey.consumeClick()) {
+			boolean big = dev.rngdropfx.fx.AnimationManager.INSTANCE.toggleFullscreen();
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
+					big ? "rngdropfx.hud.films_big" : "rngdropfx.hud.films_small"), false);
+		}
+		while (donKey != null && donKey.consumeClick()) {
+			if (minecraft.player != null) {
+				minecraft.player.connection.sendCommand("tptodonexpresso");
+			}
 		}
 	}
 }

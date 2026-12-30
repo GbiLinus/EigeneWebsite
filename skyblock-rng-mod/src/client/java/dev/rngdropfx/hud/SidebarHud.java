@@ -53,6 +53,7 @@ public final class SidebarHud {
 	private static final Pattern DATE = Pattern.compile("^(early |late )?(spring|summer|autumn|winter) \\d+(st|nd|rd|th)$");
 	/** The sidebar is read again at most this often; between, every frame draws the last one read. */
 	private static final long REFRESH_NANOS = 100_000_000L;
+	private static long pausedUntil = Long.MIN_VALUE;
 	private static Board cachedBoard;
 	private static Object cachedLevel;
 	private static long cachedAt;
@@ -116,7 +117,17 @@ public final class SidebarHud {
 				return;
 			}
 			long start = dev.rngdropfx.perf.ModProfiler.start();
-			render(graphics);
+			if (start < pausedUntil) {
+				original.extractRenderState(graphics, deltaTracker);
+				return;
+			}
+			try {
+				render(graphics);
+			} catch (RuntimeException | LinkageError e) {
+				// The game's own sidebar takes its place for a while.
+				dev.rngdropfx.Guard.failed("HUD SIDEBAR", e);
+				pausedUntil = System.nanoTime() + 10_000_000_000L;
+			}
 			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.SIDEBAR, start);
 		});
 	}

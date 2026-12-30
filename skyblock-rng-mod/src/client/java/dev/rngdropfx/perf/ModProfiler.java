@@ -32,6 +32,8 @@ public final class ModProfiler {
 		}
 	}
 
+	/** How long a HUD part that failed is left out. */
+	private static final long PAUSE_NANOS = 10_000_000_000L;
 	private static final Stats STATS = new Stats(System.nanoTime());
 
 	private ModProfiler() {
@@ -54,13 +56,20 @@ public final class ModProfiler {
 
 	/** A HUD part that is measured as {@code part}. */
 	public static HudElement measured(Part part, HudElement element) {
+		long[] pausedUntil = {Long.MIN_VALUE};
 		return (GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) -> {
 			long start = System.nanoTime();
+			if (start < pausedUntil[0]) {
+				return;
+			}
 			try {
 				element.extractRenderState(graphics, deltaTracker);
-			} finally {
-				STATS.record(part, System.nanoTime() - start);
+			} catch (RuntimeException | LinkageError e) {
+				// A picture on the HUD must not end the game. It stays away for a while: it may have left the matrices unbalanced.
+				dev.rngdropfx.Guard.failed("HUD " + part, e);
+				pausedUntil[0] = System.nanoTime() + PAUSE_NANOS;
 			}
+			STATS.record(part, System.nanoTime() - start);
 		};
 	}
 

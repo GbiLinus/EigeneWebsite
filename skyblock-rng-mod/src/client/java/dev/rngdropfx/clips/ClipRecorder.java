@@ -62,6 +62,7 @@ public final class ClipRecorder {
 		return thread;
 	});
 	private boolean active;
+	private volatile boolean closing;
 	private Pending pending;
 	private volatile int saving;
 	private int skippedPerSecond;
@@ -209,6 +210,25 @@ public final class ClipRecorder {
 		return true;
 	}
 
+	/** When the game ends: the clip of a drop just now is still saved. Waits for it, at most {@code timeoutMillis}. */
+	public void finishWriting(long timeoutMillis) {
+		closing = true;
+		try {
+			Pending clip = pending;
+			if (clip != null) {
+				clip.animationEnd = clip.animationEnd == 0L ? System.nanoTime() : clip.animationEnd;
+				clip.end = System.nanoTime();
+				finish(Minecraft.getInstance(), clip);
+			}
+			writer.submit(() -> {
+			}).get(timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | RuntimeException e) {
+			RngDropFxClient.LOGGER.warn("Clips: the last clip was not finished before the game ended", e);
+		}
+	}
+
 	private void finish(Minecraft minecraft, Pending clip) {
 		if (pending == clip) {
 			pending = null;
@@ -228,6 +248,11 @@ public final class ClipRecorder {
 		writer.execute(() -> {
 			try {
 				Saved saved = write(clip, pictures, pcm, volume, fps);
+				if (closing) {
+					// The game is ending: nothing handed to it is done any more.
+					Trophies.attachClip(clip.ids, saved.file(), saved.seconds(), pcm != null, saved.bytes());
+					return;
+				}
 				minecraft.execute(() -> {
 					saving--;
 					Trophies.attachClip(clip.ids, saved.file(), saved.seconds(), pcm != null, saved.bytes());
@@ -283,6 +308,10 @@ public final class ClipRecorder {
 				}
 				avi.addFrame(usable.get(Math.max(0, order[i])).jpeg());
 			}
+		} catch (IOException | RuntimeException e) {
+			// Half a clip is of no use and would stay forever.
+			Files.deleteIfExists(temp);
+			throw e;
 		}
 		Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
 
@@ -330,8 +359,16 @@ public final class ClipRecorder {
 		Path dir = folder();
 		List<Path> clips = new ArrayList<>();
 		try (Stream<Path> files = Files.list(dir)) {
-			files.filter(path -> path.getFileName().toString().endsWith(".avi")).forEach(clips::add);
-		} catch (IOException e) {
+			for (Path path : (Iterable<Path>) files::iterator) {
+				String name = path.getFileName().toString();
+				if (name.endsWith(".avi")) {
+					clips.add(path);
+				} else if (name.endsWith(".part")) {
+					// Left behind when the game crashed; the clip just written has its name already.
+					Files.deleteIfExists(path);
+				}
+			}
+		} catch (IOException | java.io.UncheckedIOException e) {
 			return;
 		}
 		clips.sort(Comparator.comparingLong(ClipRecorder::modified));

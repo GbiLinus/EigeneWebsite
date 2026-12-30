@@ -9,7 +9,8 @@
 			"dev.rngdropfx.gametest.RngDropFxClientGameTest",
 			"dev.rngdropfx.gametest.AnimationBench",
 			"dev.rngdropfx.gametest.StutterBench",
-			"dev.rngdropfx.gametest.MenuShots"
+			"dev.rngdropfx.gametest.MenuShots",
+			"dev.rngdropfx.gametest.MonkeyTest"
 		]
 	},
 	"mixins": [

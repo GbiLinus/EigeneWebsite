@@ -1,16 +1,12 @@
 package dev.rngdropfx.config;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
 import dev.rngdropfx.RngDropFxClient;
 import net.fabricmc.loader.api.FabricLoader;
@@ -57,17 +53,10 @@ public final class SettingsProfiles {
 			// Profiles hold only codes, and a code never carries this computer's own settings.
 			SharedStore.restore(path, sharing(), false, java.util.Set.of());
 		}
-		if (!Files.exists(path)) {
-			return;
-		}
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			Data read = GSON.fromJson(reader, Data.class);
-			if (read != null && read.profiles != null) {
-				read.profiles.removeIf(profile -> profile == null || profile.name == null || profile.code == null);
-				data = read;
-			}
-		} catch (IOException | JsonParseException e) {
-			RngDropFxClient.LOGGER.error("Could not read {}", path, e);
+		Data read = KeptFile.read(path, reader -> GSON.fromJson(reader, Data.class)).value();
+		if (read != null && read.profiles != null) {
+			read.profiles.removeIf(profile -> profile == null || profile.name == null || profile.code == null);
+			data = read;
 		}
 	}
 

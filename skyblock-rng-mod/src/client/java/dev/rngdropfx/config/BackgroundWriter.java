@@ -106,7 +106,7 @@ public final class BackgroundWriter {
 				try {
 					job.run();
 					WRITTEN.incrementAndGet();
-				} catch (IOException | RuntimeException e) {
+				} catch (IOException | RuntimeException | LinkageError e) {
 					RngDropFxClient.LOGGER.error("Could not save", e);
 				}
 				continue;
@@ -129,7 +129,7 @@ public final class BackgroundWriter {
 			try {
 				writeNow(path, text.get());
 				WRITTEN.incrementAndGet();
-			} catch (IOException | RuntimeException e) {
+			} catch (IOException | RuntimeException | LinkageError e) {
 				RngDropFxClient.LOGGER.error("Could not save {}", path, e);
 			}
 		}

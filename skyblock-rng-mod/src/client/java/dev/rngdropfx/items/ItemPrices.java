@@ -206,6 +206,12 @@ public final class ItemPrices {
 			}
 		} catch (IOException | RuntimeException e) {
 			RngDropFxClient.LOGGER.debug("No price for {}: {}", ids, e.toString());
+			Entry before = BY_NAME.get(key);
+			if (before != null && before.market() != null) {
+				// No answer is not "no price": the last one stays, and the next look comes soon.
+				BY_NAME.put(key, new Entry(before.each(), before.market(), System.currentTimeMillis() - MAX_AGE_MS + RETRY_MS, false));
+				return;
+			}
 		}
 		BY_NAME.put(key, new Entry(each, market, System.currentTimeMillis(), false));
 	}

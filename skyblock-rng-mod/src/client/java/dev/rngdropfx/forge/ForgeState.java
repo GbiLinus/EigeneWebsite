@@ -1,7 +1,6 @@
 package dev.rngdropfx.forge;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,10 +16,8 @@ import java.util.regex.Pattern;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 
-import dev.rngdropfx.RngDropFxClient;
-import dev.rngdropfx.config.BackgroundWriter;
+import dev.rngdropfx.config.KeptFile;
 import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.config.SharedStore;
 import net.fabricmc.loader.api.FabricLoader;
@@ -512,21 +509,14 @@ public final class ForgeState {
 		if (file == null) {
 			SharedStore.restore(path, sharing(), false, java.util.Set.of());
 		}
-		if (!Files.exists(path)) {
-			return;
-		}
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			Data read = GSON.fromJson(reader, Data.class);
-			if (read != null && read.profiles != null) {
-				read.lastProfile = read.lastProfile == null ? new LinkedHashMap<>() : read.lastProfile;
-				read.profiles.values().removeIf(profile -> profile == null || profile.processes == null);
-				for (Profile profile : read.profiles.values()) {
-					profile.processes.removeIf(process -> process == null || process.item == null);
-				}
-				data = read;
+		Data read = KeptFile.read(path, reader -> GSON.fromJson(reader, Data.class)).value();
+		if (read != null && read.profiles != null) {
+			read.lastProfile = read.lastProfile == null ? new LinkedHashMap<>() : read.lastProfile;
+			read.profiles.values().removeIf(profile -> profile == null || profile.processes == null);
+			for (Profile profile : read.profiles.values()) {
+				profile.processes.removeIf(process -> process == null || process.item == null);
 			}
-		} catch (IOException | JsonParseException e) {
-			RngDropFxClient.LOGGER.error("Could not read {}, the Forge starts empty", path, e);
+			data = read;
 		}
 	}
 

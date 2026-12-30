@@ -65,8 +65,14 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public void onClose() {
+	public void removed() {
+		// However it is left: the game closes screens by itself too, on a kick for example.
 		RngConfig.save();
+		super.removed();
+	}
+
+	@Override
+	public void onClose() {
 		minecraft.gui.setScreen(parent);
 	}
 

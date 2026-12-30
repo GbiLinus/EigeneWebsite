@@ -41,6 +41,9 @@ public final class IconTextures {
 	private static final Icon FAILED = new Icon(State.FAILED, null, 0, 0);
 
 	private static final Map<String, Icon> ICONS = new ConcurrentHashMap<>();
+	/** Pictures that did not come because of the connection, and when to ask for them again. */
+	private static final Map<String, Long> RETRY_AT = new ConcurrentHashMap<>();
+	private static final long RETRY_NANOS = 180_000_000_000L;
 
 	/** A picture that was read and waits for the graphics card. */
 	private record Decoded(String id, NativeImage image) {
@@ -99,7 +102,13 @@ public final class IconTextures {
 	private static Icon load(String id, String url, boolean allowDownload) {
 		Icon icon = ICONS.get(id);
 		if (icon != null) {
-			return icon;
+			Long again = icon.state() == State.FAILED ? RETRY_AT.get(id) : null;
+			if (again == null || System.nanoTime() - again < 0L || !ICONS.replace(id, icon, LOADING)) {
+				return icon;
+			}
+			RETRY_AT.remove(id);
+			READER.execute(() -> read(id, url, allowDownload));
+			return LOADING;
 		}
 		if (ICONS.putIfAbsent(id, LOADING) != null) {
 			return ICONS.get(id);
@@ -124,22 +133,46 @@ public final class IconTextures {
 	private static void fetch(String id, String url, Path file) {
 		try {
 			byte[] bytes;
-			if (Files.isRegularFile(file)) {
+			boolean kept = Files.isRegularFile(file);
+			if (kept) {
 				bytes = Files.readAllBytes(file);
 			} else {
 				bytes = Net.get(url);
-				stored = -1;
-				Files.createDirectories(file.getParent());
-				Path temp = file.resolveSibling(file.getFileName() + ".tmp");
-				Files.write(temp, bytes);
-				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
 			}
-			NativeImage image = decode(bytes);
+			NativeImage image;
+			try {
+				image = decode(bytes);
+			} catch (IOException | RuntimeException e) {
+				if (kept) {
+					// Broken on the disk: away with it, so that it is loaded anew.
+					Files.deleteIfExists(file);
+				}
+				throw e;
+			}
+			if (!kept) {
+				store(file, bytes);
+			}
 			SkinTint.apply(id, image);
 			WAITING.add(new Decoded(id, image));
 		} catch (IOException | RuntimeException | LinkageError e) {
 			RngDropFxClient.LOGGER.debug("No picture for {}: {}", id, e.toString());
+			if (e instanceof IOException && !String.valueOf(e.getMessage()).startsWith("HTTP 4")) {
+				RETRY_AT.put(id, System.nanoTime() + RETRY_NANOS);
+			}
 			ICONS.put(id, FAILED);
+		}
+	}
+
+	private static void store(Path file, byte[] bytes) {
+		try {
+			stored = -1;
+			Files.createDirectories(file.getParent());
+			Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+			Files.write(temp, bytes);
+			Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			// A full disk is no reason not to show the picture.
+			RngDropFxClient.LOGGER.debug("Could not keep the picture {}: {}", file, e.toString());
 		}
 	}
 

@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
  * Switched off, the game's own hotbar shows.
  */
 public final class CustomHotbar {
+	private static long pausedUntil = Long.MIN_VALUE;
 	private static final int WIDTH = 182;
 	private static final int HEIGHT = 22;
 	private static final int SLOT = 20;
@@ -38,13 +39,19 @@ public final class CustomHotbar {
 	public static void install() {
 		HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, deltaTracker) -> {
 			Minecraft minecraft = Minecraft.getInstance();
-			if (!RngConfig.get().showCustomHotbar() || minecraft.player == null || minecraft.player.isSpectator()) {
+			if (System.nanoTime() < pausedUntil || !RngConfig.get().showCustomHotbar() || minecraft.player == null || minecraft.player.isSpectator()) {
 				original.extractRenderState(graphics, deltaTracker);
 				return;
 			}
 			if (!MovieHud.isHidden()) {
 				long start = dev.rngdropfx.perf.ModProfiler.start();
-				render(graphics, deltaTracker, minecraft, minecraft.player);
+				try {
+					render(graphics, deltaTracker, minecraft, minecraft.player);
+				} catch (RuntimeException | LinkageError e) {
+					// The game's own hotbar takes its place for a while.
+					dev.rngdropfx.Guard.failed("HUD HOTBAR", e);
+					pausedUntil = System.nanoTime() + 10_000_000_000L;
+				}
 				dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.HOTBAR, start);
 			}
 		});
