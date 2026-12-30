@@ -234,7 +234,23 @@ Rechts zeigt die **Loot-Leiter** alle Werte, jeden mit seinem Item-Bild, wie die
 
 Die Reihenfolge folgt der Loot-Qualität im [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon). Power VII gibt es laut Wiki seit dem [Update vom 7. Dezember 2026](https://hypixelskyblock.minecraft.wiki/w/Changelog/2026/December_7) nur vom Superior Dragon (1 %). 100x und 75x sind fest; kleinere Werte schwanken um bis zu 4 %, damit nicht jede Runde gleich endet. Alles über 100x gehört der Pearlescent Dye: Ihr Crash-Punkt wird jede Runde neu gezogen, zwischen 120x und 1000x, kleine Werte öfter als große. Dragon Fragments lösen keinen Crash aus. Ob das Pet Legendary oder Epic ist, erkennt die Mod an der Farbe des Namens (Gold = Legendary).
 
-Gestartet wird die Animation, sobald du den Loot aufhebst. Welchen Loot du bekommst, schreibt Hypixel [seit April 2022](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon) nicht mehr in den Chat. Der Chat sagt der Mod darum nur, dass ein Kampf läuft und wann er vorbei ist (`SUPERIOR DRAGON DOWN!`); danach achtet sie 5 Minuten lang auf neue Drachen-Items in deinem Inventar. Was du aus einem Menü nimmst (Kiste, Auktionshaus, Wardrobe) oder schon hattest, zählt nicht. Dazu erkennt die Mod den Loot am Item-Namen in jeder Drop-Meldung, etwa `PET DROP! Ender Dragon` oder `RARE DROP! Dragon Claw`. Melden zwei Zeilen denselben Drop, zählt er einmal.
+Gestartet wird die Animation, sobald der Loot am Boden liegt ([weiße Boxen](#weiße-boxen-um-loot)), oder ohne die Boxen, sobald du ihn aufhebst. Welchen Loot du bekommst, schreibt Hypixel [seit April 2022](https://hypixelskyblock.minecraft.wiki/w/Ender_Dragon) nicht mehr in den Chat. Der Chat sagt der Mod darum nur, dass ein Kampf läuft und wann er vorbei ist (`SUPERIOR DRAGON DOWN!`); danach achtet sie 5 Minuten lang auf Drachen-Items am Boden und auf neue in deinem Inventar. Was du aus einem Menü nimmst (Kiste, Auktionshaus, Wardrobe) oder schon hattest, zählt nicht. Dazu erkennt die Mod den Loot am Item-Namen in jeder Drop-Meldung, etwa `PET DROP! Ender Dragon` oder `RARE DROP! Dragon Claw`. Melden zwei Zeilen denselben Drop, zählt er einmal.
+
+### Weiße Boxen um Loot
+
+Loot, der am Boden liegt, steckt in einer weißen Box mit Fragezeichen, und seine Animation startet sofort. Du musst also nichts aufheben und siehst vorher nicht, was gedroppt ist. Nach der Animation springt die Box auf.
+
+- Alles, was im selben Moment erscheint, kommt in eine Animation: Beim Dragon läuft der ganze Loot in einer Crash-Runde.
+- Nach `DRAGON DOWN!` bekommt jedes neue Item eine Box, auch Fragmente; Namensschilder darüber sind so lange verborgen. Liegen nur Fragmente da, springen die Boxen nach einem Moment ohne Animation auf.
+- Außerhalb eines Dragon-Kampfes bekommen nur Drops eine Box, die die Mod im aktuellen Bereich kennt, etwa vom End Stone Protector. Loot, den Hypixel direkt ins Inventar legt, war nie am Boden und läuft wie bisher.
+- Die Mod hebt nichts auf. Das Item gehört dir erst, wenn du es einsammelst; dabei zählt es kein zweites Mal.
+- Eine Box siehst du nur dort, wo du auch das Item sehen würdest, nie durch Wände.
+- Weggeworfene Items, Pets anderer Spieler und Loot aus Dungeons oder dem Garden bekommen keine Box. Erkennt die Mod Loot am Boden nicht, startet die Animation wie früher beim Aufheben.
+- Keine Box bleibt länger als 90 Sekunden zu.
+
+Einstellen kannst du das im Menü unter „Ender-Drache“ und „Allgemein“: aus, nur Dragons oder alle Drops. Der Knopf „Boxen ausprobieren“ und `/rngfx lootbox` legen Beispiel-Loot vor dich, den nur du siehst.
+
+Wie Hypixel den Loot genau hinlegt (als Item, auf einem Rüstungsständer, mit eigenem Schild), ist noch nicht in einem echten Kampf geprüft. Was am Boden lag und was die Mod daraus gemacht hat, steht in `/rngfx report` unter „Loot on the ground“.
 
 ### Summoning Eyes
 
@@ -919,7 +935,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-6.9.4.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-7.0.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -930,7 +946,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-6.9.4.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.0.jar`.
 
 ### Bilder aus Blender
 
@@ -956,6 +972,7 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jede
 | `/rngfx cursor` (`on`, `off`) | eigenen Mauszeiger umschalten, an- oder ausschalten |
 | `/rngfx ui` (`on`, `off`) | eigene UI als Ganzes umschalten, an- oder ausschalten |
 | `/rngfx clip` | die letzten Sekunden jetzt als Clip speichern |
+| `/rngfx lootbox` | Beispiel-Loot in weißen Boxen vor dich legen; nur du siehst ihn, er zählt nirgends |
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
 | `/rngfx report` | Prüfbericht: was Hypixel schickt und was die Mod daraus liest, in die Zwischenablage und nach `rngdropfx/report.txt` |
 | `/rngfx profit` | Profit-Seite öffnen; `stats` öffnet die Statistik; `start [Name]`, `pause`, `resume`, `finish [Name]`, `discard` steuern den eigenen Tracker |
@@ -1093,6 +1110,7 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `statsFps` / `statsPing` / `statsTps` | `true` | die einzelnen Werte der Statusleiste |
 | `customHotbar` | `true` | eigene Hotbar statt der des Spiels |
 | `hotbarAnimation` | `true` | Rahmen gleitet federnd, Item hüpft; aus: Rahmen springt |
+| `lootBoxes` | `"ALL"` | weiße Boxen um Loot am Boden: `ALL`, `DRAGONS` (nur Ender Dragons), `OFF` |
 | `fireOverlay` | `"OFF"` | Feuer vor der Kamera beim Brennen: `NORMAL`, `LOW` (tiefer), `OFF` (keins) |
 | `commandKeys` | `true` | Befehls-Tasten an/aus |
 | `commandKeyList` | `[]` | Befehle auf Tasten: `command`, `key` (GLFW-Tastencode), `ctrl`, `shift`, `alt`; bleibt immer lokal |
@@ -1168,7 +1186,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
 
-Der Client-Test besteht aus sieben Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. `rngdropfx.clipcheck=true` prüft nur die Clips: ausfallende Grafikkarte, andere Fenstergröße, Abschalten mitten im Clip, Ende und Absturz des Spiels. `rngdropfx.monkey=<Zahl>` klickt, zieht und tippt zufällig durch alle Menüseiten und füttert die Erkennung mit verstümmelten Chatzeilen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
+Der Client-Test besteht aus sieben Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. `rngdropfx.clipcheck=true` prüft nur die Clips: ausfallende Grafikkarte, andere Fenstergröße, Abschalten mitten im Clip, Ende und Absturz des Spiels. `rngdropfx.lootcheck=true` prüft nur die weißen Boxen um Loot. `rngdropfx.monkey=<Zahl>` klickt, zieht und tippt zufällig durch alle Menüseiten und füttert die Erkennung mit verstümmelten Chatzeilen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
 
 ## Statistik
 

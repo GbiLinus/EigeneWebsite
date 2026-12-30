@@ -90,6 +90,10 @@ public final class RngCommands {
 						.then(literal("on").executes(context -> ownCursor(context.getSource(), true)))
 						.then(literal("off").executes(context -> ownCursor(context.getSource(), false))))
 				.then(literal("clip").executes(context -> clip(context.getSource())))
+				.then(literal("lootbox").executes(context -> {
+					dev.rngdropfx.loot.LootBoxes.INSTANCE.sample(context.getSource().getClient());
+					return 1;
+				}))
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
 				.then(literal("report").executes(context -> report(context.getSource())))
 				.then(profitCommand())
@@ -226,7 +230,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "profit", "hud", "cursor", "clip", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "hud", "cursor", "clip", "lootbox", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))

@@ -38,6 +38,8 @@ import dev.rngdropfx.items.IconTextures;
 import dev.rngdropfx.items.ItemImages;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.items.Stacks;
+import dev.rngdropfx.loot.LootBoxMode;
+import dev.rngdropfx.loot.LootBoxes;
 import dev.rngdropfx.nucleus.NucleusDemo;
 import dev.rngdropfx.stats.DropStats;
 import dev.rngdropfx.ui.Lines;
@@ -543,6 +545,17 @@ public final class RngMenuScreen extends Screen {
 
 	// ----- Pages -----
 
+	/** White boxes around loot on the ground; the same on the page of the dragon and among the general settings. */
+	private Section lootBoxSection(RngConfig c) {
+		return new Section(section("loot_boxes"), List.of(
+				new Rows.Choice<>(tr("rngdropfx.menu.option.loot_boxes"), tr("rngdropfx.menu.option.loot_boxes.tip"),
+						Arrays.asList(LootBoxMode.values()), c::lootBoxesValue, v -> c.lootBoxes = v.name(),
+						v -> tr(v.translationKey()), v -> Theme.TEXT).withDetails(v -> tr(v.translationKey() + ".tip")),
+				new Rows.Note(tr("rngdropfx.menu.loot_boxes.note")),
+				new Rows.Buttons(tr("rngdropfx.menu.test_loot_boxes"), tr("rngdropfx.menu.test_loot_boxes.tip"), List.of(
+						new Button(tr("rngdropfx.menu.scene_play"), true, () -> closeAndRun(() -> LootBoxes.INSTANCE.sample(net.minecraft.client.Minecraft.getInstance())))))));
+	}
+
 	private static String tr(String key, Object... args) {
 		String text = Component.translatable(key, args).getString();
 		if (text.equals(key) && UNTRANSLATED.add(key)) {
@@ -659,6 +672,7 @@ public final class RngMenuScreen extends Screen {
 								v -> String.valueOf((int) Math.round(v))),
 						slider("duration", 0.3, 3.0, 0.05, c::durationMultiplierValue, v -> c.durationMultiplier = (float) v,
 								v -> String.format(Locale.ROOT, "%.2f×", v)))),
+				lootBoxSection(c),
 				new Section(section("animations"), animationSwitches(c)),
 				new Section(section("diagnostics"), List.of(
 						toggle("chat_log", () -> c.chatLog, v -> c.chatLog = v),
@@ -811,7 +825,8 @@ public final class RngMenuScreen extends Screen {
 						new Rows.Buttons(tr("rngdropfx.menu.test_crash"), tr("rngdropfx.menu.test_crash.tip"), List.of(
 								new Button("100x", true, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.PET_LEGENDARY))),
 								new Button("75x", false, () -> closeAndRun(() -> playCrash(DragonLoot.Kind.POWER_VII))),
-								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot())))))))));
+								new Button(tr("rngdropfx.menu.crash_random"), false, () -> closeAndRun(() -> playCrash(RngCommands.randomDragonLoot()))))))),
+				lootBoxSection(c)));
 		makers.put(Tab.PHOENIX, () -> List.of(
 				new Section(section("watch"), List.of(
 						new Rows.PreviewStage(section("watch"), preview),

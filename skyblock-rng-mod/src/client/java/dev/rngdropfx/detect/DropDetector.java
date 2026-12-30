@@ -334,6 +334,37 @@ public final class DropDetector {
 		return new DropEvent(petTier(name, color), DropCategory.PETS, "PET DROP!", name, color, "", "You obtained " + name);
 	}
 
+	/** How the line of a drop begins that nobody told of: it lies on the ground. */
+	public static final String ON_GROUND = "On the ground: ";
+
+	/** Loot of an Ender Dragon that lies on the ground, or {@code null} if the item is none. */
+	public static DropEvent dragonOnGround(String name, int color) {
+		return DragonPickup.event(name, color, ON_GROUND + name);
+	}
+
+	/**
+	 * A drop that lies on the ground, or {@code null} if the item is no known drop of this area. Dragon loot is not: it only
+	 * is one after a fight.
+	 *
+	 * @param pet      whether the item is a pet
+	 * @param freshPet whether it is still at level 1
+	 */
+	public static DropEvent onGround(String name, int color, boolean pet, boolean freshPet, DropCategory area, DropCategory slayer) {
+		if (ItemDatabase.isNeverDropped(name) || DragonLoot.classify(name, color) != null) {
+			return null;
+		}
+		if (pet) {
+			return freshPet ? new DropEvent(petTier(name, color), DropCategory.PETS, "PET DROP!", name, color, "", ON_GROUND + name) : null;
+		}
+		ItemDatabase.Entry known = ItemDatabase.find(name);
+		if (known == null || known.category() != null && known.category() != area && known.category() != slayer) {
+			return null;
+		}
+		DropTier tier = known.minTier();
+		String headline = tier.atLeast(DropTier.CRAZY_RARE) ? "CRAZY RARE DROP!" : tier.atLeast(DropTier.VERY_RARE) ? "VERY RARE DROP!" : "RARE DROP!";
+		return new DropEvent(tier, known.category() != null ? known.category() : slayer != null ? slayer : area, headline, name, color, "", ON_GROUND + name);
+	}
+
 	/** By its colour and by how rarely it drops; the chat calls a pet "Scatha", the list of drops "Scatha Pet". */
 	private static DropTier petTier(String name, int color) {
 		ItemDatabase.Entry known = ItemDatabase.find(name.toLowerCase(Locale.ROOT).endsWith(" pet") ? name : name + " Pet");

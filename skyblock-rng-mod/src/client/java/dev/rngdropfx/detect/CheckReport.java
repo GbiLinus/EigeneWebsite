@@ -127,6 +127,7 @@ public final class CheckReport {
 		}
 		parts.put("Last rare mob", DropPipeline.killReport());
 		parts.put("Last dragon", DragonLootWatch.INSTANCE.report(System.currentTimeMillis()));
+		parts.put("Loot on the ground", dev.rngdropfx.loot.LootBoxes.INSTANCE.report());
 		List<String> pets = new ArrayList<>(PetWatch.INSTANCE.report());
 		dev.rngdropfx.config.RngConfig config = dev.rngdropfx.config.RngConfig.get();
 		pets.add("Mod on: " + config.enabled + ", pets on: " + config.isCategoryEnabled(DropCategory.PETS) + ", Scatha film: " + config.scatha

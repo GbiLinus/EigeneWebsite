@@ -10,6 +10,7 @@
 		"ClientLanguageMixin",
 		"ClientPacketListenerMixin",
 		"CustomDataAccessor",
+		"EntityRenderDispatcherMixin",
 		"GameRendererMixin",
 		"GuiGraphicsExtractorMixin",
 		"GuiRenderStateMixin",

@@ -101,6 +101,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 				command -> Guard.run("profit from a command", () -> dev.rngdropfx.profit.ProfitTrackers.onCommand(command)));
 
 		ClientTickEvents.END_CLIENT_TICK.register(RngDropFxClient::measuredTick);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_LOAD.register((entity, level) ->
+				Guard.run("loot on the ground", () -> dev.rngdropfx.loot.LootBoxes.INSTANCE.loaded(entity)));
 
 		// The inventory and the stats bar first, so the drop animations draw over them.
 		// Every part is measured for the Performance tab.

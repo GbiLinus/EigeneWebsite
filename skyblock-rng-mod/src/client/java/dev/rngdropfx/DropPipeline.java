@@ -24,6 +24,8 @@ import dev.rngdropfx.detect.StyledText;
 import dev.rngdropfx.detect.SummoningEyes;
 import dev.rngdropfx.fx.AnimationManager;
 import dev.rngdropfx.items.ItemNames;
+import dev.rngdropfx.loot.GroundLoot;
+import dev.rngdropfx.loot.LootBoxes;
 import dev.rngdropfx.nucleus.NucleusLoot;
 import dev.rngdropfx.nucleus.NucleusReward;
 import dev.rngdropfx.profit.ProfitTrackers;
@@ -47,12 +49,26 @@ public final class DropPipeline {
 	private static final long RETOLD_NANOS = 5_000_000_000L;
 
 	private static final long TOLD_NANOS = 300_000_000_000L;
-	private static final Map<String, Long> TOLD = new HashMap<>();
+	/** When dragon loot and pets were told of that are not picked up yet. */
+	private static final Map<String, List<Long>> TOLD = new HashMap<>();
 
 	private static String lastText = "";
-	private static String lastKey = "";
 	private static long lastNanos;
 	private static final Map<String, Long> SUPPRESSED = new HashMap<>();
+	/** The last find of each item, by how the mod came to know of it. */
+	private static final Map<String, Heard> RECENT = new HashMap<>();
+
+	/** The chat told of it, it lay on the ground, or it was new in the inventory. */
+	private enum Source {
+		CHAT, GROUND, PICKUP;
+
+		static Source of(String line) {
+			return line.startsWith(DropDetector.ON_GROUND) ? GROUND : line.contains(" obtained ") ? PICKUP : CHAT;
+		}
+	}
+
+	private record Heard(Source source, long nanos) {
+	}
 
 	/** Rare mobs whose film waits for the kill. */
 	private static final KillWatch<Waiting> KILLS = new KillWatch<>();
@@ -134,35 +150,39 @@ public final class DropPipeline {
 		if (suppressedAt != null && now - suppressedAt < SUPPRESS_NANOS) {
 			return;
 		}
-		boolean same = event.message().equals(lastText);
-		if (same && now - lastNanos < DUPLICATE_WINDOW_NANOS || !same && key.equals(lastKey) && now - lastNanos < RETOLD_NANOS
-				&& isPickup(event.message()) != isPickup(lastText)) {
+		Source source = Source.of(event.message());
+		if (source != Source.GROUND && event.message().equals(lastText) && now - lastNanos < DUPLICATE_WINDOW_NANOS) {
 			return;
 		}
-		if (told(event, key, now)) {
+		if (told(event, source, key, now)) {
 			return;
 		}
+		RECENT.values().removeIf(heard -> now - heard.nanos() >= RETOLD_NANOS);
+		Heard before = RECENT.get(key);
+		if (before != null && before.source() != source) {
+			return;
+		}
+		RECENT.put(key, new Heard(source, now));
 		lastText = event.message();
-		lastKey = key;
 		lastNanos = now;
 		play(event);
 	}
 
 	/** Dragon loot or a pet that its own line already told is not celebrated again when it is picked up minutes later. */
-	private static boolean told(DropEvent event, String key, long now) {
+	private static boolean told(DropEvent event, Source source, String key, long now) {
 		if (event.category() != DropCategory.PETS && DragonLoot.classify(event.itemName(), event.itemColor()) == null) {
 			return false;
 		}
-		if (isPickup(event.message())) {
-			Long at = TOLD.remove(key);
-			return at != null && now - at < TOLD_NANOS;
+		List<Long> times = TOLD.computeIfAbsent(key, name -> new ArrayList<>());
+		times.removeIf(at -> now - at >= TOLD_NANOS);
+		if (source == Source.PICKUP) {
+			return !times.isEmpty() && times.removeFirst() != null;
 		}
-		TOLD.put(key, now);
+		Heard before = RECENT.get(key);
+		if (before == null || before.source() == source || now - before.nanos() >= RETOLD_NANOS) {
+			times.add(now);
+		}
 		return false;
-	}
-
-	private static boolean isPickup(String line) {
-		return line.contains(" obtained ");
 	}
 
 	/** Notes what became of a line: for the report, and in the chat log if that is on. */
@@ -334,6 +354,15 @@ public final class DropPipeline {
 			return;
 		}
 		long now = System.currentTimeMillis();
+		List<DropEvent> ground = new ArrayList<>();
+		for (GroundLoot.Drop drop : LootBoxes.INSTANCE.tick(minecraft, now)) {
+			if (drop.sample()) {
+				AnimationManager.INSTANCE.triggerCrash(drop.event(), AnimationManager.eyesOr(3));
+			} else {
+				ground.add(drop.event());
+			}
+		}
+		pickedUp(ground);
 		pickedUp(DragonLootWatch.INSTANCE.tick(minecraft, now));
 		pickedUp(PetWatch.INSTANCE.tick(minecraft, now));
 	}
@@ -352,6 +381,8 @@ public final class DropPipeline {
 	public static void reset() {
 		KILLS.clear();
 		TOLD.clear();
+		RECENT.clear();
+		LootBoxes.INSTANCE.clear();
 		DragonLootWatch.INSTANCE.reset();
 		PetWatch.INSTANCE.reset();
 		killLevel = null;

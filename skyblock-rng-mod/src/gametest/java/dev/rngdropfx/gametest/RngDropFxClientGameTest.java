@@ -61,7 +61,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()
-				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck")) {
+				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck") || Boolean.getBoolean("rngdropfx.lootcheck")) {
 			// Measuring or only looking at a page instead of testing; see AnimationBench and MenuShots.
 			return;
 		}
@@ -914,6 +914,13 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			giveDragonLoot(context, slot, "", "");
 		}
 		context.waitTicks(10);
+
+		String[] eyesAgain = placers;
+		LootBoxCheck.run(context, world);
+		for (int i = 0; i < eyesAgain.length; i++) {
+			world.getServer().runCommand("tellraw @a {\"text\":\"☬ " + eyesAgain[i] + " placed a Summoning Eye! (" + (i + 1) + "/8)\",\"color\":\"dark_purple\"}");
+		}
+		world.getConnection().waitForClientboundPackets();
 
 		int crashBefore = context.computeOnClient(client -> DropStats.sessionTotal());
 		context.waitTicks(10);

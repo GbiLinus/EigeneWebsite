@@ -14,6 +14,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.loot.LootBoxMode;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
 import dev.rngdropfx.ui.Theme;
@@ -164,6 +165,12 @@ public final class RngConfig {
 	public float dragonCrashMin = 1.0F;
 	/** Dragon loot only gets an animation if you placed at least one Summoning Eye in that fight. */
 	public boolean dragonNeedsEye = true;
+
+	/**
+	 * Loot on the ground is wrapped in white boxes, a {@link LootBoxMode}, and its animation starts before you pick it up:
+	 * ALL for every known drop, DRAGONS for that of an Ender Dragon, OFF for none.
+	 */
+	public String lootBoxes = LootBoxMode.ALL.name();
 
 	/** The Phoenix pet drop: the screen goes black and a phoenix flies across it. */
 	public boolean phoenix = true;
@@ -770,6 +777,17 @@ public final class RngConfig {
 		return FireOverlay.OFF;
 	}
 
+	public LootBoxMode lootBoxesValue() {
+		if (lootBoxes != null) {
+			for (LootBoxMode value : LootBoxMode.values()) {
+				if (value.name().equalsIgnoreCase(lootBoxes.trim())) {
+					return value;
+				}
+			}
+		}
+		return LootBoxMode.ALL;
+	}
+
 	public int donFirstWarningValue() {
 		return donFirstWarning < 0 || donFirstWarning > 600 ? 105 : donFirstWarning;
 	}
@@ -968,6 +986,7 @@ public final class RngConfig {
 			hudLayout = new LinkedHashMap<>();
 		}
 		fireOverlay = fireOverlayValue().name();
+		lootBoxes = lootBoxesValue().name();
 		if (commandKeyList == null) {
 			commandKeyList = new ArrayList<>();
 		}

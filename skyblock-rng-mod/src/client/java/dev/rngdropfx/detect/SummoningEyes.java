@@ -162,6 +162,11 @@ public final class SummoningEyes {
 		return fullMillis != Long.MIN_VALUE && nowMillis - fullMillis <= FIGHT_WINDOW_MILLIS ? fullMillis : Long.MIN_VALUE;
 	}
 
+	/** When the dragon went down; {@link Long#MIN_VALUE} if none did or it is too long ago. */
+	public synchronized long down(long nowMillis) {
+		return downMillis != Long.MIN_VALUE && nowMillis - downMillis <= LOOT_WINDOW_MILLIS ? downMillis : Long.MIN_VALUE;
+	}
+
 	/** Eyes on the altar in the current round, yours and others'. */
 	public synchronized int altarEyes() {
 		return altar;
