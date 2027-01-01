@@ -5,6 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.LongConsumer;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -71,8 +74,11 @@ public final class UserSync {
 	private int sendFailures;
 	private boolean sending;
 	private volatile String problem = "";
+	/** Your card as it should be on the list, and since when; 0 if there is nothing to wait for. */
 	private UserCard wanted;
 	private long wantedSince;
+	/** The key of the account, as the game itself uses it for signed chat; offline accounts have none. */
+	private Function<Minecraft, CompletableFuture<Optional<ProfileKeyPair>>> keys = minecraft -> minecraft.getProfileKeyPairManager().prepareKeyPair();
 
 	private UserSync() {
 	}
@@ -129,10 +135,10 @@ public final class UserSync {
 		}
 		UserCard own = UserCard.own(user.getProfileId(), user.getName(), config, now);
 		if (!own.same(wanted)) {
-			wanted = own;
-			wantedSince = now;
+			wantedSince = wanted == null ? 0L : now;
+			nextSend = wanted == null ? nextSend : 0L;
 			sendFailures = 0;
-			nextSend = now + SETTLE;
+			wanted = own;
 		}
 		boolean known = saved.sent != null && own.same(UserCard.read(saved.sent)) && now - saved.sentAt < SEND_AGAIN;
 		if (!known && now >= nextSend && now - wantedSince >= SETTLE) {
@@ -147,6 +153,11 @@ public final class UserSync {
 		wantedSince = 0L;
 		loadFailures = 0;
 		sendFailures = 0;
+	}
+
+	/** For tests, where the account has no key. */
+	public void useKey(ProfileKeyPair key) {
+		keys = minecraft -> CompletableFuture.completedFuture(Optional.of(key));
 	}
 
 	// ----- The list -----
@@ -281,16 +292,15 @@ public final class UserSync {
 		});
 	}
 
-	private void send(Minecraft minecraft, String url, java.util.function.Function<ProfileKeyPair, String> request, java.util.function.LongConsumer done) {
+	private void send(Minecraft minecraft, String url, Function<ProfileKeyPair, String> request, LongConsumer done) {
 		sending = true;
-		// The key of the account, as the game itself uses it for signed chat; offline accounts have none.
-		minecraft.getProfileKeyPairManager().prepareKeyPair().handle((keys, failure) -> failure == null ? keys : Optional.<ProfileKeyPair>empty()).thenAcceptAsync(keys -> {
+		keys.apply(minecraft).handle((found, failure) -> failure == null ? found : Optional.<ProfileKeyPair>empty()).thenAcceptAsync(key -> {
 			String wrong = "";
 			try {
-				if (keys.isEmpty()) {
+				if (key.isEmpty()) {
 					wrong = "no_key";
 				} else {
-					int status = Net.post(url, request.apply(keys.get())).status();
+					int status = Net.post(url, request.apply(key.get())).status();
 					wrong = status == 200 ? "" : status == 403 ? "refused" : "unreachable";
 					if (status != 200) {
 						RngDropFxClient.LOGGER.warn("The list of players with this mod answered with {}", status);

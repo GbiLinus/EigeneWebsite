@@ -93,7 +93,7 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 - **Mauszeiger:** Auf manchen Rechnern bleibt der Zeiger des Systems im Spiel unsichtbar. Darum zeichnet die Mod in jedem Fenster des Spiels einen eigenen, einen kleinen weißen Pfeil mit dunklem Rand (über Textfeldern ein dünner Strich), und blendet den des Systems so lange aus. Er folgt der Bildrate des Spiels. Ausschalten: Mod Menu → RNG Drop FX → Konfigurieren (oder das Menü der Mod) → Allgemein → „Eigener Mauszeiger“, oder `/rngfx cursor off`.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
-- **Gruppen:** Die Seitenleiste beginnt mit der Startseite; darunter stehen sieben Gruppen: Animationen, Szenen (eine Seite pro Mob), Gebiete (eine Seite pro Gebiet mit RNG-Drops), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
+- **Gruppen:** Die Seitenleiste beginnt mit der Startseite; darunter stehen acht Gruppen: Animationen, Szenen (eine Seite pro Mob), Gebiete (eine Seite pro Gebiet mit RNG-Drops), Sammlung, Profit, Waypoints, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
 - In kleinen Fenstern zeigt die Seitenleiste nur Symbole (die Gruppe als Symbol, der Name als Tooltip). Passt die größte Gruppe nicht hinein (kleines Fenster, große GUI-Skalierung), rücken die Reiter enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
 - **Texte:** Jede Einstellung zeigt ihren ganzen Text und alle Knöpfe, in jeder Fenstergröße und GUI-Skalierung, auch bei 1080p mit der automatischen: Eine längere Erklärung rutscht unter Titel und Schalter, Knöpfe brechen in eine zweite Zeile um.
 
@@ -117,9 +117,11 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | Profit | Tracker | eigener Tracker (starten, pausieren, abschließen, unter Namen speichern), der Tracker, der gerade zählt, als Tabelle, Einstellungen |
 | | Bereiche | alle 24 Bereichs- und Slayer-Tracker mit Gesamtwert, Sitzungen, an/aus, Sitzung beenden, zurücksetzen |
 | | Gespeichert | deine gespeicherten Tracker mit allen Items, löschen |
+| Waypoints | | deine Routen und Orte: Region, Punkte, Farbe, Aufnahme, Codes; Aussehen in der Welt |
 | Anzeige | HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
 | | Enchants | Verzauberungen auf dem höchsten Level und eine Stufe darunter, jede mit eigenen Farben, Effekt und Bewegung, mit Vorschau |
 | | Dein Name | Farben, Effekte und Bewegung für Name, Rang und Level, Zeichen daneben, wo der Look gilt |
+| | Mod-Nutzer | Zeichen und Schrift anderer Spieler mit der Mod, eigene Schrift teilen, Freunde per Code |
 | | Design | Akzentfarbe, eigene Farbe, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Schrift im Menü, Hintergrund-Unschärfe, Live-Vorschau |
 | Werkzeuge | Item-Planer | was deinem Item zum Maximum fehlt: jede Verzauberung, jeder Stern, Edelstein und jedes Teil mit Preis, billigster nächster Schritt, Einkaufsliste |
 | | Schmiedeplan | was ein Item der Forge braucht: Zwischenstücke, Grund-Ressourcen, Bestand, Preis und Zeit |
@@ -162,7 +164,18 @@ Anzeige → **Dein Name** gibt deinem Namen ein eigenes Aussehen, im Chat (Nachr
 - **Eigenes Namensschild in F5:** zeigt deinen Namen über deinem Kopf, wenn du dich von außen ansiehst.
 - Die Vorschau zeigt den Namen groß und eine Chatzeile, wie andere sie sehen und wie du sie siehst.
 - Nur ganze Namen werden gefärbt (`Lost_Linus2` ist nicht `Lost_Linus`); der Rest der Zeile behält Farben, Hover und Klicks.
-- **Nur du siehst es.** Hypixel schickt allen anderen deinen normalen Namen; welche Farben ein Name für alle hat, legt der Server fest, keine Mod. Die Drop-Erkennung liest jede Zeile, bevor sie eingefärbt wird.
+- **Wer es sieht:** Hypixel schickt allen deinen normalen Namen. Andere sehen deine Schrift nur, wenn sie diese Mod haben und du sie teilst, siehe [Andere Spieler mit der Mod](#andere-spieler-mit-der-mod). Die Drop-Erkennung liest jede Zeile, bevor sie eingefärbt wird.
+
+### Andere Spieler mit der Mod
+
+Anzeige → **Mod-Nutzer**. Hinter dem Namen jedes Spielers, der die Mod auch hat, steht ein kleiner blauer Stern, und sein Name hat die Schrift, die er sich unter „Dein Name“ ausgesucht hat: Farben, Effekt, Bewegung, Rang, Level und Zeichen. Beides gilt im Chat, in der Tab-Liste und über Köpfen und lässt sich einzeln abschalten.
+
+Hypixel leitet zwischen Mods nichts weiter. Deshalb gibt es zwei Wege, sich zu finden:
+
+- **Gemeinsame Liste:** „Meine Schrift teilen“ setzt dich auf die Liste aller Mod-Nutzer (die Mod fragt einmal im Chat, vorher wird nichts geschickt). Geteilt werden nur Minecraft-Name, Konto-ID und das Aussehen deines Namens. Ausschalten nimmt dich wieder herunter, nach 30 Tagen ohne Spielen verschwindest du von selbst. Jede Karte ist mit dem Chat-Schlüssel deines Minecraft-Kontos unterschrieben, niemand kann also eine Schrift für jemand anderen eintragen. Die Mod lädt immer die ganze Liste; wen du triffst, erfährt niemand. Der Server dafür liegt in [`server/`](server/README.md). **Solange er nicht eingerichtet ist, steht im Menü „Es gibt noch keine gemeinsame Liste“, und es geht nur per Code.**
+- **Freunde per Code:** „Meinen Code kopieren“ und dem Freund schicken, seinen Code kopieren und „Code aus der Zwischenablage“ klicken. Das geht ganz ohne Server. Ändert jemand seine Schrift, braucht er einen neuen Code. Gespeichert in `.minecraft/config/rngdropfx-friends.json`.
+
+Eine Karte kann keinen Text enthalten, nur Farben und Auswahlen. Was jemand im Chat schreibt, bleibt unverändert; der Stern steht nur beim Absender. Heißt ein Spieler wie ein normales Wort („Bank“, „Mage“), zählt das Wort nur hinter einem Rang, einem Level oder einem Kanal, oder solange er in deiner Lobby ist.
 
 ### Verzauberungen im Item-Text
 
@@ -697,6 +710,19 @@ Der Tab **HUD** sammelt, was immer auf dem Bildschirm steht. Alles ist einzeln a
   - Im Zuschauermodus und bei ausgeschalteter eigener Hotbar zeigt sich die normale Hotbar.
   - Das Design ist ein eigenes, im Stil dieser Mod. Es kopiert keinen anderen Client.
 
+## Waypoints
+
+Eigene Gruppe **Waypoints** im Menü. Jede Route gehört zu einer Region (Crystal Hollows, Dwarven Mines, Hub, Garden, The End und alle anderen) und ist **nur dort zu sehen**; auf Wunsch sogar nur in einem Teil davon, etwa dem Jungle. Woanders und ohne erkannte Region ist nichts da.
+
+- **Punkte setzen:** Taste „Waypoint setzen“ (unter Steuerung belegen), `/rngfx waypoint` oder „+ Punkt hier“. Der erste Punkt legt gleich eine Route für deine Region an. Gesetzt wird der Block im Fadenkreuz oder der unter dir.
+- **Route aufnehmen:** „Aufnehmen“ drücken und losgehen. Gemerkt werden die abgebauten Blöcke (ein Punkt pro Ader, für Mining-Routen) oder dein Laufweg (alle 10 Blöcke ein Punkt).
+- **Nummeriert oder nur Orte:** Eine nummerierte Route zeigt den nächsten Punkt hell mit Lichtstrahl und Linie vom Fadenkreuz. Kommst du nah genug heran, ist der nächste dran, als Rundweg oder einfacher Weg. Orte wie „Goblin King“ stehen einfach da.
+- **Gespeichert und sortiert:** jede Route mit Name, Farbe und Schalter, jeder Punkt mit eigenem Namen; verschieben, löschen, umdrehen. Nur Routen der jetzigen Region anzeigen geht auch.
+- **Teilen:** „Code kopieren“ und „Aus Zwischenablage“. Gelesen werden auch Listen anderer Mods (JSON mit `x`, `y`, `z`) und einfache Zeilen wie `512 64 -30 Jade`.
+- **Aussehen:** Punkte im Voraus, Linien, Lichtstrahl, Entfernung, durch Wände, Größe der Schilder.
+
+Die Mod zeigt nur an. Sie läuft, dreht und klickt nie für dich. Gespeichert in `.minecraft/config/rngdropfx-waypoints.json`.
+
 ## Befehle auf Tasten
 
 Im Reiter **Befehle** legst du eigene Befehle auf Tasten, z. B. `/warp garden` auf F6 oder `/pets` auf Strg + P.
@@ -957,7 +983,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-7.2.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-7.3.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -968,7 +994,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.2.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.3.jar`.
 
 ### Bilder aus Blender
 
@@ -998,6 +1024,8 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jede
 | `/rngfx chatlog` | Chat-Mitschnitt an oder aus |
 | `/rngfx report` | Prüfbericht: was Hypixel schickt und was die Mod daraus liest, in die Zwischenablage und nach `rngdropfx/report.txt` |
 | `/rngfx profit` | Profit-Seite öffnen; `stats` öffnet die Statistik; `start [Name]`, `pause`, `resume`, `finish [Name]`, `discard` steuern den eigenen Tracker |
+| `/rngfx waypoint` | Punkt setzen; `add <Name>` mit Namen, `next` und `back` gehen die Route weiter und zurück, `undo` nimmt den letzten Punkt weg, `record` nimmt auf, `menu` öffnet die Seite |
+| `/rngfx users` | Seite der Mod-Nutzer; `on` und `off` teilen deine Schrift oder nicht, `code` kopiert deinen Code, `add <Code>` nimmt den eines Freundes |
 | `/rngfx profile` | Einstellungen als Profil-Code kopieren; `import <code>` übernimmt einen, `undo` macht den letzten Import rückgängig |
 | `/rngmation plinko [none\|claw\|alloy\|dye]` | Plinko mit einem Test-Beutepaket (auch `/rngfx plinko`) |
 | `/rngmation cutscene [stufe]` | Test-Cutscene; im Movie Mode als Film (auch `/rngfx cutscene`) |
@@ -1134,6 +1162,15 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `lootBoxes` | `"DRAGONS"` | weiße Boxen um den Loot eines Ender Dragons: `DRAGONS` (an), `OFF` (aus) |
 | `fireOverlay` | `"OFF"` | Feuer vor der Kamera beim Brennen: `NORMAL`, `LOW` (tiefer), `OFF` (keins) |
 | `commandKeys` | `true` | Befehls-Tasten an/aus |
+| `userTags` / `userLooks` | `true` / `true` | Stern hinter Spielern mit der Mod / ihre Namen in ihrer Schrift |
+| `userShare` | `false` | deine Schrift mit allen Mod-Nutzern teilen; bleibt immer lokal |
+| `userServer` | `""` | Adresse einer anderen Liste (`https://…`); leer für die der Mod; bleibt immer lokal |
+| `waypoints` | `true` | Waypoints anzeigen |
+| `waypointAhead` | `5` | so viele Punkte einer nummerierten Route sind im Voraus zu sehen; `0` für alle |
+| `waypointReach` | `4.0` | ab so vielen Blöcken Abstand gilt ein Punkt als erreicht |
+| `waypointTarget` / `waypointRecord` | `LOOK` / `MINED` | neuer Punkt: `LOOK` angeschauter Block, `FEET` unter dir / Aufnahme: `MINED` abgebaute Blöcke, `WALK` Laufweg |
+| `waypointLines`, `waypointTracer`, `waypointBeam`, `waypointDistance`, `waypointThroughWalls`, `waypointSound` | `true` | Linien, Linie vom Fadenkreuz, Lichtstrahl, Entfernung, durch Wände, Ton |
+| `waypointScale` | `1.0` | Größe der Schilder |
 | `commandKeyList` | `[]` | Befehle auf Tasten: `command`, `key` (GLFW-Tastencode), `ctrl`, `shift`, `alt`; bleibt immer lokal |
 | `shardMinRarity` | `"RARE"` | Shards: ab dieser Seltenheit (`COMMON` bis `LEGENDARY`), wenn der Bereich Shards an ist |
 | `shardsLookupOnly` | `true` | intern: der Bereich Shards wurde einmal ausgeschaltet (3.8) |
@@ -1201,13 +1238,13 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 699 Unit-Tests: Zählung pro Item, kaputte Dateien, Clips (wenig Speicher, andere Fenstergröße, gesperrte Datei, zweiter JPEG-Weg), Sammelalbum über 500 Funde, ausfallende Teile, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Verzauberungen auf Max und eine Stufe darunter, Text-Effekte (Farben ohne Sprünge, Bewegung bleibt klein), Übernahme der alten Einstellungen, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Gekauftes, Gecraftetes, Minions und Stash, gleichnamige Items, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
-./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Tarantula-Film per Chat (live und vorab gedreht dieselben Bilder, im Fenster, in der Vorschau), ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
+./gradlew test                 # 723 Unit-Tests: Zählung pro Item, kaputte Dateien, Clips (wenig Speicher, andere Fenstergröße, gesperrte Datei, zweiter JPEG-Weg), Sammelalbum über 500 Funde, ausfallende Teile, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Verzauberungen auf Max und eine Stufe darunter, Text-Effekte (Farben ohne Sprünge, Bewegung bleibt klein), Übernahme der alten Einstellungen, feste 3D-Körper, Waypoints (Regionen, Ablauf einer Route, Codes, Listen anderer Mods), Mod-Nutzer (Karten, Freundescodes, Namen im Chat, Unterschrift für den Server), Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Gekauftes, Gecraftetes, Minions und Stash, gleichnamige Items, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Tarantula-Film per Chat (live und vorab gedreht dieselben Bilder, im Fenster, in der Vorschau), ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Waypoints (nur in ihrer Region, Befehle, Aufnahme, Code), Mod-Nutzer (Frage im Chat, Liste, Stern und Schrift, Freundescode), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 
 Ohne Bildschirm, z. B. auf einem Server: `xvfb-run -a ./gradlew runClientGameTest`.
 
-Der Client-Test besteht aus sieben Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. `rngdropfx.clipcheck=true` prüft nur die Clips: ausfallende Grafikkarte, andere Fenstergröße, Abschalten mitten im Clip, Ende und Absturz des Spiels. `rngdropfx.lootcheck=true` prüft nur die weißen Boxen um Loot. `rngdropfx.monkey=<Zahl>` klickt, zieht und tippt zufällig durch alle Menüseiten und füttert die Erkennung mit verstümmelten Chatzeilen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
+Der Client-Test besteht aus sieben Teilen. Mit der Eigenschaft `rngdropfx.gametest.parts` (z. B. `1,3`) spielt ein Client nur einen Teil davon, so können mehrere Clients gleichzeitig testen. `rngdropfx.clipcheck=true` prüft nur die Clips: ausfallende Grafikkarte, andere Fenstergröße, Abschalten mitten im Clip, Ende und Absturz des Spiels. `rngdropfx.lootcheck=true` prüft nur die weißen Boxen um Loot, `rngdropfx.waypointcheck=true` nur die Waypoints und `rngdropfx.usercheck=true` nur die Mod-Nutzer. `rngdropfx.monkey=<Zahl>` klickt, zieht und tippt zufällig durch alle Menüseiten und füttert die Erkennung mit verstümmelten Chatzeilen. Die Eigenschaft `rngdropfx.bench` misst stattdessen, was jede Animation und das HUD pro Bild kosten (`all` oder eine Liste wie `crash,plinko,hud`), und `rngdropfx.menushots` macht nur Bilder einzelner Menüseiten (z. B. `planner,tooltip,enchants,film-look`). `rngdropfx.filmcheck=true` schreibt jede Messung der Farbprüfung ins Log.
 
 ## Statistik
 

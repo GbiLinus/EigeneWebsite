@@ -26,6 +26,7 @@ import dev.rngdropfx.chat.TextLook;
 import dev.rngdropfx.config.Packed;
 import dev.rngdropfx.config.RngConfig;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.SignatureValidator;
 import net.minecraft.world.entity.player.ProfileKeyPair;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import org.junit.jupiter.api.AfterEach;
@@ -187,6 +188,21 @@ class ModUsersTest {
 
 		request = JsonParser.parseString(SignedCard.remove(card.id(), 88L, keys)).getAsJsonObject();
 		assertTrue(signed(pair, "rngdropfx-remove-v1\n{\"id\":\"" + card.id() + "\",\"t\":88}", request));
+	}
+
+	/** The same requests the server's own test takes in: what the game calls a good key has to be one there, and the other way round. */
+	@Test
+	void theServerReadsWhatTheGameWrites() throws Exception {
+		JsonObject fixture = JsonParser.parseString(java.nio.file.Files.readString(Path.of("server/test/fixture.json"))).getAsJsonObject();
+		java.security.KeyFactory rsa = java.security.KeyFactory.getInstance("RSA");
+		SignatureValidator mojang = SignatureValidator.from(rsa.generatePublic(new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(fixture.get("mojang").getAsString()))), "SHA1withRSA");
+		for (String name : List.of("publish", "remove")) {
+			JsonObject key = fixture.getAsJsonObject(name).getAsJsonObject("key");
+			ProfilePublicKey.Data data = new ProfilePublicKey.Data(Instant.ofEpochMilli(key.get("expires").getAsLong()),
+					rsa.generatePublic(new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(key.get("key").getAsString()))), Base64.getDecoder().decode(key.get("signature").getAsString()));
+			assertNotNull(ProfilePublicKey.createValidated(mojang, ID, data));
+		}
+		assertEquals(card("Miner_Max", 0L).looks(), UserCard.read(JsonParser.parseString(fixture.getAsJsonObject("publish").get("card").getAsString())).looks());
 	}
 
 	private static boolean signed(KeyPair pair, String text, JsonObject request) throws Exception {

@@ -270,7 +270,7 @@ public final class RngConfig {
 	 * Plinko test board. Since 4.4 tests never reach the album.
 	 */
 	public boolean albumTestsCleaned;
-	/** Your own name in a look of your own in the chat, the tab list and more (only you see it). */
+	/** Your own name in a look of your own in the chat, the tab list and more (see also {@link #userShare}). */
 	public LookSettings nameLook = new LookSettings(false, "#2B5BD7 #8FA8DA #F4F7FF", TextFx.Effect.NONE);
 	/** The rank tag in front of your name ("[MVP+]"): PLAIN, NAME (as your name) or OWN ({@link #rankLook}). */
 	public String nameRank = "NAME";

@@ -73,6 +73,9 @@ public final class WaypointCheck implements FabricClientGameTest {
 		context.waitTicks(5);
 		check(context, next(context) == 1, "standing at the first point did not make the second one the next");
 		context.takeScreenshot("rngdropfx-97-waypoints");
+		context.runOnClient(client -> dev.rngdropfx.perf.ModProfiler.reset());
+		context.waitTicks(60);
+		System.out.println("WAYPOINTS cost: " + context.computeOnClient(client -> dev.rngdropfx.perf.ModProfiler.report().parts().get(dev.rngdropfx.perf.ModProfiler.Part.WAYPOINTS)));
 
 		// Another region: this route goes, the other one comes; no region at all: nothing.
 		context.runOnClient(client -> guide.placeForTest("DWARVEN_MINES", ""));

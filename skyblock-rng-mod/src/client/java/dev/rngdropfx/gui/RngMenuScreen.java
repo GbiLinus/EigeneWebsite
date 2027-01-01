@@ -1123,7 +1123,7 @@ public final class RngMenuScreen extends Screen {
 						() -> minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(this))),
 				way(Tab.CUTSCENES), way(Tab.TROPHIES), way(Tab.PROFIT_LIVE), way(Tab.PLANNER), way(Tab.FORGE), way(Tab.PROFILES))))));
 		page.add(new Section(section("home_new"), List.of(
-				news("name", Tab.NAME), news("enchants", Tab.ENCHANTS), news("design", Tab.DESIGN))));
+				news("waypoints", Tab.WAYPOINTS), news("users", Tab.USERS), news("name", Tab.NAME))));
 		List<Row> useful = new ArrayList<>();
 		useful.add(toggle("name_look", () -> c.nameLook.on, v -> c.nameLook.on = v));
 		useful.add(toggle("near_look", () -> c.nearLook.on, v -> c.nearLook.on = v));
@@ -1234,20 +1234,22 @@ public final class RngMenuScreen extends Screen {
 
 	/** The players with this mod: whether they see you, whether you see them, and friends by code. */
 	private List<Section> usersPage(RngConfig c) {
-		return List.of(
-				new Section(section("users_now"), List.of(
-						new Rows.StatusList(section("users_now"), RngMenuScreen::usersStatus))),
-				new Section(section("users_you"), List.of(
-						toggle("user_share", () -> c.userShare, v -> {
-							c.userShare = v;
-							c.userAsked = true;
-							dev.rngdropfx.users.UserSync.INSTANCE.hurry();
-						}),
-						new Rows.Note(tr("rngdropfx.users.privacy")))),
-				new Section(section("users_others"), List.of(
-						toggle("user_tags", () -> c.userTags, v -> c.userTags = v),
-						toggle("user_looks", () -> c.userLooks, v -> c.userLooks = v))),
-				new Section(section("users_friends"), List.of(new FriendsBoard(section("users_friends")))));
+		List<Section> sections = new ArrayList<>();
+		sections.add(new Section(section("users_now"), List.of(new Rows.StatusList(section("users_now"), RngMenuScreen::usersStatus))));
+		if (!dev.rngdropfx.users.UserSync.address().isEmpty()) {
+			sections.add(new Section(section("users_you"), List.of(
+					toggle("user_share", () -> c.userShare, v -> {
+						c.userShare = v;
+						c.userAsked = true;
+						dev.rngdropfx.users.UserSync.INSTANCE.hurry();
+					}),
+					new Rows.Note(tr("rngdropfx.users.privacy")))));
+		}
+		sections.add(new Section(section("users_others"), List.of(
+				toggle("user_tags", () -> c.userTags, v -> c.userTags = v),
+				toggle("user_looks", () -> c.userLooks, v -> c.userLooks = v))));
+		sections.add(new Section(section("users_friends"), List.of(new FriendsBoard(section("users_friends")))));
+		return sections;
 	}
 
 	private static List<Status> usersStatus() {

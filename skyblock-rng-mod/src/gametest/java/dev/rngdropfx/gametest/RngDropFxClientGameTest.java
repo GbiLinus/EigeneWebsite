@@ -61,7 +61,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()
-				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck") || Boolean.getBoolean("rngdropfx.lootcheck") || Boolean.getBoolean("rngdropfx.waypointcheck")) {
+				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck") || Boolean.getBoolean("rngdropfx.lootcheck") || Boolean.getBoolean("rngdropfx.waypointcheck") || Boolean.getBoolean("rngdropfx.usercheck")) {
 			// Measuring or only looking at a page instead of testing; see AnimationBench and MenuShots.
 			return;
 		}
@@ -113,6 +113,8 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			if (part(4)) {
 				clipsToolsAndHud(context, world);
+				WaypointCheck.run(context, world);
+				UsersCheck.run(context, world);
 			}
 			if (part(6)) {
 				filmColours(context);

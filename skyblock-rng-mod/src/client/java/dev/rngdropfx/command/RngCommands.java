@@ -237,6 +237,10 @@ public final class RngCommands {
 	}
 
 	private static int shareLook(FabricClientCommandSource source, boolean on) {
+		if (on && dev.rngdropfx.users.UserSync.address().isEmpty()) {
+			source.sendError(prefix().append(tr(RngConfig.get().internetAccess ? "rngdropfx.users.state.none" : "rngdropfx.users.state.offline")));
+			return 0;
+		}
 		RngConfig config = RngConfig.get();
 		config.userShare = on;
 		config.userAsked = true;
