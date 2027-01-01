@@ -7,7 +7,7 @@ import dev.rngdropfx.config.RngConfig;
 import dev.rngdropfx.gui.RngMenuScreen;
 import dev.rngdropfx.items.SkyblockItemIndex;
 import dev.rngdropfx.tools.ItemPlans;
-import dev.rngdropfx.tools.MaxEnchants;
+import dev.rngdropfx.chat.TextFx;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -298,21 +298,26 @@ public final class MenuShots implements FabricClientGameTest {
 		context.waitTicks(4);
 		// The first slot of the inventory's upper row.
 		context.getInput().setCursorPos(640 - 176 + 32, 360 - 166 + 184);
-		for (MaxEnchants.Mode mode : List.of(MaxEnchants.Mode.RAINBOW, MaxEnchants.Mode.SHINE)) {
-			context.runOnClient(client -> RngConfig.get().maxEnchants = mode.name());
+		for (TextFx.Effect effect : List.of(TextFx.Effect.CHROMA, TextFx.Effect.SHINE)) {
+			context.runOnClient(client -> {
+				RngConfig.get().maxLook.effect = effect.name();
+				RngConfig.get().nearLook.motion = effect == TextFx.Effect.SHINE ? "BOUNCE" : "NONE";
+			});
 			context.waitTicks(3);
-			context.takeScreenshot(name + "-" + mode.name().toLowerCase(java.util.Locale.ROOT));
+			context.takeScreenshot(name + "-" + effect.name().toLowerCase(java.util.Locale.ROOT));
 		}
 		if (System.getProperty("rngdropfx.menushots", "").contains("book")) {
 			context.runOnClient(client -> {
-				RngConfig.get().maxEnchants = MaxEnchants.Mode.RAINBOW.name();
+				RngConfig.get().maxLook.effect = "CHROMA";
+			RngConfig.get().nearLook.motion = "NONE";
 				client.player.getInventory().setItem(9, book());
 			});
 			context.waitTicks(3);
 			context.takeScreenshot(name + "-book");
 		}
 		context.runOnClient(client -> {
-			RngConfig.get().maxEnchants = MaxEnchants.Mode.RAINBOW.name();
+			RngConfig.get().maxLook.effect = "CHROMA";
+			RngConfig.get().nearLook.motion = "NONE";
 			client.player.getInventory().setItem(9, ItemStack.EMPTY);
 			client.gui.setScreen(null);
 		});

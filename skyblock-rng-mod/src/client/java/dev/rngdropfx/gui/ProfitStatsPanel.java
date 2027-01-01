@@ -145,7 +145,7 @@ final class ProfitStatsPanel {
 				UiDraw.tile(graphics, from, tileTop, from + width, tileTop + 36, Theme.argb(1.0F, Theme.TILE), Theme.argb(1.0F, Theme.LINE));
 				UiDraw.text(graphics, font, UiDraw.ellipsize(font, tr("rngdropfx.menu.profit.sum." + SUMS[i]), width - 12), from + 6, tileTop + 6,
 						Theme.argb(1.0F, Theme.TEXT_MUTED));
-				Component bold = Component.literal(values[i]).withStyle(net.minecraft.ChatFormatting.BOLD);
+				Component bold = dev.rngdropfx.ui.UiFont.bold(font, values[i]);
 				graphics.text(font, bold, from + 6, tileTop + 20, Theme.argb(1.0F, i == 0 ? stats.total() < 0 ? Theme.DANGER : GOLD : Theme.TEXT), false);
 			}
 

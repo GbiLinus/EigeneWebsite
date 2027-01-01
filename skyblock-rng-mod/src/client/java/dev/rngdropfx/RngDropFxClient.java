@@ -125,6 +125,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		dev.rngdropfx.hud.HudLayout.install();
 		dev.rngdropfx.hud.SidebarHud.install();
 		dev.rngdropfx.tools.MaxEnchants.install();
+		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> lines.replaceAll(dev.rngdropfx.chat.NameStyle::styleElsewhere));
 
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));

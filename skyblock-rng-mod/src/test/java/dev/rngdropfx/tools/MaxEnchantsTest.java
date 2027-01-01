@@ -1,9 +1,7 @@
 package dev.rngdropfx.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +15,10 @@ import org.junit.jupiter.api.Test;
 class MaxEnchantsTest {
 	private static List<String> found(String text, String type, boolean ultimates) {
 		List<String> parts = new ArrayList<>();
-		for (int[] range : MaxEnchants.ranges(text, type, ultimates)) {
-			parts.add(text.substring(range[0], range[1]));
+		for (MaxEnchants.Found found : MaxEnchants.find(text, type, ultimates)) {
+			if (found.max()) {
+				parts.add(text.substring(found.start(), found.end()));
+			}
 		}
 		return parts;
 	}
@@ -53,38 +53,43 @@ class MaxEnchantsTest {
 	}
 
 	@Test
-	void coloursTheNameAndKeepsTheRest() {
+	void oneLevelBelowTheHighestIsALookOfItsOwn() {
+		assertEquals(List.of("Critical VI", "Ultimate Wise IV"), MaxEnchants.shown("Critical VI, Ultimate Wise IV, Sharpness V, Smite VII", "SWORD", false));
+		// What the highest level is depends on the item.
+		assertEquals(List.of(), MaxEnchants.shown("Efficiency V", "DRILL", false));
+		assertEquals(List.of("Efficiency IX"), MaxEnchants.shown("Efficiency IX", "DRILL", false));
 		RngConfig config = new RngConfig();
-		config.maxEnchants = "COLOR";
-		config.maxEnchantsColor = "#123456";
-		Component line = Component.empty().append(Component.literal("Critical VII").withColor(0x5555FF)).append(Component.literal(", ").withColor(0x5555FF))
-				.append(Component.literal("Cubism V").withColor(0x5555FF));
-		Component colored = MaxEnchants.color(line, "SWORD", 1, 0.0F, config);
-		assertEquals(line.getString(), colored.getString());
+		config.maxLook.effect = "NONE";
+		config.maxLook.colors = "#112233";
+		config.nearLook.colors = "#445566";
+		Component line = Component.literal("Critical VII, Sharpness VI, Cubism I").withColor(0x5555FF);
+		assertEquals(List.of("Critical VII=112233", ", =5555ff", "Sharpness VI=445566", ", Cubism I=5555ff"), parts(MaxEnchants.color(line, "SWORD", 1, config)));
+		config.nearLook.on = false;
+		assertEquals(List.of("Critical VII=112233", ", Sharpness VI, Cubism I=5555ff"), parts(MaxEnchants.color(line, "SWORD", 1, config)));
+	}
+
+	private static List<String> parts(Component line) {
 		List<String> parts = new ArrayList<>();
-		colored.visit((style, text) -> {
+		line.visit((style, text) -> {
 			parts.add(text + "=" + Integer.toHexString(style.getColor().getValue()));
 			return Optional.empty();
 		}, Style.EMPTY);
-		assertEquals(List.of("Critical VII=123456", ", =5555ff", "Cubism V=5555ff"), parts);
-		Component plain = Component.literal("Cubism V");
-		assertSame(plain, MaxEnchants.color(plain, "SWORD", 1, 0.0F, config));
+		return parts;
 	}
 
 	@Test
-	void theRainbowMovesAndTheShinePasses() {
-		int first = MaxEnchants.letter(MaxEnchants.Mode.RAINBOW, 0, 0, 0, 0.0F);
-		assertNotEquals(first, MaxEnchants.letter(MaxEnchants.Mode.RAINBOW, 0, 8, 0, 0.0F));
-		assertNotEquals(first, MaxEnchants.letter(MaxEnchants.Mode.RAINBOW, 0, 0, 0, 1.0F));
-		boolean lit = false;
-		boolean own = false;
-		for (int at = 0; at < 34; at++) {
-			int color = MaxEnchants.letter(MaxEnchants.Mode.SHINE, 0x204060, at, 0, 0.0F);
-			lit |= color != 0x204060;
-			own |= color == 0x204060;
-		}
-		assertTrue(lit && own);
-		assertEquals(MaxEnchants.Mode.RAINBOW, MaxEnchants.Mode.parse("nonsense"));
-		assertEquals(MaxEnchants.Mode.SHINE, MaxEnchants.Mode.parse("shine"));
+	void coloursTheNameAndKeepsTheRest() {
+		RngConfig config = new RngConfig();
+		config.maxLook.effect = "NONE";
+		config.maxLook.colors = "#123456";
+		Component line = Component.empty().append(Component.literal("Critical VII").withColor(0x5555FF)).append(Component.literal(", ").withColor(0x5555FF))
+				.append(Component.literal("Cubism I").withColor(0x5555FF));
+		Component colored = MaxEnchants.color(line, "SWORD", 1, config);
+		assertEquals(line.getString(), colored.getString());
+		assertEquals(List.of("Critical VII=123456", ", =5555ff", "Cubism I=5555ff"), parts(colored));
+		// Made once: the letters move by themselves.
+		assertSame(colored, MaxEnchants.color(line, "SWORD", 1, config));
+		Component plain = Component.literal("Cubism I");
+		assertSame(plain, MaxEnchants.color(plain, "SWORD", 1, config));
 	}
 }

@@ -387,7 +387,7 @@ final class TrophyShelf extends Rows.Row {
 		Paint.fill(graphics, left + 2, top + 6, left + 3, top + 7, argb);
 	}
 
-	private static ItemStack fallback(Trophies.Trophy trophy) {
+	static ItemStack fallback(Trophies.Trophy trophy) {
 		if (trophy.manual) {
 			return Stacks.of(Items.ENDER_EYE);
 		}

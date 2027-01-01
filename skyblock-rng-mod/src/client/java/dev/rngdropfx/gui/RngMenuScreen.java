@@ -46,6 +46,7 @@ import dev.rngdropfx.ui.Lines;
 import dev.rngdropfx.ui.Paint;
 import dev.rngdropfx.ui.Theme;
 import dev.rngdropfx.ui.UiDraw;
+import dev.rngdropfx.ui.UiFont;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -76,6 +77,7 @@ public final class RngMenuScreen extends Screen {
 	private static final int TOOLTIP = 220;
 	/** The top groups of the sidebar: the open page's group shows its pages, the others fold away. */
 	private enum Category {
+		START(Items.COMPASS, 0x6C8CFF),
 		ANIMATIONS(Items.NETHER_STAR, 0xFF6BB5),
 		SCENES(Items.DRAGON_HEAD, 0xB06BFF),
 		AREAS(Items.GRASS_BLOCK, 0x79D65A),
@@ -106,6 +108,11 @@ public final class RngMenuScreen extends Screen {
 			return "rngdropfx.menu.category." + name().toLowerCase(Locale.ROOT);
 		}
 
+		/** A group of one page is that page: its header opens it, and nothing unfolds. */
+		boolean single() {
+			return tabs().size() == 1;
+		}
+
 		/** The pages of this group, in sidebar order; worked out once. */
 		List<Tab> tabs() {
 			if (tabs == null) {
@@ -126,6 +133,7 @@ public final class RngMenuScreen extends Screen {
 	 * colour (-1: the accent from the Design tab).
 	 */
 	private enum Tab {
+		HOME(Category.START, Items.COMPASS, 0x6C8CFF),
 		GENERAL(Category.ANIMATIONS, Items.COMPARATOR, 0x6C8CFF),
 		EFFECTS(Category.ANIMATIONS, Items.FIREWORK_ROCKET, 0xFF5C8A),
 		SOUNDS(Category.ANIMATIONS, Items.NOTE_BLOCK, 0x22D3EE),
@@ -165,6 +173,7 @@ public final class RngMenuScreen extends Screen {
 		PROFIT_SAVED(Category.PROFIT, Items.WRITABLE_BOOK, 0x6C8CFF),
 		HUD(Category.DISPLAY, Items.CLOCK, 0x4FA8FF),
 		ENCHANTS(Category.DISPLAY, Items.ENCHANTED_BOOK, 0xB76BFF),
+		NAME(Category.DISPLAY, Items.OAK_SIGN, 0xFF6BD5),
 		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
 		PLANNER(Category.TOOLS, Items.SMITHING_TABLE, 0xF5C542),
 		FORGE(Category.TOOLS, Items.LAVA_BUCKET, 0xFF7A2E),
@@ -212,7 +221,9 @@ public final class RngMenuScreen extends Screen {
 	private static final int GROUP_HEIGHT = 18;
 	private static final int GROUP_GAP = 3;
 	private static final int RADIUS = 8;
-	private static Tab lastTab = Tab.GENERAL;
+	/** The tile with the icon in the head of a page. */
+	private static final int HEAD_ICON = 28;
+	private static Tab lastTab = Tab.HOME;
 	/** The page last open in each group: clicking a group's header goes back there. */
 	private static final Map<Category, Tab> lastInCategory = new EnumMap<>(Category.class);
 
@@ -294,10 +305,15 @@ public final class RngMenuScreen extends Screen {
 	private int shownTint = -1;
 
 	private GuiGraphicsExtractor frameGraphics;
+	/** In place of the game's font, for everything the menu writes. */
+	private Font font;
+	private int fontVersion;
 
 	public RngMenuScreen(Screen parent) {
 		super(Component.translatable("rngdropfx.menu.title"));
 		this.parent = parent;
+		this.font = UiFont.get();
+		this.fontVersion = UiFont.version();
 		this.tab = lastTab;
 		this.hsv = Theme.toHsv(Theme.configuredAccent(RngConfig.get()));
 		this.search = new TextInput(40, codePoint -> codePoint >= 32 && codePoint != 127, text -> searchChanged());
@@ -348,7 +364,7 @@ public final class RngMenuScreen extends Screen {
 		List<String> found = new ArrayList<>();
 		for (Tab page : Tab.values()) {
 			String description = tr(page.key() + ".desc");
-			if (!Lines.whole(description, Rows.wrap(font, description, width, MOST_LINES))) {
+			if (!Lines.whole(description, Rows.wrap(font, description, width - HEAD_ICON - 10, MOST_LINES))) {
 				found.add(page + ": the page's description is cut");
 			}
 			for (Section section : makers.get(page).get()) {
@@ -997,7 +1013,9 @@ public final class RngMenuScreen extends Screen {
 								v -> tr(v.translationKey()), v -> v.color()))),
 				new Section(section("area_cutscenes"), areaCutsceneRows(c))));
 
+		makers.put(Tab.HOME, () -> homePage(c));
 		makers.put(Tab.ENCHANTS, () -> enchantsPage(c));
+		makers.put(Tab.NAME, () -> namePage(c));
 		makers.put(Tab.DESIGN, () -> List.of(
 				new Section(section("accent"), List.of(new Rows.Swatches(section("accent")))),
 				new Section(section("custom"), List.of(
@@ -1005,24 +1023,13 @@ public final class RngMenuScreen extends Screen {
 						new Rows.HsvSlider(tr("rngdropfx.theme.saturation"), tr("rngdropfx.theme.saturation.tip"), 1),
 						new Rows.HsvSlider(tr("rngdropfx.theme.brightness"), tr("rngdropfx.theme.brightness.tip"), 2),
 						new Rows.HexInput(tr("rngdropfx.theme.hex"), tr("rngdropfx.theme.hex.tip"), this))),
-				new Section(section("name_style"), List.of(
-						toggle("name_style", () -> c.nameStyle, v -> c.nameStyle = v),
-						new Rows.NamePreview(section("name_style")),
-						new Rows.Choice<>(tr("rngdropfx.menu.option.name_style_preset"), tr("rngdropfx.menu.option.name_style_preset.tip"),
-								Arrays.asList(dev.rngdropfx.chat.NameStyle.Preset.values()),
-								() -> nameStylePreset(c), v -> c.nameStylePreset = v.name(), v -> tr(v.translationKey()), v -> v.sample()),
-						toggle("name_style_rank", () -> c.nameStyleRank, v -> c.nameStyleRank = v),
-						toggle("name_style_bold", () -> c.nameStyleBold, v -> c.nameStyleBold = v),
-						new Rows.ColorInput(tr("rngdropfx.menu.option.name_style_from"), tr("rngdropfx.menu.option.name_style_from.tip"),
-								() -> c.nameStyleFrom, v -> c.nameStyleFrom = v, this),
-						new Rows.ColorInput(tr("rngdropfx.menu.option.name_style_to"), tr("rngdropfx.menu.option.name_style_to.tip"),
-								() -> c.nameStyleTo, v -> c.nameStyleTo = v, this),
-						new Rows.Note(tr("rngdropfx.name_style.note")))),
 				new Section(section("look"), List.of(
 						toggle("colorful_menu", () -> c.colorfulMenu, v -> c.colorfulMenu = v),
 						toggle("theme_rainbow", () -> c.themeRainbow, v -> c.themeRainbow = v),
 						toggle("hud_themed", () -> c.hudThemed, v -> c.hudThemed = v),
-						toggle("menu_blur", () -> c.menuBlur, v -> c.menuBlur = v))),
+						toggle("menu_blur", () -> c.menuBlur, v -> c.menuBlur = v),
+						LookRows.oneOf(tr("rngdropfx.menu.option.menu_font"), tr("rngdropfx.menu.option.menu_font.tip"), Arrays.asList(UiFont.Look.values()),
+								v -> tr(v.translationKey()), () -> UiFont.Look.parse(c.menuFont), v -> c.menuFont = v.name()))),
 				new Section(section("preview"), List.of(new Rows.ThemePreview(section("preview")))),
 				new Section(section("reset"), List.of(
 						new Rows.Buttons(tr("rngdropfx.theme.reset"), tr("rngdropfx.theme.reset.tip"), List.of(
@@ -1092,44 +1099,132 @@ public final class RngMenuScreen extends Screen {
 		return true;
 	}
 
-	/** Maxed enchantments in item tooltips: rainbow or a colour, with a live tooltip. */
-	private List<Section> enchantsPage(RngConfig c) {
-		List<Button> colors = new ArrayList<>();
-		for (String[] color : new String[][] {{"gold", "#FFC83D"}, {"red", "#FF5C5C"}, {"pink", "#FF6BD5"}, {"aqua", "#4FE3FF"}, {"green", "#6DE34A"}}) {
-			colors.add(new Button(tr("rngdropfx.max_enchants.color." + color[0]), false, () -> {
-				c.maxEnchantsColor = color[1];
-				if (dev.rngdropfx.tools.MaxEnchants.Mode.parse(c.maxEnchants).ordinal() < dev.rngdropfx.tools.MaxEnchants.Mode.COLOR.ordinal()) {
-					c.maxEnchants = dev.rngdropfx.tools.MaxEnchants.Mode.COLOR.name();
-				}
-				changed();
-			}));
-		}
-		return List.of(new Section(section("max_enchants"), List.of(
-				new Rows.EnchantPreview(section("max_enchants")),
-				new Rows.Choice<>(tr("rngdropfx.menu.option.max_enchants"), tr("rngdropfx.menu.option.max_enchants.tip"),
-						Arrays.asList(dev.rngdropfx.tools.MaxEnchants.Mode.values()), () -> dev.rngdropfx.tools.MaxEnchants.Mode.parse(c.maxEnchants),
-						v -> c.maxEnchants = v.name(), v -> tr(v.translationKey()), v -> switch (v) {
-							case OFF -> Theme.TEXT_MUTED;
-							case RAINBOW -> Theme.hsv(time * 0.2F % 1.0F, 0.6F, 1.0F);
-							default -> Theme.parseHex(c.maxEnchantsColor).orElse(0xFFC83D);
-						}),
-				new Rows.ColorInput(tr("rngdropfx.menu.option.max_enchants_color"), tr("rngdropfx.menu.option.max_enchants_color.tip"),
-						() -> c.maxEnchantsColor, v -> c.maxEnchantsColor = v, this),
-				new Rows.Buttons(tr("rngdropfx.menu.option.max_enchants_quick"), "", colors),
-				slider("max_enchants_speed", 0.0, 3.0, 0.1, () -> c.maxEnchantsSpeed, v -> c.maxEnchantsSpeed = (float) v,
-						v -> v < 0.05 ? tr("rngdropfx.max_enchants.still") : String.format(Locale.ROOT, "%.1fx", v)),
-				toggle("max_enchants_ultimate", () -> c.maxEnchantsUltimate, v -> c.maxEnchantsUltimate = v),
-				toggle("max_enchants_bold", () -> c.maxEnchantsBold, v -> c.maxEnchantsBold = v),
-				new Rows.Note(tr("rngdropfx.max_enchants.note")))));
+	/** The start page: numbers, the newest drops, the ways to the pages used most, what is new, and what is worth turning on. */
+	private List<Section> homePage(RngConfig c) {
+		List<Section> page = new ArrayList<>();
+		page.add(new Section(section("home_numbers"), List.of(
+				new HomeRows.Figures(section("home_numbers"), List.of(
+						new HomeRows.Figure(tr("rngdropfx.home.session"), () -> HomeRows.number(DropStats.sessionTotal()), 0x6C8CFF),
+						new HomeRows.Figure(tr("rngdropfx.home.total"), () -> HomeRows.number(DropStats.total()), 0xFF6BB5),
+						new HomeRows.Figure(tr("rngdropfx.home.album"), () -> {
+							int[] album = dev.rngdropfx.stats.Album.progress(dev.rngdropfx.stats.Album.build(dev.rngdropfx.stats.Trophies.all()));
+							return album[0] + " / " + album[1];
+						}, 0xFFC23D),
+						new HomeRows.Figure(tr("rngdropfx.home.value"), () -> dev.rngdropfx.profit.ProfitTable.coins(dev.rngdropfx.stats.Trophies.totalCoins()), 0x3FD9A0))),
+				new HomeRows.Newest(section("home_newest"), () -> switchTab(Tab.TROPHIES)))));
+		page.add(new Section(section("home_ways"), List.of(new HomeRows.Ways(section("home_ways"), () -> List.of(
+				way(Tab.ENCHANTS), way(Tab.NAME),
+				new HomeRows.Way(tr("rngdropfx.home.editor"), tr("rngdropfx.home.editor.text"), Stacks.of(Items.GLOW_ITEM_FRAME), 0x4FA8FF,
+						() -> minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(this))),
+				way(Tab.CUTSCENES), way(Tab.TROPHIES), way(Tab.PROFIT_LIVE), way(Tab.PLANNER), way(Tab.FORGE), way(Tab.PROFILES))))));
+		page.add(new Section(section("home_new"), List.of(
+				news("name", Tab.NAME), news("enchants", Tab.ENCHANTS), news("design", Tab.DESIGN))));
+		List<Row> useful = new ArrayList<>();
+		useful.add(toggle("name_look", () -> c.nameLook.on, v -> c.nameLook.on = v));
+		useful.add(toggle("near_look", () -> c.nearLook.on, v -> c.nearLook.on = v));
+		useful.add(toggle("loot_boxes", () -> c.lootBoxesValue() != LootBoxMode.OFF, v -> c.lootBoxes = (v ? LootBoxMode.DRAGONS : LootBoxMode.OFF).name()));
+		useful.add(toggle("clips", () -> c.clips, v -> c.clips = v));
+		useful.add(toggle("shared_settings", () -> c.sharedSettings, v -> c.sharedSettings = v));
+		page.add(new Section(section("home_useful"), useful));
+		return page;
 	}
 
-	private static dev.rngdropfx.chat.NameStyle.Preset nameStylePreset(RngConfig c) {
-		for (dev.rngdropfx.chat.NameStyle.Preset preset : dev.rngdropfx.chat.NameStyle.Preset.values()) {
-			if (preset.name().equalsIgnoreCase(c.nameStylePreset == null ? "" : c.nameStylePreset)) {
-				return preset;
-			}
+	private HomeRows.Way way(Tab target) {
+		return new HomeRows.Way(tr(target.key()), tr("rngdropfx.home.way." + target.name().toLowerCase(Locale.ROOT)), target.icon(),
+				target.color < 0 ? Theme.accent() : target.color, () -> switchTab(target));
+	}
+
+	/** One thing that is new in this version, with a button that leads there. */
+	private Rows.Buttons news(String key, Tab target) {
+		return new Rows.Buttons(tr("rngdropfx.home.new." + key), tr("rngdropfx.home.new." + key + ".tip"),
+				List.of(new Button(tr("rngdropfx.home.show"), true, () -> switchTab(target))));
+	}
+
+	/** Which of the two looks the page of the enchantments shows: those at their highest level, or those one below. */
+	private static boolean nearPart;
+	/** Which part of the name its page shows: 0 the name, 1 the rank, 2 the level. */
+	private static int namePart;
+
+	/** The colours, effect, motion and letters of one look. */
+	private List<Row> lookRows(String sample, java.util.function.Supplier<dev.rngdropfx.chat.LookSettings> look) {
+		return new ArrayList<>(List.of(
+				new LookRows.Colors(tr("rngdropfx.look.colors"), look, this),
+				LookRows.effects(tr("rngdropfx.look.effect"), tr("rngdropfx.look.effect.tip"), sample, look),
+				LookRows.motions(tr("rngdropfx.look.motion"), tr("rngdropfx.look.motion.tip"), sample, look),
+				new Rows.Slider(tr("rngdropfx.look.speed"), tr("rngdropfx.look.speed.tip"), 0.0, 3.0, 0.1, () -> look.get().speed, v -> look.get().speed = (float) v,
+						v -> v < 0.05 ? tr("rngdropfx.look.still") : String.format(Locale.ROOT, "%.1fx", v)),
+				LookRows.letters(tr("rngdropfx.look.letters"), tr("rngdropfx.look.letters.tip"), look)));
+	}
+
+	/** Enchantments in item tooltips: the highest level and the one below it, each in a look of its own, with a live tooltip. */
+	private List<Section> enchantsPage(RngConfig c) {
+		java.util.function.Supplier<dev.rngdropfx.chat.LookSettings> look = () -> nearPart ? c.nearLook : c.maxLook;
+		List<Row> rows = new ArrayList<>();
+		rows.add(new LookRows.Parts(section("enchant_level"), List.of(
+				new LookRows.Chip(tr("rngdropfx.max_enchants.part.max"), () -> !nearPart, () -> showNear(false)),
+				new LookRows.Chip(tr("rngdropfx.max_enchants.part.near"), () -> nearPart, () -> showNear(true)))));
+		rows.add(nearPart ? toggle("near_look", () -> c.nearLook.on, v -> c.nearLook.on = v) : toggle("max_look", () -> c.maxLook.on, v -> c.maxLook.on = v));
+		rows.addAll(lookRows(nearPart ? "Critical VI" : "Critical VII", look));
+		return List.of(
+				new Section(section("preview"), List.of(new Rows.EnchantPreview(section("preview")))),
+				new Section(section("enchant_level"), rows),
+				new Section(section("enchant_both"), List.of(
+						toggle("max_enchants_ultimate", () -> c.maxEnchantsUltimate, v -> c.maxEnchantsUltimate = v),
+						new Rows.Note(tr("rngdropfx.max_enchants.note")))));
+	}
+
+	private void showNear(boolean near) {
+		if (nearPart != near) {
+			nearPart = near;
+			pages.remove(Tab.ENCHANTS);
 		}
-		return dev.rngdropfx.chat.NameStyle.Preset.ICE;
+	}
+
+	/** Your own name: its look, that of rank and level, signs beside it, and where it is shown. */
+	private List<Section> namePage(RngConfig c) {
+		String name = dev.rngdropfx.chat.NameStyle.ownName().isEmpty() ? "Steve" : dev.rngdropfx.chat.NameStyle.ownName();
+		List<LookRows.Chip> parts = new ArrayList<>();
+		String[] keys = {"name", "rank", "level"};
+		for (int i = 0; i < keys.length; i++) {
+			int part = i;
+			parts.add(new LookRows.Chip(tr("rngdropfx.name_style.which." + keys[i]), () -> namePart == part, () -> {
+				namePart = part;
+				pages.remove(Tab.NAME);
+			}));
+		}
+		List<Row> rows = new ArrayList<>();
+		rows.add(new LookRows.Parts(section("name_part"), parts));
+		if (namePart > 0) {
+			boolean rank = namePart == 1;
+			rows.add(LookRows.oneOf(tr("rngdropfx.name_style.part." + keys[namePart]), tr("rngdropfx.name_style.part." + keys[namePart] + ".tip"),
+					Arrays.asList(dev.rngdropfx.chat.NameStyle.Part.values()), v -> tr(v.translationKey()),
+					() -> dev.rngdropfx.chat.NameStyle.Part.parse(rank ? c.nameRank : c.nameLevel, dev.rngdropfx.chat.NameStyle.Part.PLAIN), v -> {
+						if (rank) {
+							c.nameRank = v.name();
+						} else {
+							c.nameLevel = v.name();
+						}
+						pages.remove(Tab.NAME);
+					}));
+			if ((rank ? c.nameRank : c.nameLevel).equals("OWN")) {
+				rows.addAll(lookRows(rank ? "[MVP+]" : "[283]", () -> rank ? c.rankLook : c.levelLook));
+			}
+		} else {
+			rows.addAll(lookRows(name.length() > 10 ? name.substring(0, 10) : name, () -> c.nameLook));
+		}
+		List<String> symbols = dev.rngdropfx.chat.NameStyle.SYMBOLS;
+		java.util.function.Function<String, String> sign = symbol -> symbol.isEmpty() ? tr("rngdropfx.name_style.no_symbol") : symbol;
+		return List.of(
+				new Section(section("preview"), List.of(new Rows.NamePreview(section("preview")),
+						toggle("name_look", () -> c.nameLook.on, v -> c.nameLook.on = v))),
+				new Section(section("name_part"), rows),
+				new Section(section("name_symbols"), List.of(
+						LookRows.oneOf(tr("rngdropfx.name_style.before"), "", symbols, sign, () -> c.nameSymbolBefore, v -> c.nameSymbolBefore = v),
+						LookRows.oneOf(tr("rngdropfx.name_style.after"), "", symbols, sign, () -> c.nameSymbolAfter, v -> c.nameSymbolAfter = v))),
+				new Section(section("name_where"), List.of(
+						toggle("name_everywhere", () -> c.nameEverywhere, v -> c.nameEverywhere = v),
+						toggle("own_name_tag", () -> c.ownNameTag, v -> c.ownNameTag = v),
+						new Rows.Note(tr("rngdropfx.name_style.note")))));
 	}
 
 	private static List<Float> crashSteps() {
@@ -1990,6 +2085,9 @@ public final class RngMenuScreen extends Screen {
 		int y = 0;
 		for (Category category : Category.values()) {
 			y += GROUP_HEIGHT;
+			if (category == target.category && category.single()) {
+				return y - GROUP_HEIGHT;
+			}
 			if (category == target.category) {
 				return y + category.tabs().indexOf(target) * tabHeight;
 			}
@@ -2015,7 +2113,7 @@ public final class RngMenuScreen extends Screen {
 			entries.add(new SideEntry(category, null, y, GROUP_HEIGHT));
 			y += GROUP_HEIGHT;
 			float open = FxEase.inOut(categoryOpen[category.ordinal()]);
-			if (open > 0.001F) {
+			if (open > 0.001F && !category.single()) {
 				int child = y;
 				for (Tab candidate : category.tabs()) {
 					entries.add(new SideEntry(category, candidate, child, tabHeight));
@@ -2299,6 +2397,12 @@ public final class RngMenuScreen extends Screen {
 			makeNextPage();
 		}
 
+		if (fontVersion != UiFont.version()) {
+			// Other letters, or another size of the interface: every text is measured anew.
+			fontVersion = UiFont.version();
+			font = UiFont.get();
+			pages.clear();
+		}
 		layout();
 		float open = FxEase.out(Theme.clamp01((now - openNanos) / 220_000_000.0F));
 		graphics.pose().pushMatrix();
@@ -2374,8 +2478,7 @@ public final class RngMenuScreen extends Screen {
 		// Content well: darker, only its bottom right corner follows the window's rounding.
 		fillContentShape(graphics, Theme.argb(0.92F, Theme.BG));
 		boolean colourful = RngConfig.get().colorfulMenu;
-		Paint.fillGradient(graphics, wx + 2, wy + 4, right - 2, wy + HEADER, Theme.argb(colourful ? 0.18F : 0.12F, palette.accent()),
-				Theme.argb(0.0F, palette.accent()));
+		UiDraw.sheen(graphics, wx + 1, wy + 1, right - 1, wy + HEADER, RADIUS - 1, Theme.argb(colourful ? 0.20F : 0.13F, palette.accent()), true);
 		Paint.fill(graphics, wx + 1, wy + HEADER, right - 1, wy + HEADER + 1, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.3F) : Theme.LINE));
 		Paint.fill(graphics, wx + sideWidth, wy + HEADER + 1, wx + sideWidth + 1, bottom - 1, Theme.argb(1.0F, Theme.LINE));
 		UiDraw.roundBorder(graphics, wx, wy, right, bottom, RADIUS, Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE_STRONG, palette.accent(), 0.35F)
@@ -2398,12 +2501,12 @@ public final class RngMenuScreen extends Screen {
 		int lx = wx + 12;
 		int ly = wy + (HEADER - 18) / 2;
 		UiDraw.roundRect(graphics, lx, ly, lx + 18, ly + 18, 5, Theme.argb(1.0F, palette.strong()));
-		Paint.fillGradient(graphics, lx + 2, ly + 1, lx + 16, ly + 10, Theme.argb(0.45F, palette.text()), Theme.argb(0.0F, palette.text()));
+		UiDraw.sheen(graphics, lx + 1, ly + 1, lx + 17, ly + 10, 4, Theme.argb(0.45F, palette.text()), true);
 		UiDraw.roundBorder(graphics, lx, ly, lx + 18, ly + 18, 5, Theme.argb(0.5F, palette.text()));
 		graphics.text(font, "✦", lx + 9 - font.width("✦") / 2, ly + 5, 0xFFFFFFFF, false);
 
 		int textX = lx + 26;
-		Component name = Component.literal("RNG Drop FX").withStyle(ChatFormatting.BOLD);
+		Component name = UiFont.bold(font, "RNG Drop FX");
 		if (compact) {
 			graphics.text(font, name, textX, wy + (HEADER - 8) / 2, Theme.argb(1.0F, Theme.TEXT), false);
 		} else {
@@ -2421,10 +2524,8 @@ public final class RngMenuScreen extends Screen {
 			UiDraw.roundRect(graphics, closeX, closeY, closeX + 18, closeY + 18, 5, Theme.argb(closeHover, Theme.mix(Theme.HOVER, Theme.DANGER, 0.18F)));
 		}
 		int crossColor = Theme.argb(1.0F, Theme.mix(Theme.TEXT_MUTED, Theme.DANGER, closeHover));
-		for (int i = 0; i < 7; i++) {
-			Paint.fill(graphics, closeX + 6 + i, closeY + 6 + i, closeX + 7 + i, closeY + 7 + i, crossColor);
-			Paint.fill(graphics, closeX + 12 - i, closeY + 6 + i, closeX + 13 - i, closeY + 7 + i, crossColor);
-		}
+		UiDraw.stroke(graphics, closeX + 6.0F, closeY + 6.0F, closeX + 12.5F, closeY + 12.5F, 1.2F, crossColor);
+		UiDraw.stroke(graphics, closeX + 12.5F, closeY + 6.0F, closeX + 6.0F, closeY + 12.5F, 1.2F, crossColor);
 
 		// Search field.
 		int searchWidth = compact ? Math.max(70, ww - sideWidth - 120) : Math.min(170, Math.max(100, ww / 3));
@@ -2467,7 +2568,7 @@ public final class RngMenuScreen extends Screen {
 		int stretch = Math.round(Math.min(10.0F, Math.abs(indicatorSpeed) * 0.025F));
 		int indicatorTop = indicatorSpeed > 0.0F ? iy - stretch : iy;
 		int indicatorBottom = indicatorSpeed < 0.0F ? iy + tabHeight - 2 + stretch : iy + tabHeight - 2;
-		float selectedAlpha = (searching ? 0.35F : 1.0F) * FxEase.inOut(categoryOpen[tab.category.ordinal()]);
+		float selectedAlpha = (searching ? 0.35F : 1.0F) * (tab.category.single() ? 0.0F : FxEase.inOut(categoryOpen[tab.category.ordinal()]));
 		int rowLeft = left + indent;
 		UiDraw.roundRect(graphics, rowLeft, indicatorTop, right, indicatorBottom, 5, Theme.argb(selectedAlpha, Theme.HOVER));
 		Paint.fillGradient(graphics, rowLeft + 1, indicatorTop + 1, right - 1, indicatorBottom - 1, Theme.argb(0.16F * selectedAlpha, palette.accent()),
@@ -2497,8 +2598,8 @@ public final class RngMenuScreen extends Screen {
 			float hover = categoryHover[category.ordinal()];
 			float open = FxEase.inOut(categoryOpen[category.ordinal()]);
 			int hy = tabsTop + entry.y() - scroll;
-			if (hover > 0.01F) {
-				UiDraw.roundRect(graphics, left, hy, right, hy + GROUP_HEIGHT - 2, 5, Theme.argb(0.45F * hover, Theme.HOVER));
+			if (hover > 0.01F || category.single() && open > 0.01F) {
+				UiDraw.roundRect(graphics, left, hy, right, hy + GROUP_HEIGHT - 2, 5, Theme.argb(Math.max(0.45F * hover, category.single() ? open : 0.0F), Theme.HOVER));
 			}
 			if (compact) {
 				int iconX = wx + (sideWidth - 16) / 2;
@@ -2519,10 +2620,12 @@ public final class RngMenuScreen extends Screen {
 				int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, groupColor, 0.45F) : Theme.TEXT_MUTED;
 				int nameColor = active ? (colourful ? Theme.mix(Theme.TEXT, groupColor, 0.35F) : Theme.TEXT) : Theme.mix(idle, Theme.TEXT_SUB, hover);
 				UiDraw.label(graphics, font, UiDraw.ellipsize(font, name, right - left - 34), left + 20, hy + 4, Theme.argb(1.0F, nameColor));
-				String arrow = open > 0.5F ? "▾" : "▸";
-				UiDraw.text(graphics, font, arrow, right - 9, hy + 4, Theme.argb(0.55F + 0.45F * Math.max(hover, open), active ? groupColor : Theme.TEXT_FAINT));
+				int fold = Theme.argb(0.55F + 0.45F * Math.max(hover, open), active ? groupColor : Theme.TEXT_FAINT);
+				if (!category.single()) {
+					foldArrow(graphics, right - 9, hy + 5, open, fold);
+				}
 			}
-			if (open <= 0.001F) {
+			if (open <= 0.001F || category.single()) {
 				continue;
 			}
 			// The group's pages, uncovered as it unfolds.
@@ -2557,13 +2660,23 @@ public final class RngMenuScreen extends Screen {
 				int iconX = compact ? wx + (sideWidth - 16) / 2 + 1 : rowLeft + 6;
 				int iconY = ty + (tabHeight - 2 - 16) / 2;
 				int tabColor = candidate.tint();
+				// In tight rows the icon is smaller, so there is air around its tile.
+				boolean tight = tabHeight < 20 && !compact;
 				if (colourful) {
-					// A small tile in the page's colour behind its icon; flush with the icon when the rows are tight.
+					// A small tile in the page's colour behind its icon.
 					float strength = selected ? 0.42F : 0.16F + 0.14F * tabHoverNow;
-					int pad = tabHeight >= 20 ? 2 : 0;
-					UiDraw.roundRect(graphics, iconX - pad, iconY - pad, iconX + 16 + pad, iconY + 16 + pad, pad > 0 ? 4 : 3, Theme.argb(strength, tabColor));
+					int out = tight ? -1 : 2;
+					UiDraw.roundRect(graphics, iconX - out, iconY - out, iconX + 16 + out, iconY + 16 + out, 4, Theme.argb(strength, tabColor));
 				}
-				icon(graphics, candidate.icon(), candidate.tint(), iconX, iconY);
+				if (tight) {
+					graphics.pose().pushMatrix();
+					graphics.pose().translate(iconX + 2.5F, iconY + 2.5F);
+					graphics.pose().scale(0.6875F, 0.6875F);
+					icon(graphics, candidate.icon(), candidate.tint(), 0, 0);
+					graphics.pose().popMatrix();
+				} else {
+					icon(graphics, candidate.icon(), candidate.tint(), iconX, iconY);
+				}
 				String label = tr(candidate.key());
 				if (!compact) {
 					int idle = colourful ? Theme.mix(Theme.TEXT_MUTED, tabColor, 0.35F) : Theme.TEXT_MUTED;
@@ -2586,7 +2699,7 @@ public final class RngMenuScreen extends Screen {
 			}
 			if (scroll < tabScrollMax) {
 				Paint.fillGradient(graphics, wx + 1, tabsBottom - fade, wx + sideWidth, tabsBottom, Theme.argb(0.0F, Theme.PANEL), Theme.argb(0.95F, Theme.PANEL));
-				UiDraw.text(graphics, font, "▾", wx + sideWidth / 2 - 2, tabsBottom - 9, Theme.argb(1.0F, Theme.TEXT_MUTED));
+				foldArrow(graphics, wx + sideWidth / 2 - 3, tabsBottom - 9, 1.0F, Theme.argb(1.0F, Theme.TEXT_MUTED));
 			}
 			testY = -1000;
 			demoY = -1000;
@@ -2629,6 +2742,16 @@ public final class RngMenuScreen extends Screen {
 			UiDraw.text(graphics, font, UiDraw.ellipsize(font, stats, buttonWidth), wx + 14, demoY + 24, Theme.argb(1.0F, Theme.TEXT_FAINT));
 		}
 		return clickable || overTest || overDemo;
+	}
+
+	/** A small triangle that turns from pointing right to pointing down as its group unfolds. */
+	private static void foldArrow(GuiGraphicsExtractor graphics, int x, int y, float open, int argb) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x + 3.0F, y + 3.0F);
+		graphics.pose().rotate((float) Math.PI / 2.0F * open);
+		UiDraw.stroke(graphics, -1.2F, -2.8F, 1.6F, 0.0F, 1.2F, argb);
+		UiDraw.stroke(graphics, 1.6F, 0.0F, -1.2F, 2.8F, 1.2F, argb);
+		graphics.pose().popMatrix();
 	}
 
 	/** An item, or a dot in the page's colour while the game does not know its items yet (on the title screen, before the first world). */
@@ -2768,31 +2891,7 @@ public final class RngMenuScreen extends Screen {
 		int y = contentTop + 14 - Math.round(pageScroll);
 		int startY = y;
 
-		graphics.text(font, Component.literal(title).withStyle(ChatFormatting.BOLD), left, y, Theme.argb(1.0F, Theme.TEXT), false);
-		// A short accent underline that draws itself under the title.
-		int titleWidth = font.width(Component.literal(title).withStyle(ChatFormatting.BOLD));
-		int underline = Math.round(Math.min(titleWidth, 28) * FxEase.out(Theme.clamp01((age - 0.08F) / 0.35F)));
-		if (underline > 0) {
-			UiDraw.roundRect(graphics, left, y + 10, left + underline, y + 12, 1, Theme.argb(0.9F, palette.accent()));
-		}
-		if (group != null) {
-			// Where the page sits: a small tag with its group's name after the title.
-			String groupName = tr(group.key());
-			int tagLeft = left + titleWidth + 8;
-			int tagWidth = UiDraw.labelWidth(font, groupName) + 10;
-			if (tagLeft + tagWidth < left + innerWidth) {
-				int groupColor = group.tint();
-				UiDraw.roundRect(graphics, tagLeft, y - 2, tagLeft + tagWidth, y + 9, 5, Theme.argb(0.16F, groupColor));
-				UiDraw.roundBorder(graphics, tagLeft, y - 2, tagLeft + tagWidth, y + 9, 5, Theme.argb(0.4F, groupColor));
-				UiDraw.label(graphics, font, groupName, tagLeft + 5, y, Theme.argb(1.0F, Theme.mix(Theme.TEXT_SUB, groupColor, 0.5F)));
-			}
-		}
-		y += 15;
-		for (String line : Rows.wrap(font, description, innerWidth, MOST_LINES)) {
-			UiDraw.text(graphics, font, line, left, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
-			y += 10;
-		}
-		y += 12;
+		y += drawHead(graphics, group, title, description, left, y, innerWidth, age) + 12;
 
 		boolean clickable = false;
 		for (int index = 0; index < sections.size(); index++) {
@@ -2818,8 +2917,7 @@ public final class RngMenuScreen extends Screen {
 						Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE, palette.accent(), 0.28F) : Theme.LINE));
 				// A sheen along the top of the card, in the page's colour with colourful areas on.
 				int sheen = colourful ? palette.accent() : 0xFFFFFF;
-				Paint.fillGradient(graphics, left + 2, cardTop + 1, left + innerWidth - 2, cardTop + 14, Theme.argb(colourful ? 0.10F : 0.05F, sheen),
-						Theme.argb(0.0F, sheen));
+				UiDraw.sheen(graphics, left + 1, cardTop + 1, left + innerWidth - 1, cardTop + 14, 5, Theme.argb(colourful ? 0.10F : 0.05F, sheen), true);
 				if (colourful) {
 					UiDraw.glowLine(graphics, left + 8, left + innerWidth - 8, cardTop, 0.55F, palette.accent(), Theme.secondary(palette.accent()));
 				}
@@ -2874,6 +2972,66 @@ public final class RngMenuScreen extends Screen {
 			scrollTarget = clampScroll(scrollTarget);
 		}
 		return clickable;
+	}
+
+	/**
+	 * The head of a page: its icon on a lit tile, its name large, what it is for, and the group it belongs to.
+	 *
+	 * @param group null on the results of a search
+	 * @return how high it is
+	 */
+	private int drawHead(GuiGraphicsExtractor graphics, Category group, String title, String description, int left, int top, int width, float age) {
+		int accent = palette.accent();
+		float in = FxEase.out(Theme.clamp01(age / 0.4F));
+		List<String> lines = Rows.wrap(font, description, width - HEAD_ICON - 10, MOST_LINES);
+		int extra = UiFont.titleExtra(font);
+		int height = Math.max(HEAD_ICON, 12 + extra + lines.size() * 10);
+		// A light in the page's colour behind the icon, fading to the right.
+		Paint.fillAcross(graphics, left - 14, top - 14, left + width * 0.7F, top + height + 6, Theme.argb(0.13F * in, accent), Theme.argb(0.0F, accent));
+		Paint.fillAcross(graphics, left - 14, top + height + 5, left + width, top + height + 6, Theme.argb(0.55F * in, accent), Theme.argb(0.0F, accent));
+		UiDraw.roundRect(graphics, left - 2, top - 2, left + HEAD_ICON + 2, top + HEAD_ICON + 2, 8, Theme.argb(0.18F * in, accent));
+		UiDraw.panel(graphics, left, top, left + HEAD_ICON, top + HEAD_ICON, 6, Theme.argb(1.0F, Theme.mix(Theme.TILE, accent, 0.28F)),
+				Theme.argb(1.0F, Theme.mix(Theme.LINE_STRONG, accent, 0.7F)));
+		UiDraw.sheen(graphics, left + 1, top + 1, left + HEAD_ICON - 1, top + HEAD_ICON / 2, 5, Theme.argb(0.20F, 0xFFFFFF), true);
+		ItemStack icon = group == null ? ItemStack.EMPTY : pageIcon(title);
+		if (group == null) {
+			UiDraw.searchIcon(graphics, left + HEAD_ICON / 2 - 4, top + HEAD_ICON / 2 - 4, Theme.argb(1.0F, Theme.TEXT));
+		} else if (icon.isEmpty()) {
+			UiDraw.circle(graphics, left + HEAD_ICON / 2.0F, top + HEAD_ICON / 2.0F, 5.0F, Theme.argb(1.0F, accent));
+		} else {
+			graphics.item(icon, left + (HEAD_ICON - 16) / 2, top + (HEAD_ICON - 16) / 2);
+		}
+		int textLeft = left + HEAD_ICON + 10;
+		Component heading = UiFont.title(font, title);
+		graphics.text(font, heading, textLeft, top + 1 + extra / 2, Theme.argb(1.0F, Theme.TEXT), false);
+		if (group != null && !group.single()) {
+			String groupName = tr(group.key());
+			int tagLeft = textLeft + font.width(heading) + 8;
+			int tagWidth = UiDraw.labelWidth(font, groupName) + 10;
+			if (tagLeft + tagWidth < left + width) {
+				int groupColor = group.tint();
+				int tagTop = top;
+				UiDraw.roundRect(graphics, tagLeft, tagTop, tagLeft + tagWidth, tagTop + 11, 5, Theme.argb(0.16F, groupColor));
+				UiDraw.roundBorder(graphics, tagLeft, tagTop, tagLeft + tagWidth, tagTop + 11, 5, Theme.argb(0.4F, groupColor));
+				UiDraw.label(graphics, font, groupName, tagLeft + 5, tagTop + 2, Theme.argb(1.0F, Theme.mix(Theme.TEXT_SUB, groupColor, 0.5F)));
+			}
+		}
+		int y = top + 13 + extra;
+		for (String line : lines) {
+			UiDraw.text(graphics, font, line, textLeft, y, Theme.argb(1.0F, Theme.TEXT_MUTED));
+			y += 10;
+		}
+		return height + 6;
+	}
+
+	/** The icon of the page with this name. */
+	private ItemStack pageIcon(String title) {
+		for (Tab candidate : List.of(tab, previousTab == null ? tab : previousTab)) {
+			if (tr(candidate.key()).equals(title)) {
+				return candidate.icon();
+			}
+		}
+		return ItemStack.EMPTY;
 	}
 
 	/** Easing used by the menu animations. */

@@ -22,10 +22,13 @@ abstract class IconographicEnchantMixin {
 	@Shadow(remap = false)
 	public abstract boolean isMaxed();
 
+	@Shadow(remap = false)
+	public abstract int getLevel();
+
 	@Inject(method = "toComponent", at = @At("RETURN"), cancellable = true, remap = false)
-	private void rngdropfx$maxed(CallbackInfoReturnable<Component> info) {
-		if (isMaxed() && getUnlocked()) {
-			info.setReturnValue(IconographicEnchants.maxed(info.getReturnValue(), getUltimate()));
+	private void rngdropfx$look(CallbackInfoReturnable<Component> info) {
+		if (getUnlocked()) {
+			info.setReturnValue(IconographicEnchants.shown(info.getReturnValue(), getLevel(), isMaxed(), getUltimate()));
 		}
 	}
 }

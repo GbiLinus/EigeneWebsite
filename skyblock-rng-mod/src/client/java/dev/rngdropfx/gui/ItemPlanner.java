@@ -778,9 +778,9 @@ final class ItemPlanner extends Rows.Row {
 		int nameEnd;
 		if (slim) {
 			String cut = UiDraw.ellipsize(font, name, nameRoom - font.width(level) - 4);
-			if (done && !skipped && MaxEnchants.Mode.parse(RngConfig.get().maxEnchants) != MaxEnchants.Mode.OFF) {
+			if (done && !skipped && RngConfig.get().maxLook.on) {
 				// Maxed: in the colours it has in the item's own tooltip.
-				Component shining = MaxEnchants.color(Component.literal(cut + " " + level), null, top / LINE, MaxEnchants.seconds(), RngConfig.get());
+				Component shining = MaxEnchants.color(Component.literal(cut + " " + level), null, top / LINE, RngConfig.get());
 				graphics.text(font, shining, textX, line, Theme.argb(1.0F, color), false);
 			} else {
 				text(cut, textX, line, color);

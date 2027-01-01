@@ -11,12 +11,16 @@
 		"ClientPacketListenerMixin",
 		"CustomDataAccessor",
 		"EntityRenderDispatcherMixin",
+		"EntityRendererMixin",
+		"FontAccessor",
+		"FontFxMixin",
 		"GameRendererMixin",
 		"GuiGraphicsExtractorMixin",
 		"GuiRenderStateMixin",
 		"MinecraftMixin",
 		"PlayerTabOverlayMixin",
-		"ScreenEffectRendererMixin"
+		"ScreenEffectRendererMixin",
+		"TextColorMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

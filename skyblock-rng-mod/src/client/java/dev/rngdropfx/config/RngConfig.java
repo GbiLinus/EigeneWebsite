@@ -14,6 +14,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import dev.rngdropfx.RngDropFxClient;
+import dev.rngdropfx.chat.LookSettings;
+import dev.rngdropfx.chat.TextFx;
 import dev.rngdropfx.loot.LootBoxMode;
 import dev.rngdropfx.detect.DropCategory;
 import dev.rngdropfx.detect.DropTier;
@@ -257,6 +259,8 @@ public final class RngConfig {
 	public boolean themeRainbow = false;
 	/** Banner, Plinko board and cutscene bars use the dark menu style and the accent colour. */
 	public boolean hudThemed = true;
+	/** The letters of the menu: SMOOTH or PIXEL (the game's font). */
+	public String menuFont = "SMOOTH";
 	/** Blurs the game behind the menu (uses the game's own blur setting). */
 	public boolean menuBlur = true;
 	/** Colourful areas: every page of the menu in its own colour, colour tiles behind the tab icons, two-colour glows. */
@@ -266,27 +270,38 @@ public final class RngConfig {
 	 * Plinko test board. Since 4.4 tests never reach the album.
 	 */
 	public boolean albumTestsCleaned;
-	/** Your own name in a colour gradient in the chat and the tab list (only you see it). */
-	public boolean nameStyle = false;
-	/** The gradient: ICE, FIRE, TOXIC, AMETHYST, GOLD, OCEAN, SUNSET, RAINBOW or CUSTOM. */
-	public String nameStylePreset = "ICE";
-	/** The rank tag in front of your name ("[MVP+]") is part of the gradient. */
-	public boolean nameStyleRank = true;
-	/** Your name in bold letters. */
-	public boolean nameStyleBold = false;
-	/** The two colours of the CUSTOM gradient. */
-	public String nameStyleFrom = "#2B5BD7";
-	public String nameStyleTo = "#FFFFFF";
-	/** Enchantments at their highest level in item tooltips: OFF, RAINBOW, COLOR or SHINE (your colour with a light running over it). */
-	public String maxEnchants = "RAINBOW";
-	/** The colour for COLOR and SHINE. */
-	public String maxEnchantsColor = "#FFC83D";
-	/** How fast the rainbow or the light moves; 0 stands still. */
-	public float maxEnchantsSpeed = 1.0F;
-	/** Maxed enchantments in bold letters. */
-	public boolean maxEnchantsBold = false;
-	/** Ultimate enchantments at their highest level too. */
+	/** Your own name in a look of your own in the chat, the tab list and more (only you see it). */
+	public LookSettings nameLook = new LookSettings(false, "#2B5BD7 #8FA8DA #F4F7FF", TextFx.Effect.NONE);
+	/** The rank tag in front of your name ("[MVP+]"): PLAIN, NAME (as your name) or OWN ({@link #rankLook}). */
+	public String nameRank = "NAME";
+	public LookSettings rankLook = new LookSettings(true, "#FFC83D #FFF2C2", TextFx.Effect.NONE);
+	/** The SkyBlock level in front of your name ("[283]"): PLAIN, NAME or OWN ({@link #levelLook}). */
+	public String nameLevel = "PLAIN";
+	public LookSettings levelLook = new LookSettings(true, "#6FD8FF", TextFx.Effect.NONE);
+	/** A sign before and behind your name; empty for none. */
+	public String nameSymbolBefore = "";
+	public String nameSymbolAfter = "";
+	/** Your name in its look in tooltips and name tags too. */
+	public boolean nameEverywhere = true;
+	/** Your own name tag above your head when you look at yourself (F5). */
+	public boolean ownNameTag = false;
+	/** Enchantments at their highest level in item tooltips. */
+	public LookSettings maxLook = new LookSettings(true, "#FFC83D", TextFx.Effect.CHROMA);
+	/** Enchantments one level below their highest. */
+	public LookSettings nearLook = new LookSettings(true, "#FFA63D", TextFx.Effect.NONE);
+	/** Ultimate enchantments too. */
 	public boolean maxEnchantsUltimate = true;
+	/** How these settings were kept up to version 7.0; only read, see {@link OldLooks}. */
+	Boolean nameStyle;
+	String nameStylePreset;
+	Boolean nameStyleRank;
+	Boolean nameStyleBold;
+	String nameStyleFrom;
+	String nameStyleTo;
+	String maxEnchants;
+	String maxEnchantsColor;
+	Float maxEnchantsSpeed;
+	Boolean maxEnchantsBold;
 
 	/** "GOOD CATCH!" treasure is frequent while fishing; it is ignored unless this is true. */
 	public boolean showGoodCatch = false;
@@ -970,6 +985,8 @@ public final class RngConfig {
 	/** Replaces nulls left by a hand-edited file and adds new categories. */
 	private void repair() {
 		language = ModLanguage.parse(language).name();
+		OldLooks.repair(this);
+		menuFont = dev.rngdropfx.ui.UiFont.Look.parse(menuFont).name();
 		if (minTier == null) {
 			minTier = "RARE";
 		}

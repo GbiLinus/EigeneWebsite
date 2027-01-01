@@ -2,60 +2,82 @@ package dev.rngdropfx.compat;
 
 import java.util.Optional;
 
+import dev.rngdropfx.chat.LookSettings;
+import dev.rngdropfx.chat.TextFx;
+import dev.rngdropfx.chat.TextLook;
 import dev.rngdropfx.config.RngConfig;
-import dev.rngdropfx.tools.MaxEnchants;
-import dev.rngdropfx.tools.MaxEnchants.Mode;
-import dev.rngdropfx.ui.Theme;
+import dev.rngdropfx.tools.Enchants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
 /**
- * Maxed enchantments in the tooltips of the mod Iconographic. It takes the lines of a tooltip apart and builds every
- * enchantment anew, as a name with its level on a small plate, so the colours of {@link MaxEnchants} would be lost. Its
+ * Maxed enchantments, and those one level below, in the tooltips of the mod Iconographic. It takes the lines of a tooltip apart and builds every
+ * enchantment anew, as a name with its level on a small plate, so the colours of {@link dev.rngdropfx.tools.MaxEnchants} would be lost. Its
  * finished enchantments pass through here (see the mixins in {@code dev.rngdropfx.mixin.compat}); nothing of that mod is
  * needed to build or run this one.
  */
 public final class IconographicEnchants {
-	/** Letters coloured so far in this tooltip, so the rainbow runs on from one enchantment to the next. */
+	/** Letters coloured so far in this tooltip, so a light runs on from one enchantment to the next. */
 	private static int place;
+	/** What kind of item the tooltip is for; the highest level can depend on it. */
+	private static String type;
 
 	private IconographicEnchants() {
 	}
 
-	/** A new tooltip begins. */
-	public static void begin() {
+	/** A new tooltip begins, for an item of this type (null if it is not known). */
+	public static void begin(String itemType) {
 		place = 0;
+		type = itemType;
 	}
 
-	/** One of its maxed enchantments in the look chosen for them; the same one if they are left alone. */
-	public static Component maxed(Component enchant, boolean ultimate) {
+	/** One of its enchantments in the look chosen for its level; the same one if it is left alone. */
+	public static Component shown(Component enchant, int level, boolean maxed, boolean ultimate) {
 		RngConfig config = RngConfig.get();
-		Mode mode = Mode.parse(config.maxEnchants);
-		if (enchant == null || mode == Mode.OFF || ultimate && !config.maxEnchantsUltimate) {
+		if (enchant == null || ultimate && !config.maxEnchantsUltimate) {
 			return enchant;
 		}
-		int own = Theme.parseHex(config.maxEnchantsColor).orElse(0xFFC83D);
-		float moved = MaxEnchants.seconds() * Math.max(0.0F, Math.min(4.0F, config.maxEnchantsSpeed));
+		LookSettings look = maxed ? config.maxLook : config.nearLook;
+		if (!look.on || !maxed && !oneBelow(enchant, level)) {
+			return enchant;
+		}
 		int[] at = {place};
-		Component colored = paint(enchant, index -> MaxEnchants.letter(mode, own, index, 0, moved), config.maxEnchantsBold, at);
+		Component colored = paint(enchant, look.look(), at);
 		place = at[0];
 		return colored;
 	}
 
-	/** The colour of the letter with this number. */
-	interface Colors {
-		int at(int index);
+	private static boolean oneBelow(Component enchant, int level) {
+		return level > 0 && level == Enchants.maxLevel(name(enchant.getString(), level), type) - 1;
+	}
+
+	/** The name alone: without the pieces of its plates, which can stand before and between the letters, and without its level. */
+	static String name(String enchant, int level) {
+		String text = enchant.codePoints().filter(letter -> !piece(letter)).collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+				.toString().trim();
+		if (text.endsWith(String.valueOf(level))) {
+			return text.substring(0, text.length() - String.valueOf(level).length()).trim();
+		}
+		for (int length = Math.min(5, text.length() - 1); length > 0; length--) {
+			if (Enchants.level(text.substring(text.length() - length)) == level) {
+				return text.substring(0, text.length() - length).trim();
+			}
+		}
+		return text;
 	}
 
 	/**
 	 * Colours names and the plates behind the levels. What is written on a plate stays white: Iconographic gives that text a
-	 * shadow of its own, and nothing else.
+	 * shadow of its own, and nothing else. A plate takes part in the colours, but it does not move: its pieces would come apart.
 	 *
 	 * @param at the number of the first letter; afterwards that of the next one
 	 */
-	static Component paint(Component enchant, Colors colors, boolean bold, int[] at) {
+	static Component paint(Component enchant, TextLook look, int[] at) {
+		TextLook plate = new TextLook(look.stops(), look.effect(), TextFx.Motion.NONE, look.speed(), false, false, false);
 		MutableComponent out = Component.empty();
+		int first = at[0];
+		int count = (int) enchant.getString().codePoints().filter(letter -> !piece(letter)).count();
 		enchant.visit((style, text) -> {
 			// Built anew, so a moving gradient of its own does not cover the colours.
 			Style plain = Style.EMPTY.withFont(style.getFont()).withItalic(style.isItalic()).withBold(style.isBold());
@@ -66,9 +88,8 @@ public final class IconographicEnchants {
 				return Optional.empty();
 			}
 			text.codePoints().forEach(letter -> {
-				Style own = plain.withColor(colors.at(at[0]));
-				// Bold makes a letter wider, and the pieces of a plate must keep their width.
-				out.append(Component.literal(Character.toString(letter)).withStyle(bold && !piece(letter) ? own.withBold(true) : own));
+				int index = Math.min(at[0] - first, count - 1);
+				out.append(Component.literal(Character.toString(letter)).withStyle(TextFx.styled(plain, new TextFx.Letter(piece(letter) ? plate : look, index, count, first))));
 				if (!piece(letter)) {
 					at[0]++;
 				}

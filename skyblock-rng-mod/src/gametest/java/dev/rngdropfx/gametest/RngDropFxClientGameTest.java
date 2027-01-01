@@ -2428,9 +2428,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		// 45. Your own name in a gradient: in the chat (rank included) and in the tab list; drops are still found.
 		context.runOnClient(client -> {
 			RngConfig config = RngConfig.get();
-			config.nameStyle = true;
-			config.nameStylePreset = "ICE";
-			config.nameStyleRank = true;
+			config.nameLook.on = true;
+			config.nameLook.colors = "#2B5BD7 #8FA8DA #F4F7FF";
+			config.nameLook.effect = "PULSE";
+			config.nameLook.motion = "WAVY";
+			config.nameRank = "NAME";
 		});
 		String me = context.computeOnClient(client -> dev.rngdropfx.chat.NameStyle.ownName());
 		world.getServer().runCommand("tellraw @a [{\"text\":\"[96] \",\"color\":\"yellow\"},{\"text\":\"[MVP\",\"color\":\"aqua\"},"
@@ -2453,11 +2455,47 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		});
 		check(nameColors[0] != 0x55FFFF && nameColors[1] != nameColors[0], "the name was not coloured in a gradient");
 		check(nameColors[2] == 0x55FFFF, "the message after the name changed its colour");
+		check(context.computeOnClient(client -> dev.rngdropfx.chat.TextFx.letterOf(dev.rngdropfx.chat.TextFx.text("A",
+				RngConfig.get().nameLook.look(), 0).getSiblings().getFirst().getStyle())) != null, "a letter lost the mark that lets it move");
 		context.takeScreenshot("rngdropfx-99t-name-chat");
+		// The game's font moves and colours the letters while it draws them.
+		float[] moving = context.computeOnClient(client -> {
+			dev.rngdropfx.chat.TextFx.Motion[] motions = {dev.rngdropfx.chat.TextFx.Motion.WAVY, dev.rngdropfx.chat.TextFx.Motion.NONE};
+			float[] range = {Float.MAX_VALUE, -Float.MAX_VALUE, 0.0F, 0.0F};
+			for (int i = 0; i < 2; i++) {
+				int at = i * 2;
+				float[] tops = {Float.MAX_VALUE, -Float.MAX_VALUE};
+				client.font.prepareText(dev.rngdropfx.chat.TextFx.text("HHHHHHHHHHHH", new dev.rngdropfx.chat.TextLook(new int[] {0xFF0000},
+						dev.rngdropfx.chat.TextFx.Effect.CHROMA, motions[i], 1.0F, false, false, false), 0)
+						.getVisualOrderText(), 0.0F, 0.0F, 0xFFFFFFFF, false, false, 0).visit(new net.minecraft.client.gui.Font.GlyphVisitor() {
+							@Override
+							public void acceptRenderable(net.minecraft.client.gui.font.TextRenderable glyph) {
+								tops[0] = Math.min(tops[0], glyph.top());
+								tops[1] = Math.max(tops[1], glyph.top());
+							}
+						});
+				range[at] = tops[0];
+				range[at + 1] = tops[1];
+			}
+			return range;
+		});
+		check(moving[1] - moving[0] > 0.8F, "the letters of a wavy text stand in a line: the font is not reached");
+		check(moving[3] - moving[2] < 0.01F, "letters without a motion moved");
+		// Your own name above your head, seen from outside.
+		context.runOnClient(client -> {
+			RngConfig.get().ownNameTag = true;
+			client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("rngdropfx-99t2-name-tag");
+		context.runOnClient(client -> {
+			RngConfig.get().ownNameTag = false;
+			client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
 		// The tab list only shows on a real server, so it is not pictured here.
 		context.runOnClient(client -> client.player.connection.sendCommand("rngmation"));
 		context.waitTicks(10);
-		context.runOnClient(client -> menu(client).openTab("design"));
+		context.runOnClient(client -> menu(client).openTab("name"));
 		context.waitTicks(10);
 		double[] designMiddle = context.computeOnClient(client -> new double[] {client.getWindow().getScreenWidth() * 0.6,
 				client.getWindow().getScreenHeight() * 0.6});
@@ -2470,7 +2508,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("rngdropfx-99v-menu-name-style");
 		context.runOnClient(client -> {
 			client.gui.screen().onClose();
-			RngConfig.get().nameStyle = false;
+			RngConfig.get().nameLook = new dev.rngdropfx.chat.LookSettings(false, "#2B5BD7 #8FA8DA #F4F7FF", dev.rngdropfx.chat.TextFx.Effect.NONE);
 		});
 		context.waitTicks(3);
 

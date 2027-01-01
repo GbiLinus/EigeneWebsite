@@ -93,12 +93,13 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 - **Mauszeiger:** Auf manchen Rechnern bleibt der Zeiger des Systems im Spiel unsichtbar. Darum zeichnet die Mod in jedem Fenster des Spiels einen eigenen, einen kleinen weißen Pfeil mit dunklem Rand (über Textfeldern ein dünner Strich), und blendet den des Systems so lange aus. Er folgt der Bildrate des Spiels. Ausschalten: Mod Menu → RNG Drop FX → Konfigurieren (oder das Menü der Mod) → Allgemein → „Eigener Mauszeiger“, oder `/rngfx cursor off`.
 - **Schnelltest:** „Test-Drop“ und „Demo“ unten in der Seitenleiste.
 - **Animationen:** Beim Reiterwechsel wischt die neue Seite wie ein Blatt von der Seite des Reiters herein, die alte gleitet weg und dunkelt ab; die Karten steigen nacheinander auf, der Titel unterstreicht sich. Der Reiter-Marker federt mit leichtem Nachschwingen und streckt sich in Bewegungsrichtung. Schieberegler gleiten zum neuen Wert, der Knopf wächst unter der Maus und zeigt den Wert in einer Blase. Auswahlfelder wischen den alten Wert hinaus und den neuen herein. Schalter füllen sich, der Knopf zieht sich beim Umschalten lang. Knöpfe zeigen eine Welle, wo geklickt wurde, und Zeilen unter der Maus bekommen einen Akzentbalken.
-- **Gruppen:** Die Seitenleiste ist in sieben Gruppen geordnet: Animationen, Szenen (eine Seite pro Mob), Gebiete (eine Seite pro Gebiet mit RNG-Drops), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
+- **Gruppen:** Die Seitenleiste beginnt mit der Startseite; darunter stehen sieben Gruppen: Animationen, Szenen (eine Seite pro Mob), Gebiete (eine Seite pro Gebiet mit RNG-Drops), Sammlung, Profit, Anzeige und Werkzeuge. Nur die Gruppe der offenen Seite ist aufgeklappt, die anderen sind zu; beim Wechsel klappt die eine weich zu und die andere auf, eine dünne Linie in der Farbe der Gruppe verbindet ihre Seiten. Ein Klick auf eine Gruppe öffnet die Seite, die du dort zuletzt offen hattest. Neben dem Titel jeder Seite steht ihre Gruppe als kleines Schild. `↑`/`↓` gehen über alle Seiten, auch über die Gruppen hinweg.
 - In kleinen Fenstern zeigt die Seitenleiste nur Symbole (die Gruppe als Symbol, der Name als Tooltip). Passt die größte Gruppe nicht hinein (kleines Fenster, große GUI-Skalierung), rücken die Reiter enger zusammen; reicht das nicht, scrollt die Seitenleiste mit dem Mausrad, und der offene Reiter ist immer zu sehen.
 - **Texte:** Jede Einstellung zeigt ihren ganzen Text und alle Knöpfe, in jeder Fenstergröße und GUI-Skalierung, auch bei 1080p mit der automatischen: Eine längere Erklärung rutscht unter Titel und Schalter, Knöpfe brechen in eine zweite Zeile um.
 
 | Gruppe | Reiter | Inhalt |
 |---|---|---|
+| Start | | deine Zahlen, die letzten Drops, schnelle Wege zu den wichtigsten Seiten, Neues in dieser Version, nützliche Schalter |
 | Animationen | Allgemein | Sprache der Mod, Mod an/aus, eigener Mauszeiger, nur auf Hypixel, Mindest-Stufe, Totem ab Stufe, Banner-Größe und -Höhe, Dauer, Vollbild und Chat aus pro Animation, Chat-Mitschnitt |
 | | Effekte | Banner, Bildschirm-Blitz, Lichtstrahlen, Rand-Leuchten, Wackeln, Konfetti, Welt-Partikel, Totem-Animation, seltene Spawns, GOOD CATCH, Trophäenfisch-Rang |
 | | Sounds | Sound-Stil (Kristall, Klassisch, Arcade, Orchester), Hörprobe für jede Stufe und den Reveal, Sounds an/aus, Lautstärke, Totem-Sound, Fanfare |
@@ -117,8 +118,9 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | | Bereiche | alle 24 Bereichs- und Slayer-Tracker mit Gesamtwert, Sitzungen, an/aus, Sitzung beenden, zurücksetzen |
 | | Gespeichert | deine gespeicherten Tracker mit allen Items, löschen |
 | Anzeige | HUD | Feuer im Bild (No Fire: Normal, Tief, Aus), HUD-Editor (alles verschieben und vergrößern), SkyBlock-Sidebar im Menü-Stil, ganzes Inventar auf dem Bildschirm, Statusleiste mit FPS, Ping und TPS (einzeln), eigene Hotbar mit Animation |
-| | Max-Enchants | Verzauberungen auf dem höchsten Level im Item-Text als Regenbogen, in deiner Farbe oder mit Glanz, mit Vorschau |
-| | Design | Akzentfarbe, eigene Farbe, dein Name im Farbverlauf, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Hintergrund-Unschärfe, Live-Vorschau |
+| | Enchants | Verzauberungen auf dem höchsten Level und eine Stufe darunter, jede mit eigenen Farben, Effekt und Bewegung, mit Vorschau |
+| | Dein Name | Farben, Effekte und Bewegung für Name, Rang und Level, Zeichen daneben, wo der Look gilt |
+| | Design | Akzentfarbe, eigene Farbe, bunte Bereiche, Regenbogen-Akzent, HUD im Menü-Design, Schrift im Menü, Hintergrund-Unschärfe, Live-Vorschau |
 | Werkzeuge | Item-Planer | was deinem Item zum Maximum fehlt: jede Verzauberung, jeder Stern, Edelstein und jedes Teil mit Preis, billigster nächster Schritt, Einkaufsliste |
 | | Schmiedeplan | was ein Item der Forge braucht: Zwischenstücke, Grund-Ressourcen, Bestand, Preis und Zeit |
 | | Werkzeuge | Don-Expresso-Warnungen, Bazaar-Schutz, Checklisten |
@@ -134,32 +136,44 @@ Die Akzentfarbe färbt Menü und HUD: Schalter, Regler, Knöpfe, die Leuchtlinie
 - **Eigene Farbe:** Regler für Farbton, Sättigung und Helligkeit, oder einen Hex-Code eintippen bzw. mit `Strg+V` einfügen.
 - **Regenbogen-Akzent:** die Farbe wandert langsam durch alle Farbtöne.
 - **HUD im Menü-Design:** aus = der alte, bunte Banner-Stil.
+- **Schrift im Menü:** Glatt (Standard, [Inter](https://rsms.me/inter/), für jede GUI-Größe von 2 bis 8 eigens gezeichnet und darum immer scharf; SIL Open Font License 1.1, der Lizenztext liegt bei) oder Pixel (die Schrift von Minecraft). Mit der glatten Schrift sind auch Ecken, Kreise und Farbverläufe glatt, mit der Pixel-Schrift haben sie Stufen. Bei GUI-Größe 1 gilt immer die Pixel-Schrift.
 - **Bunte Bereiche** (Standard an): Jeder Reiter hat seine eigene Farbe, z. B. Trophäen gold, Werkzeuge mint, HUD blau, Shards türkis, Befehle orange, Effekte pink, Cutscenes violett, Bereiche grün, Profile lachsrot. Beim Reiterwechsel blendet das ganze Fenster in die neue Farbe über: Schalter, Regler, Knöpfe, Abschnittstitel, Kartenrahmen und die Leuchtlinien. Hinter den Symbolen der Seitenleiste sitzen kleine Kacheln in der Farbe ihres Reiters, die Leuchtlinien laufen in eine zweite, passende Farbe über, und der Hintergrund bekommt oben und unten einen Farbschimmer. Auch HUD-Teile, Banner und der HUD-Editor (jeder Teil in seiner Farbe) nutzen die zweifarbigen Linien. Der Reiter Design zeigt weiter die gewählte Akzentfarbe; aus = überall die Akzentfarbe.
 
-### Dein Name im Farbverlauf
+Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
 
-Unter Design → **Dein Name** färbt „Name im Farbverlauf“ deinen eigenen Namen Buchstabe für Buchstabe, im Chat (Nachrichten, Beitritte, Tode, Erwähnungen) und in der Tab-Liste, so wie manche Namen auf Hypixel aussehen.
+### Farben, Effekte und Bewegung für Text
 
-- **Farbverläufe:** Eis (Dunkelblau zu Weiß), Feuer, Gift, Amethyst, Gold, Ozean, Sonnenuntergang, Regenbogen oder Eigene (zwei Farben als Hex-Code).
-- **Rang mit einfärben** (Standard an): der Rang direkt vor deinem Namen, z. B. `[MVP+]`, gehört zum Verlauf. **Fett** wahlweise.
-- Eine Vorschau zeigt eine Chatzeile, wie andere sie sehen und wie du sie siehst.
+Dein Name und die Verzauberungen haben denselben Baukasten. Jeder Text (Name, Rang, Level, Max-Verzauberung, eine Stufe darunter) hat sein eigenes Aussehen:
+
+- **Farben:** eine bis fünf, als Verlauf über die Buchstaben. 12 Vorlagen (Eis, Feuer, Gift, Amethyst, Gold, Ozean, Sonnenuntergang, Bonbon, Galaxie, Polarlicht, Blut, Regenbogen) oder eigene, mit Farbfeld, Farbton-Leiste und Hex-Code.
+- **Effekt:** Ruhig, Welle (der Verlauf läuft durch), Puls (dunkel und hell), Regenbogen, Glanz (ein Licht läuft darüber), Blitz, Funkeln.
+- **Bewegung:** Keine, Wellen, Hüpfen, Zittern, Glitch, Herzschlag. Die Buchstaben bewegen sich höchstens zwei, drei Pixel, der Text bleibt lesbar.
+- **Tempo** von 0 (steht still) bis 3, dazu **Fett**, **Kursiv** und **Unterstrichen**.
+
+Jede Kachel zeigt ihren Effekt live in deinen Farben. Die Effekte laufen überall, wo Minecraft Text zeichnet, ohne dass der Text dafür neu gebaut wird.
+
+### Dein Name
+
+Anzeige → **Dein Name** gibt deinem Namen ein eigenes Aussehen, im Chat (Nachrichten, Beitritte, Tode, Erwähnungen) und in der Tab-Liste.
+
+- **Rang** (`[MVP+]`) und **Level** (`[283]`) bleiben normal, laufen mit dem Namen mit oder bekommen ihr eigenes Aussehen.
+- **Zeichen** vor und hinter dem Namen, z. B. ein Stern oder ein Herz.
+- **Auch in Item-Texten und über Köpfen** (Standard an): überall, wo dein Name steht, zum Beispiel als Verkäufer im Auktionshaus.
+- **Eigenes Namensschild in F5:** zeigt deinen Namen über deinem Kopf, wenn du dich von außen ansiehst.
+- Die Vorschau zeigt den Namen groß und eine Chatzeile, wie andere sie sehen und wie du sie siehst.
 - Nur ganze Namen werden gefärbt (`Lost_Linus2` ist nicht `Lost_Linus`); der Rest der Zeile behält Farben, Hover und Klicks.
 - **Nur du siehst es.** Hypixel schickt allen anderen deinen normalen Namen; welche Farben ein Name für alle hat, legt der Server fest, keine Mod. Die Drop-Erkennung liest jede Zeile, bevor sie eingefärbt wird.
 
-### Max-Verzauberungen im Item-Text
+### Verzauberungen im Item-Text
 
-Unter Anzeige → **Max-Enchants** heben sich Verzauberungen auf ihrem höchsten Level im Item-Text ab, z. B. „Critical VII“. Niedrigere Level und der Rest des Textes bleiben, wie der Server sie schickt.
+Anzeige → **Enchants** hebt zwei Stufen hervor, jede mit eigenem Aussehen und eigenem Schalter:
 
-- **Regenbogen** (Standard): die Farben laufen durch die Buchstaben, auch von Zeile zu Zeile.
-- **Eigene Farbe:** eine Farbe als Hex-Code oder per Schnellwahl (Gold, Rot, Pink, Aqua, Grün).
-- **Glanz:** deine Farbe, über die ein Licht läuft.
-- **Aus** lässt alles, wie es ist.
+- **Höchste Stufe**, z. B. „Critical VII“ (ab Werk Regenbogen).
+- **Eine darunter**, z. B. „Critical VI“ (ab Werk orange). So siehst du sofort, was fast fertig ist.
 
-Das Tempo ist einstellbar (0 steht still), Ultimates zählen auf Wunsch nicht mit, Fett geht auch. Eine Vorschau zeigt alles sofort. Es gilt für jedes Item mit Verzauberungen, auch in Truhen und im Auktionshaus. Das höchste Level kommt aus derselben Liste wie beim [Item-Planer](#item-planer); Efficiency V ist bei einer Axt Maximum, bei einem Bohrer erst X. Nur du siehst die Farben.
+Niedrigere Level und der Rest des Textes bleiben, wie der Server sie schickt. Ultimates zählen auf Wunsch nicht mit. Es gilt für jedes Item mit Verzauberungen, auch in Truhen und im Auktionshaus. Das höchste Level kommt aus derselben Liste wie beim [Item-Planer](#item-planer); Efficiency V ist bei einer Axt Maximum, bei einem Bohrer erst X. Nur du siehst die Farben.
 
-Die Farben gelten auch, wenn die Mod [Iconographic](https://modrinth.com/mod/iconographic) den Item-Text umbaut: Namen und Level-Schilder der Max-Verzauberungen laufen dort im gewählten Aussehen, auch mit Hintergrund hinter den Namen, dazu der Titel verzauberter Bücher. Was Maximum ist, sagt in diesem Fall Iconographic. Getestet mit Version 1.0.0-beta.7 für Minecraft 26.2.
-
-Aus der Akzentfarbe werden automatisch eine kräftigere Variante (für Knöpfe) und eine helle Variante (für ausgewählten Text) berechnet. Beide bleiben bei jeder Farbe lesbar; das prüft ein Unit-Test.
+Beides gilt auch, wenn die Mod [Iconographic](https://modrinth.com/mod/iconographic) den Item-Text umbaut: Namen und Level-Schilder laufen dort im gewählten Aussehen, auch mit Hintergrund hinter den Namen, dazu der Titel verzauberter Bücher. Was Maximum ist, sagt in diesem Fall Iconographic. Getestet mit Version 1.0.0-beta.7 für Minecraft 26.2.
 
 ## Cutscenes
 
@@ -935,7 +949,7 @@ Fischst du ein seltenes Mob hoch, das eine Cutscene auslöst (zum Beispiel Titan
 
 1. [Fabric Loader](https://fabricmc.net/use/) 0.20.1 oder neuer für Minecraft 26.2 installieren.
 2. [Fabric API](https://modrinth.com/mod/fabric-api) für 26.2 in den `mods`-Ordner legen.
-3. `rng-drop-fx-7.0.1.jar` in den `mods`-Ordner legen.
+3. `rng-drop-fx-7.1.jar` in den `mods`-Ordner legen.
 4. Optional für FurfSky-Texturen: [Catharsis](https://modrinth.com/mod/catharsis) und [FurfSky Reborn](https://furfsky.net/) installieren.
 
 Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
@@ -946,7 +960,7 @@ Minecraft 26.2 braucht Java 25. Der offizielle Launcher bringt es mit.
 ./gradlew build
 ```
 
-Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.0.1.jar`.
+Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-drop-fx-7.1.jar`.
 
 ### Bilder aus Blender
 
@@ -1078,13 +1092,12 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `hudThemed` | `true` | Banner, Plinko und Cutscene-Balken im Menü-Design |
 | `menuBlur` | `true` | Spiel hinter dem Menü weichzeichnen |
 | `colorfulMenu` | `true` | jeder Menü-Reiter in seiner Farbe, Farbkacheln, zweifarbige Leuchtlinien |
-| `nameStyle` | `false` | eigener Name im Farbverlauf in Chat und Tab-Liste (nur für dich) |
-| `nameStylePreset` | `"ICE"` | `ICE`, `FIRE`, `TOXIC`, `AMETHYST`, `GOLD`, `OCEAN`, `SUNSET`, `RAINBOW` oder `CUSTOM` |
-| `nameStyleRank` / `nameStyleBold` | `true` / `false` | Rang davor mit einfärben / fett |
-| `nameStyleFrom` / `nameStyleTo` | `"#2B5BD7"` / `"#FFFFFF"` | die zwei Farben von `CUSTOM` |
-| `maxEnchants` | `"RAINBOW"` | Max-Verzauberungen im Item-Text: `OFF`, `RAINBOW`, `COLOR` oder `SHINE` |
-| `maxEnchantsColor` / `maxEnchantsSpeed` | `"#FFC83D"` / `1.0` | Farbe von `COLOR` und `SHINE` / Tempo, 0 steht still |
-| `maxEnchantsUltimate` / `maxEnchantsBold` | `true` / `false` | Ultimates mitfärben / fett |
+| `nameLook`, `rankLook`, `levelLook`, `maxLook`, `nearLook` | | je ein Aussehen für Name, Rang, Level, Max-Verzauberung und eine Stufe darunter: `on`, `colors` (`"#RRGGBB #RRGGBB"`, bis zu fünf, oder `"RAINBOW"`), `effect` (`NONE`, `WAVE`, `PULSE`, `CHROMA`, `SHINE`, `FLASH`, `SPARKLE`), `motion` (`NONE`, `WAVY`, `BOUNCE`, `SHAKE`, `GLITCH`, `HEARTBEAT`), `speed` (0 bis 3), `bold`, `italic`, `underline` |
+| `nameRank` / `nameLevel` | `"NAME"` / `"PLAIN"` | Rang und Level: `PLAIN` (normal), `NAME` (wie der Name) oder `OWN` (eigenes Aussehen) |
+| `nameSymbolBefore` / `nameSymbolAfter` | `""` | Zeichen vor und hinter dem Namen |
+| `nameEverywhere` / `ownNameTag` | `true` / `false` | Look auch in Item-Texten und über Köpfen / eigenes Namensschild in F5 |
+| `maxEnchantsUltimate` | `true` | Ultimates mitfärben |
+| `menuFont` | `"SMOOTH"` | Schrift und Kanten im Menü: `SMOOTH` oder `PIXEL` |
 | `categories` | alle `true` | einzelne Bereiche abschalten |
 | `ignoredItems` | leer | Items, die nie eine Animation auslösen, z. B. `["Foul Flesh"]` |
 | `totemSoundVolume` | `1.0` | Lautstärke des Totem-Sounds beim Reveal (0 bis 2) |
@@ -1180,7 +1193,7 @@ Die Mod sucht am Anfang einer Server-Chatzeile eine Ankündigung aus bis zu vier
 ## Tests
 
 ```bash
-./gradlew test                 # 666 Unit-Tests: Zählung pro Item, kaputte Dateien, Clips (wenig Speicher, andere Fenstergröße, gesperrte Datei, zweiter JPEG-Weg), Sammelalbum über 500 Funde, ausfallende Teile, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Max-Verzauberungen im Item-Text, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
+./gradlew test                 # 690 Unit-Tests: Zählung pro Item, kaputte Dateien, Clips (wenig Speicher, andere Fenstergröße, gesperrte Datei, zweiter JPEG-Weg), Sammelalbum über 500 Funde, ausfallende Teile, Profit-Buchführung (Aktion erkennen, eine Einnahme nur einmal, Nucleus-Runs, Slayer-Kosten, Truhen, Motes), Journal und Übernahme alter Daten, Tiki-Masken, Kosten eines Nucleus-Runs, Plinko-Fächer nach Wert, Iconographic-Schilder, Schmiedeplan (Grund-Ressourcen, Upgrades, Bestand, Reihenfolge), Item-Planer (Schritte pro Item, Preise, Lesen aus der Hand, Auswahl), Verzauberungen auf Max und eine Stufe darunter, Text-Effekte (Farben ohne Sprünge, Bewegung bleibt klein), Übernahme der alten Einstellungen, feste 3D-Körper, Profit-Tracker (Orte, Inventar-Änderungen, Compactor und Zurückholen, Sacks-Tooltip, Werte pro Markt und Stunde, feste Preise abgeschlossener Sitzungen, Purse), Dye-Farben und animierte Dyes, Fang-Zeile des Wiki Tiki, Zeitverzerrung (Halt bei Treffern, Zeitlupe), Kamerarauschen und Wackeln, große Voidgloom-Drops, Treffer-Halt und Stile der Voidgloom-Filme, Chat-Erkennung, Nucleus-Beute und Jackpots, Item-Namen, Plinko-Wege, Farben, Film-Ablauf, Kamerafahrt, Drachen-Loot und Dye-Werte über 100x, aufgehobener Drachen-Loot, Summoning Eyes, eigene und fremde Seekreaturen, Crash-Ablauf und -Leiter, Cutscenes pro Bereich, Phönix-Erkennung und -Ablauf, Szenen-Ablauf, Slot-Walzen, Bereichs-Szenen, Vollbild- und Chat-Schalter, Scatha-Erkennung und Gems, Wiki-Tiki-Drops, Tiki-Turm und seine Musik, Drops pro Szene, Ablauf der Phönix-Singularität, Tarantula-Film (Ablauf, Hülle am Anfang rundum zu, jeder Riss lässt mehr Licht heraus, Kästen, Wischspuren, Licht nie grün, vorab gedrehte Fassung), Sprache der Mod, jeder Menütext in beiden Sprachen, Filmbilder ohne schwarze Löcher, schwarze Ränder und Grünstich, Farbprüfung der Filme
 ./gradlew runClientGameTest    # echter Client: Drops, Cutscene, Movie Mode (Kamera, HUD, Überspringen-Taste, Abbruch bei Schaden), Dragon Crash per Chat (Summoning Eyes, 100x, Loot in derselben Runde, Überspringen), Anti Downtime, Plinko per Chat, Phönix per Chat (eigener und fremder Fund, Flug und Singularität), Sprache der Mod umschalten, eigener Mauszeiger, eine Seite für jedes Gebiet, Dungeon-Slots, Voidgloom-Film (schwarze Pause vor dem Drop, großer und normaler Drop, Film-Look läuft ohne Fehler, der FPS-Regler bemerkt die langsamen Bilder und der Film läuft auf Automatisch weiter) und Revenant-Guillotine (Kopf ab und grüne Soße) per Chat, Tarantula-Film per Chat (live und vorab gedreht dieselben Bilder, im Fenster, in der Vorschau), ein abgeschalteter Drop bekommt nur das Banner, Scatha-Sniper-Schuss bis zum Headshot und Tiki-Turm per Chat, seine Musik und der Song eines Ressourcenpakets, Vollbild für Crash, Banner, Cutscene und Slots, Chat ausblenden, Menü mit Gruppen, Suche, echten Mausklicks auf Gruppen, Schalter, Hörprobe und Vorschau, Akzentfarbe, Banner-Aufbau, Dye-Animation mit Totem-Flug, Kopf und Flasche, Item-Planer (Bohrer, Hyperion aus der Hand, Auswahl), Profit-Tracker (eigener Tracker mit aufgehobenen Items und Sacks, nichts aus Menüs, Abschließen mit Namen, Nucleus-Run im Crystal-Hollows-Tracker, Panel im Bereich), Farbprüfung der Filme (ein absichtlich grüner Schleier im Film und einer über dem ganzen Bildschirm werden bemerkt und unterschieden); mit Screenshots
 ```
 

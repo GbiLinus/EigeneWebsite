@@ -143,7 +143,7 @@ public final class SettingsCode {
 		JsonObject tree = GSON.toJsonTree(defaults()).getAsJsonObject();
 		for (Map.Entry<String, JsonElement> entry : settings.entrySet()) {
 			// Settings this version does not know are left out.
-			if (tree.has(entry.getKey()) && !LOCAL.contains(entry.getKey())) {
+			if ((tree.has(entry.getKey()) || OldLooks.KEYS.contains(entry.getKey())) && !LOCAL.contains(entry.getKey())) {
 				tree.add(entry.getKey(), entry.getValue());
 			}
 		}

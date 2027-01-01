@@ -310,7 +310,7 @@ final class TrophyAlbum extends Rows.Row {
 		}
 		graphics.item(shown.category().icon(), left + 26, top + 7);
 		String name = tr(shown.category().translationKey());
-		graphics.text(font, Component.literal(name).withStyle(ChatFormatting.BOLD), left + 46, top + 6, Theme.argb(1.0F, Theme.mix(Theme.TEXT, color, 0.25F)),
+		graphics.text(font, dev.rngdropfx.ui.UiFont.bold(font, name), left + 46, top + 6, Theme.argb(1.0F, Theme.mix(Theme.TEXT, color, 0.25F)),
 				false);
 		String sub;
 		if (shown.total() > 0) {

@@ -1197,7 +1197,7 @@ final class Rows {
 					UiDraw.roundBorder(graphics, sx - 3, sy - 3, sx + SIZE + 3, sy + SIZE + 3, 8, Theme.argb(0.5F * hovers[i], preset.rgb()));
 				}
 				UiDraw.roundRect(graphics, sx, sy, sx + SIZE, sy + SIZE, 6, Theme.argb(1.0F, preset.rgb()));
-				Paint.fillGradient(graphics, sx + 2, sy + 1, sx + SIZE - 2, sy + SIZE / 2, Theme.argb(0.28F, 0xFFFFFF), Theme.argb(0.0F, 0xFFFFFF));
+				UiDraw.sheen(graphics, sx, sy, sx + SIZE, sy + SIZE / 2, 5, Theme.argb(0.28F, 0xFFFFFF), true);
 				if (selected[i] > 0.01F) {
 					UiDraw.circle(graphics, sx + SIZE / 2.0F, sy + SIZE / 2.0F, 2.5F * selected[i], Theme.argb(selected[i], 0xFFFFFF));
 				}
@@ -1272,11 +1272,12 @@ final class Rows {
 			boolean over = hovered && onTrack(mouseX, mouseY);
 			knobAnim = UiDraw.approach(knobAnim, dragging || over ? 1.0F : 0.0F, ui.dt(), 16.0F);
 			int trackY = cy + 3;
-			for (int i = 0; i < TRACK; i += 2) {
-				int inset = i == 0 || i >= TRACK - 2 ? 1 : 0;
-				int color = colorAt(hsv, (i + 1.0F) / TRACK);
-				Paint.fill(graphics, cx + i, trackY + inset, cx + i + 2, trackY + 6 - inset, Theme.argb(1.0F, color));
+			int[] stops = new int[13];
+			for (int i = 0; i < stops.length; i++) {
+				stops[i] = colorAt(hsv, i / (stops.length - 1.0F));
 			}
+			UiDraw.gradientBar(graphics, cx, trackY, cx + TRACK, trackY + 6, 3, stops);
+
 			float knobX = cx + TRACK * hsv[channel];
 			if (knobAnim > 0.01F) {
 				UiDraw.circle(graphics, knobX, cy + 6.0F, 7.5F, Theme.argb(0.25F * knobAnim, Theme.TEXT));
@@ -1473,8 +1474,11 @@ final class Rows {
 		}
 	}
 
-	/** How your name looks in the chat: as everyone sees it, and in your colours as only you see it. */
+	/** Your name as it is: large on a stage, and below in a line of the chat, as the others see it and as you do. */
 	static final class NamePreview extends Row {
+		private static final int STAGE = 46;
+		private static final int CHAT = 30;
+
 		NamePreview(String title) {
 			super(title, "");
 		}
@@ -1484,70 +1488,57 @@ final class Rows {
 			return false;
 		}
 
-		/** The line in chat; {@code above} puts the labels over the two lines, where there is no room beside them. */
-		private record Shown(Component plain, Component own, String others, String yours, int labels, boolean above) {
-			static Shown of(Font font, int room) {
-				String name = dev.rngdropfx.chat.NameStyle.ownName();
-				if (name.isEmpty()) {
-					name = "Steve";
-				}
-				String others = Component.translatable("rngdropfx.name_style.others").getString();
-				String yours = Component.translatable("rngdropfx.name_style.yours").getString();
-				int labels = Math.max(font.width(others), font.width(yours)) + 8;
-				Component plain = line(name, "rngdropfx.name_style.sample");
-				boolean above = labels + font.width(plain) > room;
-				if (above && font.width(plain) > room) {
-					plain = line(name, "rngdropfx.name_style.sample_short");
-				}
-				return new Shown(plain, dev.rngdropfx.chat.NameStyle.preview(plain, name), others, yours, labels, above);
+		private static Component line(String name, boolean talking) {
+			net.minecraft.network.chat.MutableComponent line = Component.empty();
+			line.append(Component.literal("[283] ").withColor(0x55FFFF));
+			line.append(Component.literal("[MVP").withColor(0x55FFFF));
+			line.append(Component.literal("+").withColor(0xFF55FF));
+			line.append(Component.literal("] " + name).withColor(0x55FFFF));
+			if (talking) {
+				line.append(Component.literal(": " + Component.translatable("rngdropfx.name_style.sample").getString()).withColor(0xFFFFFF));
 			}
-
-			private static Component line(String name, String sample) {
-				net.minecraft.network.chat.MutableComponent line = Component.empty();
-				line.append(Component.literal("[96] ").withColor(0xFFFF55));
-				line.append(Component.literal("[MVP").withColor(0x55FFFF));
-				line.append(Component.literal("+").withColor(0xFF55FF));
-				line.append(Component.literal("] " + name).withColor(0x55FFFF));
-				line.append(Component.literal(": " + Component.translatable(sample).getString()).withColor(0xFFFFFF));
-				return line;
-			}
-
-			int height() {
-				return above ? 56 : 34;
-			}
-		}
-
-		private static int room(int width) {
-			return width - PAD_X * 2 - 10;
-		}
-
-		@Override
-		String problem(RngMenuScreen ui, int width) {
-			Shown shown = Shown.of(ui.font(), room(width));
-			int wide = ui.font().width(shown.plain()) + (shown.above() ? 0 : shown.labels());
-			return wide > room(width) ? "the preview of the name is " + wide + " wide" : null;
+			return line;
 		}
 
 		@Override
 		int height(RngMenuScreen ui, int width) {
-			return PAD_Y * 2 + Shown.of(ui.font(), room(width)).height();
+			return PAD_Y * 2 + STAGE + 6 + CHAT;
 		}
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
-			Font font = ui.font();
-			Shown shown = Shown.of(font, room(w));
-			int left = x + PAD_X + 5;
+			// As the chat shows it: in the game's own letters.
+			Font game = net.minecraft.client.Minecraft.getInstance().font;
+			String name = dev.rngdropfx.chat.NameStyle.ownName().isEmpty() ? "Steve" : dev.rngdropfx.chat.NameStyle.ownName();
+			int left = x + PAD_X;
+			int right = x + w - PAD_X;
 			int top = y + PAD_Y;
-			UiDraw.roundRect(graphics, x + PAD_X, top, x + w - PAD_X, top + shown.height(), 4, 0x90000000);
-			int faint = Theme.argb(1.0F, Theme.TEXT_FAINT);
-			int second = top + (shown.above() ? 31 : 20);
-			int beside = shown.above() ? 0 : shown.labels();
-			int below = shown.above() ? 11 : 0;
-			UiDraw.text(graphics, font, shown.others(), left, top + 5, faint);
-			graphics.text(font, shown.plain(), left + beside, top + 5 + below, 0xFFFFFFFF, true);
-			UiDraw.text(graphics, font, shown.yours(), left, second, faint);
-			graphics.text(font, shown.own(), left + beside, second + below, 0xFFFFFFFF, true);
+			int accent = ui.palette().accent();
+			UiDraw.panel(graphics, left, top, right, top + STAGE, 6, Theme.argb(1.0F, 0x070A13), Theme.argb(1.0F, Theme.LINE));
+			UiDraw.sheen(graphics, left + 1, top + STAGE / 2, right - 1, top + STAGE - 1, 5, Theme.argb(0.20F, accent), false);
+			Component large = dev.rngdropfx.chat.NameStyle.preview(line(name, false), name);
+			int width = game.width(large);
+			int scale = width * 2 <= right - left - 12 ? 2 : 1;
+			graphics.enableScissor(left + 1, top + 1, right - 1, top + STAGE - 1);
+			graphics.pose().pushMatrix();
+			graphics.pose().translate((left + right - width * scale) / 2, top + STAGE / 2 - 4 * scale);
+			graphics.pose().scale(scale, scale);
+			graphics.text(game, large, 0, 0, 0xFFFFFFFF, true);
+			graphics.pose().popMatrix();
+			graphics.disableScissor();
+			top += STAGE + 6;
+			UiDraw.roundRect(graphics, left, top, right, top + CHAT, 4, 0x90000000);
+			Font font = ui.font();
+			String others = Component.translatable("rngdropfx.name_style.others").getString();
+			String yours = Component.translatable("rngdropfx.name_style.yours").getString();
+			int labels = Math.max(font.width(others), font.width(yours)) + 12;
+			Component plain = line(name, true);
+			graphics.enableScissor(left, top, right - 4, top + CHAT);
+			UiDraw.text(graphics, font, others, left + 6, top + 5, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			graphics.text(game, plain, left + labels, top + 5, 0xFFFFFFFF, true);
+			UiDraw.text(graphics, font, yours, left + 6, top + 17, Theme.argb(1.0F, Theme.TEXT_FAINT));
+			graphics.text(game, dev.rngdropfx.chat.NameStyle.preview(plain, name), left + labels, top + 17, 0xFFFFFFFF, true);
+			graphics.disableScissor();
 		}
 	}
 
@@ -1555,8 +1546,9 @@ final class Rows {
 	static final class EnchantPreview extends Row {
 		private static final int BLUE = 0x5555FF;
 		/** Name and level, line by line; the first line holds the ultimate enchantment. */
-		private static final String[][] LINES = {{"Ultimate Wise V", "Cleave VI", "Critical VII"}, {"Cubism V", "Ender Slayer VII", "Giant Killer VII"},
-				{"Life Steal V", "Looting IV", "Sharpness VII"}, {"Smite VI", "Thunderlord VII", "Vampirism VI"}};
+		private static final String[][] LINES = {{"Ultimate Wise V", "Cleave V", "Critical VII"}, {"Cubism V", "Ender Slayer VII", "Giant Killer VI"},
+				{"Life Steal IV", "Looting V", "Sharpness VI"}, {"Smite V", "Thunderlord VII", "Vampirism VI"}};
+		private final Component[] plain = new Component[LINES.length];
 
 		EnchantPreview(String title) {
 			super(title, "");
@@ -1587,15 +1579,14 @@ final class Rows {
 
 		@Override
 		void render(GuiGraphicsExtractor graphics, RngMenuScreen ui, int mouseX, int mouseY, boolean hovered) {
-			Font font = ui.font();
+			// As a tooltip shows it: in the game's own letters.
+			Font font = net.minecraft.client.Minecraft.getInstance().font;
 			dev.rngdropfx.config.RngConfig config = dev.rngdropfx.config.RngConfig.get();
 			int width = 0;
 			List<Component> lines = new ArrayList<>();
 			for (int i = 0; i < LINES.length; i++) {
-				Component line = line(i);
-				if (dev.rngdropfx.tools.MaxEnchants.Mode.parse(config.maxEnchants) != dev.rngdropfx.tools.MaxEnchants.Mode.OFF) {
-					line = dev.rngdropfx.tools.MaxEnchants.color(line, "SWORD", i + 3, dev.rngdropfx.tools.MaxEnchants.seconds(), config);
-				}
+				plain[i] = plain[i] == null ? line(i) : plain[i];
+				Component line = dev.rngdropfx.tools.MaxEnchants.color(plain[i], "SWORD", i + 3, config);
 				lines.add(line);
 				width = Math.max(width, font.width(line));
 			}

@@ -22,7 +22,7 @@ public final class HudStyle {
 		UiDraw.roundRect(graphics, x1, y1, x2, y2, radius, Theme.argb(0.94F, Theme.PANEL));
 		int sheen = Math.min(14, (y2 - y1) / 2);
 		boolean colourful = Theme.colourful();
-		Paint.fillGradient(graphics, x1 + 2, y1 + 2, x2 - 2, y1 + sheen, Theme.argb(colourful ? 0.2F : 0.14F, accent), Theme.argb(0.0F, accent));
+		UiDraw.sheen(graphics, x1 + 1, y1 + 1, x2 - 1, y1 + sheen, Math.max(0, radius - 1), Theme.argb(colourful ? 0.2F : 0.14F, accent), true);
 		UiDraw.roundBorder(graphics, x1, y1, x2, y2, radius,
 				Theme.argb(1.0F, colourful ? Theme.mix(Theme.LINE_STRONG, accent, 0.3F) : Theme.LINE_STRONG));
 		UiDraw.accentLine(graphics, x1 + Math.min(8, (x2 - x1) / 4), x2 - Math.min(8, (x2 - x1) / 4), y1, 0.9F, accent);

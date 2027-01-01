@@ -3,29 +3,30 @@ package dev.rngdropfx.chat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.rngdropfx.config.RngConfig;
-import dev.rngdropfx.ui.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
 
 /**
- * Your own name in a colour gradient, letter by letter, in the chat and the tab list: with the rank in
- * front of it ("[MVP+] ") if you like, as some players' names look on Hypixel. Only your own game draws it
- * so; the server sends everyone else your name as before. The rest of each line (hover and click actions
- * included) stays as it was.
+ * Your own name in a look of your own (colours, effect and motion, see {@link TextFx}): in the chat, the tab list,
+ * tooltips and name tags, with the SkyBlock level and the rank in front of it if you like ("[283] [MVP+] "). Only your
+ * own game draws it so; the server sends everyone else your name as before. The rest of each line (hover and click
+ * actions included) stays as it was.
  */
 public final class NameStyle {
 	/** A rank tag right before the name: "[MVP+] ", "[VIP] ", "[YOUTUBE] ", "[MVP++] ". */
 	private static final Pattern RANK_BEFORE = Pattern.compile("\\[[A-Z]{2,8}\\+{0,2}] $");
+	/** The SkyBlock level before rank and name, with an emblem between them or without: "[283] ", "[283] ♲ ". */
+	private static final Pattern LEVEL_BEFORE = Pattern.compile("(\\[\\d{1,3}])(?: [^\\s\\[\\]\\w]{1,3})? $");
+	/** The farthest the two may reach in front of the name. */
+	private static final int BEFORE = 24;
 
-	/** The gradients to choose from; RAINBOW runs through every hue, CUSTOM takes the two colours of the settings. */
+	/** Colours to start from. */
 	public enum Preset {
 		ICE(0x2B5BD7, 0x8FA8DA, 0xF4F7FF),
 		FIRE(0xD7261E, 0xFF8A00, 0xFFE36E),
@@ -34,8 +35,11 @@ public final class NameStyle {
 		GOLD(0xB07A12, 0xF2C94C, 0xFFF6D2),
 		OCEAN(0x0B4FB3, 0x2EA8E8, 0x9BF2FF),
 		SUNSET(0xE0325A, 0xFF7A45, 0xFFD36B),
-		RAINBOW(),
-		CUSTOM();
+		CANDY(0xFF6BD5, 0xB98CFF, 0x6FD8FF),
+		GALAXY(0x3A1E8C, 0x8A3FFC, 0xFF5FC8, 0xFFC7F2),
+		AURORA(0x19C6B7, 0x4FE08A, 0x58A6FF, 0xA66BFF),
+		BLOOD(0x5A0010, 0xC4122F, 0xFF5A5F),
+		RAINBOW((int[]) null);
 
 		private final int[] stops;
 
@@ -47,19 +51,51 @@ public final class NameStyle {
 			return "rngdropfx.name_style." + name().toLowerCase(Locale.ROOT);
 		}
 
-		/** A colour to show the preset by in the menu. */
-		public int sample() {
-			return stops.length > 0 ? stops[stops.length / 2] : 0xFF55FF;
+		/** The colours; null for the rainbow. */
+		public int[] stops() {
+			return stops;
+		}
+	}
+
+	/** How a tag in front of the name is drawn. */
+	public enum Part {
+		/** As the server sent it. */
+		PLAIN,
+		/** In the look of the name. */
+		NAME,
+		/** In its own look. */
+		OWN;
+
+		public String translationKey() {
+			return "rngdropfx.name_style.part." + name().toLowerCase(Locale.ROOT);
 		}
 
-		static Preset parse(String name) {
-			for (Preset preset : values()) {
-				if (preset.name().equalsIgnoreCase(name == null ? "" : name.trim())) {
-					return preset;
+		public static Part parse(String name, Part fallback) {
+			for (Part part : values()) {
+				if (part.name().equalsIgnoreCase(name == null ? "" : name.trim())) {
+					return part;
 				}
 			}
-			return ICE;
+			return fallback;
 		}
+	}
+
+	/** The signs to put before or behind the name; the first is none. */
+	public static final List<String> SYMBOLS = List.of("", "✦", "★", "✪", "❤", "⚡", "☠", "⚔", "♛", "❄", "☀", "☾", "✿", "∞", "◆", "✧");
+
+	/** Everything the settings say about the name. */
+	record Looks(TextLook name, TextLook rank, TextLook level, boolean joined, String before, String after) {
+		static Looks of(RngConfig config) {
+			TextLook name = config.nameLook.look();
+			Part rank = Part.parse(config.nameRank, Part.NAME);
+			Part level = Part.parse(config.nameLevel, Part.PLAIN);
+			return new Looks(name, rank == Part.PLAIN ? null : rank == Part.NAME ? name : config.rankLook.look(),
+					level == Part.PLAIN ? null : level == Part.NAME ? name : config.levelLook.look(), rank == Part.NAME, config.nameSymbolBefore, config.nameSymbolAfter);
+		}
+	}
+
+	/** Where your name stands, and the tags before it; -1 for a tag that is not there. */
+	record Place(int level, int levelEnd, int rank, int name, int end) {
 	}
 
 	private NameStyle() {
@@ -71,81 +107,48 @@ public final class NameStyle {
 		return minecraft.getUser() == null ? "" : minecraft.getUser().getName();
 	}
 
-	/** The line with your name in the chosen gradient; the same line when the setting is off or the name is not in it. */
+	/** The line with your name in the chosen look; the same line when the setting is off or the name is not in it. */
 	public static Component style(Component line) {
 		RngConfig config = RngConfig.get();
-		if (!config.nameStyle || line == null) {
+		if (!config.nameLook.on || line == null) {
 			return line;
 		}
-		return apply(line, ownName(), stops(config), config.nameStyleRank, config.nameStyleBold);
+		return apply(line, ownName(), Looks.of(config));
 	}
 
-	/** The line as it looks with the chosen gradient, also while the setting is off; for the preview in the menu. */
+	/** As {@link #style}, for tooltips and name tags. */
+	public static Component styleElsewhere(Component line) {
+		return RngConfig.get().nameEverywhere ? style(line) : line;
+	}
+
+	/** The line as it looks with the chosen look, also while the setting is off; for the preview in the menu. */
 	public static Component preview(Component line, String name) {
-		RngConfig config = RngConfig.get();
-		return apply(line, name, stops(config), config.nameStyleRank, config.nameStyleBold);
+		return apply(line, name, Looks.of(RngConfig.get()));
 	}
 
-	/** The chosen gradient's colour at {@code t} (0..1); for the menu. */
-	public static int previewColor(float t) {
-		return colorAt(stops(RngConfig.get()), t);
-	}
-
-	/** The colour stops of the chosen gradient; null for the rainbow. */
-	static int[] stops(RngConfig config) {
-		Preset preset = Preset.parse(config.nameStylePreset);
-		if (preset == Preset.RAINBOW) {
-			return null;
-		}
-		if (preset == Preset.CUSTOM) {
-			int from = Theme.parseHex(config.nameStyleFrom).orElse(Preset.ICE.stops[0]);
-			int to = Theme.parseHex(config.nameStyleTo).orElse(0xFFFFFF);
-			return new int[] {from, to};
-		}
-		return preset.stops;
-	}
-
-	/** The colour at {@code t} (0..1) along the stops; the rainbow when {@code stops} is null. */
-	static int colorAt(int[] stops, float t) {
-		float u = Math.max(0.0F, Math.min(1.0F, t));
-		if (stops == null) {
-			return Theme.hsv(u * 0.83F, 0.75F, 1.0F);
-		}
-		if (stops.length == 1) {
-			return stops[0];
-		}
-		float scaled = u * (stops.length - 1);
-		int index = Math.min(stops.length - 2, (int) scaled);
-		return Theme.mix(stops[index], stops[index + 1], scaled - index);
-	}
-
-	/**
-	 * Where the name stands in this text, each as {start, end}: whole words only, so "Lost_Linus2" is not
-	 * "Lost_Linus". With {@code withRank} a rank tag right before the name belongs to it.
-	 */
-	static List<int[]> ranges(String text, String name, boolean withRank) {
-		List<int[]> ranges = new ArrayList<>();
+	/** Where the name stands in this text: whole words only, so "Lost_Linus2" is not "Lost_Linus". */
+	static List<Place> places(String text, String name) {
+		List<Place> places = new ArrayList<>();
 		if (text == null || name == null || name.isEmpty()) {
-			return ranges;
+			return places;
 		}
 		int from = 0;
 		while (true) {
 			int start = text.indexOf(name, from);
 			if (start < 0) {
-				return ranges;
+				return places;
 			}
 			int end = start + name.length();
 			boolean wordBefore = start > 0 && isNameChar(text.charAt(start - 1));
 			boolean wordAfter = end < text.length() && isNameChar(text.charAt(end));
 			if (!wordBefore && !wordAfter) {
-				int begin = start;
-				if (withRank) {
-					Matcher rank = RANK_BEFORE.matcher(text.substring(Math.max(0, start - 12), start));
-					if (rank.find()) {
-						begin = start - (rank.end() - rank.start());
-					}
-				}
-				ranges.add(new int[] {begin, end});
+				int base = Math.max(from, start - BEFORE);
+				String before = text.substring(base, start);
+				Matcher rank = RANK_BEFORE.matcher(before);
+				int rankAt = rank.find() ? rank.start() : -1;
+				Matcher level = LEVEL_BEFORE.matcher(rankAt < 0 ? before : before.substring(0, rankAt));
+				boolean leveled = level.find();
+				places.add(new Place(leveled ? base + level.start(1) : -1, leveled ? base + level.end(1) : -1, rankAt < 0 ? -1 : base + rankAt, start, end));
 			}
 			from = end;
 		}
@@ -155,61 +158,63 @@ public final class NameStyle {
 		return Character.isLetterOrDigit(c) || c == '_';
 	}
 
-	/** The line rebuilt with the name ranges in the gradient; every other part keeps its own style. */
-	static Component apply(Component line, String name, int[] stops, boolean withRank, boolean bold) {
+	/** The line with the name in its looks; every other part keeps its own style. */
+	static Component apply(Component line, String name, Looks looks) {
+		if (name == null || name.isEmpty()) {
+			return line;
+		}
 		String plain = line.getString();
-		if (name == null || name.isEmpty() || !plain.contains(name)) {
+		if (!plain.contains(name)) {
 			return line;
 		}
-		List<int[]> ranges = ranges(plain, name, withRank);
-		if (ranges.isEmpty()) {
+		List<Place> places = places(plain, name);
+		if (places.isEmpty()) {
 			return line;
 		}
-		return recolor(line, ranges, (at, range) -> {
-			float t = range[1] - range[0] <= 1 ? 0.0F : (at - range[0]) / (float) (range[1] - range[0] - 1);
-			return colorAt(stops, t);
-		}, bold);
-	}
-
-	/** The colour of the letter {@code at} (counted from the line's start) in a range {start, end}. */
-	public interface LetterColor {
-		int at(int at, int[] range);
-	}
-
-	/** The line with the letters of these ranges in new colours; text, hover and click actions stay as they are. */
-	public static Component recolor(Component line, List<int[]> ranges, LetterColor color, boolean bold) {
-		MutableComponent out = Component.empty();
-		int[] position = {0};
-		line.visit((style, text) -> {
-			int start = position[0];
-			StringBuilder run = new StringBuilder();
-			// Letters of one colour stay one piece of text.
-			int runColor = -1;
-			for (int i = 0; i <= text.length(); i++) {
-				int[] range = i < text.length() ? rangeAt(ranges, start + i) : null;
-				int next = range == null ? -1 : color.at(start + i, range) & 0xFFFFFF;
-				if (!run.isEmpty() && (i == text.length() || next != runColor)) {
-					Style styled = runColor < 0 ? style : style.withColor(TextColor.fromRgb(runColor));
-					out.append(Component.literal(run.toString()).withStyle(runColor >= 0 && bold ? styled.withBold(true) : styled));
-					run.setLength(0);
-				}
-				if (i < text.length()) {
-					run.append(text.charAt(i));
-					runColor = next;
-				}
+		List<TextFx.Span> spans = new ArrayList<>();
+		for (Place place : places) {
+			if (looks.level != null && place.level >= 0) {
+				spans.add(new TextFx.Span(place.level, place.levelEnd, looks.level, 0));
 			}
-			position[0] = start + text.length();
-			return Optional.empty();
+			boolean ranked = looks.rank != null && place.rank >= 0;
+			if (ranked && !looks.joined) {
+				spans.add(new TextFx.Span(place.rank, place.name - 1, looks.rank, 0));
+			}
+			spans.add(new TextFx.Span(ranked && looks.joined ? place.rank : place.name, place.end, looks.name, 0));
+		}
+		Component styled = TextFx.apply(line, spans);
+		return looks.before.isEmpty() && looks.after.isEmpty() ? styled : withSymbols(styled, places.getFirst(), looks);
+	}
+
+	/** The signs beside the first name of the line, in the name's look. */
+	private static Component withSymbols(Component line, Place place, Looks looks) {
+		MutableComponent out = Component.empty();
+		int[] at = {0};
+		line.visit((style, text) -> {
+			int start = at[0];
+			int end = start + text.length();
+			int done = 0;
+			if (!looks.before.isEmpty() && place.name >= start && place.name < end) {
+				done = place.name - start;
+				piece(out, text.substring(0, done), style);
+				out.append(TextFx.text(looks.before + " ", looks.name, 0));
+			}
+			if (!looks.after.isEmpty() && place.end > start && place.end <= end) {
+				int cut = place.end - start;
+				piece(out, text.substring(done, cut), style);
+				out.append(TextFx.text(" " + looks.after, looks.name, 0));
+				done = cut;
+			}
+			piece(out, text.substring(done), style);
+			at[0] = end;
+			return java.util.Optional.empty();
 		}, Style.EMPTY);
 		return out;
 	}
 
-	private static int[] rangeAt(List<int[]> ranges, int at) {
-		for (int[] range : ranges) {
-			if (at >= range[0] && at < range[1]) {
-				return range;
-			}
+	private static void piece(MutableComponent out, String text, Style style) {
+		if (!text.isEmpty()) {
+			out.append(Component.literal(text).withStyle(style));
 		}
-		return null;
 	}
 }
