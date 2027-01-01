@@ -24,14 +24,15 @@ import net.minecraft.resources.Identifier;
 public final class UiFont {
 	/** The font of the menu. */
 	public enum Look {
-		SMOOTH, PIXEL;
+		PIXEL, MODERN;
 
 		public String translationKey() {
 			return "rngdropfx.menu_font." + name().toLowerCase(Locale.ROOT);
 		}
 
+		/** "SMOOTH" was the default from 7.1 to 7.3 and stands in every settings file of those versions, so it means no choice. */
 		public static Look parse(String name) {
-			return "PIXEL".equalsIgnoreCase(name == null ? "" : name.trim()) ? PIXEL : SMOOTH;
+			return "MODERN".equalsIgnoreCase(name == null ? "" : name.trim()) ? MODERN : PIXEL;
 		}
 	}
 
@@ -63,7 +64,7 @@ public final class UiFont {
 	}
 
 	/** The size of the interface now, as far as the smooth font knows it; 0 if it is too small for smooth letters. */
-	private static int size() {
+	static int size() {
 		int scale = Minecraft.getInstance().getWindow().getGuiScale();
 		return scale < SMALLEST ? 0 : Math.min(LARGEST, scale);
 	}
