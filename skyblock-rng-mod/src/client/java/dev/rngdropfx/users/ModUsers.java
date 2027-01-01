@@ -95,6 +95,16 @@ public final class ModUsers {
 		return known().get(name);
 	}
 
+	/** Whether the list has a card of this account. */
+	static boolean isListed(String id) {
+		for (UserCard card : listed.values()) {
+			if (card.id().equals(id)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** How many players with the mod the list names. */
 	public static int listed() {
 		return listed.size();

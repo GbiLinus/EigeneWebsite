@@ -1238,11 +1238,7 @@ public final class RngMenuScreen extends Screen {
 		sections.add(new Section(section("users_now"), List.of(new Rows.StatusList(section("users_now"), RngMenuScreen::usersStatus))));
 		if (!dev.rngdropfx.users.UserSync.address().isEmpty()) {
 			sections.add(new Section(section("users_you"), List.of(
-					toggle("user_share", () -> c.userShare, v -> {
-						c.userShare = v;
-						c.userAsked = true;
-						dev.rngdropfx.users.UserSync.INSTANCE.hurry();
-					}),
+					toggle("user_share", () -> c.userShare, dev.rngdropfx.users.UserSync.INSTANCE::share),
 					new Rows.Note(tr("rngdropfx.users.privacy")))));
 		}
 		sections.add(new Section(section("users_others"), List.of(

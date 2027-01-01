@@ -185,9 +185,20 @@ public final class UsersCheck implements FabricClientGameTest {
 		context.waitTicks(40);
 		check(context, !here || NOT_CHANGED.get() > 0, "the same list was downloaded again");
 
+		String sentCard = ownCard;
 		command(context, "rngfx users off");
 		until(context, 200, "the card is still on the list", () -> !UserSync.INSTANCE.published());
 		check(context, ownCard.isEmpty(), "the list still has the card");
+		if (here) {
+			// A card that another instance of the game sent stays, until the player says no here as well.
+			ownCard = sentCard;
+			context.runOnClient(client -> UserSync.INSTANCE.hurry());
+			until(context, 200, "the card of another instance did not come back", () -> ModUsers.listed() == 3);
+			context.waitTicks(60);
+			check(context, !ownCard.isEmpty(), "the card of another instance was taken off the list without a word");
+			command(context, "rngfx users off");
+			until(context, 200, "the card of another instance is still on the list", () -> ownCard.isEmpty());
+		}
 	}
 
 	// ----- The list on this computer -----

@@ -77,6 +77,11 @@ public final class UserSync {
 	/** Your card as it should be on the list, and since when; 0 if there is nothing to wait for. */
 	private UserCard wanted;
 	private long wantedSince;
+	/**
+	 * The player has just said no: a card that another instance of the game sent goes as well. An instance that was never asked
+	 * leaves such a card alone.
+	 */
+	private boolean withdraw;
 	/** The key of the account, as the game itself uses it for signed chat; offline accounts have none. */
 	private Function<Minecraft, CompletableFuture<Optional<ProfileKeyPair>>> keys = minecraft -> minecraft.getProfileKeyPairManager().prepareKeyPair();
 
@@ -128,8 +133,9 @@ public final class UserSync {
 		}
 		if (!config.userShare) {
 			wanted = null;
-			if (saved.sent != null && now >= nextSend) {
-				remove(minecraft, address, saved, now);
+			String id = user.getProfileId().toString().replace("-", "");
+			if ((saved.sent != null || withdraw && ModUsers.isListed(id)) && now >= nextSend) {
+				remove(minecraft, address, saved, saved.sent != null && saved.sent.has("id") ? saved.sent.get("id").getAsString() : id, now);
 			}
 			return;
 		}
@@ -153,6 +159,16 @@ public final class UserSync {
 		wantedSince = 0L;
 		loadFailures = 0;
 		sendFailures = 0;
+	}
+
+	/** The player's answer, from the menu, the chat or a command. */
+	public void share(boolean on) {
+		RngConfig config = RngConfig.get();
+		config.userShare = on;
+		config.userAsked = true;
+		RngConfig.save();
+		withdraw = !on;
+		hurry();
 	}
 
 	/** For tests, where the account has no key. */
@@ -284,11 +300,14 @@ public final class UserSync {
 		});
 	}
 
-	private void remove(Minecraft minecraft, String address, Saved saved, long time) {
-		String id = saved.sent.has("id") ? saved.sent.get("id").getAsString() : "";
-		send(minecraft, address + "/remove", keys -> SignedCard.remove(id, time, keys), now -> {
+	private void remove(Minecraft minecraft, String address, Saved saved, String id, long time) {
+		send(minecraft, address + "/remove", key -> SignedCard.remove(id, time, key), now -> {
 			saved.sent = null;
+			withdraw = false;
 			save(saved);
+			// The list here still has the card until it is loaded again.
+			nextLoad = 0L;
+			nextSend = now + MINUTE;
 		});
 	}
 

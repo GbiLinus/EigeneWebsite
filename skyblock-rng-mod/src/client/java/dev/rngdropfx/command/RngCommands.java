@@ -241,11 +241,7 @@ public final class RngCommands {
 			source.sendError(prefix().append(tr(RngConfig.get().internetAccess ? "rngdropfx.users.state.none" : "rngdropfx.users.state.offline")));
 			return 0;
 		}
-		RngConfig config = RngConfig.get();
-		config.userShare = on;
-		config.userAsked = true;
-		RngConfig.save();
-		dev.rngdropfx.users.UserSync.INSTANCE.hurry();
+		dev.rngdropfx.users.UserSync.INSTANCE.share(on);
 		return say(source, tr(on ? "rngdropfx.users.say.on" : "rngdropfx.users.say.off"));
 	}
 
