@@ -36,8 +36,8 @@ public final class Theme {
 
 	public static final int TEXT = 0xEEF2FB;
 	public static final int TEXT_SUB = 0xC3CEE6;
-	public static final int TEXT_MUTED = 0xA9B6D2;
-	public static final int TEXT_FAINT = 0x7F8DAC;
+	public static final int TEXT_MUTED = 0x8796B5;
+	public static final int TEXT_FAINT = 0x5B6884;
 
 	public static final int SUCCESS = 0x7ABF8E;
 	public static final int WARNING = 0xC9B07A;

@@ -30,8 +30,8 @@ public final class UiDraw {
 
 	// ----- Smooth edges -----
 	//
-	// Every corner is a real arc whose edge runs out over one pixel of the screen; only where the interface is as small as
-	// the screen's pixels the corners have steps. An arc is a few shapes, whatever its size.
+	// With the smooth letters every corner is a real arc whose edge runs out over one pixel of the screen; with the game's
+	// letters the corners keep the steps of its pixels. An arc is a few shapes, whatever its size.
 
 	private static final int ARC_STEPS = 4;
 	private static final float[] ARC_COS = new float[ARC_STEPS + 1];
@@ -46,7 +46,7 @@ public final class UiDraw {
 
 	/** Half a pixel of the screen in pixels of the interface; 0 for corners with steps. */
 	private static float half() {
-		int scale = UiFont.size();
+		int scale = UiFont.version();
 		return scale == 0 ? 0.0F : 0.5F / scale;
 	}
 

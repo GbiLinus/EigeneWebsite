@@ -259,8 +259,8 @@ public final class RngConfig {
 	public boolean themeRainbow = false;
 	/** Banner, Plinko board and cutscene bars use the dark menu style and the accent colour. */
 	public boolean hudThemed = true;
-	/** The letters of the menu: PIXEL (the game's font) or MODERN (smooth ones). */
-	public String menuFont = "PIXEL";
+	/** The letters of the menu: SMOOTH or PIXEL (the game's font). */
+	public String menuFont = "SMOOTH";
 	/** Blurs the game behind the menu (uses the game's own blur setting). */
 	public boolean menuBlur = true;
 	/** Colourful areas: every page of the menu in its own colour, colour tiles behind the tab icons, two-colour glows. */
