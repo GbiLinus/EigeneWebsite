@@ -486,4 +486,158 @@ class ProfitBookTest {
 		assertEquals(Gather.GEMSTONE, Gather.ofItem("FINE_JADE_GEM"));
 		assertNull(Gather.ofItem("DIAMOND_SWORD"));
 	}
+
+	private ProfitBook.SackChange coal(long count) {
+		return sack("ENCHANTED_COAL", count);
+	}
+
+	@Test
+	void whatIsSupercraftedIsNoFind() {
+		data.custom = new ProfitSession("CUSTOM", "", now);
+		data.customRunning = true;
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.gain("DIAMOND", "DIAMOND", "Diamond", 480, false, now);
+		// Out of the inventory, which a menu is open for, into the sacks: the sack line only knows the result.
+		book.menuClicked(now += 2_000L);
+		book.foreign.open("ENCHANTED_DIAMOND", Foreign.CRAFTED, now);
+		Foreign.Told told = Foreign.read("You Supercrafted Enchanted Diamond x3!");
+		assertEquals(new Foreign.Told("Enchanted Diamond", -1L, Foreign.CRAFTED), told);
+		book.foreign.told("ENCHANTED_DIAMOND", told.count(), told.why(), now);
+		book.sacks(List.of(sack("ENCHANTED_DIAMOND", 3)), now += 20_000L);
+		assertEquals(480, count(DIAMOND, "DIAMOND"));
+		assertEquals(0, count(DIAMOND, "ENCHANTED_DIAMOND"), "the same diamonds do not count twice");
+		assertFalse(data.custom.items.containsKey("ENCHANTED_DIAMOND"));
+		assertEquals(Foreign.CRAFTED, data.skipped.get(0).why);
+		// Once the line is through, finds count again.
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("ENCHANTED_DIAMOND", 2)), now += 5_000L);
+		assertEquals(2, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void whatIsSupercraftedOutOfTheSacksLeavesWhatItIsMadeOf() {
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 500)), now);
+		book.foreign.open("ENCHANTED_DIAMOND", Foreign.CRAFTED, now += 1_000L);
+		book.sacks(List.of(sack("DIAMOND", -480), sack("ENCHANTED_DIAMOND", 3)), now += 20_000L);
+		assertEquals(500, count(DIAMOND, "DIAMOND"));
+		assertEquals(0, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void whatIsBoughtIsNoFind() {
+		Foreign.Told order = Foreign.order("BUY Enchanted Diamond", List.of("Worth 832,000 coins", "", "Order amount: 640x", "Filled: 640/640 100%!", "",
+				"You have 640 items to claim!", "", "Click to claim!"));
+		assertEquals(new Foreign.Told("Enchanted Diamond", 640L, Foreign.BOUGHT), order);
+		assertNull(Foreign.order("SELL Enchanted Diamond", List.of("You have 640 coins to claim!")));
+		assertNull(Foreign.order("BUY Enchanted Diamond", List.of("Filled: 0/640 0%!")));
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		// Shift-clicked into the sacks: the click and the chat line are one purchase.
+		book.menuClicked(now);
+		book.foreign.clicked("ENCHANTED_DIAMOND", 640L, Foreign.BOUGHT, now);
+		Foreign.Told told = Foreign.read("[Bazaar] Claimed 640x Enchanted Diamond worth 832,000 coins bought for 1,300 each!");
+		assertEquals(order, told);
+		book.foreign.told("ENCHANTED_DIAMOND", told.count(), told.why(), now += 200L);
+		book.sacks(List.of(sack("ENCHANTED_DIAMOND", 645)), now += 20_000L);
+		assertEquals(5, count(DIAMOND, "ENCHANTED_DIAMOND"), "only what was mined besides");
+		// Claimed into the inventory while the menu is open: nothing is on its way any more, whichever comes first.
+		book.foreign.clicked("ENCHANTED_DIAMOND", 64L, Foreign.BOUGHT, now += 20_000L);
+		book.foreign.arrivedInMenu("ENCHANTED_DIAMOND", 64L, now += 100L);
+		book.foreign.told("ENCHANTED_DIAMOND", 64L, Foreign.BOUGHT, now += 100L);
+		book.foreign.told("ENCHANTED_DIAMOND", 32L, Foreign.BOUGHT, now += 1_000L);
+		book.foreign.arrivedInMenu("ENCHANTED_DIAMOND", 32L, now += 100L);
+		mine("diamond_ore", 6);
+		book.gain("ENCHANTED_DIAMOND", "ENCHANTED_DIAMOND", "Enchanted Diamond", 7, false, now);
+		assertEquals(12, count(DIAMOND, "ENCHANTED_DIAMOND"));
+		// It comes late, when the menu is closed already.
+		book.foreign.told("ENCHANTED_DIAMOND", 64L, Foreign.BOUGHT, now);
+		book.gain("ENCHANTED_DIAMOND", "ENCHANTED_DIAMOND", "Enchanted Diamond", 64, false, now += 2_000L);
+		assertEquals(12, count(DIAMOND, "ENCHANTED_DIAMOND"));
+	}
+
+	@Test
+	void linesAboutPurchases() {
+		assertEquals(new Foreign.Told("Enchanted Coal", 1280L, Foreign.BOUGHT), Foreign.read("[Bazaar] Bought 1,280x Enchanted Coal for 1,234.5 coins!"));
+		assertEquals(new Foreign.Told("Enchanted Coal", 64L, Foreign.BOUGHT), Foreign.read("[Bazaar] Cancelled! Refunded 64x Enchanted Coal from cancelling Sell Offer!"));
+		assertEquals(new Foreign.Told("Ice", 64L, Foreign.BOUGHT), Foreign.read("You bought Ice x64 for 32 Coins!"));
+		assertEquals(new Foreign.Told("Jungle Key", 1L, Foreign.BOUGHT), Foreign.read("You bought Jungle Key for 10 Coins!"));
+		assertEquals(new Foreign.Told("Enchanted Coal", -1L, Foreign.STASH), Foreign.read("From stash: Enchanted Coal"));
+		for (String other : new String[] {"[Bazaar] Buy Order Setup! 640x Enchanted Coal for 1,234 coins.", "[Bazaar] Your Buy Order for 640x Enchanted Coal was filled!",
+				"[Bazaar] Claimed 1,234 coins from selling 64x Enchanted Coal at 20 each!", "[Bazaar] Sold 64x Enchanted Coal for 1,234 coins!",
+				"[Bazaar] Claiming order...", "You found 64x Enchanted Coal"}) {
+			assertNull(Foreign.read(other), other);
+		}
+	}
+
+	@Test
+	void sacksAfterAMenuWithoutAnActionAreNoFind() {
+		TrackerId hub = new TrackerId(Activity.OTHER, "HUB");
+		book.at(ProfitArea.HUB, null, now);
+		// A line nobody knows, a purchase nobody saw: only a menu was used.
+		book.menuClicked(now);
+		book.sacks(List.of(coal(640)), now += 20_000L);
+		assertTrue(book.totals().isEmpty());
+		assertEquals("menu", data.skipped.get(0).why);
+		// Out of a minion on your island, and off to the mines before the sacks report it.
+		book.at(ProfitArea.PRIVATE_ISLAND, null, now += 60_000L);
+		book.at(ProfitArea.DEEP_CAVERNS, null, now += 1_000L);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 30), coal(640)), now += 5_000L);
+		assertEquals(30, count(DIAMOND, "DIAMOND"), "what you work on counts");
+		assertEquals(0, count(TrackerId.of(Gather.COAL), "ENCHANTED_COAL"));
+		// Without any menu, what comes in says what you do.
+		book.at(ProfitArea.HUB, null, now += 200_000L);
+		book.sacks(List.of(coal(3)), now);
+		assertEquals(3, count(TrackerId.of(Gather.COAL), "ENCHANTED_COAL"));
+		assertEquals(0, count(hub, "ENCHANTED_COAL"));
+	}
+
+	@Test
+	void collectedFromAMinionOfTheSameMaterial() {
+		book.at(ProfitArea.PRIVATE_ISLAND, null, now);
+		book.foreign.toSacks("DIAMOND", 1_000L, Foreign.COLLECTED, now);
+		book.worldChanged();
+		book.at(ProfitArea.DEEP_CAVERNS, null, now += 2_000L);
+		mine("diamond_ore", 6);
+		book.sacks(List.of(sack("DIAMOND", 1_040)), now += 20_000L);
+		assertEquals(40, count(DIAMOND, "DIAMOND"));
+	}
+
+	@Test
+	void theStashIsNoFind() {
+		book.at(ProfitArea.DEEP_CAVERNS, null, now);
+		mine("diamond_ore", 6);
+		book.foreign.stashToSacks(now);
+		book.sacks(List.of(sack("DIAMOND", 9_000)), now += 20_000L);
+		assertEquals(0, count(DIAMOND, "DIAMOND"));
+		book.sacks(List.of(sack("DIAMOND", 90)), now += 10_000L);
+		assertEquals(90, count(DIAMOND, "DIAMOND"));
+	}
+
+	@Test
+	void theSameItemIsListedOnce() {
+		ProfitSession old = new ProfitSession(DIAMOND, ProfitArea.GARDEN, now);
+		old.add("BUILDER_CACTUS", "BUILDER_CACTUS", "Cactus", 10, now);
+		ProfitSession fresh = new ProfitSession(DIAMOND, ProfitArea.GARDEN, now);
+		fresh.add("CACTUS", "CACTUS", "Cactus", 5, now);
+		ProfitSession total = new ProfitSession();
+		total.merge(old);
+		total.merge(fresh);
+		assertEquals(Set.of("CACTUS"), total.items.keySet());
+		assertEquals(15, total.items.get("CACTUS").count);
+		total.subtract(old);
+		assertEquals(5, total.items.get("CACTUS").count);
+		// The item list came later than the first sack line.
+		ProfitSession early = new ProfitSession("CUSTOM", "", now);
+		early.add("enchantedcoal", "", "Enchanted Coal", 3, now);
+		early.add("ENCHANTED_COAL", "ENCHANTED_COAL", "Enchanted Coal", 4, now);
+		early.add("gemstonepowder", "", "Gemstone Powder", 100, now);
+		assertTrue(early.rekey(name -> name.equals("Enchanted Coal") ? "ENCHANTED_COAL" : "gemstonepowder"));
+		assertEquals(Set.of("ENCHANTED_COAL", "gemstonepowder"), early.items.keySet());
+		assertEquals(7, early.items.get("ENCHANTED_COAL").count);
+		assertFalse(early.rekey(name -> name.equals("Enchanted Coal") ? "ENCHANTED_COAL" : "gemstonepowder"));
+	}
 }

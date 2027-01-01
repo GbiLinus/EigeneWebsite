@@ -154,11 +154,17 @@ public final class SkyblockItemIndex {
 			return;
 		}
 		SkyblockItem existing = items.get(key);
-		// Several items can share a name; prefer the one with a texture of its own.
-		if (existing == null || (existing.itemModel().isEmpty() && existing.skin().isEmpty()
-				&& (!item.itemModel().isEmpty() || !item.skin().isEmpty()))) {
+		// Several items can share a name: the block itself goes before the builder's decoration, and then the one with a
+		// texture of its own.
+		int rank = existing == null ? 1 : rank(item) - rank(existing);
+		if (rank > 0 || rank == 0 && existing.itemModel().isEmpty() && existing.skin().isEmpty()
+				&& (!item.itemModel().isEmpty() || !item.skin().isEmpty())) {
 			items.put(key, item);
 		}
+	}
+
+	private static int rank(SkyblockItem item) {
+		return item.id().equals(item.material()) ? 2 : item.id().startsWith("BUILDER_") ? 0 : 1;
 	}
 
 	private static SkyblockItem fromApi(JsonObject json) {

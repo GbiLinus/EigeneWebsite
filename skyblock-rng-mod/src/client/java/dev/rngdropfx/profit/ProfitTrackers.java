@@ -84,7 +84,14 @@ public final class ProfitTrackers {
 	/** What comes in waits this long before it is booked: a line that says where it came from may be a moment late. */
 	private static final long WAIT_MS = 1_000L;
 	/** After a menu closes or the sacks were asked for something, what comes in is not counted for so long. */
-	private static final long MENU_HOLD_MS = 1_000L;
+	private static final long MENU_HOLD_MS = 1_500L;
+	/** What changed at once may reach two looks at the inventory. */
+	private static final long TOGETHER_MS = 300L;
+	/** After a sack's menu what leaves the inventory still went there for so long, for the server answers late. */
+	private static final long SACK_MENU_MS = 1_200L;
+	/** On your island, menus whose items go straight to the sacks when you take them. */
+	private static final Pattern STORAGE = Pattern.compile(".*\\bMinion\\b.*|.*\\bStorage\\b.*|(?:Large |Double |Trapped )?Chest");
+	private static final Pattern PAID = Pattern.compile("^(?:You claimed .+ auction!?|You purchased .+ for .+ coins!?|You collected .+ coins from selling .+|Trade completed with .+)$");
 	private static final long COMMAND_HOLD_MS = 5_000L;
 	private static final long WORLD_HOLD_MS = 4_000L;
 	/** More than this at once is no income from playing. */
@@ -130,8 +137,17 @@ public final class ProfitTrackers {
 	/** The menu that is open, the title it had, and what the inventory held before. */
 	private static AbstractContainerScreen<?> menu;
 	private static String menuTitle = "";
-	private static Map<String, Integer> beforeMenu = Map.of();
+	/** What the hands held at the last look in a menu; null while none is open and none just closed. */
+	private static Map<String, Integer> menuCounts;
+	/** What was in the menu itself at the last look, on your island; null elsewhere. */
+	private static Map<String, Integer> storageCounts;
+	private static long sackMenuAt;
+	private static long menuClickAt;
+	/** What the inventory held before your own inventory screen was opened: what is gone afterwards was thrown out. */
+	private static Map<String, Integer> beforeOwn;
 	private static Map<String, Integer> lastCounts = Map.of();
+	/** The state of the item list the running sessions were filed by. */
+	private static int filedBy = -1;
 	/** The reward chest you clicked to open, and when; it counts once its menu has closed. */
 	private static RewardChest clickedChest;
 	private static AbstractContainerScreen<?> clickedIn;
@@ -410,6 +426,10 @@ public final class ProfitTrackers {
 		if (minecraft.player.fishing != null && holdsRod(minecraft.player.getMainHandItem())) {
 			book.fish(now);
 		}
+		if (filedBy != SkyblockItemIndex.version()) {
+			filedBy = SkyblockItemIndex.version();
+			dirty |= book.rekey(ProfitTrackers::keyFor);
+		}
 		checkPurses(book, now);
 		book.questShown(AreaDetector.slayerTier(), PURSE, MOTES, now);
 		long elapsed = lastSecondAt == 0L ? 0L : now - lastSecondAt;
@@ -513,24 +533,86 @@ public final class ProfitTrackers {
 	}
 
 	private static final OwnGear GEAR = new OwnGear();
-	/** The data of the items in the open menu, as they were looked at last. */
+	/** The data of the items in the open menu, as they were looked at last, and their IDs. */
 	private static CustomData[] menuData = new CustomData[0];
+	private static String[] menuIds = new String[0];
 
 	/** Notes the gear that lies in the open menu: when it comes into the inventory, it is yours and no find. */
 	private static void lookIntoMenu(AbstractContainerScreen<?> screen) {
 		List<Slot> slots = screen.getMenu().slots;
 		if (menuData.length != slots.size()) {
 			menuData = new CustomData[slots.size()];
+			menuIds = new String[slots.size()];
+			java.util.Arrays.fill(menuIds, "");
 		}
 		for (int i = 0; i < menuData.length; i++) {
 			CustomData custom = slots.get(i).getItem().get(DataComponents.CUSTOM_DATA);
 			if (custom != menuData[i]) {
 				menuData[i] = custom;
+				menuIds[i] = "";
 				if (custom != null) {
-					GEAR.seenInMenu(ItemData.read(custom));
+					CompoundTag tag = ItemData.read(custom);
+					GEAR.seenInMenu(tag);
+					menuIds[i] = marketId(tag);
 				}
 			}
 		}
+	}
+
+	/** What lies in the open menu besides the inventory, by ID. */
+	private static Map<String, Integer> inMenu(AbstractContainerScreen<?> screen) {
+		Map<String, Integer> counts = new HashMap<>();
+		List<Slot> slots = screen.getMenu().slots;
+		for (int i = 0; i < slots.size(); i++) {
+			if (!menuIds[i].isEmpty() && !(slots.get(i).container instanceof Inventory)) {
+				counts.merge(menuIds[i], slots.get(i).getItem().getCount(), Integer::sum);
+			}
+		}
+		return counts;
+	}
+
+	/**
+	 * Follows what moves while a menu is open or just closed. None of it is a find, but the sacks may report it later:
+	 * what you put into them, and what you took out of a minion or chest that never reached the inventory.
+	 */
+	private static void followMenu(ProfitBook book, Inventory inventory, AbstractContainerScreen<?> screen, long now) {
+		SCAN.changed(inventory);
+		Map<String, Integer> hands = counts();
+		if (screen != null) {
+			ItemStack carried = screen.getMenu().getCarried();
+			CustomData custom = carried.isEmpty() ? null : carried.get(DataComponents.CUSTOM_DATA);
+			if (custom != null) {
+				CompoundTag tag = ItemData.read(custom);
+				// Gear never goes into sacks.
+				if (tag.getStringOr("uuid", "").isEmpty() && !tag.getStringOr("id", "").isEmpty()) {
+					hands.merge(skyblockId(carried), carried.getCount(), Integer::sum);
+				}
+			}
+			if (menuTitle.contains("Sack")) {
+				sackMenuAt = now;
+			}
+		}
+		Map<String, Integer> storage = screen != null && book.place() == ProfitArea.PRIVATE_ISLAND && STORAGE.matcher(menuTitle).matches() ? inMenu(screen) : null;
+		if (storage != null && storageCounts != null && now - menuClickAt < 2_000L) {
+			storageCounts.forEach((key, count) -> {
+				int gone = count - storage.getOrDefault(key, 0);
+				if (gone > 0) {
+					book.foreign.toSacks(key, gone, Foreign.COLLECTED, now);
+				}
+			});
+		}
+		storageCounts = storage;
+		Set<String> keys = new java.util.HashSet<>(hands.keySet());
+		keys.addAll(menuCounts.keySet());
+		for (String key : keys) {
+			int delta = hands.getOrDefault(key, 0) - menuCounts.getOrDefault(key, 0);
+			if (delta > 0) {
+				book.foreign.arrivedInMenu(key, delta, now);
+			} else if (delta < 0 && now - sackMenuAt < SACK_MENU_MS) {
+				book.movedInMenu(key, -delta, now);
+			}
+		}
+		menuCounts = hands;
 	}
 
 	/** From now on, and for this long, what comes in is not counted; neither is what just came and is not booked yet. */
@@ -563,35 +645,50 @@ public final class ProfitTrackers {
 		Inventory inventory = minecraft.player.getInventory();
 		if (minecraft.gui.screen() instanceof AbstractContainerScreen<?> screen) {
 			// Items moved in a menu (chests, the Bazaar, crafting, the player's own inventory) are no profit.
-			if (menu == null) {
-				beforeMenu = lastCounts;
+			boolean own = screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+			if (menu == null && menuCounts == null) {
+				menuCounts = lastCounts;
+				beforeOwn = own ? lastCounts : null;
+			} else if (!own) {
+				beforeOwn = null;
 			}
 			if (menu != screen) {
 				menu = screen;
 				menuTitle = plain(screen.getTitle().getString());
+				storageCounts = null;
 			}
 			lookIntoMenu(screen);
+			followMenu(book, inventory, screen, now);
 			DIFF.reset();
 			return;
 		}
 		if (menu != null) {
 			hold(MENU_HOLD_MS, now);
 			purseHoldUntil = Math.max(purseHoldUntil, now + 3_000L);
-			if (menuTitle.contains("Sack")) {
-				// What was put into the sacks here comes back in their next line: it was counted when it was found.
-				SCAN.changed(inventory);
-				Map<String, Integer> after = counts();
-				beforeMenu.forEach((key, count) -> {
-					int gone = count - after.getOrDefault(key, 0);
-					if (gone > 0) {
-						book.movedInMenu(key, gone, now);
-					}
-				});
-			}
 			menu = null;
 			DIFF.reset();
 		}
-		if (!SCAN.changed(inventory) && DIFF.started() && now >= holdUntil) {
+		boolean changed = false;
+		if (menuCounts != null) {
+			changed = true;
+			followMenu(book, inventory, null, now);
+			if (now >= holdUntil) {
+				menuCounts = null;
+				Map<String, Integer> before = beforeOwn;
+				beforeOwn = null;
+				Map<String, Integer> after = counts();
+				// Something new in exchange was crafted from it, and does not come back.
+				if (before != null && after.entrySet().stream().allMatch(entry -> entry.getValue() <= before.getOrDefault(entry.getKey(), 0))) {
+					before.forEach((key, count) -> {
+						int gone = count - after.getOrDefault(key, 0);
+						if (gone > 0) {
+							book.thrownOut(key, gone, now);
+						}
+					});
+				}
+			}
+		}
+		if (!SCAN.changed(inventory) && !changed && DIFF.started() && now >= holdUntil) {
 			return;
 		}
 		Map<String, Integer> counts = counts();
@@ -602,10 +699,14 @@ public final class ProfitTrackers {
 		}
 		lastCounts = counts;
 		for (InventoryDiff.Change change : DIFF.update(counts)) {
-			SkyblockItem item = change.delta() > 0 ? null : SkyblockItemIndex.byId(change.key());
-			String name = change.delta() > 0 ? SCAN.name(inventory, change.key()) : item == null ? change.key() : item.name();
+			String name = change.delta() > 0 ? SCAN.name(inventory, change.key()) : nameOf(change.key());
 			MOVES.addLast(new Move(change.key(), name, change.delta(), now));
 		}
+	}
+
+	private static String nameOf(String key) {
+		SkyblockItem item = SkyblockItemIndex.byId(key);
+		return item == null ? key : item.name();
 	}
 
 	/**
@@ -645,13 +746,14 @@ public final class ProfitTrackers {
 			// What happened at once: first what came in, then what left for it, the highest tier first.
 			long at = MOVES.peekFirst().at();
 			List<Move> together = new ArrayList<>();
-			while (!MOVES.isEmpty() && MOVES.peekFirst().at() == at) {
+			while (!MOVES.isEmpty() && MOVES.peekFirst().at() - at <= TOGETHER_MS) {
 				together.add(MOVES.pollFirst());
 			}
 			together.sort(Comparator.comparing((Move move) -> move.delta() < 0).thenComparing(move -> -Compactor.tier(move.key())));
 			for (Move move : together) {
 				if (move.delta() > 0) {
-					book.gain(move.key(), move.key(), move.name(), move.delta(), false, now);
+					// An item without an ID of its own (a rune) is priced by its name.
+					book.gain(move.key(), move.key().equals(ItemNames.key(move.name())) ? "" : move.key(), move.name(), move.delta(), false, now);
 				} else {
 					book.loss(move.key(), move.name(), -move.delta(), now);
 				}
@@ -679,6 +781,9 @@ public final class ProfitTrackers {
 		PURSE.reset();
 		MOTES.reset();
 		menu = null;
+		menuCounts = null;
+		storageCounts = null;
+		beforeOwn = null;
 		lastCounts = Map.of();
 		clickedChest = null;
 		clickedIn = null;
@@ -690,7 +795,9 @@ public final class ProfitTrackers {
 	 */
 	static String skyblockId(ItemStack stack) {
 		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
-		return custom == null || custom.isEmpty() ? "" : marketId(ItemData.read(custom));
+		String id = custom == null || custom.isEmpty() ? "" : marketId(ItemData.read(custom));
+		// Every rune has the same ID; the sacks and the prices know them by their names.
+		return id.equals("RUNE") || id.equals("UNIQUE_RUNE") ? ItemNames.key(stack.getHoverName().getString()) : id;
 	}
 
 	static String marketId(CompoundTag tag) {
@@ -770,6 +877,11 @@ public final class ProfitTrackers {
 		String text = plain(message.getString()).trim();
 		if (OUT_OF_SACKS.matcher(text).matches() || OUT_OF_STASH.matcher(text).matches()) {
 			holdForeign("sacks", now);
+			Foreign.Told stash = Foreign.read(text);
+			if (stash != null) {
+				// What the inventory has no room for, or what sacks take, goes there.
+				book.foreign.told(keyFor(stash.name()), stash.count(), stash.why(), now);
+			}
 			return;
 		}
 		if (CRYSTAL.matcher(text).matches()) {
@@ -780,8 +892,18 @@ public final class ProfitTrackers {
 			book.questDone(true, now);
 		} else if (text.startsWith("SLAYER QUEST COMPLETE!")) {
 			book.questDone(false, now);
+		} else if (text.startsWith("You have successfully transferred your items from this stash to your sacks")) {
+			book.foreign.stashToSacks(now);
 		} else if (clickedChest != null && now - clickedAt < 5_000L && isRefusal(text)) {
 			clickedChest = null;
+		}
+		Foreign.Told told = Foreign.read(text);
+		if (told != null) {
+			book.foreign.told(keyFor(told.name()), told.count(), told.why(), now);
+		} else if (PAID.matcher(text).matches()) {
+			// From an auction or a trade: it comes now, if it is not there yet.
+			hold(2_000L, now);
+			purseHoldUntil = Math.max(purseHoldUntil, now + 3_000L);
 		}
 		if (!SackMessage.isSackLine(text)) {
 			return;
@@ -813,9 +935,43 @@ public final class ProfitTrackers {
 				|| lower.contains("already opened") || lower.contains("already claimed") || lower.contains("don't have the");
 	}
 
-	/** Called for every click in a menu that is sent to the server: opening a reward chest. */
+	/** Notes what a click in a menu brings without a find: a buy order that is claimed, a Supercraft. */
+	private static void noteClick(AbstractContainerScreen<?> screen, Slot slot, String title) {
+		if (!active() || slot.container instanceof Inventory || screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
+			return;
+		}
+		long now = System.currentTimeMillis();
+		ProfitBook book = book();
+		menuClickAt = now;
+		book.menuClicked(now);
+		if (!slot.hasItem()) {
+			return;
+		}
+		String name = plain(slot.getItem().getHoverName().getString());
+		if (title.contains("Bazaar Orders")) {
+			Foreign.Told claimed = Foreign.order(name, lore(slot.getItem()));
+			if (claimed != null) {
+				book.foreign.clicked(keyFor(claimed.name()), claimed.count(), claimed.why(), now);
+			}
+		} else if (name.toLowerCase(Locale.ROOT).contains("supercraft")) {
+			Set<String> results = new LinkedHashSet<>();
+			if (title.endsWith(" Recipe")) {
+				results.add(keyFor(title.substring(0, title.length() - " Recipe".length())));
+			}
+			// Where a recipe page shows what comes out.
+			List<Slot> slots = screen.getMenu().slots;
+			if (slots.size() > 25 && !(slots.get(25).container instanceof Inventory)) {
+				results.add(skyblockId(slots.get(25).getItem()));
+			}
+			results.remove("");
+			results.forEach(key -> book.foreign.open(key, Foreign.CRAFTED, now));
+		}
+	}
+
+	/** Called for every click in a menu that is sent to the server: opening a reward chest, claiming, crafting. */
 	public static void onMenuClick(AbstractContainerScreen<?> screen, Slot slot) {
 		String title = plain(screen.getTitle().getString());
+		noteClick(screen, slot, title);
 		if (!RewardChest.isTitle(title) || !active() || !slot.hasItem() || slot.container instanceof Inventory
 				|| !RewardChest.isButton(slot.getItem().getHoverName().getString())) {
 			return;

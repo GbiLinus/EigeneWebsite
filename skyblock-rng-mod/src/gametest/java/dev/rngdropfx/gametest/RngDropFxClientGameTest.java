@@ -2514,6 +2514,108 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 
 	}
 
+	private static long diamondFinds(ClientGameTestContext context, String id) {
+		return context.computeOnClient(client -> {
+			dev.rngdropfx.profit.ProfitSession.Item item = dev.rngdropfx.profit.ProfitTrackers.total(
+					dev.rngdropfx.profit.TrackerId.of(dev.rngdropfx.profit.Gather.DIAMOND)).items.get(id);
+			return item == null ? 0L : item.count;
+		});
+	}
+
+	/** Opens a chest menu with one item in it. */
+	private static void openMenu(ClientGameTestContext context, String title, int slot, net.minecraft.world.item.ItemStack stack) {
+		context.runOnClient(client -> {
+			net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(27);
+			chest.setItem(slot, stack);
+			client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(
+					net.minecraft.world.inventory.ChestMenu.threeRows(77, client.player.getInventory(), chest), client.player.getInventory(), Component.literal(title)));
+		});
+		context.waitTicks(6);
+	}
+
+	private static net.minecraft.world.item.ItemStack button(String name, String... lore) {
+		net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND);
+		stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
+		List<Component> lines = new java.util.ArrayList<>();
+		for (String line : lore) {
+			lines.add(Component.literal(line));
+		}
+		stack.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(lines));
+		return stack;
+	}
+
+	private static void clickMenu(ClientGameTestContext context, int slot) {
+		context.runOnClient(client -> {
+			var screen = (net.minecraft.client.gui.screens.inventory.ContainerScreen) client.gui.screen();
+			dev.rngdropfx.profit.ProfitTrackers.onMenuClick(screen, screen.getMenu().getSlot(slot));
+		});
+	}
+
+	private static void sackLine(ClientGameTestContext context, TestSingleplayerContext world, String items) {
+		world.getServer().runCommand("tellraw @a [{\"text\":\"[Sacks] +1 items\",\"hover_event\":{\"action\":\"show_text\",\"value\":"
+				+ "\"Added items:\\n  " + items + " (Mining Sack)\"}}]");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(4);
+	}
+
+	/** What comes out of menus into the sacks or the inventory: bought, crafted, moved. None of it was found. */
+	private static void menusAreNoFinds(ClientGameTestContext context, TestSingleplayerContext world) {
+		String give = "give @a minecraft:diamond[minecraft:item_name=\"Diamond\",minecraft:custom_data={id:\"DIAMOND\"}] ";
+		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.digForTest("diamond_ore", 6));
+		long raw = diamondFinds(context, "DIAMOND");
+		long enchanted = diamondFinds(context, "ENCHANTED_DIAMOND");
+		// A buy order shift-clicked into the sacks, with five mined besides.
+		openMenu(context, "Your Bazaar Orders", 10, button("BUY Enchanted Diamond", "Filled: 640/640 100%!", "", "You have 640 items to claim!"));
+		clickMenu(context, 10);
+		context.runOnClient(client -> client.gui.setScreen(null));
+		sackLine(context, world, "+645 Enchanted Diamond");
+		check(diamondFinds(context, "ENCHANTED_DIAMOND") == enchanted + 5, "a claimed buy order counted as a find: " + enchanted + ", then "
+				+ diamondFinds(context, "ENCHANTED_DIAMOND"));
+		// A Supercraft whose result goes into the sacks.
+		openMenu(context, "Enchanted Diamond Recipe", 23, button("Supercraft"));
+		clickMenu(context, 23);
+		world.getServer().runCommand("tellraw @a \"You Supercrafted Enchanted Diamond x7!\"");
+		world.getConnection().waitForClientboundPackets();
+		context.runOnClient(client -> client.gui.setScreen(null));
+		sackLine(context, world, "+7 Enchanted Diamond");
+		check(diamondFinds(context, "ENCHANTED_DIAMOND") == enchanted + 5, "a Supercraft counted as a find: " + diamondFinds(context, "ENCHANTED_DIAMOND"));
+		// Finds put into a sack and back to the menu before: the sack line tells of them again.
+		waitMillis(context, 2_500L);
+		world.getServer().runCommand(give + 40);
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2_000L);
+		check(diamondFinds(context, "DIAMOND") == raw + 40, "mined diamonds were not counted: " + raw + ", then " + diamondFinds(context, "DIAMOND"));
+		openMenu(context, "Mining Sack", 10, button("Insert inventory"));
+		world.getServer().runCommand("clear @a minecraft:diamond[minecraft:custom_data={id:\"DIAMOND\"}]");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(6);
+		openMenu(context, "SkyBlock Menu", 10, button("Your Skills"));
+		context.runOnClient(client -> client.gui.setScreen(null));
+		sackLine(context, world, "+40 Diamond");
+		check(diamondFinds(context, "DIAMOND") == raw + 40, "what was put into a sack counted twice: " + diamondFinds(context, "DIAMOND"));
+		// Thrown out of the own inventory and picked up again.
+		waitMillis(context, 2_500L);
+		context.runOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.digForTest("diamond_ore", 6));
+		world.getServer().runCommand(give + 20);
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2_000L);
+		context.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player)));
+		context.waitTicks(6);
+		world.getServer().runCommand("clear @a minecraft:diamond[minecraft:custom_data={id:\"DIAMOND\"}]");
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(6);
+		context.runOnClient(client -> client.gui.setScreen(null));
+		waitMillis(context, 3_500L);
+		world.getServer().runCommand(give + 20);
+		world.getConnection().waitForClientboundPackets();
+		waitMillis(context, 2_000L);
+		check(diamondFinds(context, "DIAMOND") == raw + 60, "what was thrown out and picked up again counted twice: " + raw + ", then "
+				+ diamondFinds(context, "DIAMOND"));
+		// Two things of one name are one line.
+		check(context.computeOnClient(client -> dev.rngdropfx.items.SkyblockItemIndex.size() == 0
+				|| dev.rngdropfx.items.SkyblockItemIndex.find("Cactus").id().equals("CACTUS")), "Cactus is taken for the builder's decoration");
+	}
+
 	/** Part 6: the profit trackers. */
 	private static void profit(ClientGameTestContext context, TestSingleplayerContext world) {
 		// 46. A Nucleus run first, for its tracker.
@@ -2614,6 +2716,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown().session().itemCount()) == before + 82,
 				"compacted items or the drill were counted: " + before + ", then " + context.computeOnClient(client -> dev.rngdropfx.profit.ProfitTrackers.shown()
 						.session().items.entrySet().stream().map(entry -> entry.getValue().count + " " + entry.getKey()).toList()));
+		menusAreNoFinds(context, world);
 		// The pickaxe ability's bar comes with the first blocks, not before.
 		check(context.computeOnClient(client -> dev.rngdropfx.tools.PickaxeAbility.INSTANCE.shown() == null), "the ability bar shows without mining");
 		context.runOnClient(client -> {

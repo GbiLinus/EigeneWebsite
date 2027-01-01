@@ -27,6 +27,8 @@ final class ProfitBook {
 	static final long EXPECT_MS = 5L * 60_000L;
 	/** Items that left the sacks wait this long for what a compactor made of them. */
 	private static final long EARLY_MS = 5_000L;
+	/** A sack line tells of the last 30 seconds, and may come a moment late. */
+	private static final long SACK_LINE_MS = 35_000L;
 	/** Nucleus runs with a shorter break than this between them are shown together. */
 	static final long RUN_GAP_MS = 2L * 60L * 60_000L;
 	/** So long after its end a session waits for the price of an item no market has shown yet. */
@@ -48,8 +50,8 @@ final class ProfitBook {
 	private ProfitSession customOf;
 	/** Items of loot bundles and chests not picked up yet: how many and since when. */
 	private final Map<String, long[]> expected = new HashMap<>();
-	/** Items that left the inventory in a menu: if the sacks report them now, they were only moved there. */
-	private final Map<String, long[]> movedInMenu = new HashMap<>();
+	/** What comes in without being found: bought, crafted, collected, or moved to the sacks by hand. */
+	final Foreign foreign = new Foreign();
 	/** What came in lately and may have been made of other items by a compactor. */
 	private final Compactor compactor = new Compactor();
 	/** Items that left the sacks before what they became was seen: how many and since when. */
@@ -70,6 +72,10 @@ final class ProfitBook {
 	/** When the chat last said a quest began, until its cost is booked; 0 for none. */
 	private long questBegunAt;
 	private boolean slainUnclaimed;
+	/** When you last did something with your hands, whatever it was, and when you last clicked in a menu or were on your island. */
+	private long busyAt = Long.MIN_VALUE / 4;
+	private long menuClickAt = Long.MIN_VALUE / 4;
+	private long onIslandAt = Long.MIN_VALUE / 4;
 	private boolean changed;
 
 	ProfitBook(ProfitData data, ProfitValues.Prices prices, Listener listener) {
@@ -99,6 +105,18 @@ final class ProfitBook {
 		return off.contains(tracker.key()) || off.contains(tracker.activity().name());
 	}
 
+	/** The item list is there or changed: running sessions are filed by its IDs. */
+	boolean rekey(java.util.function.UnaryOperator<String> keys) {
+		boolean any = false;
+		for (ProfitSession session : unbooked()) {
+			any |= session.rekey(keys);
+		}
+		for (ProfitSession session : new ProfitSession[] {data.custom, data.run}) {
+			any |= session != null && session.rekey(keys);
+		}
+		return any;
+	}
+
 	ProfitArea place() {
 		return place;
 	}
@@ -113,11 +131,19 @@ final class ProfitBook {
 		this.slayer = slayer;
 		if (place == ProfitArea.CRYSTAL_HOLLOWS) {
 			inHollowsAt = now;
+		} else if (place == ProfitArea.PRIVATE_ISLAND) {
+			onIslandAt = now;
 		}
+	}
+
+	/** You clicked something in a menu, which may bring items that were not found. */
+	void menuClicked(long now) {
+		menuClickAt = now;
 	}
 
 	/** You work on a block; {@code block} is its name without "minecraft:". */
 	void dig(String block, long position, long now) {
+		busyAt = now;
 		if (background() != null && place != ProfitArea.RIFT) {
 			return;
 		}
@@ -129,6 +155,7 @@ final class ProfitBook {
 
 	/** Your rod is cast; asked once a second. */
 	void fish(long now) {
+		busyAt = now;
 		if (place == null || background() != null) {
 			return;
 		}
@@ -137,6 +164,7 @@ final class ProfitBook {
 
 	/** You hit a mob ({@code weight} 1) or got combat experience for a kill (2). */
 	void fight(int weight, long now) {
+		busyAt = now;
 		TrackerId tracker = slayer != null ? new TrackerId(Activity.SLAYER, slayer.id()) : place == null || background() != null ? null
 				: TrackerId.of(Activity.COMBAT, place);
 		if (tracker != null && !isOff(tracker)) {
@@ -164,6 +192,7 @@ final class ProfitBook {
 		if (activity == null) {
 			return;
 		}
+		busyAt = now;
 		if (activity == Activity.COMBAT) {
 			fight(2, now);
 		} else if (activity == Activity.FISHING) {
@@ -308,8 +337,18 @@ final class ProfitBook {
 
 	/** Items came in: {@code sacks} if straight into the sacks. */
 	void gain(String key, String id, String name, long count, boolean sacks, long now) {
-		long left = sacks ? take(movedInMenu, key, count, 90_000L, now) : count;
+		long left = count;
+		for (Foreign.Taken taken : foreign.take(key, count, sacks, now)) {
+			left -= taken.count();
+			if (!taken.why().equals(Foreign.MOVED)) {
+				data.skip(name, taken.count(), taken.why(), now);
+			}
+		}
 		left = left > 0 ? take(expected, key, left, EXPECT_MS, now) : 0L;
+		if (sacks && left > 0 && isDoubtful(key, now)) {
+			data.skip(name, left, "menu", now);
+			left = 0L;
+		}
 		if (left < count) {
 			changed = true;
 		}
@@ -358,6 +397,26 @@ final class ProfitBook {
 		changed = true;
 	}
 
+	/**
+	 * Whether the sacks got something no action explains, right after you used a menu or were on your island: bought,
+	 * crafted, or from a minion. Of what is gathered only the material you work on is a find then.
+	 */
+	private boolean isDoubtful(String key, long now) {
+		if (place == ProfitArea.DUNGEONS || place == ProfitArea.KUUDRA || place == ProfitArea.RIFT) {
+			return false;
+		}
+		boolean menu = now - menuClickAt < SACK_LINE_MS;
+		if (!menu && now - onIslandAt >= SACK_LINE_MS) {
+			return false;
+		}
+		if (now - busyAt >= SACK_LINE_MS) {
+			return true;
+		}
+		Gather gather = Gather.ofItem(key);
+		TrackerId current = detector.current(OWNER_MS, now);
+		return gather != null && current != null && current.activity().gathers() && !detector.recent(TrackerId.of(gather), OWNER_MS, now);
+	}
+
 	/** Items went into the sacks ({@code count} above 0) or left them. */
 	record SackChange(String key, String id, String name, long count) {
 	}
@@ -381,6 +440,7 @@ final class ProfitBook {
 				leftEarly.put(change.key(), new long[] {rest, now});
 			}
 		}
+		foreign.lineDone(changes.stream().anyMatch(change -> change.count() > 0), now);
 	}
 
 	/**
@@ -474,9 +534,17 @@ final class ProfitBook {
 		changed = true;
 	}
 
-	/** Items left the inventory while a menu was open. */
+	/** Items were thrown out of the open inventory: they count as what they were, but not again when they are picked up. */
+	void thrownOut(String key, long count, long now) {
+		ledger.gone(key, count, now);
+		if (custom() != null) {
+			customLedger.gone(key, count, now);
+		}
+	}
+
+	/** Items left the inventory in the menu of a sack: when the sacks report them, they were only moved there. */
 	void movedInMenu(String key, long count, long now) {
-		movedInMenu.merge(key, new long[] {count, now}, (a, b) -> new long[] {a[0] + b[0], now});
+		foreign.toSacks(key, count, Foreign.MOVED, now);
 	}
 
 	private static long take(Map<String, long[]> waiting, String key, long count, long within, long now) {
@@ -880,7 +948,6 @@ final class ProfitBook {
 	/** Another world: what is in the hands and purses starts anew. */
 	void worldChanged() {
 		detector.pause();
-		movedInMenu.clear();
 		leftEarly.clear();
 	}
 }

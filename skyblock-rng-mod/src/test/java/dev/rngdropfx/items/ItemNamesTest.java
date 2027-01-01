@@ -43,4 +43,17 @@ class ItemNamesTest {
 		assertFalse(ItemNames.isSafeId("A B"));
 		assertFalse(ItemNames.isSafeId(""));
 	}
+
+	@Test
+	void theBlockGoesBeforeTheDecorationOfTheSameName() {
+		SkyblockItem cactus = new SkyblockItem("CACTUS", "Cactus", "CACTUS", 0, "", "", "", false, -1, "", "", null);
+		SkyblockItem decoration = new SkyblockItem("BUILDER_CACTUS", "Cactus", "SKULL_ITEM", 3, "", "skin", "", false, -1, "", "", null);
+		SkyblockItem bale = new SkyblockItem("HAY_BLOCK", "Hay Bale", "HAY_BLOCK", 0, "", "", "", false, -1, "", "", null);
+		SkyblockItem pet = new SkyblockItem("HAY_BALE", "Hay Bale", "SKULL_ITEM", 3, "", "skin", "", false, -1, "", "RARE", null);
+		for (java.util.List<SkyblockItem> order : java.util.List.of(java.util.List.of(cactus, decoration, bale, pet), java.util.List.of(pet, bale, decoration, cactus))) {
+			SkyblockItemIndex.useForTest(order);
+			assertEquals("CACTUS", SkyblockItemIndex.find("Cactus").id());
+			assertEquals("HAY_BLOCK", SkyblockItemIndex.find("Hay Bale").id());
+		}
+	}
 }

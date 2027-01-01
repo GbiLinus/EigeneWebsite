@@ -215,6 +215,39 @@ public final class ProfitSession {
 		return copy;
 	}
 
+	/** Until 7.1 the sack line's "Cactus" was taken for the decoration of the same name, and listed besides the real one. */
+	private static final Map<String, String> SAME = Map.of("BUILDER_CACTUS", "CACTUS", "BUILDER_BROWN_MUSHROOM", "BROWN_MUSHROOM", "BUILDER_MELON", "MELON_BLOCK",
+			"BUILDER_APPLE", "APPLE", "HAY_BALE", "HAY_BLOCK");
+
+	/** The key an item is listed under, where it once had another. */
+	static String canonical(String key) {
+		return SAME.getOrDefault(key, key);
+	}
+
+	/**
+	 * Files items anew whose key was made of their name because the item list was not there yet, so that the same item is
+	 * not listed twice.
+	 *
+	 * @param keys gives the key of a name now
+	 */
+	boolean rekey(java.util.function.UnaryOperator<String> keys) {
+		boolean changed = false;
+		for (Map<String, Item> all : List.of(items, costs)) {
+			for (String key : new ArrayList<>(all.keySet())) {
+				Item item = all.get(key);
+				String now = item.id.isEmpty() && !item.name.isEmpty() ? keys.apply(item.name) : canonical(key);
+				if (now.equals(key)) {
+					continue;
+				}
+				all.remove(key);
+				Item there = all.computeIfAbsent(now, k -> new Item(item.name, k));
+				there.count += item.count;
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
 	private static void copyItems(Map<String, Item> from, Map<String, Item> to) {
 		for (Map.Entry<String, Item> entry : from.entrySet()) {
 			Item item = new Item(entry.getValue().name, entry.getValue().id);
@@ -229,7 +262,8 @@ public final class ProfitSession {
 	private static void mergeItems(Map<String, Item> from, Map<String, Item> to) {
 		for (Map.Entry<String, Item> entry : from.entrySet()) {
 			Item more = entry.getValue();
-			Item item = to.computeIfAbsent(entry.getKey(), k -> new Item(more.name, more.id));
+			String key = canonical(entry.getKey());
+			Item item = to.computeIfAbsent(key, k -> new Item(more.name, more.id.equals(entry.getKey()) ? key : more.id));
 			if (!more.market.isEmpty()) {
 				boolean coins = !item.market.equals(MOTES) && !item.market.equals(NONE) && !item.market.isEmpty();
 				if (item.count <= 0 || item.market.isEmpty()) {
@@ -246,13 +280,14 @@ public final class ProfitSession {
 
 	private static void subtractItems(Map<String, Item> from, Map<String, Item> less) {
 		for (Map.Entry<String, Item> entry : less.entrySet()) {
-			Item item = from.get(entry.getKey());
+			String key = from.containsKey(entry.getKey()) ? entry.getKey() : canonical(entry.getKey());
+			Item item = from.get(key);
 			if (item == null) {
 				continue;
 			}
 			long left = item.count - entry.getValue().count;
 			if (left <= 0) {
-				from.remove(entry.getKey());
+				from.remove(key);
 				continue;
 			}
 			if (!item.market.isEmpty() && !entry.getValue().market.isEmpty()) {
