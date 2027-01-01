@@ -61,7 +61,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!System.getProperty("rngdropfx.bench", "").isBlank() || !System.getProperty("rngdropfx.menushots", "").isBlank()
-				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck") || Boolean.getBoolean("rngdropfx.lootcheck")) {
+				|| !System.getProperty("rngdropfx.stutter", "").isBlank() || !System.getProperty("rngdropfx.monkey", "").isBlank() || Boolean.getBoolean("rngdropfx.clipcheck") || Boolean.getBoolean("rngdropfx.lootcheck") || Boolean.getBoolean("rngdropfx.waypointcheck")) {
 			// Measuring or only looking at a page instead of testing; see AnimationBench and MenuShots.
 			return;
 		}

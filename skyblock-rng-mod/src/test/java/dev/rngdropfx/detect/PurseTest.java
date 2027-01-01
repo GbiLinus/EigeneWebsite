@@ -14,4 +14,12 @@ class PurseTest {
 		assertEquals(-1L, AreaDetector.purse(List.of("Bits: 1,200")));
 		assertEquals(-1L, AreaDetector.purse(List.of("Purse: ?")));
 	}
+
+	@Test
+	void thePlaceOfTheSidebar() {
+		assertEquals("Goblin Holdout", AreaDetector.zone(List.of("12/20/26 m12AB", " ⏣ Goblin \uD83C\uDF6DHoldout", "Purse: 5")));
+		assertEquals("Dragon's Nest", AreaDetector.zone(List.of("⏣ Dragon's Nest")));
+		assertEquals("Wizard Tower", AreaDetector.zone(List.of("ф Wizard Tower")));
+		assertEquals("", AreaDetector.zone(List.of("Purse: 5")));
+	}
 }

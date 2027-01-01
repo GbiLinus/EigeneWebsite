@@ -68,6 +68,8 @@ public final class AreaDetector {
 	private static DropCategory area;
 	private static DropCategory slayer;
 	private static String areaText = "";
+	/** The part of the area as the sidebar's "⏣" line names it; empty without one. */
+	private static String zone = "";
 	/** Coins in the purse (or piggy bank) as the sidebar shows them; -1 if it shows none. */
 	private static long purse = -1L;
 	/** Motes in the Rift's purse as the sidebar shows them; -1 outside the Rift. */
@@ -91,6 +93,7 @@ public final class AreaDetector {
 		area = null;
 		slayer = null;
 		areaText = "";
+		zone = "";
 		purse = -1L;
 		motes = -1L;
 		slayerTier = 0;
@@ -124,6 +127,22 @@ public final class AreaDetector {
 		purse = purse(sidebar);
 		motes = amount(sidebar, "motes:");
 		areaText = areaBuilder.toString().trim();
+		zone = zone(sidebar);
+	}
+
+	/** The place in the sidebar's "⏣ Goblin Holdout" line ("ф" in the Rift); empty without one. */
+	static String zone(List<String> sidebar) {
+		for (String line : sidebar) {
+			int mark = Math.max(line.indexOf('⏣'), line.indexOf('ф'));
+			if (mark < 0) {
+				continue;
+			}
+			StringBuilder out = new StringBuilder();
+			// Servers put invisible marks and emoji between the letters to keep the lines apart.
+			line.substring(mark + 1).codePoints().filter(c -> c < 0x2000 && !Character.isISOControl(c)).forEach(out::appendCodePoint);
+			return out.toString().trim();
+		}
+		return "";
 	}
 
 	/** The coins of the sidebar's "Purse:" or "Piggy:" line ("Purse: 12,345,678.5 (+50)"); -1 without one. */
@@ -258,6 +277,11 @@ public final class AreaDetector {
 	/** The boss of the active slayer quest, or {@code null}. */
 	public static DropCategory slayer() {
 		return slayer;
+	}
+
+	/** The part of the area you are in, e.g. "Goblin Holdout"; empty if the sidebar names none. */
+	public static String zone() {
+		return zone;
 	}
 
 	/** The raw "Area:" lines of the tab list, for the debug command. */

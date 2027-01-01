@@ -285,6 +285,16 @@ public final class RngConfig {
 	public boolean nameEverywhere = true;
 	/** Your own name tag above your head when you look at yourself (F5). */
 	public boolean ownNameTag = false;
+	/** The sign of this mod behind the names of players who use it too. */
+	public boolean userTags = true;
+	/** The names of other players with this mod in the looks they gave them. */
+	public boolean userLooks = true;
+	/** Your name and its look go to the list that all players with this mod read. Only ever switched on by the player. */
+	public boolean userShare = false;
+	/** The player was told once about the list. */
+	public boolean userAsked;
+	/** The address of another list; empty for the one of the mod. */
+	public String userServer = "";
 	/** Enchantments at their highest level in item tooltips. */
 	public LookSettings maxLook = new LookSettings(true, "#FFC83D", TextFx.Effect.CHROMA);
 	/** Enchantments one level below their highest. */
@@ -416,6 +426,30 @@ public final class RngConfig {
 	public boolean commandKeys = true;
 	/** Command keys: each a command and the key (with Ctrl, Shift, Alt) that sends it. */
 	public List<CommandKey> commandKeyList = new ArrayList<>();
+	/** Waypoints: shown at all; each route is only there in its own region. */
+	public boolean waypoints = true;
+	/** Waypoints: seen through the ground, or hidden behind it like a block. */
+	public boolean waypointThroughWalls = true;
+	/** Waypoints: lines between the points of a route. */
+	public boolean waypointLines = true;
+	/** Waypoints: a line from the middle of the screen to the next point. */
+	public boolean waypointTracer = true;
+	/** Waypoints: a pillar of light on the next point. */
+	public boolean waypointBeam = true;
+	/** Waypoints: how far away each point is. */
+	public boolean waypointDistance = true;
+	/** Waypoints: a sound when a point of a route is reached. */
+	public boolean waypointSound = true;
+	/** Waypoints: how many points of a route are shown from the next one on; 0 for all. */
+	public int waypointAhead = 5;
+	/** Waypoints: how near you have to come to a point, in blocks. */
+	public float waypointReach = 4.0F;
+	/** Waypoints: the size of the signs. */
+	public float waypointScale = 1.0F;
+	/** Waypoints: a new point goes to the block you look at (LOOK; the one below you if it is out of reach) or to the one below you (FEET). */
+	public String waypointTarget = "LOOK";
+	/** Waypoints: what a recording notes: the blocks you mine (MINED) or your way (WALK). */
+	public String waypointRecord = "MINED";
 	/**
 	 * Keep the settings outside the game folder too, so a new mod version or a new launcher instance starts
 	 * with them (see {@link SharedStore}).
@@ -1019,6 +1053,11 @@ public final class RngConfig {
 		while (commandKeyList.size() > dev.rngdropfx.tools.CommandKeys.MAX) {
 			commandKeyList.remove(commandKeyList.size() - 1);
 		}
+		waypointTarget = "FEET".equals(waypointTarget) ? "FEET" : "LOOK";
+		waypointRecord = "WALK".equals(waypointRecord) ? "WALK" : "MINED";
+		waypointAhead = Math.max(0, Math.min(20, waypointAhead));
+		waypointReach = clamp(waypointReach, 1.5F, 12.0F, 4.0F);
+		waypointScale = clamp(waypointScale, 0.5F, 2.0F, 1.0F);
 		shardMinRarity = shardMinRarityValue().name();
 		hudLayout.values().removeIf(placement -> placement == null);
 		for (HudPlacement placement : hudLayout.values()) {

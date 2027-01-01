@@ -14,13 +14,16 @@ import net.minecraft.network.chat.Style;
 
 /**
  * Your own name in a look of your own (colours, effect and motion, see {@link TextFx}): in the chat, the tab list,
- * tooltips and name tags, with the SkyBlock level and the rank in front of it if you like ("[283] [MVP+] "). Only your
- * own game draws it so; the server sends everyone else your name as before. The rest of each line (hover and click
- * actions included) stays as it was.
+ * tooltips and name tags, with the SkyBlock level and the rank in front of it if you like ("[283] [MVP+] "). The server
+ * sends everyone your name as before; only games with this mod draw it so: yours, and those of other players with the mod
+ * if you share your look (see {@link dev.rngdropfx.users.ModUsers}). The rest of each line (hover and click actions
+ * included) stays as it was.
  */
 public final class NameStyle {
 	/** A rank tag right before the name: "[MVP+] ", "[VIP] ", "[YOUTUBE] ", "[MVP++] ". */
 	private static final Pattern RANK_BEFORE = Pattern.compile("\\[[A-Z]{2,8}\\+{0,2}] $");
+	/** Only what players have: no "[NPC]" and no "[BOSS]". */
+	private static final Pattern PLAYER_RANK_BEFORE = Pattern.compile("\\[(?:(?:VIP|MVP)\\+{0,2}|YOUTUBE|GM|ADMIN)] $");
 	/** The SkyBlock level before rank and name, with an emblem between them or without: "[283] ", "[283] ♲ ". */
 	private static final Pattern LEVEL_BEFORE = Pattern.compile("(\\[\\d{1,3}])(?: [^\\s\\[\\]\\w]{1,3})? $");
 	/** The farthest the two may reach in front of the name. */
@@ -83,9 +86,17 @@ public final class NameStyle {
 	/** The signs to put before or behind the name; the first is none. */
 	public static final List<String> SYMBOLS = List.of("", "✦", "★", "✪", "❤", "⚡", "☠", "⚔", "♛", "❄", "☀", "☾", "✿", "∞", "◆", "✧");
 
-	/** Everything the settings say about the name. */
-	record Looks(TextLook name, TextLook rank, TextLook level, boolean joined, String before, String after) {
-		static Looks of(RngConfig config) {
+	/**
+	 * Everything that makes up the look of a name.
+	 *
+	 * @param rank   the look of the rank tag, null to leave it as it is
+	 * @param level  the look of the level, null to leave it as it is
+	 * @param joined rank and name are one text whose colours run through both
+	 * @param before a sign before the name, or empty
+	 * @param after  a sign behind the name, or empty
+	 */
+	public record Looks(TextLook name, TextLook rank, TextLook level, boolean joined, String before, String after) {
+		public static Looks of(RngConfig config) {
 			TextLook name = config.nameLook.look();
 			Part rank = Part.parse(config.nameRank, Part.NAME);
 			Part level = Part.parse(config.nameLevel, Part.PLAIN);
@@ -104,21 +115,36 @@ public final class NameStyle {
 	/** Your name as the game knows it, or empty. */
 	public static String ownName() {
 		Minecraft minecraft = Minecraft.getInstance();
-		return minecraft.getUser() == null ? "" : minecraft.getUser().getName();
+		return minecraft == null || minecraft.getUser() == null ? "" : minecraft.getUser().getName();
 	}
 
 	/** The line with your name in the chosen look; the same line when the setting is off or the name is not in it. */
 	public static Component style(Component line) {
-		RngConfig config = RngConfig.get();
-		if (!config.nameLook.on || line == null) {
-			return line;
-		}
-		return apply(line, ownName(), Looks.of(config));
+		return style(line, null);
 	}
 
-	/** As {@link #style}, for tooltips and name tags. */
+	/**
+	 * As above, with something behind your name.
+	 *
+	 * @param tail null for nothing
+	 */
+	public static Component style(Component line, Component tail) {
+		RngConfig config = RngConfig.get();
+		if (!config.nameLook.on && tail == null || line == null) {
+			return line;
+		}
+		return apply(line, ownName(), config.nameLook.on ? Looks.of(config) : null, tail);
+	}
+
+	/** As {@link #style}, for tooltips. */
 	public static Component styleElsewhere(Component line) {
 		return RngConfig.get().nameEverywhere ? style(line) : line;
+	}
+
+	/** Whether this is a rank or a level ("[MVP+] ", "[283] ") or the name of a channel ("Party > "), behind which a player's name stands. */
+	public static boolean introduced(String text, int name) {
+		String before = text.substring(Math.max(0, name - BEFORE), name);
+		return before.endsWith("> ") || PLAYER_RANK_BEFORE.matcher(before).find() || LEVEL_BEFORE.matcher(before).find();
 	}
 
 	/** The line as it looks with the chosen look, also while the setting is off; for the preview in the menu. */
@@ -160,6 +186,16 @@ public final class NameStyle {
 
 	/** The line with the name in its looks; every other part keeps its own style. */
 	static Component apply(Component line, String name, Looks looks) {
+		return apply(line, name, looks, null);
+	}
+
+	/**
+	 * As above, with something behind the first place of the name.
+	 *
+	 * @param looks how the name looks; null to leave it as it is
+	 * @param tail  what comes behind the name (and its sign); null for nothing
+	 */
+	public static Component apply(Component line, String name, Looks looks, Component tail) {
 		if (name == null || name.isEmpty()) {
 			return line;
 		}
@@ -170,6 +206,9 @@ public final class NameStyle {
 		List<Place> places = places(plain, name);
 		if (places.isEmpty()) {
 			return line;
+		}
+		if (looks == null) {
+			return tail == null ? line : withSigns(line, places.getFirst(), null, tail);
 		}
 		List<TextFx.Span> spans = new ArrayList<>();
 		for (Place place : places) {
@@ -183,26 +222,33 @@ public final class NameStyle {
 			spans.add(new TextFx.Span(ranked && looks.joined ? place.rank : place.name, place.end, looks.name, 0));
 		}
 		Component styled = TextFx.apply(line, spans);
-		return looks.before.isEmpty() && looks.after.isEmpty() ? styled : withSymbols(styled, places.getFirst(), looks);
+		return looks.before.isEmpty() && looks.after.isEmpty() && tail == null ? styled : withSigns(styled, places.getFirst(), looks, tail);
 	}
 
-	/** The signs beside the first name of the line, in the name's look. */
-	private static Component withSymbols(Component line, Place place, Looks looks) {
+	/** The signs beside the first name of the line, in the name's look, and what comes behind them. */
+	private static Component withSigns(Component line, Place place, Looks looks, Component tail) {
+		String before = looks == null ? "" : looks.before;
+		String after = looks == null ? "" : looks.after;
 		MutableComponent out = Component.empty();
 		int[] at = {0};
 		line.visit((style, text) -> {
 			int start = at[0];
 			int end = start + text.length();
 			int done = 0;
-			if (!looks.before.isEmpty() && place.name >= start && place.name < end) {
+			if (!before.isEmpty() && place.name >= start && place.name < end) {
 				done = place.name - start;
 				piece(out, text.substring(0, done), style);
-				out.append(TextFx.text(looks.before + " ", looks.name, 0));
+				out.append(TextFx.text(before + " ", looks.name, 0));
 			}
-			if (!looks.after.isEmpty() && place.end > start && place.end <= end) {
+			if ((!after.isEmpty() || tail != null) && place.end > start && place.end <= end) {
 				int cut = place.end - start;
 				piece(out, text.substring(done, cut), style);
-				out.append(TextFx.text(" " + looks.after, looks.name, 0));
+				if (!after.isEmpty()) {
+					out.append(TextFx.text(" " + after, looks.name, 0));
+				}
+				if (tail != null) {
+					out.append(tail);
+				}
 				done = cut;
 			}
 			piece(out, text.substring(done), style);

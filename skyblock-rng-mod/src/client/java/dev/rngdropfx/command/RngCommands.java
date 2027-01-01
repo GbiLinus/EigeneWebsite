@@ -97,6 +97,8 @@ public final class RngCommands {
 				.then(literal("chatlog").executes(context -> chatLog(context.getSource())))
 				.then(literal("report").executes(context -> report(context.getSource())))
 				.then(profitCommand())
+				.then(waypointCommand())
+				.then(usersCommand())
 				.then(literal("profile")
 						.executes(context -> profileExport(context.getSource()))
 						.then(literal("import").then(argument("code", StringArgumentType.greedyString())
@@ -198,6 +200,56 @@ public final class RngCommands {
 						.executes(context -> plinko(context.getSource(), StringArgumentType.getString(context, "jackpot"))));
 	}
 
+	/** {@code waypoint [name]} puts a point; the other words go along the route, take a point back, record, or open the page. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> waypointCommand() {
+		dev.rngdropfx.waypoints.WaypointGuide guide = dev.rngdropfx.waypoints.WaypointGuide.INSTANCE;
+		return literal("waypoint")
+				.executes(context -> say(context.getSource(), guide.put(context.getSource().getClient(), "")))
+				.then(literal("add")
+						.executes(context -> say(context.getSource(), guide.put(context.getSource().getClient(), "")))
+						.then(argument("name", StringArgumentType.greedyString())
+								.executes(context -> say(context.getSource(), guide.put(context.getSource().getClient(), StringArgumentType.getString(context, "name"))))))
+				.then(literal("next").executes(context -> say(context.getSource(), guide.step(1))))
+				.then(literal("back").executes(context -> say(context.getSource(), guide.step(-1))))
+				.then(literal("undo").executes(context -> say(context.getSource(), guide.undo())))
+				.then(literal("record").executes(context -> say(context.getSource(), guide.toggleRecording(null))))
+				.then(literal("menu").executes(context -> {
+					RngDropFxClient.openMenuNextTick("waypoints");
+					return 1;
+				}));
+	}
+
+	/** {@code users} opens the page of the players with this mod; the other words share your look, or take and give codes of friends. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> usersCommand() {
+		return literal("users")
+				.executes(context -> {
+					RngDropFxClient.openMenuNextTick("users");
+					return 1;
+				})
+				.then(literal("on").executes(context -> shareLook(context.getSource(), true)))
+				.then(literal("off").executes(context -> shareLook(context.getSource(), false)))
+				.then(literal("code").executes(context -> {
+					net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(dev.rngdropfx.gui.RngMenuScreen.ownUserCode());
+					return say(context.getSource(), tr("rngdropfx.users.friends.copied"));
+				}))
+				.then(literal("add").then(argument("code", StringArgumentType.greedyString())
+						.executes(context -> say(context.getSource(), dev.rngdropfx.gui.RngMenuScreen.takeFriend(StringArgumentType.getString(context, "code"))))));
+	}
+
+	private static int shareLook(FabricClientCommandSource source, boolean on) {
+		RngConfig config = RngConfig.get();
+		config.userShare = on;
+		config.userAsked = true;
+		RngConfig.save();
+		dev.rngdropfx.users.UserSync.INSTANCE.hurry();
+		return say(source, tr(on ? "rngdropfx.users.say.on" : "rngdropfx.users.say.off"));
+	}
+
+	private static int say(FabricClientCommandSource source, Component message) {
+		send(source, message);
+		return 1;
+	}
+
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> cutsceneCommand() {
 		return literal("cutscene")
 				.executes(context -> cutscene(context.getSource(), null))
@@ -230,7 +282,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "profit", "hud", "cursor", "clip", "lootbox", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "waypoint", "users", "hud", "cursor", "clip", "lootbox", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))

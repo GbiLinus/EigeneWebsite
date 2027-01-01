@@ -83,6 +83,7 @@ public final class RngMenuScreen extends Screen {
 		AREAS(Items.GRASS_BLOCK, 0x79D65A),
 		COLLECTION(Items.BOOK, 0xFFC23D),
 		PROFIT(Items.GOLD_INGOT, 0xF5C542),
+		WAYPOINTS(Items.LODESTONE, 0x55C8FF),
 		DISPLAY(Items.GLOW_ITEM_FRAME, 0x4FA8FF),
 		TOOLS(Items.ANVIL, 0x3FD9A0);
 
@@ -171,9 +172,11 @@ public final class RngMenuScreen extends Screen {
 		PROFIT_STATS(Category.PROFIT, Items.SPYGLASS, 0xFF8A3D),
 		PROFIT_AREAS(Category.PROFIT, Items.FILLED_MAP, 0x79D65A),
 		PROFIT_SAVED(Category.PROFIT, Items.WRITABLE_BOOK, 0x6C8CFF),
+		WAYPOINTS(Category.WAYPOINTS, Items.LODESTONE, 0x55C8FF),
 		HUD(Category.DISPLAY, Items.CLOCK, 0x4FA8FF),
 		ENCHANTS(Category.DISPLAY, Items.ENCHANTED_BOOK, 0xB76BFF),
 		NAME(Category.DISPLAY, Items.OAK_SIGN, 0xFF6BD5),
+		USERS(Category.DISPLAY, Items.HEART_OF_THE_SEA, 0x55C8FF),
 		DESIGN(Category.DISPLAY, Items.PAINTING, -1),
 		PLANNER(Category.TOOLS, Items.SMITHING_TABLE, 0xF5C542),
 		FORGE(Category.TOOLS, Items.LAVA_BUCKET, 0xFF7A2E),
@@ -713,6 +716,7 @@ public final class RngMenuScreen extends Screen {
 						toggle("command_keys", () -> c.commandKeys, v -> c.commandKeys = v),
 						new Rows.Note(tr("rngdropfx.menu.command_keys.note")))),
 				new Section(section("command_list"), List.of(commandKeys))));
+		makers.put(Tab.WAYPOINTS, () -> waypointPage(c));
 		makers.put(Tab.PERFORMANCE, () -> performancePage());
 		makers.put(Tab.PROFILES, () -> profilePage());
 
@@ -1016,6 +1020,7 @@ public final class RngMenuScreen extends Screen {
 		makers.put(Tab.HOME, () -> homePage(c));
 		makers.put(Tab.ENCHANTS, () -> enchantsPage(c));
 		makers.put(Tab.NAME, () -> namePage(c));
+		makers.put(Tab.USERS, () -> usersPage(c));
 		makers.put(Tab.DESIGN, () -> List.of(
 				new Section(section("accent"), List.of(new Rows.Swatches(section("accent")))),
 				new Section(section("custom"), List.of(
@@ -1225,6 +1230,58 @@ public final class RngMenuScreen extends Screen {
 						toggle("name_everywhere", () -> c.nameEverywhere, v -> c.nameEverywhere = v),
 						toggle("own_name_tag", () -> c.ownNameTag, v -> c.ownNameTag = v),
 						new Rows.Note(tr("rngdropfx.name_style.note")))));
+	}
+
+	/** The players with this mod: whether they see you, whether you see them, and friends by code. */
+	private List<Section> usersPage(RngConfig c) {
+		return List.of(
+				new Section(section("users_now"), List.of(
+						new Rows.StatusList(section("users_now"), RngMenuScreen::usersStatus))),
+				new Section(section("users_you"), List.of(
+						toggle("user_share", () -> c.userShare, v -> {
+							c.userShare = v;
+							c.userAsked = true;
+							dev.rngdropfx.users.UserSync.INSTANCE.hurry();
+						}),
+						new Rows.Note(tr("rngdropfx.users.privacy")))),
+				new Section(section("users_others"), List.of(
+						toggle("user_tags", () -> c.userTags, v -> c.userTags = v),
+						toggle("user_looks", () -> c.userLooks, v -> c.userLooks = v))),
+				new Section(section("users_friends"), List.of(new FriendsBoard(section("users_friends")))));
+	}
+
+	private static List<Status> usersStatus() {
+		dev.rngdropfx.users.UserSync sync = dev.rngdropfx.users.UserSync.INSTANCE;
+		RngConfig config = RngConfig.get();
+		List<Status> lines = new ArrayList<>();
+		switch (sync.state()) {
+			case NONE -> lines.add(new Status(Theme.TEXT_FAINT, tr(config.internetAccess ? "rngdropfx.users.state.none" : "rngdropfx.users.state.offline")));
+			case WAITING -> lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.users.state.waiting")));
+			case FAILED -> lines.add(new Status(Theme.WARNING, tr("rngdropfx.users.state.failed", dev.rngdropfx.users.ModUsers.listed())));
+			case GOOD -> lines.add(new Status(Theme.SUCCESS, tr("rngdropfx.users.state.good", dev.rngdropfx.users.ModUsers.listed())));
+		}
+		if (sync.state() != dev.rngdropfx.users.UserSync.State.NONE) {
+			if (sync.published()) {
+				lines.add(config.userShare ? new Status(Theme.SUCCESS, tr("rngdropfx.users.you.seen")) : new Status(Theme.TEXT_FAINT, tr("rngdropfx.users.you.leaving")));
+			} else if (!config.userShare) {
+				lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.users.you.hidden")));
+			} else if (sync.problem().isEmpty()) {
+				lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.users.you.sending")));
+			} else {
+				lines.add(new Status(Theme.WARNING, tr("rngdropfx.users.you." + sync.problem())));
+			}
+		}
+		return lines;
+	}
+
+	/** For the chat command: a friend's code. */
+	public static Component takeFriend(String code) {
+		return FriendsBoard.take(code);
+	}
+
+	/** For the chat command: the player's own code. */
+	public static String ownUserCode() {
+		return FriendsBoard.ownCode();
 	}
 
 	private static List<Float> crashSteps() {
@@ -1516,6 +1573,70 @@ public final class RngMenuScreen extends Screen {
 						toggle("bazaar_sacks", () -> c.bazaarConfirmSacks, v -> c.bazaarConfirmSacks = v),
 						toggle("bazaar_inventory", () -> c.bazaarConfirmInventory, v -> c.bazaarConfirmInventory = v))),
 				new Section(section("checklists"), List.of(checklists)));
+	}
+
+	private final WaypointBoard waypoints = new WaypointBoard(section("waypoint_list"));
+
+	/** Waypoints: the routes, each for its own region, then how points are made and how they look. */
+	private List<Section> waypointPage(RngConfig c) {
+		java.util.function.DoubleFunction<String> blocks = v -> tr("rngdropfx.waypoints.blocks", String.format(Locale.ROOT, "%.1f", v));
+		String key = RngDropFxClient.waypointKeyName();
+		return List.of(
+				new Section(section("waypoint_now"), List.of(
+						toggle("waypoints", () -> c.waypoints, v -> c.waypoints = v),
+						new Rows.StatusList(section("waypoint_now"), RngMenuScreen::waypointStatus))),
+				new Section(section("waypoint_list"), List.of(waypoints)),
+				new Section(section("waypoint_new"), List.of(
+						new Rows.Note(key.isEmpty() ? tr("rngdropfx.menu.waypoints.no_key") : tr("rngdropfx.menu.waypoints.key", key)),
+						choice("waypoint_target", List.of("LOOK", "FEET"), () -> c.waypointTarget, v -> c.waypointTarget = v),
+						choice("waypoint_record", List.of("MINED", "WALK"), () -> c.waypointRecord, v -> c.waypointRecord = v),
+						slider("waypoint_reach", 1.5, 12.0, 0.5, () -> c.waypointReach, v -> c.waypointReach = (float) v, blocks),
+						toggle("waypoint_sound", () -> c.waypointSound, v -> c.waypointSound = v))),
+				new Section(section("waypoint_look"), List.of(
+						slider("waypoint_ahead", 0, 20, 1, () -> c.waypointAhead, v -> c.waypointAhead = (int) Math.round(v),
+								v -> v < 0.5 ? tr("rngdropfx.waypoints.all_points") : String.valueOf((int) Math.round(v))),
+						toggle("waypoint_lines", () -> c.waypointLines, v -> c.waypointLines = v),
+						toggle("waypoint_tracer", () -> c.waypointTracer, v -> c.waypointTracer = v),
+						toggle("waypoint_beam", () -> c.waypointBeam, v -> c.waypointBeam = v),
+						toggle("waypoint_distance", () -> c.waypointDistance, v -> c.waypointDistance = v),
+						toggle("waypoint_through", () -> c.waypointThroughWalls, v -> c.waypointThroughWalls = v),
+						slider("waypoint_scale", 0.5, 2.0, 0.05, () -> c.waypointScale, v -> c.waypointScale = (float) v, v -> String.format(Locale.ROOT, "%.2f×", v)))));
+	}
+
+	/** One of a few values, each with a name and a line of its own. */
+	private static Rows.Choice<String> choice(String key, List<String> values, java.util.function.Supplier<String> getter, Consumer<String> setter) {
+		java.util.function.Function<String, String> name = v -> "rngdropfx.menu.option." + key + "." + v.toLowerCase(Locale.ROOT);
+		return new Rows.Choice<>(tr("rngdropfx.menu.option." + key), tr("rngdropfx.menu.option." + key + ".tip"), values, getter, setter,
+				v -> tr(name.apply(v)), v -> Theme.TEXT).withDetails(v -> tr(name.apply(v) + ".tip"));
+	}
+
+	private static List<Status> waypointStatus() {
+		dev.rngdropfx.waypoints.WaypointGuide guide = dev.rngdropfx.waypoints.WaypointGuide.INSTANCE;
+		if (guide.region().isEmpty()) {
+			return List.of(new Status(Theme.TEXT_FAINT, tr("rngdropfx.waypoints.nowhere")));
+		}
+		List<Status> lines = new ArrayList<>();
+		String place = dev.rngdropfx.waypoints.Regions.name(guide.region());
+		lines.add(new Status(dev.rngdropfx.waypoints.Regions.color(guide.region()),
+				tr("rngdropfx.waypoints.you_are_in", guide.zone().isEmpty() ? place : place + " · " + guide.zone())));
+		for (dev.rngdropfx.waypoints.Route route : guide.here()) {
+			if (route == guide.recording()) {
+				lines.add(new Status(Theme.DANGER, tr("rngdropfx.waypoints.now_recording", route.name, route.points.size())));
+			} else if (route.numbered && !route.points.isEmpty()) {
+				lines.add(new Status(route.color, tr("rngdropfx.waypoints.now_next", route.name, guide.next(route) + 1, route.points.size())));
+			} else {
+				lines.add(new Status(route.color, tr("rngdropfx.waypoints.now_places", route.name, route.points.size())));
+			}
+		}
+		if (lines.size() == 1) {
+			lines.add(new Status(Theme.TEXT_FAINT, tr("rngdropfx.waypoints.nothing_here")));
+		}
+		return lines;
+	}
+
+	/** Takes in a route as the button does with the clipboard; for the automated client test. */
+	public void importRoute(String text) {
+		waypoints.take(text);
 	}
 
 	private final ForgePanel.Board forgeBoard = new ForgePanel.Board(section("forge_profit"));
@@ -2745,7 +2866,7 @@ public final class RngMenuScreen extends Screen {
 	}
 
 	/** A small triangle that turns from pointing right to pointing down as its group unfolds. */
-	private static void foldArrow(GuiGraphicsExtractor graphics, int x, int y, float open, int argb) {
+	static void foldArrow(GuiGraphicsExtractor graphics, int x, int y, float open, int argb) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x + 3.0F, y + 3.0F);
 		graphics.pose().rotate((float) Math.PI / 2.0F * open);

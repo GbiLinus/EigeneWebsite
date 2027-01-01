@@ -1,17 +1,12 @@
 package dev.rngdropfx.config;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.zip.DataFormatException;
-import java.util.zip.Deflater;
-import java.util.zip.Inflater;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -28,15 +23,16 @@ import net.fabricmc.loader.api.FabricLoader;
  * JSON, compressed and written in URL-safe Base64 behind {@value #PREFIX}. Importing a code starts from
  * the defaults and takes over what the code says. Settings that belong to this computer stay as they are
  * and are never in a code: screen and microphone recording, the chat log, internet access, the ffmpeg path,
- * the player's own chat patterns, command keys, how far their Forge is, what they plan to forge and whether settings are shared between instances. So a code
- * from someone else can never switch on recording or put a command on a key.
+ * the player's own chat patterns, command keys, how far their Forge is, what they plan to forge, whether their name goes to
+ * the list of players with this mod, and whether settings are shared between instances. So a code from someone else can
+ * never switch on recording, publish a name or put a command on a key.
  */
 public final class SettingsCode {
 	public static final String PREFIX = "RNGFX1-";
 	/** Settings that stay on this computer. */
 	static final Set<String> LOCAL = Set.of("clips", "clipMic", "clipMicDevice", "ffmpegPath", "internetAccess", "chatLog", "customTriggers",
 			"commandKeys", "commandKeyList", "sharedSettings", "savedAt", "forgeHotm", "forgeQuick", "forgePlan", "forgePlanStart", "forgePlanCount",
-			"forgePlanHave", "shardsLookupOnly", "tikiFilm", "albumTestsCleaned", "filmFault");
+			"forgePlanHave", "userShare", "userAsked", "userServer", "shardsLookupOnly", "tikiFilm", "albumTestsCleaned", "filmFault");
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 	private static final int MAX_JSON = 256 * 1024;
 	private static final String BACKUP_FILE = "rngdropfx-before-import.json";
@@ -80,17 +76,7 @@ public final class SettingsCode {
 				changed.add(entry.getKey(), entry.getValue());
 			}
 		}
-		byte[] json = changed.toString().getBytes(StandardCharsets.UTF_8);
-		Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION);
-		deflater.setInput(json);
-		deflater.finish();
-		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		byte[] buffer = new byte[4096];
-		while (!deflater.finished()) {
-			out.write(buffer, 0, deflater.deflate(buffer));
-		}
-		deflater.end();
-		return PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(out.toByteArray());
+		return PREFIX + Packed.pack(changed.toString());
 	}
 
 	/** Reads a code; spaces and line breaks in it are ignored. */
@@ -102,26 +88,12 @@ public final class SettingsCode {
 		if (!text.startsWith(PREFIX)) {
 			return new Decoded(null, "rngdropfx.profile.error.prefix");
 		}
+		String unpacked = Packed.unpack(text.substring(PREFIX.length()), MAX_JSON);
+		if (unpacked == null) {
+			return new Decoded(null, "rngdropfx.profile.error.broken");
+		}
 		try {
-			byte[] packed = Base64.getUrlDecoder().decode(text.substring(PREFIX.length()));
-			Inflater inflater = new Inflater();
-			inflater.setInput(packed);
-			ByteArrayOutputStream out = new ByteArrayOutputStream();
-			byte[] buffer = new byte[4096];
-			while (!inflater.finished()) {
-				int read = inflater.inflate(buffer);
-				if (read == 0 && (inflater.needsInput() || inflater.needsDictionary())) {
-					inflater.end();
-					return new Decoded(null, "rngdropfx.profile.error.broken");
-				}
-				out.write(buffer, 0, read);
-				if (out.size() > MAX_JSON) {
-					inflater.end();
-					return new Decoded(null, "rngdropfx.profile.error.broken");
-				}
-			}
-			inflater.end();
-			JsonElement json = JsonParser.parseString(out.toString(StandardCharsets.UTF_8));
+			JsonElement json = JsonParser.parseString(unpacked);
 			if (!json.isJsonObject()) {
 				return new Decoded(null, "rngdropfx.profile.error.broken");
 			}
@@ -130,7 +102,7 @@ public final class SettingsCode {
 				return new Decoded(null, "rngdropfx.profile.error.broken");
 			}
 			return new Decoded(settings, null);
-		} catch (IllegalArgumentException | DataFormatException | JsonParseException | IllegalStateException e) {
+		} catch (IllegalArgumentException | JsonParseException | IllegalStateException e) {
 			return new Decoded(null, "rngdropfx.profile.error.broken");
 		}
 	}

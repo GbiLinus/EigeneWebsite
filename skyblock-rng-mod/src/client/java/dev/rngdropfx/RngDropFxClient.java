@@ -36,6 +36,9 @@ public final class RngDropFxClient implements ClientModInitializer {
 	private static final long ALBUM_COUNTED_TESTS_UNTIL = 1_797_784_446_000L;
 	private static KeyMapping hudEditorKey;
 	private static KeyMapping hudToggleKey;
+	private static KeyMapping waypointKey;
+	private static KeyMapping waypointNextKey;
+	private static KeyMapping waypointToggleKey;
 	private static KeyMapping fullscreenKey;
 	private static String openMenuTab;
 	private static KeyMapping skipKey;
@@ -87,8 +90,8 @@ public final class RngDropFxClient implements ClientModInitializer {
 			dev.rngdropfx.perf.ModProfiler.end(dev.rngdropfx.perf.ModProfiler.Part.CHAT, measured);
 			return true;
 		});
-		// Your own name in its colours; only the chat shown to you changes.
-		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message : dev.rngdropfx.chat.NameStyle.style(message));
+		// Your own name in its colours, and the players who use the mod too; only the chat shown to you changes.
+		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message : dev.rngdropfx.users.ModUsers.chat(message));
 
 		// For the profit trackers: what you fight, and items you take out of the sacks by command, which are no profit.
 		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
@@ -125,6 +128,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 		dev.rngdropfx.hud.HudLayout.install();
 		dev.rngdropfx.hud.SidebarHud.install();
 		dev.rngdropfx.tools.MaxEnchants.install();
+		dev.rngdropfx.waypoints.WaypointRenderer.install();
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> lines.replaceAll(dev.rngdropfx.chat.NameStyle::styleElsewhere));
 
 		// Skips the running animation; a MovieMode film fades out quickly. Can be changed under Controls.
@@ -142,6 +146,10 @@ public final class RngDropFxClient implements ClientModInitializer {
 		hudToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.hud_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
 		// Films on the whole screen or in a small window; works while one plays.
 		fullscreenKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.fullscreen", GLFW.GLFW_KEY_F9, category));
+		// Waypoints: a new point, the next point of the route, all of them on or off; not bound until the player picks keys.
+		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.waypoint", GLFW.GLFW_KEY_UNKNOWN, category));
+		waypointNextKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.waypoint_next", GLFW.GLFW_KEY_UNKNOWN, category));
+		waypointToggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.rngdropfx.waypoint_toggle", GLFW.GLFW_KEY_UNKNOWN, category));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "don_expresso"),
 				dev.rngdropfx.perf.ModProfiler.measured(dev.rngdropfx.perf.ModProfiler.Part.DON, dev.rngdropfx.tools.DonExpresso.INSTANCE::render));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "forge"),
@@ -173,6 +181,7 @@ public final class RngDropFxClient implements ClientModInitializer {
 			SummoningEyes.INSTANCE.reset();
 			dev.rngdropfx.tools.DonExpresso.INSTANCE.reset();
 			dev.rngdropfx.hud.NetStats.reset();
+			dev.rngdropfx.waypoints.WaypointGuide.INSTANCE.reset();
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> dev.rngdropfx.hud.NetStats.reset());
 
@@ -261,6 +270,11 @@ public final class RngDropFxClient implements ClientModInitializer {
 		return hudToggleKey.getTranslatedKeyMessage().getString();
 	}
 
+	/** Name of the key that puts a waypoint; empty if it is not bound. */
+	public static String waypointKeyName() {
+		return waypointKey == null || waypointKey.isUnbound() ? "" : waypointKey.getTranslatedKeyMessage().getString();
+	}
+
 	/** Name of the key that changes the size of the films; empty if it is not bound. */
 	public static String fullscreenKeyName() {
 		return fullscreenKey == null || fullscreenKey.isUnbound() ? "" : fullscreenKey.getTranslatedKeyMessage().getString();
@@ -323,6 +337,10 @@ public final class RngDropFxClient implements ClientModInitializer {
 		Guard.run("Don Expresso", () -> dev.rngdropfx.tools.DonExpresso.INSTANCE.tick(minecraft));
 		Guard.run("Forge", () -> dev.rngdropfx.forge.ForgeState.tick(minecraft));
 		Guard.run("Forge reminder", () -> dev.rngdropfx.forge.ForgeReminder.INSTANCE.tick(minecraft));
+		Guard.run("waypoints", () -> dev.rngdropfx.waypoints.WaypointGuide.INSTANCE.tick(minecraft));
+		if (minecraft.player != null && minecraft.player.tickCount % 20 == 0) {
+			Guard.run("players with the mod", () -> dev.rngdropfx.users.UserSync.INSTANCE.tick(minecraft));
+		}
 		Guard.run("command keys", () -> dev.rngdropfx.tools.CommandKeys.tick(minecraft));
 		Guard.run("item plans", () -> dev.rngdropfx.tools.ItemPlans.tick(minecraft));
 		Guard.run("clips", () -> dev.rngdropfx.clips.ClipRecorder.INSTANCE.tick(minecraft));
@@ -366,6 +384,19 @@ public final class RngDropFxClient implements ClientModInitializer {
 			boolean big = dev.rngdropfx.fx.AnimationManager.INSTANCE.toggleFullscreen();
 			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
 					big ? "rngdropfx.hud.films_big" : "rngdropfx.hud.films_small"), false);
+		}
+		while (waypointKey != null && waypointKey.consumeClick()) {
+			minecraft.gui.hud.setOverlayMessage(dev.rngdropfx.waypoints.WaypointGuide.INSTANCE.put(minecraft, ""), false);
+		}
+		while (waypointNextKey != null && waypointNextKey.consumeClick()) {
+			minecraft.gui.hud.setOverlayMessage(dev.rngdropfx.waypoints.WaypointGuide.INSTANCE.step(1), false);
+		}
+		while (waypointToggleKey != null && waypointToggleKey.consumeClick()) {
+			RngConfig config = RngConfig.get();
+			config.waypoints = !config.waypoints;
+			RngConfig.save();
+			minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
+					config.waypoints ? "rngdropfx.waypoints.say.on" : "rngdropfx.waypoints.say.off"), false);
 		}
 		while (donKey != null && donKey.consumeClick()) {
 			if (minecraft.player != null) {
