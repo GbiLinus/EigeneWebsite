@@ -59,10 +59,10 @@ final class InfernoAnimation implements HudAnimation {
 
 	// ----- The arena, in blocks; the same numbers as in blender/inferno.py -----
 
-	private static final float RING = 6.8F;
-	private static final float BOWL_RADIUS = 10.6F;
-	private static final float BOWL_Y = 3.35F;
-	private static final int BOWLS = 6;
+	/** The blocks that burn: on their pillars around the altar, and the ring in its floor; from the far ones to the near ones. */
+	private static final float[][] BOWLS = {{4, -10}, {-4, -10}, {10, -4}, {-10, -4}, {10, 4}, {-10, 4}};
+	private static final float BOWL_Y = 3.0F;
+	private static final float[][] RING = ring();
 
 	private final DropEvent event;
 	private final int dropNumber;
@@ -255,6 +255,20 @@ final class InfernoAnimation implements HudAnimation {
 
 	// ----- What happens when -----
 
+	/** The blocks of the burning ring: a circle as it is drawn in blocks. */
+	private static float[][] ring() {
+		java.util.List<float[]> cells = new java.util.ArrayList<>();
+		for (int z = -4; z <= 4; z++) {
+			for (int x = -4; x <= 4; x++) {
+				double far = Math.sqrt(x * x + z * z);
+				if (far > 2.75 && far < 3.25) {
+					cells.add(new float[] {x * 2.0F, z * 2.0F});
+				}
+			}
+		}
+		return cells.toArray(float[][]::new);
+	}
+
 	/** Seconds since a moment; negative before it. */
 	private static float since(float t, double moment) {
 		return (float) (t - moment);
@@ -410,13 +424,15 @@ final class InfernoAnimation implements HudAnimation {
 			look.flareWarm = 1.0F;
 			if (arena) {
 				float gone = clock.sinceReveal(t);
-				look.blur = 0.60F * FilmRig.smooth((gone - 0.15F) / 0.5F);
+				// The arena steps back by getting darker. Out of focus its pixels would only look washed out.
+				float back = FilmRig.smooth((gone - 0.15F) / 0.5F);
+				look.blur = 0.16F * back;
 				look.shaftX = frame.screenX(W / 2.0F);
 				look.shaftY = frame.screenY(prize.y());
 				look.shaftClear = 0.0F;
 				look.shafts = rays ? 0.55F * FxMath.clamp01((gone - 0.1F) / 0.3F) * clock.revealVisibility(t) : 0.0F;
 				look.flare = 0.30F;
-				look.exposure = flash ? 1.5F * (1.0F - FxMath.clamp01((gone - 0.08F) / 0.24F)) : 0.0F;
+				look.exposure = (flash ? 1.5F * (1.0F - FxMath.clamp01((gone - 0.08F) / 0.24F)) : 0.0F) - 0.45F * back;
 				return look;
 			}
 			if (set == 0) {
@@ -502,27 +518,21 @@ final class InfernoAnimation implements HudAnimation {
 		private void fires(GuiGraphicsExtractor graphics, boolean back) {
 			float high = Math.min(1.35F, fire);
 			if (back) {
-				for (int i = 0; i < BOWLS; i++) {
-					double a = Math.PI * 2.0 * (i + 1.5) / 8.0;
-					flame(graphics, BOWL_RADIUS * (float) Math.sin(a), BOWL_Y, BOWL_RADIUS * (float) Math.cos(a), 1.30F, high, i, 0xFFFFFF);
+				for (int i = 0; i < BOWLS.length; i++) {
+					flame(graphics, BOWLS[i][0], BOWL_Y, BOWLS[i][1], 1.25F, high, i, 0xFFFFFF);
 				}
 			}
 			if (level < 4 || t < InfernoStory.SLAP) {
 				return;
 			}
-			int count = 30;
 			// It burns down to a red glow before the name of the drop is written over it.
 			float sunk = FilmRig.smooth((clock.sinceReveal(t) - 0.25F) / 0.6F);
 			float up = FilmRig.smooth(since(t, level == 5 ? InfernoStory.SLAP : InfernoStory.BURST) / 0.25F) * (1.0F - 0.5F * sunk);
 			int color = FxMath.mix(0xFFFFFF, 0xFF7038, sunk);
-			for (int i = 0; i < count; i++) {
-				// From the far side to the near one, left and right in turn.
-				double a = Math.PI * ((i / 2 + 0.5) / (count / 2.0)) * (i % 2 == 0 ? 1.0 : -1.0) + camera.yaw + Math.PI;
-				float x = RING * (float) Math.sin(a);
-				float z = RING * (float) Math.cos(a);
-				if (camera.depth(x, 0.0F, z) < 0.0F == back) {
+			for (int i = 0; i < RING.length; i++) {
+				if (camera.depth(RING[i][0], 0.0F, RING[i][1]) < 0.0F == back) {
 					float tall = (level == 5 ? 1.15F : 0.60F) * up * (0.75F + 0.35F * Shapes.hash(i + 40)) * (0.8F + 0.3F * FilmRig.noise(t * 2.2F, 300 + i));
-					flame(graphics, x, 0.0F, z, 1.0F, tall * Math.min(1.1F, fire), i + 9, color);
+					flame(graphics, RING[i][0], 0.0F, RING[i][1], 1.0F, tall * Math.min(1.1F, fire), i + 9, color);
 				}
 			}
 		}
@@ -738,7 +748,13 @@ final class InfernoAnimation implements HudAnimation {
 
 		private void word(GuiGraphicsExtractor graphics, String text, float middle, float top, float scale, int color, float seen) {
 			float width = DropAnimation.textWidth(font, text, true);
-			DropAnimation.drawChars(graphics, font, text, middle - width * scale / 2.0F, top, scale, true, seen, 0.0F, t, (i, center) -> color);
+			letters(graphics, text, middle - width * scale / 2.0F, top, scale, color, seen);
+		}
+
+		/** Text over a shadow as dark and warm as the arena: the one Minecraft gives to golden letters is olive. */
+		private void letters(GuiGraphicsExtractor graphics, String text, float x, float y, float scale, int color, float seen) {
+			DropAnimation.drawChars(graphics, font, text, x + scale, y + scale, scale, true, seen * seen, 0.0F, t, (i, center) -> 0x34100C, false);
+			DropAnimation.drawChars(graphics, font, text, x, y, scale, true, seen, 0.0F, t, (i, center) -> color, false);
 		}
 
 		/** A word slammed over the picture; red and blue slip apart as it hits, then they fall into place. */
@@ -758,7 +774,7 @@ final class InfernoAnimation implements HudAnimation {
 				DropAnimation.drawChars(graphics, font, text, x - slip, y, pop, true, 0.55F * seen, 0.0F, t, (i, center) -> 0xFF2A3C, false);
 				DropAnimation.drawChars(graphics, font, text, x + slip, y, pop, true, 0.55F * seen, 0.0F, t, (i, center) -> 0x5A6CFF, false);
 			}
-			DropAnimation.drawChars(graphics, font, text, x, y, pop, true, seen, 0.0F, t, (i, center) -> FxMath.mix(0xFFFFFF, color, FxMath.clamp01(since * 5.0F)));
+			letters(graphics, text, x, y, pop, FxMath.mix(0xFFFFFF, color, FxMath.clamp01(since * 5.0F)), seen);
 		}
 	}
 }

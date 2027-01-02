@@ -1,6 +1,6 @@
-"""The set of the Inferno film: an altar of obsidian in a lake of lava, cliffs of basalt around it, three falls of lava and
-the gate of a fortress. Unlike the dice, which the game draws in big pixels, everything here is as fine as it gets: stone
-and lava come out of noise, not out of pixel textures.
+"""The set of the Inferno film: an altar of obsidian in a lake of lava, cliffs of basalt around it, six falls of lava and
+the gate of a fortress. It is built like one builds in Minecraft: out of blocks that are as big as a die, with pixel
+textures drawn for this film. Light, air and lens are those of a cinema film.
 
 Every camera sees the set twice: by the light of the lava, and only what its own fires light, white, so the game can let
 them flare up in any colour.
@@ -11,15 +11,12 @@ import sys
 
 from blocks import *
 
-# The film's own measures, see InfernoStory: the top of the altar is at 0, the edge of a die is 2 long.
-TOP_RADIUS = 9.0
-RING = (6.55, 7.05)
-LAKE = -4.2
-# The fire bowls around the altar: how far out, how high.
-BOWL_RADIUS = 10.6
-BOWL_Y = 3.3
-# None stands before the camera.
-BOWLS = [TAU * (i + 0.5) / 8 for i in range(1, 7)]
+# The film's own measures, see InfernoStory: the top of the altar is at 0, and a block is as big as a die.
+BLOCK = 2.0
+LAKE = -4.25
+# The blocks that burn on their pillars, and how high their top is. None stands before the camera.
+BOWLS = ((5, 2), (5, -2), (2, -5), (-2, -5), (-5, -2), (-5, 2))
+BOWL_Y = 3.0
 
 SHOTS = {
     # Low over the altar, towards the gate.
@@ -37,11 +34,9 @@ for _name in NAMES:
 
 LAMPS = []
 FIRES = []
-# How bright what glows is.
-LAVA, FALL, WINDOW = 2.7, 3.2, 3.0
 
 
-# ----- Materials out of noise -----
+# ----- Nodes -----
 
 def nodes(mat):
     tree = mat.node_tree
@@ -77,304 +72,368 @@ def ramp(new, link, source, stops):
     return node
 
 
-def stone(name, dark, mid, bright, rough=(0.35, 0.8), scale=1.0, relief=0.5, chips=0.5, spec=0.5, edge=0.06, veins=None):
-    """Broken rock: big blotches, fine grain, chips and worn edges. Veins: a colour for thin cracks that glow."""
-    mat = material(name, Specular_IOR_Level=spec)
-    new, link, shader = nodes(mat)
-    where = new("ShaderNodeNewGeometry").outputs["Position"]
-    big = texture(new, link, "ShaderNodeTexNoise", 0.55 * scale, where, Detail=6.0, Roughness=0.62, Distortion=0.6)
-    fine = texture(new, link, "ShaderNodeTexNoise", 7.0 * scale, where, Detail=8.0, Roughness=0.7)
-    broken = texture(new, link, "ShaderNodeTexVoronoi", 1.7 * scale, where, feature="DISTANCE_TO_EDGE")
-    both = new("ShaderNodeMath")
-    both.operation = "MULTIPLY_ADD"
-    link(fine.outputs[0], both.inputs[0])
-    put(both.inputs[1], 0.45)
-    link(big.outputs[0], both.inputs[2])
-    tone = ramp(new, link, both.outputs[0], ((0.46, dark), (0.70, mid), (0.98, bright)))
-    vary = new("ShaderNodeHueSaturation")
-    shade = new("ShaderNodeAttribute")
-    shade.attribute_name = "shade"
-    link(shade.outputs["Fac"], vary.inputs["Value"])
-    link(tone.outputs[0], vary.inputs["Color"])
-    link(vary.outputs[0], shader.inputs["Base Color"])
-    wet = new("ShaderNodeMapRange")
-    link(fine.outputs[0], wet.inputs[0])
-    put(wet.inputs[1], 0.3)
-    put(wet.inputs[2], 0.7)
-    put(wet.inputs[3], rough[0])
-    put(wet.inputs[4], rough[1])
-    link(wet.outputs[0], shader.inputs["Roughness"])
-    gap = new("ShaderNodeMapRange")
-    link(broken.outputs[0], gap.inputs[0])
-    put(gap.inputs[2], 0.07)
-    height = new("ShaderNodeMath")
-    height.operation = "MULTIPLY_ADD"
-    link(gap.outputs[0], height.inputs[0])
-    put(height.inputs[1], chips)
-    link(both.outputs[0], height.inputs[2])
-    bump = new("ShaderNodeBump")
-    put(bump.inputs["Strength"], relief)
-    put(bump.inputs["Distance"], 0.10)
-    link(height.outputs[0], bump.inputs["Height"])
-    if edge:
-        bevel = new("ShaderNodeBevel")
-        bevel.samples = 4
-        put(bevel.inputs["Radius"], edge)
-        link(bevel.outputs[0], bump.inputs["Normal"])
-    link(bump.outputs[0], shader.inputs["Normal"])
-    if veins:
-        crack = ramp(new, link, broken.outputs[0], ((0.0, (1, 1, 1)), (0.035, (0, 0, 0))))
-        where_ = ramp(new, link, big.outputs[0], ((0.60, (0, 0, 0)), (0.72, (1, 1, 1))))
-        glow = new("ShaderNodeMath")
-        glow.operation = "MULTIPLY"
-        link(crack.outputs[0], glow.inputs[0])
-        link(where_.outputs[0], glow.inputs[1])
-        strong = new("ShaderNodeMath")
-        strong.operation = "MULTIPLY"
-        link(glow.outputs[0], strong.inputs[0])
-        put(strong.inputs[1], veins[1])
-        put(shader.inputs["Emission Color"], (*veins[0], 1))
-        link(strong.outputs[0], shader.inputs["Emission Strength"])
+# ----- Materials: pixel textures for the blocks, noise in pixel steps for the lava -----
+
+def tile(seed, dark, mid, bright, rim=0.6, streaks=0):
+    """A polished block: a lit edge at the top and on the left, a dark one below and on the right."""
+    rng = RNG(seed)
+    v = noise(rng, weights=(0.30, 0.40, 0.40)) * 0.70
+    for _ in range(streaks):
+        # Obsidian: short light streaks across the grain.
+        x, y, n = int(rng.integers(0, 16)), int(rng.integers(0, 16)), int(rng.integers(2, 5))
+        for k in range(n):
+            v[(y - k) % 16, (x + k) % 16] += 0.8
+    v[1:15, 1] += rim * 0.35
+    v[1, 1:15] += rim * 0.35
+    v[0, :] = np.maximum(v[0, :], 0) * 0.4 + rim
+    v[:, 0] = np.maximum(v[:, 0], 0) * 0.4 + rim
+    v[15, :] = -1.0
+    v[:, 15] = -1.0
+    v[0, 15] = v[15, 0] = 0.0
+    return tinted(v, dark, mid, bright)
+
+
+def small_bricks(seed, dark, mid, bright, cracks=0):
+    """Four courses of bricks on a block."""
+    rng = RNG(seed)
+    v = noise(rng) * 0.35
+    for row in range(4):
+        y = row * 4
+        for x0 in ((0, 8) if row % 2 == 0 else (4, 12)):
+            cols = (x0 + np.arange(8)) % 16
+            v[y:y + 3, cols] += rng.uniform(-0.3, 0.3)
+            v[y, cols] += 0.45
+            v[y:y + 4, cols[7]] = -1.0
+        v[y + 3] = -1.0
+    for _ in range(cracks):
+        x, y = int(rng.integers(1, 15)), int(rng.integers(0, 8))
+        for _ in range(int(rng.integers(4, 9))):
+            v[y % 16, x % 16] = -1.0
+            x += int(rng.integers(-1, 2))
+            y += 1
+    return tinted(v, dark, mid, bright)
+
+
+def column(seed, dark, mid, bright):
+    """The side of basalt: ribs from top to bottom."""
+    rng = RNG(seed)
+    v = np.repeat(np.repeat(rng.uniform(-0.7, 0.6, 8), 2)[None], 16, 0).astype(np.float32)
+    v += np.repeat(rng.uniform(-0.25, 0.25, 16)[None], 16, 0)
+    for _ in range(8):
+        x, y, n = rng.integers(0, 16), rng.integers(0, 16), rng.integers(2, 7)
+        v[(y + np.arange(n)) % 16, x] = rng.choice([-1.0, 0.8])
+    return tinted(v + noise(rng) * 0.25, dark, mid, bright)
+
+
+def cracked(seed, dark, mid, bright, hot, much=0.55):
+    """Rock with fire in its cracks: one texture for the stone, one for what glows."""
+    rng = RNG(seed)
+    points = rng.uniform(0, 16, (11, 2))
+    y, x = np.mgrid[0:16, 0:16] + 0.5
+    d = np.sort(np.stack([np.hypot((x - px + 8) % 16 - 8, (y - py + 8) % 16 - 8) for px, py in points]), 0)
+    gap = d[1] - d[0]
+    rock = tinted(noise(rng) * 0.6 + np.clip(gap - 1.5, -1, 1) * 0.5, dark, mid, bright)
+    heat = np.clip(1.10 - gap / 0.95, 0, 1) * (noise(rng, cells=(2, 4, 8), weights=(0.6, 0.4, 0.2)) * 0.9 + much > 0)
+    heat = np.ceil(heat * 3) / 3
+    lo, hi = np.clip(heat * 2, 0, 1)[..., None], np.clip(heat * 2 - 1, 0, 1)[..., None]
+    return rock, rgb(hot[0]) * lo * (1 - hi) + rgb(hot[1]) * hi
+
+
+FACE = ("................", "#..............#", "##............##", ".##..........##.", ".####......####.", "..############..", "..############..", "..#oo######oo#..",
+        "..##oo####oo##..", "..###o####o###..", "..############..", "...##########...", "...#.#.##.#.#...", "...#.#.##.#.#...", ".....#.##.#.....", "................")
+
+
+def mask_of(seed, dark, mid, bright, hot):
+    """The lord of this place, cut into a block: horns and teeth, and eyes that glow."""
+    base = tile(seed, dark, mid, bright)
+    glow = np.zeros((16, 16, 3), np.float32)
+    raised = tinted(noise(RNG(seed + 1)) * 0.5 + 0.35, dark, mid, bright)
+    for y, row in enumerate(FACE):
+        for x, c in enumerate(row):
+            if c == "#":
+                base[y, x] = raised[y, x] * 1.35
+            elif c == "o":
+                base[y, x] = 0.02
+                glow[y, x] = rgb(hot)
+    return base, glow
+
+
+def rune(seed):
+    """A sign of gold, drawn on a block."""
+    rng = RNG(900 + seed)
+    drawn = np.zeros((16, 16), bool)
+    drawn[3:13, 7:9] = True
+    for side in (-1, 1):
+        for y in rng.choice([3, 6, 9, 11], int(rng.integers(1, 3)), replace=False):
+            n = int(rng.integers(2, 5))
+            xs = slice(9, 9 + n) if side > 0 else slice(7 - n, 7)
+            drawn[y:y + 2, xs] = True
+            if rng.uniform() < 0.6:
+                edge = 8 + n - 1 if side > 0 else 7 - n
+                drawn[y:min(13, y + 4), edge:edge + 2] = True
+    out = np.zeros((16, 16, 4), np.float32)
+    out[..., :3] = tinted(noise(rng) * 0.9, 0xA8681C, 0xE0A63A, 0xFFE28A)
+    out[..., 3] = drawn
+    return out
+
+
+GLOWS = {}
+
+
+def glowing(name, pair, strength, **more):
+    """A block whose second texture shines."""
+    rock, heat = pair
+    mat = skin(name, rock, **more)
+    tree = mat.node_tree
+    image = bpy.data.images.new(name + " glow", 16, 16, alpha=False, float_buffer=False)
+    full = np.ones((16, 16, 4), np.float32)
+    full[..., :3] = heat
+    image.pixels.foreach_set(full[::-1].reshape(-1))
+    image.pack()
+    picture = tree.nodes.new("ShaderNodeTexImage")
+    picture.image = image
+    picture.interpolation = "Closest"
+    shader = tree.nodes["Principled BSDF"]
+    tree.links.new(picture.outputs[0], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = strength
+    GLOWS[name] = strength
     return mat
 
 
-HOT = ((0.00, (0.000, 0.000, 0.000)), (0.34, (0.022, 0.0008, 0.0001)), (0.56, (0.34, 0.020, 0.001)), (0.76, (1.0, 0.145, 0.008)), (0.93, (1.0, 0.38, 0.045)),
-       (1.00, (1.0, 0.62, 0.17)))
+# The pixels of the lava are twice as big as those of the blocks, or nobody would see them from afar.
+PIXEL = BLOCK / 8
+# From black crust to white heat, in the steps of a drawn palette.
+HEAT = ((0.00, (0.0035, 0.0006, 0.0004)), (0.20, (0.030, 0.0022, 0.0006)), (0.36, (0.160, 0.0085, 0.0010)), (0.50, (0.52, 0.040, 0.0025)), (0.64, (1.0, 0.125, 0.007)),
+        (0.78, (1.0, 0.27, 0.022)), (0.90, (1.0, 0.50, 0.095)))
 
 
-def lava(name, strength, scale=0.34, crust=1.0):
-    """Molten rock: plates of black crust that drift apart, and between them it glows."""
-    mat = material(name, Base_Color=(0.012, 0.009, 0.010), Roughness=0.62, Specular_IOR_Level=0.35)
-    new, link, shader = nodes(mat)
+def stepped(new, link, along=(1.0, 1.0, 1.0)):
+    """The place in the world in steps of one pixel, so noise comes out as a pixel texture that never repeats."""
     where = new("ShaderNodeNewGeometry").outputs["Position"]
-    bend = texture(new, link, "ShaderNodeTexNoise", scale * 1.6, where, Detail=5.0, Roughness=0.6)
+    # A hair inside, or a face that lies on a step flickers between two of them.
+    inside = new("ShaderNodeVectorMath")
+    inside.operation = "ADD"
+    link(where, inside.inputs[0])
+    put(inside.inputs[1], (PIXEL * 0.37,) * 3)
+    snap = new("ShaderNodeVectorMath")
+    snap.operation = "SNAP"
+    link(inside.outputs[0], snap.inputs[0])
+    put(snap.inputs[1], (PIXEL,) * 3)
+    scale = new("ShaderNodeMapping")
+    put(scale.inputs["Scale"], along)
+    link(snap.outputs[0], scale.inputs[0])
+    return scale.outputs[0]
+
+
+def palette(new, link, source, stops):
+    node = ramp(new, link, source, stops)
+    node.color_ramp.interpolation = "CONSTANT"
+    return node
+
+
+def lava(name, strength, scale=0.30):
+    """Molten rock: plates of black crust that drift apart, and between them it glows."""
+    mat = material(name, Base_Color=(0.012, 0.008, 0.009), Roughness=0.75, Specular_IOR_Level=0.25)
+    new, link, shader = nodes(mat)
+    where = stepped(new, link)
+    bend = texture(new, link, "ShaderNodeTexNoise", scale * 1.3, where, Detail=3.0, Roughness=0.55)
     shift = new("ShaderNodeVectorMath")
     shift.operation = "MULTIPLY_ADD"
     link(bend.outputs["Color"], shift.inputs[0])
-    put(shift.inputs[1], (1.7 / (scale / 0.34),) * 3)
+    put(shift.inputs[1], (1.8,) * 3)
     link(where, shift.inputs[2])
     plates_ = texture(new, link, "ShaderNodeTexVoronoi", scale, shift.outputs[0], feature="DISTANCE_TO_EDGE")
-    small = texture(new, link, "ShaderNodeTexVoronoi", scale * 3.4, shift.outputs[0], feature="DISTANCE_TO_EDGE")
-    open_ = texture(new, link, "ShaderNodeTexNoise", scale * 0.38, where, Detail=3.0, Roughness=0.5)
-    # How hot: 1 in the gaps, less on the plates, and everywhere more where the lake is open.
-    a = new("ShaderNodeMapRange")
-    link(plates_.outputs[0], a.inputs[0])
-    put(a.inputs[2], 0.11)
-    put(a.inputs[3], 1.0)
-    put(a.inputs[4], 0.0)
-    b = new("ShaderNodeMapRange")
-    link(small.outputs[0], b.inputs[0])
-    put(b.inputs[2], 0.09)
-    put(b.inputs[3], 0.52)
-    put(b.inputs[4], 0.0)
-    c = new("ShaderNodeMapRange")
-    link(open_.outputs[0], c.inputs[0])
-    put(c.inputs[1], 0.50)
-    put(c.inputs[2], 0.78)
-    put(c.inputs[3], 0.0)
-    put(c.inputs[4], 0.75 / crust)
-    most = new("ShaderNodeMath")
-    most.operation = "MAXIMUM"
-    link(a.outputs[0], most.inputs[0])
-    link(b.outputs[0], most.inputs[1])
-    heat = new("ShaderNodeMath")
-    heat.operation = "MULTIPLY_ADD"
-    link(most.outputs[0], heat.inputs[0])
-    put(heat.inputs[1], 0.82)
-    link(c.outputs[0], heat.inputs[2])
-    color = ramp(new, link, heat.outputs[0], HOT)
+    small = texture(new, link, "ShaderNodeTexVoronoi", scale * 2.6, shift.outputs[0], feature="DISTANCE_TO_EDGE")
+    open_ = texture(new, link, "ShaderNodeTexNoise", scale * 0.40, where, Detail=3.0, Roughness=0.5)
+    grit = texture(new, link, "ShaderNodeTexNoise", 3.1, where, Detail=1.0)
+
+    def span(source, a, b, c, d):
+        node = new("ShaderNodeMapRange")
+        link(source, node.inputs[0])
+        for i, value in enumerate((a, b, c, d)):
+            put(node.inputs[i + 1], value)
+        return node.outputs[0]
+
+    def maths(kind, a, b, c=None):
+        node = new("ShaderNodeMath")
+        node.operation = kind
+        for i, value in enumerate((a, b, c)):
+            if value is None:
+                continue
+            if isinstance(value, (int, float)):
+                put(node.inputs[i], value)
+            else:
+                link(value, node.inputs[i])
+        return node.outputs[0]
+    veins = maths("MAXIMUM", span(plates_.outputs[0], 0.0, 0.13, 1.0, 0.0), span(small.outputs[0], 0.0, 0.10, 0.56, 0.0))
+    heat = maths("MULTIPLY_ADD", veins, 0.84, span(open_.outputs[0], 0.52, 0.82, 0.0, 0.70))
+    heat = maths("ADD", heat, span(grit.outputs[0], 0.3, 0.7, -0.09, 0.09))
+    color = palette(new, link, heat, HEAT)
     link(color.outputs[0], shader.inputs["Emission Color"])
     put(shader.inputs["Emission Strength"], strength)
-    bump = new("ShaderNodeBump")
-    bump.invert = True
-    put(bump.inputs["Strength"], 0.8)
-    put(bump.inputs["Distance"], 0.35)
-    link(heat.outputs[0], bump.inputs["Height"])
-    link(bump.outputs[0], shader.inputs["Normal"])
+    GLOWS[name] = strength
     return mat
 
 
 def falling(name, strength):
     """Lava that falls: long streaks."""
-    mat = material(name, Base_Color=(0.02, 0.01, 0.01), Roughness=0.5)
+    mat = material(name, Base_Color=(0.02, 0.01, 0.01), Roughness=0.6)
     new, link, shader = nodes(mat)
-    where = new("ShaderNodeNewGeometry").outputs["Position"]
-    long_ = new("ShaderNodeMapping")
-    put(long_.inputs["Scale"], (1.0, 1.0, 0.10))
-    link(where, long_.inputs[0])
-    streaks = texture(new, link, "ShaderNodeTexNoise", 1.5, long_.outputs[0], Detail=7.0, Roughness=0.68, Distortion=0.5)
-    color = ramp(new, link, streaks.outputs[0], ((0.34, HOT[1][1]), (0.46, HOT[2][1]), (0.57, HOT[3][1]), (0.69, HOT[4][1]), (0.82, HOT[5][1])))
+    where = stepped(new, link, (1.0, 1.0, 0.24))
+    streaks = texture(new, link, "ShaderNodeTexNoise", 1.25, where, Detail=4.0, Roughness=0.70, Distortion=0.6)
+    color = palette(new, link, streaks.outputs[0], ((0.0, HEAT[2][1]), (0.37, HEAT[3][1]), (0.44, HEAT[4][1]), (0.52, HEAT[5][1]), (0.60, HEAT[6][1]), (0.69, (1.0, 0.72, 0.26))))
     link(color.outputs[0], shader.inputs["Emission Color"])
     put(shader.inputs["Emission Strength"], strength)
+    GLOWS[name] = strength
     return mat
 
 
 def materials():
     reset()
-    m = {
-        "obsidian": stone("Obsidian", (0.0040, 0.0032, 0.0075), (0.014, 0.011, 0.024), (0.050, 0.041, 0.078), (0.07, 0.30), 1.3, 0.16, 0.10, 0.8, 0.05),
-        "slab": stone("Slab", (0.0075, 0.0060, 0.0115), (0.024, 0.019, 0.034), (0.078, 0.062, 0.098), (0.16, 0.48), 1.1, 0.24, 0.14, 0.65, 0.05),
-        "basalt": stone("Basalt", (0.010, 0.009, 0.011), (0.036, 0.032, 0.037), (0.100, 0.088, 0.096), (0.5, 0.9), 0.9, 0.6, 0.35, 0.4, 0.08),
-        "cliff": stone("Cliff", (0.008, 0.007, 0.009), (0.030, 0.026, 0.031), (0.085, 0.072, 0.078), (0.6, 0.95), 0.32, 0.9, 0.9, 0.35, 0.0, ((1.0, 0.14, 0.010), 2.2)),
-        "brick": stone("Brick", (0.012, 0.004, 0.005), (0.046, 0.014, 0.016), (0.120, 0.044, 0.040), (0.5, 0.9), 1.2, 0.6, 0.5, 0.4, 0.07),
-        "gold": material("Gold", Base_Color=(0.55, 0.27, 0.07), Metallic=1.0, Roughness=0.34),
-        "iron": material("Iron", Base_Color=(0.05, 0.045, 0.05), Metallic=1.0, Roughness=0.48),
-        "lake": lava("Lake", LAVA),
-        "fall": falling("Fall", FALL),
-        "groove": material("Groove", Base_Color=(0.006, 0.004, 0.006), Roughness=0.7),
-        "coal": material("Coal", Base_Color=(0.010, 0.006, 0.005), Roughness=0.9),
-        "window": material("Window", Base_Color=(0, 0, 0), Emission_Color=(1.0, 0.30, 0.05), Emission_Strength=WINDOW),
+    GLOWS.clear()
+    night, dusk, dawn = 0x14111D, 0x282338, 0x4C4468
+    coal, ash, smoke = 0x1D1B20, 0x36323A, 0x5C5560
+    blood, wine, rose = 0x1E0B0F, 0x431A20, 0x74343A
+    fire = (0xB02405, 0xFF7A1C)
+    stone_ = dict(relief=0.55, edge=0.045)
+    return {
+        "obsidian": [skin("Obsidian%d" % i, tile(20 + i, 0x0D0A13, 0x211A2D, 0x62527F, 0.6, 6), 0.44, spec=0.34, **stone_) for i in range(4)],
+        "polished": [skin("Polished%d" % i, tile(30 + i, 0x28232F, 0x464050, 0x7A7088, 0.55), 0.66, spec=0.22, **stone_) for i in range(4)],
+        "bricks": [skin("Bricks%d" % i, small_bricks(40 + i, night, 0x2C2738, 0x544C69, i % 2), 0.55, spec=0.45, **stone_) for i in range(4)],
+        "basalt": [skin("Basalt%d" % i, column(50 + i, coal, ash, smoke), 0.8, **stone_) for i in range(4)],
+        "top": [skin("Top%d" % i, tile(60 + i, coal, ash, smoke, 0.35), 0.8, **stone_) for i in range(3)],
+        "rock": [skin("Rock%d" % i, cobble(70 + i, coal, 0x312B33, 0x564B55), 0.85, **stone_) for i in range(3)],
+        "wall": [skin("Wall%d" % i, small_bricks(80 + i, blood, wine, rose, i % 2), 0.7, **stone_) for i in range(4)],
+        "magma": [glowing("Magma%d" % i, cracked(90 + i, 0x140A0B, 0x2C1517, 0x4E2622, fire), 0.55, rough=0.8, **stone_) for i in range(4)],
+        "grate": [glowing("Grate%d" % i, cracked(100 + i, 0x120A0B, 0x34191A, 0x6A3630, (0x8A1804, 0xE8541A), 0.45), 0.30, rough=0.8, **stone_) for i in range(4)],
+        "mask": glowing("Mask", mask_of(7, blood, wine, 0x8A4440, 0xFF9A24), 5.0, rough=0.4, spec=0.6, **stone_),
+        "bone": [skin("Horn%d" % i, column(110 + i, 0x1C1214, 0x3A2624, 0x6A4A40), 0.6, **stone_) for i in range(2)],
+        "rune": [skin("Rune%d" % i, rune(i), 0.32, relief=0.0, metal=1.0, edge=0) for i in range(8)],
+        "gold": skin("Gold", tile(5, 0x7A4210, 0xC88A2C, 0xFFE08A, 0.8), 0.34, metal=0.9, **stone_),
+        "iron": skin("Iron", tile(6, 0x17161B, 0x35343C, 0x6A6974, 0.5), 0.45, metal=0.8, **stone_),
+        "window": glowing("Window", panes(), 2.6, rough=0.5, **stone_),
+        "lake": lava("Lake", 2.5),
+        "fall": falling("Fall", 2.7),
     }
-    return m
+
+
+def panes():
+    """A window: four panes in a frame, the fire of the fortress behind them."""
+    frame = tile(3, 0x150B0C, 0x2C1816, 0x503028)
+    glow = tinted(noise(RNG(4)) * 0.8, 0xF0701A, 0xFF9A2C, 0xFFCB66)
+    open_ = np.zeros((16, 16), bool)
+    open_[2:7, 2:7] = open_[2:7, 9:14] = open_[9:14, 2:7] = open_[9:14, 9:14] = True
+    return np.where(open_[..., None], 0.05, frame).astype(np.float32), np.where(open_[..., None], glow, 0).astype(np.float32)
+
+
+class Blocks(Builder):
+    """Builds like the game: on a grid of blocks, whose middle one lies under the middle of the altar. Everything is counted in blocks."""
+
+    def pick(self, kind):
+        return kind[int(self.rng.integers(0, len(kind)))] if isinstance(kind, list) else kind
+
+    def block(self, x, y, z, kind, top=None):
+        self.cell(x, y, z, self.pick(kind), self.pick(top) if top else None)
+
+    def part(self, x0, y0, z0, x1, y1, z1, kind, **more):
+        """A part of a block, or more than one, with its texture where the game would have it."""
+        self.box((x0, y0, z0), (x1, y1, z1), self.pick(kind), shift=(x0 % 1, -y1 % 1), **more)
+
+    def object(self, name="Set", index=0):
+        obj = super().object(name, index)
+        obj.scale = (BLOCK,) * 3
+        obj.location = (-BLOCK / 2, BLOCK / 2, 0)
+        return obj
 
 
 # ----- The altar -----
 
-def ring_of(b, mat, inner, outer, low, high, parts, rng, gap=0.05, uneven=0.0, start=0.0, shade=None):
-    """Curved stones laid in a circle."""
-    for i in range(parts):
-        a0, a1 = TAU * (i + start) / parts, TAU * (i + 1 + start) / parts
-        pad = gap / (inner + outer)
-        a0, a1 = a0 + pad, a1 - pad
-        lift_ = rng.uniform(-uneven, uneven)
-        tone = rng.uniform(0.75, 1.25) if shade is None else shade
-        cuts = max(1, int(round((a1 - a0) * outer / 0.7)))
-        for k in range(cuts):
-            p0, p1 = a0 + (a1 - a0) * k / cuts, a0 + (a1 - a0) * (k + 1) / cuts
-
-            def at(a, r, y):
-                return (r * math.sin(a), y, r * math.cos(a))
-            lo, hi = low, high + lift_
-            b.quad([at(p0, outer, hi), at(p1, outer, hi), at(p1, inner, hi), at(p0, inner, hi)], [(0, 0)] * 4, mat, tone)
-            b.quad([at(p0, outer, lo), at(p1, outer, lo), at(p1, outer, hi), at(p0, outer, hi)], [(0, 0)] * 4, mat, tone)
-            b.quad([at(p1, inner, lo), at(p0, inner, lo), at(p0, inner, hi), at(p1, inner, hi)], [(0, 0)] * 4, mat, tone)
-            if k == 0:
-                b.quad([at(p0, inner, lo), at(p0, outer, lo), at(p0, outer, hi), at(p0, inner, hi)], [(0, 0)] * 4, mat, tone)
-            if k == cuts - 1:
-                b.quad([at(p1, outer, lo), at(p1, inner, lo), at(p1, inner, hi), at(p1, outer, hi)], [(0, 0)] * 4, mat, tone)
+def ring_cells():
+    """The blocks of the ring that burns: a circle as it is drawn in blocks. InfernoAnimation sets its flames on them."""
+    return [(i, k) for i in range(-4, 5) for k in range(-4, 5) if 2.75 < math.hypot(i, k) < 3.25]
 
 
-def polar(a, r, y=0.0):
-    return (r * math.sin(a), y, r * math.cos(a))
+def disc(radius):
+    n = int(radius) + 1
+    return [(i, k) for i in range(-n, n + 1) for k in range(-n, n + 1) if math.hypot(i, k) <= radius]
 
 
 def altar(m):
-    rng = RNG(5)
-    b = Builder(5)
-    # What lies under the joints.
-    b.box((-4.55, -1.0, -4.55), (4.55, -0.10, 4.55), m["groove"], shade=1.0)
-    ring_of(b, m["groove"], 2.0, 8.5, -1.0, -0.17, 1, rng, 0.0, shade=1.0)
-    # The floor the dice roll over: square tiles, like the blocks of the game but of real stone.
-    size = 1.5
-    n = int(RING[0] / size) + 1
-    for i in range(-n, n):
-        for k in range(-n, n):
-            x0, z0 = i * size, k * size
-            far = max(math.hypot(x0 + dx, z0 + dz) for dx in (0, size) for dz in (0, size))
-            if far > RING[0] - 0.05:
+    b = Blocks(5)
+    ring = set(ring_cells())
+    table = set(disc(4.6))
+    for i, k in table:
+        far = math.hypot(i, k)
+        if (i, k) in ring:
+            b.block(i, -1, k, m["grate"][(i + 2 * k) % 4])
+            continue
+        if far < 3:
+            kind = "obsidian" if (i + k) % 2 else "polished"
+        else:
+            kind = "bricks"
+        b.block(i, -1, k, m[kind])
+    runes = [(4, 0), (3, 3), (0, 4), (-3, 3), (-4, 0), (-3, -3), (0, -4), (3, -3)]
+    for n, (i, k) in enumerate(runes):
+        b.part(i, 0.0, k, i + 1, 0.004, k + 1, m["rune"][n], faces=("+y",), shade=1.0)
+    # Steps of half a block down to the lake.
+    done = set(table)
+    for radius, top, kinds in ((5.7, -0.5, ("polished", "bricks")), (6.7, -1.0, ("bricks", "rock")), (7.6, -1.5, ("rock", "basalt"))):
+        for i, k in disc(radius):
+            if (i, k) in done:
                 continue
-            g = 0.022
-            up = rng.uniform(-0.012, 0.012)
-            b.box((x0 + g, -0.5, z0 + g), (x0 + size - g, up, z0 + size - g), m["obsidian" if (i + k) % 2 else "slab"], shade=rng.uniform(0.7, 1.35))
-    # What is left up to the ring is paved with small stones.
-    ring_of(b, m["slab"], 4.6, RING[0] - 0.03, -0.5, -0.035, 40, rng, 0.05, 0.012)
-    ring_of(b, m["basalt"], RING[1] + 0.03, 8.1, -0.5, 0.0, 28, rng, 0.05, 0.02)
-    ring_of(b, m["obsidian"], 8.13, 9.0, -0.9, 0.14, 20, rng, 0.06, 0.03, 0.5)
-    ring_of(b, m["basalt"], 8.6, 10.0, -1.9, -0.62, 22, rng, 0.07, 0.04)
-    ring_of(b, m["slab"], 9.4, 11.6, -3.2, -1.5, 18, rng, 0.08, 0.06, 0.3)
-    ring_of(b, m["basalt"], 10.8, 13.2, -5.2, -2.7, 16, rng, 0.10, 0.10)
-    # Eight runes between the ring and the edge, cut out of gold.
-    for i in range(16):
-        a = TAU * (i + 0.5) / 16
-        t = turned((0, 0, 0), math.degrees(a))
-        for x0, x1, z0, z1 in rune(i):
-            b.box((x0, 0.0, 7.58 + z0), (x1, 0.035, 7.58 + z1), m["gold"], turn=t, shade=1.0)
+            done.add((i, k))
+            kind = m[kinds[int(b.rng.uniform() < 0.3)]]
+            b.part(i, top - 1, k, i + 1, top, k + 1, kind)
+            b.part(i, -3.5, k, i + 1, top - 1, k + 1, m["rock"])
     b.object("Altar")
-    # The groove of the ring: dark until the game lights it.
-    b = Builder(6)
-    ring_of(b, m["groove"], RING[0], RING[1], -0.5, -0.16, 1, rng, 0.0, 0.0, shade=1.0)
-    b.object("Groove")
-    b = Builder(7)
-    for a in BOWLS:
-        pillar(b, m, a, rng)
+    b = Blocks(7)
+    for i, k in BOWLS:
+        pillar(b, m, i, k)
     b.object("Pillars")
     debris(m)
 
 
-def rune(i):
-    """A sign out of straight strokes: x and z of its corners."""
-    rng = RNG(900 + i % 8)
-    w = 0.055
-    out = [(-w, w, -0.33, 0.33)]
-    for side in (-1, 1):
-        for z in rng.choice([-0.27, -0.09, 0.09, 0.27], int(rng.integers(1, 3)), replace=False):
-            x = side * rng.uniform(0.16, 0.26)
-            out.append((min(0, x), max(0, x), z - w, z + w))
-            if rng.uniform() < 0.5:
-                out.append((x - w, x + w, z - w, min(0.33, z + 0.24)))
-    return out
-
-
-def pillar(b, m, a, rng):
-    """A square pillar with a bowl of coals on top."""
-    x, _, z = polar(a, BOWL_RADIUS)
-    t = turned((x, 0, z), math.degrees(a))
-    y = -3.0
-
-    def block(w, y0, y1, mat, shade=None):
-        b.box((x - w, y0, z - w), (x + w, y1, z + w), m[mat], turn=t, shade=shade or rng.uniform(0.75, 1.3))
-    block(0.95, y, -1.0, "basalt")
-    block(0.78, -1.0, -0.55, "slab")
-    at = -0.55
-    while at < BOWL_Y - 0.9:
-        tall = rng.uniform(0.55, 0.95)
-        block(0.55 + rng.uniform(-0.02, 0.02), at, min(at + tall - 0.03, BOWL_Y - 0.7), "obsidian" if rng.uniform() < 0.5 else "basalt")
-        at += tall
-    block(0.66, BOWL_Y - 0.72, BOWL_Y - 0.60, "gold", 1.0)
-    block(0.76, BOWL_Y - 0.60, BOWL_Y - 0.38, "slab")
-    # The bowl: four walls that lean out.
-    for side in range(4):
-        q = turned((x, 0, z), math.degrees(a) + 90 * side)
-        w0, w1, y0, y1 = 0.52, 0.86, BOWL_Y - 0.38, BOWL_Y + 0.10
-        outer = [(x - w0, y0, z + w0), (x + w0, y0, z + w0), (x + w1, y1, z + w1), (x - w1, y1, z + w1)]
-        inner = [(x + w0, y0, z + w0 - 0.1), (x - w0, y0, z + w0 - 0.1), (x - w1, y1, z + w1 - 0.1), (x + w1, y1, z + w1 - 0.1)]
-        rim = [(x - w1, y1, z + w1), (x + w1, y1, z + w1), (x + w1, y1, z + w1 - 0.1), (x - w1, y1, z + w1 - 0.1)]
-        for corners in (outer, inner, rim):
-            b.quad([q(p) for p in corners], [(0, 0)] * 4, m["iron"], 1.0)
-        spike_ = [(x + w1 - 0.16, y1 - 0.1, z + w1 - 0.16), (x + w1 + 0.03, y1 + 0.42, z + w1 + 0.03)]
-        b.box(spike_[0], spike_[1], m["gold"], turn=q, shade=1.0)
-    for _ in range(22):
-        px, pz, s = x + rng.uniform(-0.55, 0.55), z + rng.uniform(-0.55, 0.55), rng.uniform(0.07, 0.16)
-        b.box((px - s, BOWL_Y - 0.25, pz - s), (px + s, BOWL_Y + rng.uniform(-0.08, 0.10), pz + s), m["coal"], turn=turned((px, BOWL_Y, pz), rng.uniform(0, 90)))
+def pillar(b, m, i, k):
+    """A pillar with a block on top that burns."""
+    top = BOWL_Y / BLOCK
+    b.part(i - 0.12, -0.5, k - 0.12, i + 1.12, -0.25, k + 1.12, m["polished"])
+    b.block(i, -1, k, m["bricks"])
+    b.part(i + 0.25, -0.25, k + 0.25, i + 0.75, top - 1.25, k + 0.75, m["basalt"])
+    b.part(i + 0.12, top - 1.25, k + 0.12, i + 0.88, top - 1, k + 0.88, m["gold"])
+    b.box((i, top - 1, k), (i + 1, top, k + 1), b.pick(m["magma"]), shift=(0, 0), shade=1.0)
 
 
 def debris(m):
-    """Chips of stone at the edge of the floor; the middle stays clear for the dice."""
+    """Chips of blocks at the edge of the floor; the middle stays clear for the dice."""
     rng = RNG(8)
-    b = Builder(8)
-    for _ in range(260):
-        a, r = rng.uniform(0, TAU), rng.uniform(7.1, 11.0)
-        x, _, z = polar(a, r)
-        s = 0.03 + 0.13 * rng.uniform() ** 3
-        y = 0.0 if r < 8.1 else 0.12 if r < 9 else -0.62 if r < 10 else -1.5
-        t1, t2 = turned((x, y, z), rng.uniform(0, 90)), turned((x, y, z), rng.uniform(-25, 25), "x")
-        b.box((x - s, y - s * 0.4, z - s), (x + s, y + s * rng.uniform(0.7, 1.5), z + s), m["basalt" if rng.uniform() < 0.6 else "obsidian"], turn=lambda p: t1(t2(p)))
+    b = Blocks(8)
+    for _ in range(34):
+        a, r = rng.uniform(0, TAU), rng.uniform(3.6, 6.4)
+        x, z = r * math.sin(a) + 0.5, r * math.cos(a) + 0.5
+        i, k = math.floor(x), math.floor(z)
+        far = math.hypot(i, k)
+        y = 0.0 if far <= 4.6 else -0.5 if far <= 5.7 else -1.0
+        s = int(rng.choice([1, 1, 2])) / 16
+        x, z = round(x * 16) / 16, round(z * 16) / 16
+        b.part(x, y, z, x + s, y + s, z + s, m["basalt" if rng.uniform() < 0.6 else "obsidian"])
     b.object("Debris")
 
 
 # ----- The world around it -----
 
-def columns(m):
-    """Basalt breaks into six-sided columns: cliffs of them, lower towards the lake."""
+# Where lava falls into the lake, in blocks: the left edge, the front, how wide, how high it comes from, and the side it falls towards.
+FALLS = ((-13, -13, 2, 7, "z"), (11, -12, 3, 8, "z"), (-20, -6, 2, 6, "x"), (19, -3, 2, 6, "-x"), (-7, -23, 1, 7, "z"), (6, -24, 1, 8, "z"))
+
+
+def cliffs(m):
+    """Basalt around the lake, in steps of blocks, lower towards the shore."""
     rng = RNG(11)
-    vertices, faces, shades, kinds = [], [], [], []
-    size = 1.45
-    for i in range(-62, 63):
-        for k in range(-60, 40):
-            x = i * size * 1.02
-            z = (k + 0.5 * (i % 2)) * size * 1.18
+    heights = {}
+    for i in range(-44, 45):
+        for k in range(-44, 14):
+            x, z = i * BLOCK, k * BLOCK
             r = math.hypot(x, z)
-            if r < 21 or r > 84 or z > 30:
+            if r < 21 or r > 88:
                 continue
             a = math.atan2(x, -z)
             slow = float(fbm(np.array([[x * 0.055, 0.0, z * 0.055]]), 71, 4)[0])
@@ -383,171 +442,187 @@ def columns(m):
             deep = r - shore
             if deep < 0:
                 # Single stacks stand in the lake.
-                if rng.uniform() < 0.022 * (r - 20) / 6 and abs(a) > 0.34:
-                    top = LAKE + rng.uniform(0.5, 4.5)
+                if rng.uniform() < 0.030 * (r - 20) / 6 and abs(a) > 0.34:
+                    top = LAKE + rng.uniform(1.0, 5.0)
                 else:
                     continue
             else:
                 top = LAKE + 1.0 + 7.5 * (1 - math.exp(-deep / 5.0)) + 0.40 * deep * (0.5 + slow) + 7.0 * max(0, slow - 0.52) * min(1, deep / 8)
-            top += rng.normal(0, 0.45)
-            if abs(a) < 0.24 and deep > 0:
-                top = min(top, LAKE + 3.2 + rng.normal(0, 0.25))
-            n = len(vertices)
-            w = size * 0.60
-            lean = rng.normal(0, 0.035, 2)
-            for y, s in ((LAKE - 1.0, 1.0), (top - 0.10, 1.0), (top, 0.90)):
-                for c in range(6):
-                    t = TAU * c / 6
-                    up = y - LAKE
-                    vertices.append((x + w * s * math.cos(t) + lean[0] * up, -(z + w * s * math.sin(t) + lean[1] * up), y))
-            for level in (0, 1):
-                for c in range(6):
-                    d = (c + 1) % 6
-                    faces.append((n + level * 6 + c, n + level * 6 + 6 + c, n + level * 6 + 6 + d, n + level * 6 + d))
-            faces.append(tuple(n + 12 + c for c in reversed(range(6))))
-            shades += [float(rng.uniform(0.7, 1.3))] * 18
-    data = bpy.data.meshes.new("Columns")
-    data.from_pydata(vertices, [], faces)
-    data.attributes.new("shade", "FLOAT", "POINT").data.foreach_set("value", np.array(shades, np.float32))
-    data.materials.append(m["cliff"])
-    data.update()
-    import bmesh
-    mesh_ = bmesh.new()
-    mesh_.from_mesh(data)
-    bmesh.ops.recalc_face_normals(mesh_, faces=mesh_.faces)
-    mesh_.to_mesh(data)
-    mesh_.free()
-    obj = bpy.data.objects.new("Columns", data)
-    bpy.context.scene.collection.objects.link(obj)
-
-
-# Where lava falls into the lake: middle, half its width, how high it comes from.
-FALLS = ((-23.0, -27.0, 2.1, 15.0), (25.0, -24.0, 2.6, 17.0), (-37.0, -9.0, 1.9, 13.0), (39.0, -3.0, 1.7, 12.0), (-9.5, -46.0, 1.3, 15.0), (14.0, -49.0, 1.5, 17.0))
+                top += rng.normal(0, 0.8)
+            if abs(a) < 0.26 and deep > 0:
+                top = min(top, LAKE + 3.0 + rng.normal(0, 0.4))
+            heights[(i, k)] = int(round(top / BLOCK))
+    # Behind a fall the rock is as high as the fall, before it there is only the lake.
+    for x, z, wide, top, side in FALLS:
+        for i in range(-2, wide + 2):
+            for d in range(-4, 5):
+                cell = {"z": (x + i, z - 1 - d), "x": (x - 1 - d, z + i), "-x": (x + 1 + d, z + i)}[side]
+                if d >= 0:
+                    edge = 0 if 0 <= i < wide else int(rng.integers(0, 3)) - 1
+                    heights[cell] = max(heights.get(cell, -9), top + edge) if 0 > i or i >= wide else top
+                elif 0 <= i < wide or d == -1:
+                    heights.pop(cell, None)
+    b = Blocks(11)
+    low = -3
+    for (i, k), h in heights.items():
+        floor = min(heights.get((i + di, k + dk), low) for di, dk in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        slow = float(fbm(np.array([[i * 0.21, 3.0, k * 0.21]]), 73, 3)[0])
+        for y in range(max(low, min(h - 1, floor)), h):
+            luck = b.rng.uniform()
+            if luck < 0.045:
+                b.block(i, y, k, m["magma"])
+            elif slow > 0.55:
+                b.block(i, y, k, m["rock"])
+            else:
+                b.block(i, y, k, m["basalt"], m["top"])
+        if b.rng.uniform() < 0.16:
+            b.part(i, h, k, i + 1, h + 0.5, k + 1, m["top"])
+    b.object("Cliffs")
 
 
 def falls(m):
-    rng = RNG(13)
-    for x, z, w, top in FALLS:
-        a = math.atan2(x, z)
-        vertices, faces = [], []
-        rows, cols = 40, 12
-        for j in range(rows + 1):
-            f = j / rows
-            y = top + (LAKE - 0.3 - top) * f
-            # It shoots over the edge and falls away from the cliff.
-            out = 2.2 * math.sqrt(min(1, f * 1.15))
-            for i in range(cols + 1):
-                u = i / cols * 2 - 1
-                ragged = 1 + 0.10 * math.sin(f * 9 + u * 3 + x)
-                px, pz = u * w * ragged * (1 + 0.25 * f), out + 0.25 * math.sin(u * 5.0 + f * 7.0) + 0.5 * (1 - u * u)
-                qx, qz = x * 0.93 + px * math.cos(a) - pz * math.sin(a), z * 0.93 - px * math.sin(a) - pz * math.cos(a)
-                vertices.append((qx, -qz, y))
-        for j in range(rows):
-            for i in range(cols):
-                n = j * (cols + 1) + i
-                faces.append((n, n + 1, n + cols + 2, n + cols + 1))
-        mesh("Fall", vertices, faces, m["fall"])
-        LAMPS.append(((x * 0.88, LAKE + 1.2, z * 0.88), 0.20, (1.0, 0.20, 0.025), 1.9))
-        LAMPS.append(((x * 0.9, (top + LAKE) / 2, z * 0.9), 0.06, (1.0, 0.20, 0.025), 2.6))
+    b = Blocks(13)
+    lake = LAKE / BLOCK
+    for x, z, wide, top, side in FALLS:
+        for i in range(wide):
+            # Out of the rock, over its edge and down.
+            drop = top - 2 / 16 * (1 + i % 2)
+            if side == "z":
+                b.part(x + i, lake, z, x + i + 1, drop, z + 0.9 - 0.1 * (i % 2), m["fall"])
+                b.part(x + i, top, z - 2, x + i + 1, top + 0.1, z, m["fall"])
+            elif side == "x":
+                b.part(x, lake, z + i, x + 0.9 - 0.1 * (i % 2), drop, z + i + 1, m["fall"])
+            else:
+                b.part(x + 0.1 + 0.1 * (i % 2), lake, z + i, x + 1, drop, z + i + 1, m["fall"])
+    b.object("Falls")
+
+
+TOWER = 7
 
 
 def gate(m):
-    """The fortress at the end of the lake: two towers, an arch between them, horns above it."""
-    rng = RNG(17)
-    b = Builder(17)
-    z = -37.0
-    y = LAKE - 0.5
+    """The fortress at the end of the lake: two towers, a gate between them, horns above it."""
+    b = Blocks(17)
+    k0, k1 = -20, -17
+    low = -3
     for side in (-1, 1):
-        for storey in range(7):
-            w = 4.3 - 0.28 * storey
-            x = side * (8.6 - 0.10 * storey)
-            b.box((x - w, y + storey * 3.3, z - w), (x + w, y + storey * 3.3 + 2.95, z + w), m["brick"])
-            b.box((x - w - 0.35, y + storey * 3.3 + 2.95, z - w - 0.35), (x + w + 0.35, y + storey * 3.3 + 3.32, z + w + 0.35), m["basalt"])
-            if storey in (2, 3, 4, 5):
-                for dx in ((-1.3, 1.3) if storey < 5 else (0.0,)):
-                    b.box((x + dx - 0.36, y + storey * 3.3 + 0.7, z + w - 0.1), (x + dx + 0.36, y + storey * 3.3 + 2.3, z + w + 0.05), m["window"], shade=1.0)
-                    for ex in (-0.52, 0.40):
-                        b.box((x + dx + ex, y + storey * 3.3 + 0.55, z + w - 0.1), (x + dx + ex + 0.12, y + storey * 3.3 + 2.45, z + w + 0.22), m["basalt"])
-        top = y + 7 * 3.3
-        for dx in (-2.3, 0.0, 2.3):
-            for dz in (-2.3, 0.0, 2.3):
-                if dx or dz:
-                    b.box((side * 7.9 + dx - 0.6, top, z + dz - 0.6), (side * 7.9 + dx + 0.6, top + rng.uniform(0.9, 1.7), z + dz + 0.6), m["brick"])
-        # A horn grows out of every tower and bends over the gate.
-        for i in range(22):
-            f = i / 21
-            a = math.radians(8 + 82 * f ** 1.3)
-            hx = side * (10.6 + 3.6 * math.sin(math.pi * min(1, f * 1.05)) - 6.2 * f ** 2.2)
-            hy = top - 1.0 + 15.5 * f ** 0.86
-            s = 1.55 * (1 - f) ** 0.8 + 0.10
-            b.box((hx - s, hy - 0.55, z - s), (hx + s, hy + 0.55, z + s), m["basalt"], turn=turned((hx, hy, z), side * (18 - 78 * f), "z"), shade=1.1)
-    # The wall between them and its pointed arch, dark inside with a glow at its end.
-    for i in range(-5, 6):
-        for storey in range(5):
-            x0, y0 = i * 0.95 - 0.475, y + storey * 3.3
-            for half in range(3):
-                h0 = y0 + half * 1.1
-                mid = h0 + 0.55 - y
-                wide = 3.3 if mid < 7.0 else 3.3 * max(0.0, 1 - (mid - 7.0) / 4.4)
-                if abs(i * 0.95) < wide:
-                    continue
-                b.box((x0, h0, z - 1.6), (x0 + 0.93, h0 + 1.07, z + 1.4 + rng.uniform(-0.05, 0.05)), m["brick"])
-    b.box((-5.4, y + 16.5, z - 2.2), (5.4, y + 17.4, z + 2.1), m["basalt"])
-    for i in range(-3, 4):
-        b.box((i * 1.5 - 0.42, y + 17.4, z - 0.5), (i * 1.5 + 0.42, y + 18.5 + 0.5 * (i % 2), z + 1.2), m["brick"])
-    b.box((-3.6, y, z - 6.0), (3.6, y + 12.0, z - 5.9), m["fall"], shade=1.0)
-    for dx in (-2.1, -0.7, 0.7, 2.1):
-        b.box((dx - 0.13, y, z - 1.0), (dx + 0.13, y + 11.5, z - 0.74), m["iron"])
-    for dy in (2.4, 5.0, 7.6):
-        b.box((-3.3, y + dy, z - 1.05), (3.3, y + dy + 0.24, z - 0.70), m["iron"])
-    # A road of slabs from the gate to the altar, broken in the middle.
-    for i in range(13):
-        zz = -34.0 + i * 1.95
-        if 6 <= i <= 8:
-            continue
-        b.box((-1.7 + rng.uniform(-0.1, 0.1), LAKE - 0.6, zz), (1.7 + rng.uniform(-0.1, 0.1), -3.0 + 0.08 * i + rng.uniform(-0.12, 0.12), zz + 1.8), m["slab"],
-              turn=turned((0, 0, zz), rng.uniform(-3, 3)))
+        cells = [(side * i, k) for i in range(3, 8) for k in range(k0 - 1, k1 + 1)]
+        for i, k in cells:
+            for y in range(low, TOWER):
+                window = k == k1 and abs(i) in (4, 6) and y in (0, 1, 3, 4)
+                if window:
+                    # Set back into the wall, as one builds it.
+                    b.block(i, y, k - 1, m["wall"])
+                    b.part(i, y, k, i + 1, y + 1, k + 0.3, m["window"], shade=1.0)
+                else:
+                    b.block(i, y, k, m["wall"])
+        x0, x1 = (3, 8) if side > 0 else (-7, -2)
+        for y in (2.5, TOWER - 0.5):
+            b.part(x0 - 0.2, y - 0.25, k0 - 1.2, x1 + 0.2, y + 0.0, k1 + 1.2, m["top"])
+        for i in range(x0, x1):
+            for k in range(k0 - 1, k1 + 1):
+                if (i in (x0, x1 - 1) or k in (k0 - 1, k1)) and (i - x0 + k - k1) % 2 == 0:
+                    b.block(i, TOWER, k, m["wall"])
+    # The wall between them: an arch in steps, above it the mask of its lord.
+    for i in range(-2, 3):
+        for y in range(low, 6):
+            if y < (1, 0, -9)[abs(i)] + 2 and abs(i) < 2:
+                continue
+            for k in (k1 - 1, k1):
+                b.block(i, y, k, m["wall"])
+    for i, k in ((-2, k1), (0, k1), (2, k1)):
+        b.block(i, 6, k, m["wall"])
+    b.part(-2, 5.75, k0, 3, 6, k1 + 1.2, m["top"])
     b.object("Gate")
-    lamp((0, 3.0, z - 5.0), 5200, (1.0, 0.30, 0.07), 1.5)
-    LAMPS.append(((0, 2.0, z - 1.0), 0.30, (1.0, 0.22, 0.03), 2.6))
+    face = Builder(18)
+    face.quad([(-1.5, 2.5, 0), (1.5, 2.5, 0), (1.5, 5.5, 0), (-1.5, 5.5, 0)], [(0, 0), (1, 0), (1, 1), (0, 1)], m["mask"], 1.0)
+    obj = face.object("Lord")
+    obj.scale = (BLOCK,) * 3
+    obj.location = (0, -(k1 + 0.52) * BLOCK, 0)
+    b = Blocks(19)
+    # What burns behind the gate, and its bars.
+    b.part(-1, low, k1 - 3, 2, 4, k1 - 2.8, m["fall"])
+    for i in (-1, 0, 1):
+        for x in (0.25, 0.69):
+            b.part(i + x, low, k1 + 0.4, i + x + 0.07, 3, k1 + 0.47, m["iron"])
+    for y in (-1.3, 0.2, 1.7):
+        b.part(-1, y, k1 + 0.38, 2, y + 0.1, k1 + 0.49, m["iron"])
+    # A road of slabs from the gate to the altar, broken in the middle.
+    for k in range(-16, -7):
+        for i in (-1, 0, 1):
+            if k in (-13, -12) or b.rng.uniform() < 0.12:
+                continue
+            b.part(i, -2.5, k, i + 1, -1.5, k + 1, m["bricks" if b.rng.uniform() < 0.6 else "rock"])
+    b.object("Road")
+    horns(m, k1)
+    lamp((0, 3.0, (k1 - 2) * BLOCK), 5200, (1.0, 0.30, 0.07), 1.5)
+
+
+def horns(m, k1):
+    """A horn grows out of every tower and bends over the gate, in half blocks."""
+    b = Builder(23, 0.5)
+    half = BLOCK / 2
+    top = TOWER * BLOCK
+    for side in (-1, 1):
+        for i in range(90):
+            f = i / 89
+            hx = side * (10.5 + 4.2 * math.sin(math.pi * min(1, f * 1.05)) - 3.6 * f ** 2.0)
+            hy = top - 0.5 + 12.0 * f ** 0.84
+            s = 1.9 * (1 - f) ** 0.8 + 0.28
+            n = int(s / half) + 1
+            cx, cy = hx / half, hy / half
+            for dx in range(-n, n + 1):
+                for dy in range(-n, n + 1):
+                    for dz in range(-n, n + 1):
+                        x, y, z = round(cx) + dx, round(cy) + dy, dz
+                        if math.sqrt((x - cx) ** 2 + (y - cy) ** 2 + dz * dz) * half <= s:
+                            b.cells.setdefault((x, y, z), (m["bone"][int(b.rng.integers(0, 2))], None))
+    obj = b.object("Horns")
+    obj.scale = (half,) * 3
+    obj.location = (-half / 2, -(k1 - 1) * BLOCK, 0)
 
 
 def lake(m):
     b = Builder(3)
     b.quad([(-130, LAKE, 60), (130, LAKE, 60), (130, LAKE, -130), (-130, LAKE, -130)], [(0, 0)] * 4, m["lake"])
     b.object("Lake")
+    # Crust that has gone cold, in flat blocks.
+    rng = RNG(29)
+    b = Blocks(29)
+    for _ in range(46):
+        a, r = rng.uniform(0, TAU), rng.uniform(9, 20)
+        i, k = round(r * math.sin(a)), round(r * math.cos(a))
+        for di, dk in ((0, 0), (1, 0), (0, 1))[:int(rng.integers(1, 4))]:
+            if math.hypot(i + di, k + dk) > 8.6 and not (abs(i + di) < 3 and k < 0) and k < 7:
+                b.part(i + di, -3, k + dk, i + di + 1, LAKE / BLOCK + 0.06 + 0.06 * int(rng.integers(0, 2)), k + dk + 1, m["magma" if rng.uniform() < 0.5 else "rock"])
+    b.object("Crust")
 
 
 def lights():
     """Cold light from high behind, or everything would be one orange; and the glow of the lake from below."""
     from cinema import sun
-    sun(tuple(blend((-0.50, 0.72, -0.62))), 1.5, (0.40, 0.42, 1.0), 5.0)
+    sun(tuple(blend((-0.50, 0.72, -0.62))), 1.5, (0.40, 0.42, 1.0), 2.5)
     light(tuple(blend((9, 19, 9))), 1250, 9.0, (0.40, 0.38, 1.0), tuple(blend((0, 0, 0))))
     light(tuple(blend((-15, 2.0, 15))), 900, 7.0, (1.0, 0.34, 0.09), tuple(blend((0, 1.0, 0))))
     background(0.05, (0.35, 0.16, 0.30))
 
 
 def fire_places():
-    return [polar(a, BOWL_RADIUS, BOWL_Y + 0.9) for a in BOWLS]
+    return [(i * BLOCK, BOWL_Y + 0.9, k * BLOCK) for i, k in BOWLS]
 
 
 def fires(m):
-    """What the game lights: the coals in the bowls and the ring in the floor."""
+    """What the game lights: the blocks on the pillars and the ring in the floor."""
     for x, y, z in fire_places():
         FIRES.append(lamp((x, y, z), 900, (1, 1, 1), 0.45))
-    glow = bpy.data.materials.new("Ring")
-    glow.use_nodes = True
-    tree = glow.node_tree
-    tree.nodes.clear()
-    node = tree.nodes.new("ShaderNodeEmission")
-    where = tree.nodes.new("ShaderNodeNewGeometry")
-    flow = texture(tree.nodes.new, tree.links.new, "ShaderNodeTexNoise", 2.6, where.outputs["Position"], Detail=5.0, Distortion=1.2)
-    tone = ramp(tree.nodes.new, tree.links.new, flow.outputs[0], ((0.32, (0.12,) * 3), (0.66, (1, 1, 1))))
-    tree.links.new(tone.outputs[0], node.inputs[0])
-    node.inputs[1].default_value = 9.0
-    tree.links.new(node.outputs[0], tree.nodes.new("ShaderNodeOutputMaterial").inputs[0])
-    b = Builder(31)
-    ring_of(b, glow, RING[0] + 0.02, RING[1] - 0.02, -0.15, -0.10, 1, RNG(1), 0.0, 0.0, shade=1.0)
+    b = Blocks(31)
+    molten = []
+    for n in range(4):
+        # Exactly the cracks of the blocks below, see altar().
+        heat = cracked(100 + n, 0x0E0809, 0x22110F, 0x3E1F18, (0x404040, 0xFFFFFF), 0.45)[1]
+        molten.append(skin("Molten%d" % n, np.concatenate([heat, (heat.max(axis=2, keepdims=True) > 0).astype(np.float32)], axis=2), relief=0.0, glow=1.8))
+    for i, k in ring_cells():
+        b.part(i, 0.0, k, i + 1, 0.004, k + 1, molten[(i + 2 * k) % 4], faces=("+y",), shade=1.0)
     FIRES.append(b.object("Molten"))
 
 
@@ -558,10 +633,8 @@ def only_fires(on):
             obj.hide_render = not on
         elif obj.type == "LIGHT":
             obj.hide_render = on
-    for name, strength in (("Lake", LAVA), ("Fall", FALL), ("Window", WINDOW)):
+    for name, strength in GLOWS.items():
         bpy.data.materials[name].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.0 if on else strength
-    cliff = bpy.data.materials["Cliff"].node_tree.nodes["Principled BSDF"].inputs["Emission Color"]
-    cliff.default_value = (0, 0, 0, 1) if on else (1.0, 0.16, 0.012, 1)
     background(0.0 if on else 0.05, (0.35, 0.16, 0.30))
 
 
@@ -571,11 +644,12 @@ def build():
     m = materials()
     altar(m)
     lake(m)
-    columns(m)
+    cliffs(m)
     falls(m)
     gate(m)
     lights()
     fires(m)
+    prepare()
 
 
 # ----- Air and film -----
@@ -584,7 +658,8 @@ def sky(rays):
     """Clouds of ash, lit from below by the lava, torn open here and there onto a cold violet night."""
     up = np.clip(rays[..., 1], 0, 1)
     q = rays / np.maximum(up + 0.13, 0.05)[..., None]
-    p = np.stack([q[..., 0] * 0.55, q[..., 2] * 0.9, np.zeros_like(up)], 2)
+    # In squares, as the clouds of the game are.
+    p = np.stack([np.floor(q[..., 0] * 9) / 9 * 0.55, np.floor(q[..., 2] * 9) / 9 * 0.9, np.zeros_like(up)], 2)
     big = fbm(p * 0.62 + 3.0, 41, 7)
     bulge = fbm(p * 1.5 + 9.0, 43, 6)
     cover = np.clip((big - 0.36) * 2.6, 0, 1)
@@ -635,11 +710,12 @@ def finish(name):
 
 
 def prepare():
-    # What only the air needs, without the set: the lamps in it.
+    """What the air needs to know of the set: what shines in it."""
     LAMPS.clear()
-    for x, z, w, top in FALLS:
-        LAMPS.append(((x * 0.88, LAKE + 1.2, z * 0.88), 0.20, (1.0, 0.20, 0.025), 1.9))
-        LAMPS.append(((x * 0.9, (top + LAKE) / 2, z * 0.9), 0.06, (1.0, 0.20, 0.025), 2.6))
+    for x, z, wide, top, side in FALLS:
+        px, pz = ((x + wide / 2 - 0.5) * BLOCK, z * BLOCK) if side == "z" else (x * BLOCK, (z + wide / 2 - 0.5) * BLOCK)
+        LAMPS.append(((px, LAKE + 1.2, pz + 1.0), 0.20, (1.0, 0.20, 0.025), 1.9))
+        LAMPS.append(((px, (top * BLOCK + LAKE) / 2, pz), 0.06, (1.0, 0.20, 0.025), 2.6))
     LAMPS.append(((0, 2.0, -38.0), 0.30, (1.0, 0.22, 0.03), 2.6))
 
 
