@@ -1,0 +1,22 @@
+{
+	"providers": [
+		{
+			"type": "space",
+			"advances": {
+				"\ue010": 1,
+				" ": 3.857142857142857
+			}
+		},
+		{
+			"type": "ttf",
+			"file": "rngdropfx:inter_semibold.ttf",
+			"size": 14.0,
+			"oversample": 7.0,
+			"skip": " "
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:default"
+		}
+	]
+}

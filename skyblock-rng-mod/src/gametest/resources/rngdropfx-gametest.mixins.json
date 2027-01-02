@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.rngdropfx.gametest.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AnimationManagerMixin",
+		"FilmPassMixin",
+		"GuiRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

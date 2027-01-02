@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "rngdropfx",
+	"version": "${version}",
+	"name": "RNG Drop FX",
+	"description": "Animationen, Sounds und Partikel für seltene RNG-Drops auf Hypixel SkyBlock: Slayer, Dungeons, Kuudra, Diana, Fishing, Trophy Fish, Mining, Garden, Pets, End, Crimson Isle, Rift und mehr. Mit echten Item-Bildern, Cutscenes und Movie Mode (Kurzfilm mit Vorspann, Kamerafahrt und Abspann) für die größten Drops, Dragon Crash bis 100x mit fliegendem Ender-Drachen, Phönix-Flug beim Phoenix Pet, Slotmaschine für Dungeon-Drops, Voidgloom-Kill mit Ferocity-Explosion, Revenant-Guillotine, Nucleus-Plinko, Vollbild und Chat ausblenden pro Animation, Anti Downtime pro Bereich und einem eigenen Menü mit Vorschau und wählbarer Akzentfarbe unter /rngmation.",
+	"authors": [
+		"RNG Drop FX"
+	],
+	"icon": "assets/rngdropfx/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.rngdropfx.RngDropFxClient"
+		],
+		"modmenu": [
+			"dev.rngdropfx.compat.ModMenuEntry"
+		]
+	},
+	"mixins": [
+		{
+			"config": "rngdropfx.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "rngdropfx.compat.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

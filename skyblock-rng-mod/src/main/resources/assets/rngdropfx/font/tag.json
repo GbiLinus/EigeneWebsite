@@ -1,0 +1,13 @@
+{
+	"providers": [
+		{
+			"type": "bitmap",
+			"file": "rngdropfx:font/tag.png",
+			"height": 9,
+			"ascent": 8,
+			"chars": [
+				"\ue000"
+			]
+		}
+	]
+}

@@ -1,0 +1,3 @@
+# The mod proves who it is with the key of the Minecraft account, not with a login of Supabase.
+[functions.mod-users]
+verify_jwt = false
