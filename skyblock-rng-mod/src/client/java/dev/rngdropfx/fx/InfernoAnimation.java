@@ -504,14 +504,17 @@ final class InfernoAnimation implements HudAnimation {
 			if (back) {
 				for (int i = 0; i < BOWLS; i++) {
 					double a = Math.PI * 2.0 * (i + 1.5) / 8.0;
-					flame(graphics, BOWL_RADIUS * (float) Math.sin(a), BOWL_Y, BOWL_RADIUS * (float) Math.cos(a), 1.30F, high, i);
+					flame(graphics, BOWL_RADIUS * (float) Math.sin(a), BOWL_Y, BOWL_RADIUS * (float) Math.cos(a), 1.30F, high, i, 0xFFFFFF);
 				}
 			}
 			if (level < 4 || t < InfernoStory.SLAP) {
 				return;
 			}
 			int count = 30;
-			float up = FilmRig.smooth(since(t, level == 5 ? InfernoStory.SLAP : InfernoStory.BURST) / 0.25F);
+			// It burns down to a red glow before the name of the drop is written over it.
+			float sunk = FilmRig.smooth((clock.sinceReveal(t) - 0.25F) / 0.6F);
+			float up = FilmRig.smooth(since(t, level == 5 ? InfernoStory.SLAP : InfernoStory.BURST) / 0.25F) * (1.0F - 0.5F * sunk);
+			int color = FxMath.mix(0xFFFFFF, 0xFF7038, sunk);
 			for (int i = 0; i < count; i++) {
 				// From the far side to the near one, left and right in turn.
 				double a = Math.PI * ((i / 2 + 0.5) / (count / 2.0)) * (i % 2 == 0 ? 1.0 : -1.0) + camera.yaw + Math.PI;
@@ -519,18 +522,18 @@ final class InfernoAnimation implements HudAnimation {
 				float z = RING * (float) Math.cos(a);
 				if (camera.depth(x, 0.0F, z) < 0.0F == back) {
 					float tall = (level == 5 ? 1.15F : 0.60F) * up * (0.75F + 0.35F * Shapes.hash(i + 40)) * (0.8F + 0.3F * FilmRig.noise(t * 2.2F, 300 + i));
-					flame(graphics, x, 0.0F, z, 1.0F, tall * Math.min(1.1F, fire), i + 9);
+					flame(graphics, x, 0.0F, z, 1.0F, tall * Math.min(1.1F, fire), i + 9, color);
 				}
 			}
 		}
 
-		private void flame(GuiGraphicsExtractor graphics, float x, float y, float z, float big, float high, int i) {
+		private void flame(GuiGraphicsExtractor graphics, float x, float y, float z, float big, float high, int i, int color) {
 			camera.project(x, y, z, p);
 			float unit = camera.zoom * p[2];
 			float px = p[0];
 			float py = p[1];
 			Shapes.light(graphics, px, py - 1.0F * unit * high, 2.6F * unit * big, FxMath.argb(0.30F * Math.min(1.0F, high), FIRELIGHT));
-			InfernoFire.flame(graphics, px, py, unit * InfernoDie.PIXEL * big, high, t + i * 0.37F, FxMath.clamp01(high * 5.0F));
+			InfernoFire.flame(graphics, px, py, unit * InfernoDie.PIXEL * big, high, t + i * 0.37F, FxMath.argb(FxMath.clamp01(high * 5.0F), color));
 		}
 
 		private void pieces(GuiGraphicsExtractor graphics) {
@@ -711,12 +714,12 @@ final class InfernoAnimation implements HudAnimation {
 			bars(graphics, on, bars());
 			if (arena) {
 				// The fire behind them is as bright as the letters.
-				Shapes.shadow(graphics, W / 2.0F, 132.0F, 128.0F, 42.0F, FxMath.argb(0.62F * FilmRig.smooth((clock.sinceReveal(t) - 0.5F) / 0.5F) * clock.revealVisibility(t), 0x160608));
+				Shapes.shadow(graphics, W / 2.0F, 132.0F, 134.0F, 44.0F, FxMath.argb(0.66F * FilmRig.smooth((clock.sinceReveal(t) - 0.5F) / 0.5F) * clock.revealVisibility(t), 0x260608));
 				prize.titles(graphics);
 			} else {
-				float out = 1.0F - FilmRig.smooth(since(t, InfernoStory.BURST - 0.15) / 0.12F);
+				float out = 1.0F - FxMath.clamp01(since(t, InfernoStory.BURST) / 0.05F);
 				SceneReveal.fitted(graphics, font, Component.translatable("rngdropfx.inferno.rule").getString(), W / 2.0F, H - 8.5F, 0.68F,
-						FxMath.argb(out * FxMath.clamp01((t - 0.25F) / 0.3F), 0xF2E6E0), true);
+						FxMath.argb(FxMath.clamp01((t - 0.25F) / 0.3F) * (1.0F - FxMath.clamp01(since(t, InfernoStory.SLAP) / 0.12F)), 0xF2E6E0), true);
 				if (set == 2) {
 					// What lies, and what is still open.
 					float seen = FxMath.clamp01(since(t, InfernoStory.CLOSE + 0.12) / 0.15F);
@@ -726,7 +729,7 @@ final class InfernoAnimation implements HudAnimation {
 					float since = since(t, InfernoStory.SLAP + 0.06);
 					word(graphics, numbers.first + " + " + numbers.second, W / 2.0F, 14.0F, 1.5F, 0xFFD070, out * FxMath.clamp01((since - 0.12F) / 0.1F));
 					String sum = numbers.devil() ? Component.translatable("rngdropfx.inferno.devil").getString() : numbers.sum() + "!";
-					slam(graphics, sum, since - 0.10F, numbers.devil() ? 139.0F : 132.0F, numbers.devil() ? 2.4F : 3.5F, event.tier().color(), out);
+					slam(graphics, sum, since - 0.10F, numbers.devil() ? 150.0F : 140.0F, numbers.devil() ? 2.4F : 3.5F, event.tier().color(), out);
 				}
 			}
 			on.unclip(graphics);

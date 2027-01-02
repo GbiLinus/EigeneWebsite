@@ -58,14 +58,15 @@ final class InfernoFire {
 	 *
 	 * @param pixel how big one of its pixels is, in stage units
 	 * @param high  how high it burns, 1 for all of it
+	 * @param argb  white for its own colours
 	 */
-	static void flame(GuiGraphicsExtractor graphics, float x, float y, float pixel, float high, float time, float alpha) {
-		flame(graphics, x, y, 0.0F, -1.0F, pixel, high, time, alpha);
+	static void flame(GuiGraphicsExtractor graphics, float x, float y, float pixel, float high, float time, int argb) {
+		flame(graphics, x, y, 0.0F, -1.0F, pixel, high, time, argb);
 	}
 
 	/** The same for a flame that does not burn straight up but this way, which is one unit long. */
-	private static void flame(GuiGraphicsExtractor graphics, float x, float y, float upX, float upY, float pixel, float high, float time, float alpha) {
-		if (alpha <= 0.02F || high <= 0.05F) {
+	private static void flame(GuiGraphicsExtractor graphics, float x, float y, float upX, float upY, float pixel, float high, float time, int argb) {
+		if (argb >>> 24 < 6 || high <= 0.05F) {
 			return;
 		}
 		int frame = Math.floorMod((int) Math.floor(time * 22.0F), COLUMNS * ROWS);
@@ -78,7 +79,6 @@ final class InfernoFire {
 		float topY = y + upY * tall;
 		float u = frame % COLUMNS * WIDTH;
 		float v = frame / COLUMNS * HEIGHT;
-		int argb = FxMath.argb(alpha, 0xFFFFFF);
 		Paint.texture(graphics, FLAMES, COLUMNS * WIDTH, ROWS * HEIGHT, u, v, u + WIDTH, v + HEIGHT, topX - rightX, topY - rightY, topX + rightX, topY + rightY,
 				x + rightX, y + rightY, x - rightX, y - rightY, argb, argb, argb, argb);
 	}
@@ -178,7 +178,7 @@ final class InfernoFire {
 			float high = seen * much * flicker * (1.02F - 0.13F * Math.abs(k)) * (float) (1.0 + 0.9 * fast);
 			float pixel = unit * InfernoDie.PIXEL * (float) (0.98 + 0.30 * fast);
 			float side = k * 0.40F * unit * (float) (1.0 - 0.45 * fast);
-			flame(graphics, a[0] - upY * side, a[1] + upX * side, upX, upY, pixel, high, (float) t + k * 0.31F + salt * 0.17F, 1.0F);
+			flame(graphics, a[0] - upY * side, a[1] + upX * side, upX, upY, pixel, high, (float) t + k * 0.31F + salt * 0.17F, 0xFFFFFFFF);
 		}
 	}
 
@@ -276,9 +276,9 @@ final class InfernoFire {
 					xs[i] = p[0];
 					ys[i] = p[1];
 				}
-				float hot = (float) Math.exp(-age * 1.3F) * (1.0F - 0.045F * step) + 0.10F * Shapes.hash(salt + 300 + vein * 16 + step);
+				float hot = (float) Math.exp(-age * 0.8F) * (1.0F - 0.045F * step) + 0.10F * Shapes.hash(salt + 300 + vein * 16 + step);
 				Paint.quad(graphics, xs[0], ys[0], xs[1], ys[1], xs[2], ys[2], xs[3], ys[3], FxMath.argb(0.95F, hot > 0.75F ? 0xFFE07A : hot > 0.5F ? 0xFF9A2A : hot > 0.28F ? 0xE2500E
-						: hot > 0.14F ? 0x8E230E : 0x2C0D12));
+						: hot > 0.14F ? 0x8E230E : 0x4A140F));
 			}
 		}
 	}
