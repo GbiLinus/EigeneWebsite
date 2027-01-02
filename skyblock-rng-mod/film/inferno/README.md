@@ -32,7 +32,7 @@ cd film/inferno/music
 python sounds.py && python song.py && python mix.py        # zusammen knapp eine Minute
 
 cd ../../../blender
-python bake.py inferno && python pack.py inferno           # ohne Grafikkarte gut eine Stunde
+python bake.py inferno && python pack.py inferno           # ohne Grafikkarte etwa 80 Minuten
 ```
 
 ## Quellen

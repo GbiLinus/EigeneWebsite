@@ -3935,8 +3935,8 @@
 			"distance": 27.0
 		},
 		"inferno_table": {
-			"width": 640,
-			"height": 360,
+			"width": 2048,
+			"height": 1152,
 			"target": [
 				0.0,
 				0.8,
@@ -3952,8 +3952,8 @@
 			"distance": 20.0
 		},
 		"inferno_edge": {
-			"width": 640,
-			"height": 360,
+			"width": 2048,
+			"height": 1152,
 			"target": [
 				1.5,
 				1.45,
@@ -3969,8 +3969,8 @@
 			"distance": 12.5
 		},
 		"inferno_top": {
-			"width": 640,
-			"height": 360,
+			"width": 2048,
+			"height": 1152,
 			"target": [
 				0.0,
 				0.9,
@@ -4003,8 +4003,8 @@
 			"distance": 27.0
 		},
 		"inferno_table_fire": {
-			"width": 480,
-			"height": 270,
+			"width": 1024,
+			"height": 576,
 			"target": [
 				0.0,
 				0.8,
@@ -4020,8 +4020,8 @@
 			"distance": 20.0
 		},
 		"inferno_edge_fire": {
-			"width": 480,
-			"height": 270,
+			"width": 1024,
+			"height": 576,
 			"target": [
 				1.5,
 				1.45,
@@ -4037,8 +4037,8 @@
 			"distance": 12.5
 		},
 		"inferno_top_fire": {
-			"width": 480,
-			"height": 270,
+			"width": 1024,
+			"height": 576,
 			"target": [
 				0.0,
 				0.9,
