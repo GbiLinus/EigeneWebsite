@@ -3,7 +3,7 @@ package dev.rngdropfx.fx;
 import dev.rngdropfx.config.RngConfig;
 
 /**
- * The world behind a film that fills the whole screen: nobody sees it, but drawing it takes most of a frame, above all in
+ * The world behind a film that fills the whole screen: nobody sees it, but drawing it takes its part of each frame, above all in
  * a full lobby. So it is not drawn while the film covers it, and the film gets that time and runs evenly.
  *
  * <p>The game first asks what is on the screen and only then draws the world, so this is known exactly, for every single

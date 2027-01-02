@@ -756,7 +756,7 @@ Vieles kostet nur beim ersten Mal Zeit: Java liest eine Klasse, wenn sie gebrauc
 - **Item-Bilder** werden nur neu nachgeschlagen, wenn sich die Item-Liste oder die Ressourcenpakete ändern, statt alle drei Sekunden alle auf einmal.
 - **Items von Hypixel** (Bohrer mit jedem Block neu, volle Rucksäcke) liest die Mod, ohne ihre Daten zu kopieren.
 - **Clips:** Das Bild wird schon auf der Grafikkarte verkleinert. Bei 2560 × 1440 kopiert der Haupt-Thread so 4 statt 15 MB pro Bild, 30-mal pro Sekunde.
-- **Welt hinter Vollbild-Filmen:** Füllt ein Film den ganzen Bildschirm, zeichnet das Spiel die Welt dahinter seit 7.4 nicht mehr. Man sieht sie dort nicht, sie kostet aber den größten Teil eines Bildes, vor allem in vollen Lobbys. Chunks und Blöcke lädt das Spiel weiter, und sobald der Film ausblendet, ist die Welt wieder da. Der Schalter steht unter Werkzeuge → Leistung → Filme.
+- **Welt hinter Vollbild-Filmen:** Füllt ein Film den ganzen Bildschirm, zeichnet das Spiel die Welt dahinter seit 7.4 nicht mehr. Man sieht sie dort nicht, sie kostet aber Zeit in jedem Bild, am meisten in vollen Lobbys. Selbst in einer leeren flachen Welt kamen die Bilder des Films im Test ohne Grafikkarte so ein Viertel bis ein Drittel schneller (Inferno 348 statt 454 ms, Tarantula ohne Film-Look 99 statt 148 ms). Chunks und Blöcke lädt das Spiel weiter, und sobald der Film ausblendet, ist die Welt wieder da. Der Schalter steht unter Werkzeuge → Leistung → Filme.
 - **Ungleichmäßige Bilder:** „Automatisch“ bei der Filmqualität greift seit 7.4 auch ein, wenn nur jedes fünfte Bild zu spät kommt, denn auch das sieht man als Ruckeln. Die Stufe, die auf deinem Computer gepasst hat, gilt beim nächsten Start von Anfang an.
 - **Profit-Tracker und Köpfe:** Der Tracker auf dem Bildschirm löste in jedem Bild interne Fehlermeldungen aus, die Java teuer zusammenbaut; eine Animation las die Daten ihres Kopfes in jedem Bild neu. Beides steht jetzt in einer Tabelle.
 
@@ -775,7 +775,7 @@ Das längste Stück Arbeit der Mod am Haupt-Thread, gemessen ohne Grafikkarte, j
 | Banner bei einem Drop | 13 ms | 5 ms |
 | Dragon Crash | 16 ms | 16 ms |
 
-Die Startseite des Menüs kam erst nach 6.7 dazu, das erste Öffnen dauerte mit ihr wieder 33 ms. Seit 7.4 zeichnet die Mod sie einmal hinter dem Ladebildschirm der ersten Welt, danach sind es 20 ms.
+Die Startseite des Menüs kam erst nach 6.7 dazu, das erste Öffnen kostete mit ihr wieder 35 ms am Haupt-Thread. Seit 7.4 zeichnet die Mod sie einmal hinter dem Ladebildschirm der ersten Welt, danach sind es 12 ms.
 
 Was beim Phönix und beim Crash bleibt, ist der Speicher für ihre großen Bilder, den ohne Grafikkarte der Prozessor anlegt.
 

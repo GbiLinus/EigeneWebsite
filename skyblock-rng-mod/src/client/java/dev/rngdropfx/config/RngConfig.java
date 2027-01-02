@@ -198,7 +198,7 @@ public final class RngConfig {
 	 * second by leaving out costly parts when frames get slow; HIGH, MEDIUM and LOW fix the amount.
 	 */
 	public String filmQuality = FilmQuality.AUTO.name();
-	/** A film that fills the whole screen plays without the world behind it being drawn, which nobody sees but which costs most of a frame. */
+	/** A film that fills the whole screen plays without the world behind it being drawn, which nobody sees but which takes time in each frame. */
 	public boolean filmOverWorld = true;
 	/** The quality that AUTO found for a computer, so the next film does not have to find it again: the computer, then the level. */
 	public String filmPace = "";
