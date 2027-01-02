@@ -266,7 +266,7 @@ final class InfernoAnimation implements HudAnimation {
 
 	/** The blocks of the burning ring: a circle as it is drawn in blocks. */
 	private static float[][] ring() {
-		java.util.List<float[]> cells = new java.util.ArrayList<>();
+		List<float[]> cells = new ArrayList<>();
 		for (int z = -4; z <= 4; z++) {
 			for (int x = -4; x <= 4; x++) {
 				double far = Math.sqrt(x * x + z * z);
