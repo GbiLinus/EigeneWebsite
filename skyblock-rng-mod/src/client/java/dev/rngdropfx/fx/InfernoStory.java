@@ -276,7 +276,7 @@ final class InfernoStory {
 		double u = Math.max(0.0, Math.min(1.0, (t - a[0]) / h));
 		double uu = u * u;
 		double uuu = uu * u;
-		double tremble = 1.1 * Math.sin(t * 41.0) * smooth((t - 2.5) / 0.2) * (1.0 - smooth((t - 3.1) / 0.2));
+		double tremble = 0.9 * Math.sin(t * 21.0) * smooth((t - 2.5) / 0.2) * (1.0 - smooth((t - 3.1) / 0.2));
 		return (2 * uuu - 3 * uu + 1) * a[1] + (uuu - 2 * uu + u) * h * a[2] + (3 * uu - 2 * uuu) * b[1] + (uuu - uu) * h * b[2] + tremble;
 	}
 
@@ -287,5 +287,72 @@ final class InfernoStory {
 			double turned = 24.0 + 16.0 * (1.0 - smooth((t - EDGE) / (SLAP - EDGE)));
 			return leaning(1.55, 2.25, numbers.left ? numbers.nearly : numbers.second, numbers.left ? numbers.second : numbers.nearly, turned, Math.toRadians(to * sway(t)));
 		});
+	}
+
+	// ----- The camera -----
+
+	/**
+	 * Where the camera looks: between the two dice, but calmly. A die changes its speed with every bounce; a camera that
+	 * does the same drags the whole set along in jerks.
+	 */
+	static final class Gaze {
+		/** So many places a second are kept, and a place is the mean of this long before and after it, in seconds. */
+		private static final int RATE = 120;
+		private static final double CALM = 0.26;
+
+		/** x and z of the one die, x and z of the other, for every place from the first strike on. */
+		private final float[][] calm = new float[4][];
+
+		Gaze(Die... dice) {
+			int count = (int) Math.ceil((BURST - STRIKE) * RATE) + 1;
+			int reach = (int) Math.round(CALM * RATE);
+			double[] weights = new double[reach * 2 + 1];
+			double all = 0.0;
+			for (int i = 0; i < weights.length; i++) {
+				weights[i] = 1.0 + Math.cos(Math.PI * (i - reach) / (reach + 1.0));
+				all += weights[i];
+			}
+			for (int die = 0; die < 2; die++) {
+				double[] x = new double[count];
+				double[] z = new double[count];
+				for (int i = 0; i < count; i++) {
+					Vector3d at = dice[die].at(STRIKE + (double) i / RATE).at();
+					x[i] = at.x;
+					z[i] = at.z;
+				}
+				calm[die * 2] = mean(x, weights, all);
+				calm[die * 2 + 1] = mean(z, weights, all);
+			}
+		}
+
+		private static float[] mean(double[] raw, double[] weights, double all) {
+			float[] out = new float[raw.length];
+			int reach = weights.length / 2;
+			for (int i = 0; i < raw.length; i++) {
+				double sum = 0.0;
+				for (int k = 0; k < weights.length; k++) {
+					sum += weights[k] * raw[Math.max(0, Math.min(raw.length - 1, i + k - reach))];
+				}
+				out[i] = (float) (sum / all);
+			}
+			return out;
+		}
+
+		/**
+		 * The place on the floor it looks at.
+		 *
+		 * @param second 0 for the first die, 1 for the second, in between for a place between them
+		 * @param out    gets x and z
+		 */
+		void at(double t, double second, double[] out) {
+			double place = Math.max(0.0, Math.min(calm[0].length - 1.001, (t - STRIKE) * RATE));
+			int i = (int) place;
+			double u = place - i;
+			for (int k = 0; k < 2; k++) {
+				double a = calm[k][i] + (calm[k][i + 1] - calm[k][i]) * u;
+				double b = calm[k + 2][i] + (calm[k + 2][i + 1] - calm[k + 2][i]) * u;
+				out[k] = a + (b - a) * second;
+			}
+		}
 	}
 }

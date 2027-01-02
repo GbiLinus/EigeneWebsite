@@ -75,6 +75,9 @@ final class InfernoAnimation implements HudAnimation {
 	private final InfernoDie[] bodies;
 	/** When each die touches the floor, and how hard. */
 	private final double[][] touches;
+	private final InfernoStory.Gaze gaze;
+	private final InfernoFire.Trail[] trails;
+	private final InfernoFire.Scar[] scars = new InfernoFire.Scar[2];
 	private final SceneClock clock = new SceneClock(PARTS, lengths(), REVEAL, MIN_REVEAL);
 	private long askedNanos;
 	private long startNanos = -1L;
@@ -98,6 +101,12 @@ final class InfernoAnimation implements HudAnimation {
 		this.dice = new InfernoStory.Die[] {InfernoStory.first(numbers), InfernoStory.second(numbers)};
 		this.bodies = new InfernoDie[] {new InfernoDie(InfernoDie.Body.CRIMSON, 3), new InfernoDie(InfernoDie.Body.OBSIDIAN, 8)};
 		this.touches = new double[][] {dice[0].touches(), dice[1].touches()};
+		this.gaze = new InfernoStory.Gaze(dice);
+		this.trails = new InfernoFire.Trail[] {new InfernoFire.Trail(dice[0], 0), new InfernoFire.Trail(dice[1], 1)};
+		for (int die = 0; die < 2; die++) {
+			Vector3d at = dice[die].touch(0);
+			scars[die] = new InfernoFire.Scar((float) at.x, (float) at.z, 700 + die * 900);
+		}
 	}
 
 	static float[] lengths() {
@@ -350,11 +359,11 @@ final class InfernoAnimation implements HudAnimation {
 
 		// ----- The camera -----
 
-		/** Where the dice are on the picture: one, or the middle between both. */
+		/** Where the dice are on the picture: one, or the middle between both, without the jerks of their bounces. */
 		private void look(float second, float[] out) {
-			Vector3d a = poses[0].at();
-			Vector3d b = poses[1].at();
-			camera.project((float) FilmRig.lerp((float) a.x, (float) b.x, second), 0.9F, (float) FilmRig.lerp((float) a.z, (float) b.z, second), out);
+			double[] at = new double[2];
+			gaze.at(t, second, at);
+			camera.project((float) at[0], 0.9F, (float) at[1], out);
 		}
 
 		private void cameraman() {
@@ -369,9 +378,6 @@ final class InfernoAnimation implements HudAnimation {
 				zoom = FilmRig.lerp(1.32F, 1.0F, u) + 0.012F * since(t, InfernoStory.ARENA);
 				y += FilmRig.lerp(-16.0F, 0.0F, u);
 				trauma = FilmRig.trauma(since(t, InfernoStory.BURST), 0.85F + 0.1F * BLAZE[level - 1], 0.8F);
-				if (level == 5) {
-					trauma = Math.max(trauma, 0.30F * (1.0F - FilmRig.smooth(since(t, InfernoStory.BURST + 1.2F) / 0.9F)));
-				}
 			} else if (set == 0) {
 				zoom = FilmRig.lerp(0.98F, 1.08F, FilmRig.smooth(t / 0.95F));
 				y += FilmRig.lerp(6.0F, -2.0F, FilmRig.smooth(t / 0.9F));
@@ -387,7 +393,6 @@ final class InfernoAnimation implements HudAnimation {
 				look(0.90F, p);
 				x -= (p[0] - W / 2.0F) * zoom;
 				y -= (p[1] - H / 2.0F) * zoom * 0.7F - 2.0F;
-				trauma = 0.20F * FilmRig.smooth(since(t, 2.5) / 0.3F) * (1.0F - FilmRig.smooth(since(t, 3.1) / 0.2F));
 			} else {
 				float u = FilmRig.settle(since(t, InfernoStory.ABOVE) / 0.35F);
 				float crack = FilmRig.smooth(since(t, InfernoStory.CRACK) / (float) (InfernoStory.BURST - InfernoStory.CRACK));
@@ -398,14 +403,23 @@ final class InfernoAnimation implements HudAnimation {
 				hand[2] += 0.05F * (1.0F - u) - 0.02F * crack;
 				trauma = 0.42F * crack + FilmRig.trauma(since(t, InfernoStory.BURST), 0.9F, 0.8F);
 			}
+			// Only the strikes shake the camera. The small bounces give it a soft nudge: one tremor after the other looks as if the game stuttered.
+			float nudge = nudge(InfernoStory.LIES, 2.2F);
 			for (int die = 0; die < 2; die++) {
-				for (int i = 0; i < touches[die].length; i++) {
-					trauma = Math.max(trauma, FilmRig.trauma(since(t, touches[die][i]), i == 0 ? 0.95F : 0.55F - 0.12F * i, i == 0 ? 0.55F : 0.28F));
+				trauma = Math.max(trauma, FilmRig.trauma(since(t, touches[die][0]), 0.95F, 0.45F));
+				for (int i = 1; i < touches[die].length; i++) {
+					nudge += nudge(touches[die][i], 3.4F - 0.8F * i);
 				}
 			}
-			trauma = Math.max(trauma, Math.max(FilmRig.trauma(since(t, InfernoStory.LIES), 0.42F, 0.25F), FilmRig.trauma(since(t, InfernoStory.SLAP), 0.75F, 0.40F)));
+			trauma = Math.max(trauma, FilmRig.trauma(since(t, InfernoStory.SLAP), 0.75F, 0.40F));
 			float[] shake = FilmRig.shake(t, trauma);
-			move(zoom, x + shake[0], y + shake[1], hand[2] + shake[2] * 0.6F);
+			move(zoom, x + shake[0], y + shake[1] + nudge, hand[2] + shake[2] * 0.6F);
+		}
+
+		/** The camera gives way to a soft blow and swings back, {@code far} stage units at most. */
+		private float nudge(double moment, float far) {
+			float since = since(t, moment);
+			return since <= 0.0F ? 0.0F : far * (float) (Math.exp(-since * 9.0) * Math.sin(since * 20.0));
 		}
 
 		private float bars() {
@@ -589,8 +603,7 @@ final class InfernoAnimation implements HudAnimation {
 			on(graphics);
 			if (set > 0) {
 				for (int die = 0; die < 2; die++) {
-					Vector3d at = dice[die].touch(0);
-					InfernoFire.scar(graphics, camera, (float) at.x, (float) at.z, since(t, die == 0 ? InfernoStory.STRIKE : InfernoStory.STRIKE_SECOND), 700 + die * 900);
+					scars[die].draw(graphics, camera, since(t, die == 0 ? InfernoStory.STRIKE : InfernoStory.STRIKE_SECOND));
 				}
 			}
 			for (int die : order) {
@@ -691,7 +704,7 @@ final class InfernoAnimation implements HudAnimation {
 			float unit = camera.zoom * p[2];
 			float hot = ablaze(t);
 			Shapes.light(graphics, p[0], p[1] - 0.3F * unit, 3.1F * unit, FxMath.argb(0.34F * hot, FIRELIGHT));
-			List<InfernoFire.Square> squares = InfernoFire.trail(camera, dice[die], t, die, hot);
+			List<InfernoFire.Square> squares = trails[die].at(camera, poses[die], t, hot);
 			InfernoFire.mantle(graphics, camera, dice[die], t, die, hot);
 			InfernoFire.squares(graphics, squares, false);
 			bodies[die].draw(graphics, camera, poses[die], look(die));

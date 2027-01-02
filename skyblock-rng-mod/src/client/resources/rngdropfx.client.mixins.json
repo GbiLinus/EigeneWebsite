@@ -17,6 +17,7 @@
 		"GameRendererMixin",
 		"GuiGraphicsExtractorMixin",
 		"GuiRenderStateMixin",
+		"LevelRendererMixin",
 		"MinecraftMixin",
 		"PlayerTabOverlayMixin",
 		"ScreenEffectRendererMixin",

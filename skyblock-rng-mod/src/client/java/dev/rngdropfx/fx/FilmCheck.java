@@ -344,7 +344,7 @@ final class FilmCheck {
 	}
 
 	/** What decides whether the films come out right: the graphics card, its driver, what the game draws with, and this version of the mod. */
-	private static String computer() {
+	static String computer() {
 		DeviceInfo info = RenderSystem.getDevice().getDeviceInfo();
 		String version = FabricLoader.getInstance().getModContainer(RngDropFxClient.MOD_ID).map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("?");
 		return "Graphics card: " + info.name() + " (" + info.vendorName() + "), driver: " + info.driverInfo() + ", backend: " + info.backendName() + ", mod: " + version;

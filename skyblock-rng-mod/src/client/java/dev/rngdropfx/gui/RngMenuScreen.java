@@ -1807,6 +1807,8 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("perf_parts"), List.of(new PerformancePanel.Parts(section("perf_parts")),
 						new Rows.Buttons(tr("rngdropfx.perf.reset"), tr("rngdropfx.perf.reset.tip"), List.of(
 								new Button(tr("rngdropfx.perf.reset_short"), false, PerformancePanel::reset))))),
+				new Section(section("perf_films"), List.of(
+						toggle("film_over_world", () -> RngConfig.get().filmOverWorld, v -> RngConfig.get().filmOverWorld = v))),
 				new Section(section("perf_memory"), List.of(
 						new Rows.StatusList(section("perf_memory"), RngMenuScreen::memoryStatus),
 						new Rows.Note(tr("rngdropfx.perf.note")))));

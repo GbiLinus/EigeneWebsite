@@ -32,7 +32,7 @@ public final class SettingsCode {
 	/** Settings that stay on this computer. */
 	static final Set<String> LOCAL = Set.of("clips", "clipMic", "clipMicDevice", "ffmpegPath", "internetAccess", "chatLog", "customTriggers",
 			"commandKeys", "commandKeyList", "sharedSettings", "savedAt", "forgeHotm", "forgeQuick", "forgePlan", "forgePlanStart", "forgePlanCount",
-			"forgePlanHave", "userShare", "userAsked", "userServer", "shardsLookupOnly", "tikiFilm", "albumTestsCleaned", "filmFault");
+			"forgePlanHave", "userShare", "userAsked", "userServer", "shardsLookupOnly", "tikiFilm", "albumTestsCleaned", "filmFault", "filmPace");
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 	private static final int MAX_JSON = 256 * 1024;
 	private static final String BACKUP_FILE = "rngdropfx-before-import.json";

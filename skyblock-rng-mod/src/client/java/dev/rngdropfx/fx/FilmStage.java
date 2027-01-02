@@ -146,6 +146,7 @@ public final class FilmStage {
 	private int guiWidth;
 	private int guiHeight;
 	private boolean broken;
+	private boolean paced;
 	private RenderTarget recording;
 
 	private FilmStage() {
@@ -159,6 +160,11 @@ public final class FilmStage {
 	/** True while the stage works; false after an error switched it off. Used by the automated client test. */
 	public static boolean isWorking() {
 		return !INSTANCE.broken;
+	}
+
+	/** Whether a scene is being drawn into one of the stage's pictures now, not onto the screen. */
+	static boolean isRecording() {
+		return INSTANCE.recording != null;
 	}
 
 	/** The quality level the frame rate governor has settled on, 0 (full) to {@link FilmGovernor#PLAIN}. Used by the client test. */
@@ -286,7 +292,7 @@ public final class FilmStage {
 				return false;
 			}
 		} else {
-			int auto = governor.frame(System.nanoTime(), minecraft.getFramerateLimitTracker().getFramerateLimit());
+			int auto = pace(minecraft);
 			int fixed = RngConfig.get().filmQualityValue().fixedLevel();
 			level = fixed >= 0 ? fixed : auto;
 			if (level >= FilmGovernor.PLAIN) {
@@ -321,6 +327,7 @@ public final class FilmStage {
 			}
 			// What the caller draws next lies over the film.
 			screen.nextStratum();
+			window.covered(screen);
 			return true;
 		} catch (RuntimeException e) {
 			broken = true;
@@ -328,6 +335,22 @@ public final class FilmStage {
 			RngDropFxClient.LOGGER.error("The film stage failed; scenes are drawn plainly from now on", e);
 			return false;
 		}
+	}
+
+	/** The level the frame rate asks for. The first film after the start of the game goes on where the last one before it stopped. */
+	private int pace(Minecraft minecraft) {
+		RngConfig config = RngConfig.get();
+		if (!paced) {
+			paced = true;
+			governor.startAt(FilmGovernor.remembered(config.filmPace, FilmCheck.computer()));
+		}
+		int before = governor.level();
+		int level = governor.frame(System.nanoTime(), minecraft.getFramerateLimitTracker().getFramerateLimit());
+		if (level != before) {
+			config.filmPace = FilmGovernor.remember(level, FilmCheck.computer());
+			RngConfig.save();
+		}
+		return level;
 	}
 
 	int guiWidth() {

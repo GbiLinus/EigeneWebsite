@@ -139,4 +139,39 @@ class FrameRateTest {
 		assertEquals(96, Shapes.circleCorners(10_000.0F));
 		assertEquals(12, Shapes.circleCorners(Float.NaN));
 	}
+
+	/** A film of which every fifth picture stays twice as long as the others is not slow, but it jerks. */
+	@Test
+	void unevenFramesStepTheQualityDownALittle() {
+		FilmGovernor governor = new FilmGovernor();
+		long now = 1L;
+		for (int i = 0; i < 400; i++) {
+			now = run(governor, now, 1, i % 5 == 0 ? 33.3F : 16.6F, 60);
+		}
+		assertEquals(2, governor.level());
+		// Now and then a long frame is the game's own, for instance when chunks arrive.
+		FilmGovernor calm = new FilmGovernor();
+		now = 1L;
+		for (int i = 0; i < 400; i++) {
+			now = run(calm, now, 1, i % 25 == 0 ? 33.3F : 16.6F, 60);
+		}
+		assertEquals(0, calm.level());
+	}
+
+	@Test
+	void theNextGameGoesOnWithTheLevelOfTheLastOne() {
+		String computer = "Graphics card: A (B), driver: 1, mod: 7.4";
+		for (int level = 0; level <= FilmGovernor.PLAIN; level++) {
+			String pace = FilmGovernor.remember(level, computer);
+			assertEquals(Math.min(level, FilmGovernor.PLAIN - 1), FilmGovernor.remembered(pace, computer));
+			assertEquals(0, FilmGovernor.remembered(pace, computer + ".1"));
+		}
+		assertEquals(0, FilmGovernor.remembered("", computer));
+		FilmGovernor governor = new FilmGovernor();
+		governor.startAt(FilmGovernor.remembered(FilmGovernor.remember(2, computer), computer));
+		assertEquals(2, governor.level());
+		// Another card in the same computer: it may turn out to be fast again.
+		run(governor, 1L, 2000, 8.0F, FilmGovernor.UNLIMITED);
+		assertEquals(0, governor.level());
+	}
 }

@@ -198,6 +198,10 @@ public final class RngConfig {
 	 * second by leaving out costly parts when frames get slow; HIGH, MEDIUM and LOW fix the amount.
 	 */
 	public String filmQuality = FilmQuality.AUTO.name();
+	/** A film that fills the whole screen plays without the world behind it being drawn, which nobody sees but which costs most of a frame. */
+	public boolean filmOverWorld = true;
+	/** The quality that AUTO found for a computer, so the next film does not have to find it again: the computer, then the level. */
+	public String filmPace = "";
 	/**
 	 * The computer on which the filmed scenes came out green, as the check wrote it down: there they are drawn plainly.
 	 * Empty where they come out right. Another graphics card, another driver or another version of the mod tries again.
@@ -1081,6 +1085,9 @@ public final class RngConfig {
 		}
 		if (filmQuality == null) {
 			filmQuality = FilmQuality.AUTO.name();
+		}
+		if (filmPace == null) {
+			filmPace = "";
 		}
 		if (filmFault == null) {
 			filmFault = "";

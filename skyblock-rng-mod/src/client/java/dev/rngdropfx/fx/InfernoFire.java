@@ -30,6 +30,8 @@ final class InfernoFire {
 	static final int HEIGHT = 28;
 	static final int COLUMNS = 8;
 	static final int ROWS = 3;
+	/** As many pictures a second as the game has ticks: at 60 frames a second each of them stays equally long. */
+	private static final float FRAMES = 20.0F;
 
 	/** So long something that flew off the die burns, in the world's seconds, and how many of them fly off per second of the film. */
 	private static final double LIFE = 0.52;
@@ -69,7 +71,7 @@ final class InfernoFire {
 		if (argb >>> 24 < 6 || high <= 0.05F) {
 			return;
 		}
-		int frame = Math.floorMod((int) Math.floor(time * 22.0F), COLUMNS * ROWS);
+		int frame = Math.floorMod((int) Math.floor(time * FRAMES), COLUMNS * ROWS);
 		float half = WIDTH / 2.0F * pixel * (0.55F + 0.45F * Math.min(1.0F, high));
 		float tall = HEIGHT * pixel * high;
 		// From the middle of its foot to the right, and up.
@@ -84,52 +86,81 @@ final class InfernoFire {
 	}
 
 	/**
-	 * What burns on a die and stays behind it in the air: for each square its place, its size, its colour and whether it
-	 * is nearer to the camera than the die. Worked out once for every picture, drawn with {@link #squares}.
-	 *
-	 * @param much how much of it burns, 0 to 1
+	 * What burns on a die and stays behind it in the air. Where a spark left the die never changes, so that is worked out
+	 * once, when it is seen first.
 	 */
-	static List<Square> trail(Camera3D camera, InfernoStory.Die die, double t, int salt, float much) {
-		List<Square> squares = new ArrayList<>();
-		if (much <= 0.01F) {
+	static final class Trail {
+		private final InfernoStory.Die die;
+		private final int salt;
+		/** For each spark: where it was on the die, seen from the die's middle, and where that middle was; its name as a number. */
+		private final float[][] left = new float[(int) Math.ceil(InfernoStory.END * RATE) + 1][];
+		private final List<Square> squares = new ArrayList<>();
+		private final float[] p = new float[3];
+		private final float[] eye = new float[3];
+
+		Trail(InfernoStory.Die die, int salt) {
+			this.die = die;
+			this.salt = salt;
+		}
+
+		private float[] left(int k, int seed) {
+			int place = Math.max(0, Math.min(left.length - 1, k));
+			if (left[place] == null) {
+				InfernoStory.Pose pose = die.at((double) k / RATE);
+				Vector3d at = surface(seed, pose.turn());
+				Vector3d middle = pose.at();
+				float[] spark = {(float) at.x, (float) at.y, (float) at.z, (float) middle.x, (float) middle.y, (float) middle.z};
+				if (k < 0) {
+					return spark;
+				}
+				left[place] = spark;
+			}
+			return left[place];
+		}
+
+		/**
+		 * For each square its place, its size, its colour and whether it is nearer to the camera than the die: to be drawn
+		 * with {@link #squares} before the next call.
+		 *
+		 * @param much how much of it burns, 0 to 1
+		 */
+		List<Square> at(Camera3D camera, InfernoStory.Pose now, double t, float much) {
+			squares.clear();
+			if (much <= 0.01F) {
+				return squares;
+			}
+			double world = InfernoStory.world(t);
+			camera.eye(eye);
+			Vector3d middle = now.at();
+			float deep = camera.depth((float) middle.x, (float) middle.y, (float) middle.z);
+			for (int k = (int) Math.floor(t * RATE); k > (t - 2.0) * RATE; k--) {
+				double age = world - InfernoStory.world((double) k / RATE);
+				if (age > LIFE) {
+					break;
+				}
+				int seed = Math.floorMod(k * 7 + salt * 100003, 1 << 20);
+				double own = LIFE * (0.35 + 0.65 * Shapes.hash(seed));
+				if (age >= own || Shapes.hash(seed + 1) > much) {
+					continue;
+				}
+				float[] from = left(k, seed);
+				// What burns on the sides one looks at must not hide the numbers.
+				boolean front = from[0] * (eye[0] - from[3]) + from[1] * (eye[1] - from[4]) + from[2] * (eye[2] - from[5]) > 0.0F;
+				if (front && Shapes.hash(seed + 5) > 0.25F) {
+					continue;
+				}
+				double rise = 2.4 + 1.6 * Shapes.hash(seed + 2);
+				float x = (float) (from[0] + from[3] + 1.1 * (Shapes.hash(seed + 3) - 0.5) * age / LIFE);
+				float y = Math.max(0.02F, (float) (from[1] + from[4] + rise * age));
+				float z = (float) (from[2] + from[5] + 1.1 * (Shapes.hash(seed + 4) - 0.5) * age / LIFE);
+				float u = (float) (age / own);
+				camera.project(x, y, z, p);
+				// Close to the camera they stay small, or they look like confetti.
+				float size = Math.min(7.0F - 3.0F * u, camera.zoom * p[2] * InfernoDie.PIXEL * (front ? 1.1F : 3.1F - 1.9F * u));
+				squares.add(new Square(p[0], p[1], size, FxMath.argb(u > 0.85F ? 0.7F : 1.0F, heat(0.95F * u)), front || camera.depth(x, y, z) > deep + 1.3F));
+			}
 			return squares;
 		}
-		double now = InfernoStory.world(t);
-		float[] p = new float[3];
-		float[] eye = new float[3];
-		camera.eye(eye);
-		Vector3d middle = die.at(t).at();
-		float deep = camera.depth((float) middle.x, (float) middle.y, (float) middle.z);
-		for (int k = (int) Math.floor(t * RATE); k > (t - 2.0) * RATE; k--) {
-			double born = (double) k / RATE;
-			double age = now - InfernoStory.world(born);
-			if (age > LIFE) {
-				break;
-			}
-			int seed = Math.floorMod(k * 7 + salt * 100003, 1 << 20);
-			double own = LIFE * (0.35 + 0.65 * Shapes.hash(seed));
-			if (age >= own || Shapes.hash(seed + 1) > much) {
-				continue;
-			}
-			InfernoStory.Pose pose = die.at(born);
-			Vector3d at = surface(seed, pose.turn());
-			// What burns on the sides one looks at must not hide the numbers.
-			boolean front = at.x * (eye[0] - pose.at().x) + at.y * (eye[1] - pose.at().y) + at.z * (eye[2] - pose.at().z) > 0.0;
-			if (front && Shapes.hash(seed + 5) > 0.25F) {
-				continue;
-			}
-			at.add(pose.at());
-			double rise = 2.4 + 1.6 * Shapes.hash(seed + 2);
-			float x = (float) (at.x + 1.1 * (Shapes.hash(seed + 3) - 0.5) * age / LIFE);
-			float y = Math.max(0.02F, (float) (at.y + rise * age));
-			float z = (float) (at.z + 1.1 * (Shapes.hash(seed + 4) - 0.5) * age / LIFE);
-			float u = (float) (age / own);
-			camera.project(x, y, z, p);
-			// Close to the camera they stay small, or they look like confetti.
-			float size = Math.min(7.0F - 3.0F * u, camera.zoom * p[2] * InfernoDie.PIXEL * (front ? 1.1F : 3.1F - 1.9F * u));
-			squares.add(new Square(p[0], p[1], size, FxMath.argb(u > 0.85F ? 0.7F : 1.0F, heat(0.95F * u)), front || camera.depth(x, y, z) > deep + 1.3F));
-		}
-		return squares;
 	}
 
 	record Square(float x, float y, float size, int argb, boolean before) {
@@ -174,7 +205,7 @@ final class InfernoFire {
 		float seen = 0.45F + 0.55F * Math.min(1.0F, length / unit);
 		int[] order = {-2, 2, -1, 1, 0};
 		for (int k : order) {
-			float flicker = 0.84F + 0.30F * Shapes.hash(Math.floorMod((int) Math.floor(t * 11.0) * 13 + k * 57 + salt * 991, 1 << 16));
+			float flicker = 0.99F + 0.15F * FilmRig.noise((float) t * 7.0F, 500 + k * 57 + salt * 991);
 			float high = seen * much * flicker * (1.02F - 0.13F * Math.abs(k)) * (float) (1.0 + 0.9 * fast);
 			float pixel = unit * InfernoDie.PIXEL * (float) (0.98 + 0.30 * fast);
 			float side = k * 0.40F * unit * (float) (1.0 - 0.45 * fast);
@@ -246,37 +277,55 @@ final class InfernoFire {
 		}
 	}
 
-	/** Cracks in the floor where a die struck, hot at first. Each of them is a row of squares. */
-	static void scar(GuiGraphicsExtractor graphics, Camera3D camera, float x, float z, float age, int salt) {
-		if (age < 0.0F) {
-			return;
+	/** Cracks in the floor where a die struck, hot at first. Each of them is a row of squares, which are laid out once. */
+	static final class Scar {
+		private static final float CELL = InfernoDie.PIXEL * 1.8F;
+
+		private final float x;
+		private final float z;
+		/** For each square: its corner on the floor, how many steps it is away, and how hot it stays. */
+		private final List<float[]> cells = new ArrayList<>();
+		private final float[] xs = new float[4];
+		private final float[] ys = new float[4];
+		private final float[] p = new float[3];
+
+		Scar(float x, float z, int salt) {
+			this.x = x;
+			this.z = z;
+			Set<Integer> done = new HashSet<>();
+			for (int vein = 0; vein < 9; vein++) {
+				double way = Math.PI * 2.0 * (vein + 0.7 * Shapes.hash(salt + vein)) / 9.0;
+				float cx = 0.0F;
+				float cy = 0.0F;
+				int steps = 6 + (int) (8.0F * Shapes.hash(salt + 20 + vein));
+				for (int step = 0; step < steps; step++) {
+					way += 1.1 * (Shapes.hash(salt + 40 + vein * 16 + step) - 0.5);
+					cx += (float) Math.cos(way);
+					cy += (float) Math.sin(way);
+					int column = Math.round(cx);
+					int row = Math.round(cy);
+					if (done.add(column * 1000 + row)) {
+						cells.add(new float[] {(column - 0.5F) * CELL, (row - 0.5F) * CELL, step, 0.10F * Shapes.hash(salt + 300 + vein * 16 + step)});
+					}
+				}
+			}
 		}
-		float cell = InfernoDie.PIXEL * 1.8F;
-		float[] xs = new float[4];
-		float[] ys = new float[4];
-		float[] p = new float[3];
-		Set<Integer> done = new HashSet<>();
-		for (int vein = 0; vein < 9; vein++) {
-			double way = Math.PI * 2.0 * (vein + 0.7 * Shapes.hash(salt + vein)) / 9.0;
-			float cx = 0.0F;
-			float cy = 0.0F;
-			int steps = 6 + (int) (8.0F * Shapes.hash(salt + 20 + vein));
-			for (int step = 0; step < steps; step++) {
-				way += 1.1 * (Shapes.hash(salt + 40 + vein * 16 + step) - 0.5);
-				cx += (float) Math.cos(way);
-				cy += (float) Math.sin(way);
-				int column = Math.round(cx);
-				int row = Math.round(cy);
-				float reached = age * 45.0F - step;
-				if (reached < 0.0F || !done.add(column * 1000 + row)) {
+
+		void draw(GuiGraphicsExtractor graphics, Camera3D camera, float age) {
+			if (age < 0.0F) {
+				return;
+			}
+			float cold = (float) Math.exp(-age * 0.8F);
+			for (float[] cell : cells) {
+				if (age * 45.0F < cell[2]) {
 					continue;
 				}
 				for (int i = 0; i < 4; i++) {
-					camera.project(x + (column + (i == 0 || i == 3 ? 0.0F : 1.0F) - 0.5F) * cell, 0.0F, z + (row + (i < 2 ? 0.0F : 1.0F) - 0.5F) * cell, p);
+					camera.project(x + cell[0] + (i == 0 || i == 3 ? 0.0F : CELL), 0.0F, z + cell[1] + (i < 2 ? 0.0F : CELL), p);
 					xs[i] = p[0];
 					ys[i] = p[1];
 				}
-				float hot = (float) Math.exp(-age * 0.8F) * (1.0F - 0.045F * step) + 0.10F * Shapes.hash(salt + 300 + vein * 16 + step);
+				float hot = cold * (1.0F - 0.045F * cell[2]) + cell[3];
 				Paint.quad(graphics, xs[0], ys[0], xs[1], ys[1], xs[2], ys[2], xs[3], ys[3], FxMath.argb(0.95F, hot > 0.75F ? 0xFFE07A : hot > 0.5F ? 0xFF9A2A : hot > 0.28F ? 0xE2500E
 						: hot > 0.14F ? 0x8E230E : 0x4A140F));
 			}

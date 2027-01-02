@@ -115,4 +115,32 @@ class InfernoFilmTest {
 			}
 		}
 	}
+
+	/** What looks like a stutter: a set that changes its speed from one picture to the next because the camera follows a bounce. */
+	@Test
+	void theCameraMovesWithoutJerks() {
+		double[] a = new double[2];
+		double[] b = new double[2];
+		double[] c = new double[2];
+		double step = 1.0 / 60.0;
+		for (int seed = 0; seed < THROWS; seed++) {
+			InfernoThrow numbers = InfernoThrow.roll(1 + seed % 5, seed);
+			InfernoStory.Die first = InfernoStory.first(numbers);
+			InfernoStory.Die second = InfernoStory.second(numbers);
+			InfernoStory.Gaze gaze = new InfernoStory.Gaze(first, second);
+			for (double t = InfernoStory.STRIKE + step; t < InfernoStory.BURST - step; t += step) {
+				gaze.at(t - step, 0.5, a);
+				gaze.at(t, 0.5, b);
+				gaze.at(t + step, 0.5, c);
+				for (int k = 0; k < 2; k++) {
+					double change = Math.abs(c[k] - 2.0 * b[k] + a[k]);
+					assertTrue(change < 0.006, "at " + t + " the camera jerks by " + change + " blocks");
+				}
+				// Calm, but it never loses them.
+				Vector3d one = first.at(t).at();
+				Vector3d two = second.at(t).at();
+				assertTrue(Math.hypot((one.x + two.x) / 2.0 - b[0], (one.z + two.z) / 2.0 - b[1]) < 0.9, "at " + t + " the camera lost the dice");
+			}
+		}
+	}
 }

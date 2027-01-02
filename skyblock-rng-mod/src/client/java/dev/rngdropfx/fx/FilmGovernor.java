@@ -26,6 +26,14 @@ final class FilmGovernor {
 	private static final int WINDOW = 10;
 	/** Of the frames in one window, this many slow ones step the quality down. */
 	private static final int SLOW_TO_DROP = 6;
+	/**
+	 * Of the frames in one window, this many slow ones between fast ones make it an uneven one. That is no slow film, but
+	 * one that jerks: every fifth picture stays twice as long as the others. A few such windows step the quality down too.
+	 */
+	private static final int SLOW_TO_JERK = 2;
+	private static final int JERKS_TO_DROP = 4;
+	/** An uneven film steps down to this level at most: what still jerks then is not the film. */
+	private static final int JERK_LEVEL = 2;
 	/** Of the frames in one window, this many fast ones make it a good window. */
 	private static final int FAST_TO_COUNT = 9;
 	/** Good windows in a row before the quality steps up, doubled for every further failure at that level. */
@@ -39,7 +47,28 @@ final class FilmGovernor {
 	private int fastFrames;
 	private float windowMs;
 	private int goodWindows;
+	private int jerks;
 	private boolean afterGap;
+
+	/** What a level looks like in the settings, see {@link #remembered}. */
+	static String remember(int level, String computer) {
+		return level + " " + computer;
+	}
+
+	/** The level an earlier game found for this computer: the full look if it was another one. Never the plain look: that one is tried anew. */
+	static int remembered(String pace, String computer) {
+		for (int level = 1; level <= PLAIN; level++) {
+			if (remember(level, computer).equals(pace)) {
+				return Math.min(level, PLAIN - 1);
+			}
+		}
+		return 0;
+	}
+
+	/** Starts at a level that is known to work. */
+	void startAt(int known) {
+		level = Math.max(0, Math.min(PLAIN - 1, known));
+	}
 
 	/** The level to film at now. */
 	int level() {
@@ -65,6 +94,9 @@ final class FilmGovernor {
 		boolean pause = gap && (!afterGap || ms > LONG_GAP_MS);
 		afterGap = gap;
 		if (ms <= 0.0F || pause) {
+			if (pause) {
+				jerks = 0;
+			}
 			if (pause && level == PLAIN && mayFilm()) {
 				level--;
 				goodWindows = 0;
@@ -86,11 +118,18 @@ final class FilmGovernor {
 		if (windowFrames < WINDOW) {
 			return level;
 		}
-		if (slowFrames >= SLOW_TO_DROP && level < PLAIN) {
+		jerks = slowFrames >= SLOW_TO_JERK ? jerks + 1 : Math.max(0, jerks - 1);
+		if (slowFrames < SLOW_TO_DROP && jerks >= JERKS_TO_DROP && level < JERK_LEVEL) {
+			failures[level]++;
+			level++;
+			jerks = 0;
+			goodWindows = 0;
+		} else if (slowFrames >= SLOW_TO_DROP && level < PLAIN) {
 			failures[level]++;
 			// Far too slow: two steps at once.
 			int steps = windowMs / windowFrames > slow * 2.5F ? 2 : 1;
 			level = Math.min(PLAIN, level + steps);
+			jerks = 0;
 			goodWindows = 0;
 		} else if (fastFrames >= FAST_TO_COUNT) {
 			goodWindows++;

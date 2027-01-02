@@ -39,6 +39,13 @@ record FilmWindow(SceneFrame frame, float cover, int accent, int x0, int y0, int
 		return frame.fullscreen && cover >= 1.0F && graphics.pose().m00() == 1.0F;
 	}
 
+	/** Call after the film was drawn: behind one that covers everything the game leaves the world out. */
+	void covered(GuiGraphicsExtractor graphics) {
+		if (whole(graphics) && !FilmStage.isRecording()) {
+			WorldBehind.cover();
+		}
+	}
+
 	/** What lies under a film that melts into the game: nothing on the whole screen, else the shadow and the frame of its window. */
 	void under(GuiGraphicsExtractor graphics) {
 		if (!frame.fullscreen) {
@@ -50,6 +57,7 @@ record FilmWindow(SceneFrame frame, float cover, int accent, int x0, int y0, int
 	void black(GuiGraphicsExtractor graphics) {
 		under(graphics);
 		Paint.fill(graphics, x0, y0, x1, y1, 0xFF000000);
+		covered(graphics);
 	}
 
 	/** Draws a scene without the stage, as far as the curtains are open. */
@@ -68,5 +76,6 @@ record FilmWindow(SceneFrame frame, float cover, int accent, int x0, int y0, int
 		if (!open) {
 			graphics.disableScissor();
 		}
+		covered(graphics);
 	}
 }
