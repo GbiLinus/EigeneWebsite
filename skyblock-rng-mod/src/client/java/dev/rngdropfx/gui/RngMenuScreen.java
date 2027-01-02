@@ -1156,7 +1156,7 @@ public final class RngMenuScreen extends Screen {
 						() -> minecraft.gui.setScreen(new dev.rngdropfx.hud.HudEditorScreen(this))),
 				way(Tab.CUTSCENES), way(Tab.TROPHIES), way(Tab.PROFIT_LIVE), way(Tab.PLANNER), way(Tab.FORGE), way(Tab.PROFILES))))));
 		page.add(new Section(section("home_new"), List.of(
-				news("waypoints", Tab.WAYPOINTS), news("users", Tab.USERS), news("name", Tab.NAME))));
+				news("inferno", Tab.INFERNO), news("smooth", Tab.PERFORMANCE), news("waypoints", Tab.WAYPOINTS))));
 		List<Row> useful = new ArrayList<>();
 		useful.add(toggle("name_look", () -> c.nameLook.on, v -> c.nameLook.on = v));
 		useful.add(toggle("near_look", () -> c.nearLook.on, v -> c.nearLook.on = v));
