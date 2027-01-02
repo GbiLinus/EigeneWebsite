@@ -48,7 +48,7 @@ import java.util.concurrent.CompletableFuture;
  * Starts a real Minecraft client with the mod, opens a world and checks the whole path:
  * server chat line, detection, banner, cutscene, MovieMode film, Dragon Crash, Nucleus Plinko,
  * Anti Downtime per area, the Phoenix pet, fullscreen and hide chat per animation, the dungeon slot
- * machine, the Voidgloom film, the Revenant guillotine, the Tarantula film, client commands,
+ * machine, the Voidgloom film, the Revenant guillotine, the Tarantula and Inferno films, client commands,
  * the settings menu and its preview. Screenshots land in the run folder under "screenshots".
  *
  * <p>Run with {@code ./gradlew runClientGameTest} (on a machine without a screen: inside xvfb-run).
@@ -82,6 +82,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.voidgloom = false;
 			config.revenant = false;
 			config.tarantula = false;
+			config.inferno = false;
 			// Software rendering in this test is far below 45 frames per second, so the automatic film
 			// quality would leave the film look out. The screenshots show the full look; the frame rate
 			// governor gets a check of its own after the Voidgloom film.
@@ -125,6 +126,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			}
 			if (part(7)) {
 				tarantula(context, world);
+				inferno(context, world);
 			}
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hadRenderError()), "an animation frame failed to render");
 		}
@@ -173,6 +175,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				preview -> preview.playVoidgloom(RngCommands.voidgloomSample(), 1),
 				preview -> preview.playRevenant(RngCommands.revenantSample(true), 1, true),
 				preview -> preview.playTarantula(RngCommands.tarantulaSample("eye"), 1),
+				preview -> preview.playInferno(RngCommands.infernoSample("dye"), 1),
 				preview -> preview.playScatha(RngCommands.scathaSample(), 1),
 				preview -> preview.playTiki(RngCommands.tikiSample(3), 1),
 				preview -> preview.playCrash(RngCommands.dragonSample(dev.rngdropfx.detect.DragonLoot.Kind.PET_LEGENDARY), 4));
@@ -758,6 +761,113 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				"with the Tarantula film switched off a drop played it, or nothing at all");
 		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
 		context.waitTicks(10);
+	}
+
+	/** The parts of the Inferno film. */
+	private static final String[] INFERNO = {"STRIKE", "ROLL", "EDGE", "SUM", "REVEAL", "OUTRO"};
+
+	/**
+	 * Part 7 as well: the Inferno film from the chat line to the drop, the rarest one without the shaders, the window, the
+	 * menu and the switches.
+	 */
+	private static void inferno(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig fresh = new RngConfig();
+			check(fresh.inferno && fresh.isFullscreen(AnimationKind.INFERNO), "a fresh install does not play the Inferno film over the whole screen");
+			RngConfig config = RngConfig.get();
+			config.inferno = true;
+			config.dyeAnimation = true;
+			config.setFullscreen(AnimationKind.INFERNO, true);
+			config.filmLook = true;
+			config.filmQuality = "HIGH";
+		});
+		world.getServer().runCommand(slayerLine("RARE DROP!", "blue", "Kelvin Inverter", "blue"));
+		world.getConnection().waitForClientboundPackets();
+		context.waitTicks(3);
+		check(!"InfernoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a common drop played the Inferno film");
+		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		context.waitTicks(10);
+
+		Object[][] shots = {{"STRIKE", 13, "falls", 20}, {"ROLL", 4, "strikes", 25}, {"ROLL", 16, "rolls", 25}, {"EDGE", 12, "edge", 30}, {"SUM", 8, "sum", 30}, {"REVEAL", 5, "burst", 30},
+				{"REVEAL", 38, "reveal", 25}, {"OUTRO", 4, "outro", 5}};
+		// The Flame Dye belongs to this film, although it is a dye; with the shaders, and then without them.
+		for (boolean look : new boolean[] {true, false}) {
+			context.runOnClient(client -> RngConfig.get().filmLook = look);
+			world.getServer().runCommand(look ? slayerLine("CRAZY RARE DROP!", "light_purple", "Subzero Inverter", "gold") : slayerLine("RNGESUS INCARNATE DROP!", "red", "Flame Dye", "gold"));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			check("InfernoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), (look ? "Subzero Inverter" : "Flame Dye") + " did not play the Inferno film");
+			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Inferno film");
+			for (int i = 0; i < shots.length; i++) {
+				waitForShot(context, INFERNO, (String) shots[i][0]);
+				context.waitTicks((Integer) shots[i][1]);
+				clockStopped = true;
+				context.waitTick();
+				Path picture = context.takeScreenshot("rngdropfx-" + (look ? 106 : 107) + (char) ('a' + i) + "-inferno-" + shots[i][2]);
+				clockStopped = false;
+				checkNotBlack(picture, (Integer) shots[i][3]);
+				checkNotGreen(picture);
+			}
+			waitForNothing(context, "the Inferno film did not end");
+			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Inferno film");
+		}
+		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the Inferno film and switched itself off");
+
+		// In the window, and ended by the skip key: it fades out where it is.
+		context.runOnClient(client -> {
+			RngConfig config = RngConfig.get();
+			config.filmLook = true;
+			config.setFullscreen(AnimationKind.INFERNO, false);
+			client.player.connection.sendCommand("rngfx inferno dye");
+		});
+		context.waitTicks(3);
+		waitForShot(context, INFERNO, "EDGE");
+		context.waitTicks(8);
+		context.takeScreenshot("rngdropfx-108a-inferno-window");
+		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+		context.waitTicks(14);
+		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skip key did not end the Inferno film");
+
+		// Its page in the menu with the preview.
+		context.runOnClient(client -> {
+			RngConfig.get().setFullscreen(AnimationKind.INFERNO, true);
+			client.player.connection.sendCommand("rngmation");
+		});
+		context.waitTicks(6);
+		context.runOnClient(client -> {
+			menu(client).openTab("inferno");
+			menu(client).preview().playInferno(RngCommands.infernoSample("dice"), 3);
+		});
+		for (int i = 0; i < 300 && !"EDGE".equals(context.computeOnClient(client -> menu(client).preview().phase())); i++) {
+			context.waitTick();
+		}
+		context.waitTicks(8);
+		context.takeScreenshot("rngdropfx-108b-menu-inferno");
+		check(!context.computeOnClient(client -> menu(client).preview().hadError()), "a frame of the Inferno film's preview failed to render");
+		context.runOnClient(client -> menu(client).preview().stop());
+		context.getInput().setCursorPos(760, 420);
+		context.getInput().scroll(-9);
+		context.waitTicks(14);
+		context.takeScreenshot("rngdropfx-108c-menu-inferno-switches");
+		context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		context.waitTicks(3);
+
+		// With its switch off, the Flame Dye gets what every dye gets; with the film off, a drop gets what every drop gets.
+		for (boolean film : new boolean[] {true, false}) {
+			context.runOnClient(client -> {
+				RngConfig config = RngConfig.get();
+				config.inferno = film;
+				config.setSceneDrop(AnimationKind.INFERNO, "flame dye", false);
+			});
+			world.getServer().runCommand(film ? slayerLine("RNGESUS INCARNATE DROP!", "red", "Flame Dye", "gold") : slayerLine("CRAZY RARE DROP!", "light_purple", "High Class Archfiend Dice", "gold"));
+			world.getConnection().waitForClientboundPackets();
+			context.waitTicks(3);
+			String played = context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind());
+			check(film ? "DyeAnimation".equals(played) : !List.of("", "InfernoAnimation").contains(played), "switched off in the menu, the Inferno film left the drop with: " + played);
+			context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+			context.waitTicks(10);
+		}
 	}
 
 	/** The line of a slayer drop as Hypixel writes it. */

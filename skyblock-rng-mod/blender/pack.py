@@ -143,6 +143,21 @@ def pack(sheets, wet=(), shots=None, photos=()):
         f.write("\n")
 
 
+def replace(film, cameras):
+    """Only the painted sets of one film: every other picture stays as it is."""
+    with open(os.path.join(TARGET, "atlas.json")) as f:
+        atlas = json.load(f)
+    others = {name: plate for name, plate in atlas["plates"].items() if not name.startswith(film + "_")}
+    atlas["plates"] = {**others, **plates({film: cameras}, os.path.join(OUT, "plates"))}
+    with open(os.path.join(TARGET, "atlas.json"), "w") as f:
+        json.dump(atlas, f, indent="\t")
+        f.write("\n")
+
+
 if __name__ == "__main__":
     from bake import PHOTOS, SHEETS, WET, shots
-    pack(SHEETS, WET, shots(), PHOTOS)
+    if len(sys.argv) > 1:
+        for wanted in sys.argv[1:]:
+            replace(wanted, shots()[wanted])
+    else:
+        pack(SHEETS, WET, shots(), PHOTOS)

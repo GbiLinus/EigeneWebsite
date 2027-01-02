@@ -55,7 +55,7 @@ public final class AnimationManager {
 
 	/**
 	 * Queues the animation for a drop: the Phoenix flight for the Phoenix pet, the gemstone wall for the Scatha pet, the Tiki tower for Wiki Tiki drops, the Dragon Crash for
-	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom, Revenant and Tarantula films for
+	 * Ender Dragon loot, the slot machine for dungeon loot, the Voidgloom, Revenant, Tarantula and Inferno films for
 	 * their slayer drops, a cutscene (or a film) for the biggest drops, otherwise the banner.
 	 *
 	 * @return true for a scene of any kind, false if only the banner plays or nothing
@@ -98,7 +98,8 @@ public final class AnimationManager {
 				}
 			}
 		}
-		if (settings.dyeAnimation && !settings.isAntiDowntime(event.category())) {
+		// The Flame Dye is the devil's roll of the Inferno film, unless its switch there is off.
+		if (settings.dyeAnimation && !settings.isAntiDowntime(event.category()) && !(event.category() == DropCategory.SLAYER_INFERNO && inferno(settings, event))) {
 			Dyes.Dye dye = Dyes.find(event.itemName());
 			if (dye != null) {
 				enqueue(AnimationKind.DYE, event, dropNumber, () -> new DyeAnimation(event, dye, dropNumber, RngConfig.get().durationMultiplierValue()));
@@ -122,6 +123,10 @@ public final class AnimationManager {
 		// Asking for either starts the download.
 		dev.rngdropfx.items.ItemImages.cube(SceneReveal.imageName(event));
 		dev.rngdropfx.items.ItemImages.picture(SceneReveal.imageName(event));
+	}
+
+	private static boolean inferno(RngConfig settings, DropEvent event) {
+		return settings.inferno && wanted(settings, AnimationKind.INFERNO, event, event.tier().atLeast(settings.infernoMinTierValue()));
 	}
 
 	/** Plays the scene that belongs to the drop's area, if it has one and the drop is rare enough. */
@@ -151,6 +156,12 @@ public final class AnimationManager {
 				if (settings.tarantula
 						&& wanted(settings, AnimationKind.TARANTULA, event, event.tier().atLeast(settings.tarantulaMinTierValue()))) {
 					triggerTarantula(event, dropNumber);
+					return true;
+				}
+			}
+			case SLAYER_INFERNO -> {
+				if (inferno(settings, event)) {
+					triggerInferno(event, dropNumber);
 					return true;
 				}
 			}
@@ -247,6 +258,12 @@ public final class AnimationManager {
 	public void triggerTarantula(DropEvent event, int dropNumber) {
 		prepare(event);
 		enqueue(AnimationKind.TARANTULA, event, dropNumber, () -> new TarantulaAnimation(event, dropNumber, false));
+	}
+
+	/** Queues the Inferno film, whatever the settings say. Used for Inferno drops, the test buttons and commands. */
+	public void triggerInferno(DropEvent event, int dropNumber) {
+		prepare(event);
+		enqueue(AnimationKind.INFERNO, event, dropNumber, () -> new InfernoAnimation(event, dropNumber, false));
 	}
 
 	/** A Scatha is dead and left no pet: the short film of the missed shot, if it is wanted. */

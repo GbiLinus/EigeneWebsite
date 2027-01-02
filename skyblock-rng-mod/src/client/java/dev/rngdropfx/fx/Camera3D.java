@@ -185,6 +185,13 @@ final class Camera3D {
 		return (cx - x) * nx + (cy - y) * ny + (cz - z) * nz > 0.0F;
 	}
 
+	/** Where the camera stands. */
+	void eye(float[] out) {
+		out[0] = targetX + distance * sinYaw * cosPitch;
+		out[1] = targetY + distance * sinPitch;
+		out[2] = targetZ + distance * cosYaw * cosPitch;
+	}
+
 	/**
 	 * The rotation for {@link Models3D#draw} that shows a model standing in this world as the camera
 	 * sees it.

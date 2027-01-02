@@ -3916,6 +3916,142 @@
 				102.0
 			],
 			"distance": 10.5
+		},
+		"inferno_wide": {
+			"width": 2048,
+			"height": 1152,
+			"target": [
+				0.0,
+				2.2,
+				0.0
+			],
+			"yaw": 14,
+			"pitch": 7.5,
+			"zoom": 9.4,
+			"center": [
+				160.0,
+				108.0
+			],
+			"distance": 27.0
+		},
+		"inferno_table": {
+			"width": 640,
+			"height": 360,
+			"target": [
+				0.0,
+				0.8,
+				0.6
+			],
+			"yaw": -20,
+			"pitch": 31,
+			"zoom": 19.5,
+			"center": [
+				160.0,
+				98.0
+			],
+			"distance": 20.0
+		},
+		"inferno_edge": {
+			"width": 640,
+			"height": 360,
+			"target": [
+				1.5,
+				1.45,
+				2.3
+			],
+			"yaw": 24,
+			"pitch": 25.0,
+			"zoom": 46.0,
+			"center": [
+				160.0,
+				96.0
+			],
+			"distance": 12.5
+		},
+		"inferno_top": {
+			"width": 640,
+			"height": 360,
+			"target": [
+				0.0,
+				0.9,
+				1.0
+			],
+			"yaw": -9,
+			"pitch": 50,
+			"zoom": 26.5,
+			"center": [
+				160.0,
+				92.0
+			],
+			"distance": 18.0
+		},
+		"inferno_wide_fire": {
+			"width": 1024,
+			"height": 576,
+			"target": [
+				0.0,
+				2.2,
+				0.0
+			],
+			"yaw": 14,
+			"pitch": 7.5,
+			"zoom": 9.4,
+			"center": [
+				160.0,
+				108.0
+			],
+			"distance": 27.0
+		},
+		"inferno_table_fire": {
+			"width": 480,
+			"height": 270,
+			"target": [
+				0.0,
+				0.8,
+				0.6
+			],
+			"yaw": -20,
+			"pitch": 31,
+			"zoom": 19.5,
+			"center": [
+				160.0,
+				98.0
+			],
+			"distance": 20.0
+		},
+		"inferno_edge_fire": {
+			"width": 480,
+			"height": 270,
+			"target": [
+				1.5,
+				1.45,
+				2.3
+			],
+			"yaw": 24,
+			"pitch": 25.0,
+			"zoom": 46.0,
+			"center": [
+				160.0,
+				96.0
+			],
+			"distance": 12.5
+		},
+		"inferno_top_fire": {
+			"width": 480,
+			"height": 270,
+			"target": [
+				0.0,
+				0.9,
+				1.0
+			],
+			"yaw": -9,
+			"pitch": 50,
+			"zoom": 26.5,
+			"center": [
+				160.0,
+				92.0
+			],
+			"distance": 18.0
 		}
 	}
 }

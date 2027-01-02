@@ -113,6 +113,7 @@ public final class RngCommands {
 				.then(voidgloomCommand())
 				.then(revenantCommand())
 				.then(tarantulaCommand())
+				.then(infernoCommand())
 				.then(scathaCommand())
 				.then(tikiCommand()));
 
@@ -130,6 +131,7 @@ public final class RngCommands {
 				.then(voidgloomCommand())
 				.then(revenantCommand())
 				.then(tarantulaCommand())
+				.then(infernoCommand())
 				.then(scathaCommand())
 				.then(tikiCommand()));
 	}
@@ -171,6 +173,18 @@ public final class RngCommands {
 				.executes(context -> tarantula(context.getSource(), "mosquito"));
 		for (String drop : TARANTULA_DROPS) {
 			command.then(literal(drop).executes(context -> tarantula(context.getSource(), drop)));
+		}
+		return command;
+	}
+
+	private static final String[] INFERNO_DROPS = {"archfiend", "dice", "inverter", "dye"};
+
+	/** The Inferno film: {@code inverter} (the default), the rarest {@code dye}, or the smaller {@code dice} and {@code archfiend}. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> infernoCommand() {
+		com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> command = literal("inferno")
+				.executes(context -> inferno(context.getSource(), "inverter"));
+		for (String drop : INFERNO_DROPS) {
+			command.then(literal(drop).executes(context -> inferno(context.getSource(), drop)));
 		}
 		return command;
 	}
@@ -282,7 +296,7 @@ public final class RngCommands {
 
 	private static int help(FabricClientCommandSource source) {
 		send(source, tr("rngdropfx.cmd.help.title").withStyle(ChatFormatting.YELLOW));
-		String[] lines = {"menu", "trophies", "profit", "waypoint", "users", "hud", "cursor", "clip", "lootbox", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
+		String[] lines = {"menu", "trophies", "profit", "waypoint", "users", "hud", "cursor", "clip", "lootbox", "chatlog", "report", "profile", "test", "demo", "plinko", "cutscene", "movie", "crash", "phoenix", "slots", "voidgloom", "revenant", "tarantula", "inferno", "scatha", "tiki", "simulate", "toggle", "reload", "stats", "history", "reset", "area", "stop"};
 		for (String line : lines) {
 			source.sendFeedback(Component.literal(" /rngfx " + line).withStyle(ChatFormatting.AQUA)
 					.append(Component.literal(" - ").withStyle(ChatFormatting.DARK_GRAY))
@@ -693,6 +707,13 @@ public final class RngCommands {
 		return 1;
 	}
 
+	private static int inferno(FabricClientCommandSource source, String drop) {
+		DropEvent event = infernoSample(drop);
+		AnimationManager.INSTANCE.triggerInferno(event, DropStats.next(event));
+		send(source, tr("rngdropfx.cmd.inferno", event.itemName()));
+		return 1;
+	}
+
 	private static int scatha(FabricClientCommandSource source) {
 		DropEvent event = scathaSample();
 		AnimationManager.INSTANCE.triggerScatha(event, DropStats.next(event));
@@ -765,6 +786,21 @@ public final class RngCommands {
 					"RNGESUS INCARNATE DROP! (Primordial Eye)");
 			default -> new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_TARANTULA, "PRAY TO RNGESUS DROP!", "Digested Mosquito", 0xFFAA00, bonus,
 					"PRAY TO RNGESUS DROP! (Digested Mosquito)");
+		};
+	}
+
+	/** An Inferno Demonlord drop: {@code archfiend}, {@code dice}, {@code inverter} or {@code dye}, each rarer than the one before. */
+	public static DropEvent infernoSample(String drop) {
+		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
+		return switch (drop) {
+			case "archfiend" -> new DropEvent(DropTier.VERY_RARE, DropCategory.SLAYER_INFERNO, "VERY RARE DROP!", "Archfiend Dice", 0x5555FF, bonus,
+					"VERY RARE DROP! (Archfiend Dice)");
+			case "dice" -> new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_INFERNO, "CRAZY RARE DROP!", "High Class Archfiend Dice", 0xFFAA00, bonus,
+					"CRAZY RARE DROP! (High Class Archfiend Dice)");
+			case "dye" -> new DropEvent(DropTier.RNGESUS_INCARNATE, DropCategory.SLAYER_INFERNO, "RNGESUS INCARNATE DROP!", "Flame Dye", 0xFFAA00, bonus,
+					"RNGESUS INCARNATE DROP! (Flame Dye)");
+			default -> new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_INFERNO, "PRAY TO RNGESUS DROP!", "Subzero Inverter", 0xFFAA00, bonus,
+					"PRAY TO RNGESUS DROP! (Subzero Inverter)");
 		};
 	}
 

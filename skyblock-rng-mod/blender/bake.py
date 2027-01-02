@@ -31,7 +31,7 @@ SHEETS = {
 WET = {"paint", "slosh"}
 # Sheets kept as JPEG with a grey picture of what they cover: a third of the size, and nobody sees it in motion.
 PHOTOS = {"dragon", "voidfire", "phoenix", "reborn", "anime", "fire", "cinema", "smoke", "scatha", "revenant", "plinko", "tiki"}
-SCRIPTS = ["light", "paint", "fire", "dragon", "casino", "anime", "cinema", "guillotine", "graveyard", "bullet", "cavern", "tiki", "bayou"]
+SCRIPTS = ["light", "paint", "fire", "dragon", "casino", "anime", "cinema", "guillotine", "graveyard", "bullet", "cavern", "tiki", "bayou", "inferno"]
 
 
 def shots():
@@ -39,7 +39,8 @@ def shots():
     import bayou
     import cavern
     import graveyard
-    return {"revenant": graveyard.SHOTS, "scatha": cavern.SHOTS, "tiki": bayou.SHOTS}
+    import inferno
+    return {"revenant": graveyard.SHOTS, "scatha": cavern.SHOTS, "tiki": bayou.SHOTS, "inferno": inferno.SHOTS}
 
 
 if __name__ == "__main__":

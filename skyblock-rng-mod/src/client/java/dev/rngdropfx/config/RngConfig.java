@@ -223,6 +223,11 @@ public final class RngConfig {
 	/** The film plays from this tier on. */
 	public String tarantulaMinTier = "CRAZY_RARE";
 
+	/** Inferno Demonlord drops: two burning dice, and the higher they fall, the rarer your drop. */
+	public boolean inferno = true;
+	/** The film plays from this tier on. */
+	public String infernoMinTier = "CRAZY_RARE";
+
 	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
 	public boolean scatha = true;
 	/** A last shot that misses, a few seconds, for every Scatha you kill that leaves no pet. */
@@ -629,6 +634,7 @@ public final class RngConfig {
 			case VOIDGLOOM -> drop.tier().atLeast(voidgloomMinTierValue());
 			case REVENANT -> drop.tier().atLeast(revenantMinTierValue());
 			case TARANTULA -> drop.tier().atLeast(tarantulaMinTierValue());
+			case INFERNO -> drop.tier().atLeast(infernoMinTierValue());
 			default -> true;
 		};
 	}
@@ -647,6 +653,10 @@ public final class RngConfig {
 
 	public DropTier tarantulaMinTierValue() {
 		return DropTier.parse(tarantulaMinTier, DropTier.CRAZY_RARE);
+	}
+
+	public DropTier infernoMinTierValue() {
+		return DropTier.parse(infernoMinTier, DropTier.CRAZY_RARE);
 	}
 
 	/** The raw per-area setting: {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or a tier name. */
@@ -1102,6 +1112,9 @@ public final class RngConfig {
 		}
 		if (tarantulaMinTier == null) {
 			tarantulaMinTier = "CRAZY_RARE";
+		}
+		if (infernoMinTier == null) {
+			infernoMinTier = "CRAZY_RARE";
 		}
 		forgePlan = forgePlan == null ? "" : forgePlan;
 		if (forgePlanHave == null) {

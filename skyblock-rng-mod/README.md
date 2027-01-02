@@ -1,6 +1,6 @@
 # RNG Drop FX
 
-Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, gegen die **Tarantula Broodfather** springst du in ihrer Höhle selbst an, bis dein Drop aus einem leuchtenden **Kokon** platzt, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt; auf Wunsch entsteht in einem halbminütigen 3D-Film aus seiner Glut eine **Singularität**, aus deren Explosion er Block für Block neu geboren wird. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
+Fabric-Mod für **Minecraft 26.2**, die seltene RNG-Drops auf **Hypixel SkyBlock** feiert: Banner-Animation mit echtem Item-Bild, Lichtstrahlen, Konfetti, Partikel um den Spieler und ein eigener Sound-Jingle. Die größten Drops bekommen eine kleine **Cutscene** oder, im **Movie Mode**, einen ganzen Kurzfilm mit Vorspann, Kamerafahrt und Abspann. Ender-Drachen-Loot spielt das Glücksspiel **Dragon Crash** bis 100x (die Pearlescent Dye sogar 120x bis 1000x), bei dem ein ganzer Ender-Drache die Kurve entlangfliegt, eingeleitet von deinen gesetzten Summoning Eyes. Ein Crystal-Nucleus-Run bekommt ein **Plinko-Brett**, große Dungeon-Drops drehen eine **Slotmaschine**, beim **Voidgloom Seraph** läuft ein kurzer **Actionfilm** mit Handkamera, Zeitlupe und Film-Look, bis ihn die Ferocity zerreißt, beim **Revenant Horror** fällt in 3D eine **Guillotine**, gegen die **Tarantula Broodfather** springst du in ihrer Höhle selbst an, bis dein Drop aus einem leuchtenden **Kokon** platzt, gegen den **Inferno Demonlord** rollen zwei brennende **Teufelswürfel** über seinen Altar, ein **Scatha** wird Teil für Teil **gesnipt**, bis zum **Headshot**, und die Drops des **Wiki Tiki** spielen den **Tiki-Tiki-Turm**, auf Wunsch mit deinem eigenen Song. Beim **Phoenix Pet** wird es Nacht, während ein brennender Phönix durchs Bild fliegt; auf Wunsch entsteht in einem halbminütigen 3D-Film aus seiner Glut eine **Singularität**, aus deren Explosion er Block für Block neu geboren wird. Je seltener der Drop, desto größer die Show, und jede Animation zeigt, was der Drop wert ist. Pro Szene schaltest du jeden Drop, den sie kennt, einzeln an oder aus. Pro Bereich stellst du ein, ab wann eine Cutscene läuft, oder schaltest sie mit **Anti Downtime** ganz ab. Jede Animation kann als **Vollbild** laufen und den **Chat ausblenden**, damit dich die Chat-Zeile nicht spoilert. Alle Szenen lassen sich vorher im Menü ansehen, und alles lässt sich im Menü `/rngmation` an- und abschalten.
 
 Die Mod läuft nur auf deinem Client. Sie liest den Chat und zeichnet Effekte lokal. Sie sendet nichts an den Hypixel-Server und automatisiert nichts. Für die Item-Bilder lädt sie, wenn erlaubt, die öffentliche Itemliste und Item-Bilder aus dem Internet (siehe [Item-Bilder](#item-bilder)).
 
@@ -14,7 +14,7 @@ Jeder Bereich hat eigene Farbe, eigenes Icon, eigene Partikel und einen eigenen 
 | Slayer: Tarantula Broodfather | Digested Mosquito, Primordial Eye |
 | Slayer: Sven Packmaster | Overflux Capacitor, Soul of the Omega, Plasma Nucleus (Tier V) |
 | Slayer: Voidgloom Seraph | Judgement Core, Big Brain III |
-| Slayer: Inferno Demonlord | High Class Archfiend Dice, Sharpness VII |
+| Slayer: Inferno Demonlord | High Class Archfiend Dice, Subzero Inverter, Flame Dye |
 | Slayer: Riftstalker Bloodfiend | McGrubber's Burger, Bubba Blister |
 | Dungeons | Necron's Handle, Dark Claymore, Master Stars, Giant Killer VII |
 | Kuudra | Wheel of Fate, Hellstorm Wand, Tentacle Dye |
@@ -107,10 +107,10 @@ Je seltener der Drop, desto länger steigt der Sound an; kleine Drops bleiben ku
 | | Bereiche | jeden der 19 Bereiche einzeln an/aus, alle an/aus, Shards ab Seltenheit; Cutscenes pro Bereich mit Anti Downtime |
 | | Bilder | Quelle der Item-Bilder, Downloads an/aus, Bilder neu laden, Status und Vorschau |
 | Szenen | Ender-Drache | Dragon Crash, Summoning-Eye-Regel, Crash ab Wert, Drops pro Szene, Vorschau, Test-Knöpfe |
-| | Phönix, Dungeons, Voidgloom, Revenant, Tarantula, Scatha, Tiki Tiki | jede Szene auf ihrer eigenen Seite: an/aus, ab welcher Stufe, Drops pro Szene, Vorschau direkt im Menü, Test-Knöpfe |
+| | Phönix, Dungeons, Voidgloom, Revenant, Tarantula, Inferno, Scatha, Tiki Tiki | jede Szene auf ihrer eigenen Seite: an/aus, ab welcher Stufe, Drops pro Szene, Vorschau direkt im Menü, Test-Knöpfe |
 | | Plinko | Nucleus-Plinko an/aus, Jackpot-Animation, Stift-Klicks, Test-Knöpfe |
 | | Dyes | Dye-Animation an/aus, Aussehen (Kopf oder Flasche), Totem-Animation (aus, Totem-Flug, voll), Ausprobieren |
-| Gebiete | Sven, Inferno, Riftstalker, Kuudra, Crimson Isle, Zealots, Diana, Angeln, Trophy Fish, Mining, Garden, The Rift, Haustiere | Schild „Vorsicht, in Planung!“, solange das Gebiet keine eigene Szene hat; Drops an/aus, ab wann eine Cutscene läuft, die bekannten Drops (ein Klick testet sie) |
+| Gebiete | Sven, Riftstalker, Kuudra, Crimson Isle, Zealots, Diana, Angeln, Trophy Fish, Mining, Garden, The Rift, Haustiere | Schild „Vorsicht, in Planung!“, solange das Gebiet keine eigene Szene hat; Drops an/aus, ab wann eine Cutscene läuft, die bekannten Drops (ein Klick testet sie) |
 | Sammlung | Trophäen | das Sammelalbum: eine Seite pro Event, ein Sticker pro Drop |
 | | Clips | deine Clips als Karten, Clip-Aufnahme, Clips pro Item, Mikrofon, MP4-Export |
 | | Shards | Shard-Lexikon zum Nachschlagen: Suche, Filter nach Bereich, Stat und Seltenheit, Effekt und Fundorte jedes Shards |
@@ -229,7 +229,7 @@ Im Menü unter **Bereiche → Cutscenes pro Bereich** stellst du für jeden Bere
 
 ### Vorschau im Menü
 
-Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix, Dragon Crash (100x, 75x oder Zufall), Dungeon-Slots, Voidgloom, Revenant (Kopf ab oder grüne Soße), Tarantula (drei Drops mit verschieden hellem Kokon), Scatha und Tiki-Turm direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
+Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix, Dragon Crash (100x, 75x oder Zufall), Dungeon-Slots, Voidgloom, Revenant (Kopf ab oder grüne Soße), Tarantula (drei Drops mit verschieden hellem Kokon), Inferno (vier Drops mit verschiedenen Würfen), Scatha und Tiki-Turm direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
 
 ## Dragon Crash
 
@@ -477,7 +477,7 @@ Der Hintergrund einer Szene wird einmal pro Bild gezeichnet und in halber Größ
 
 ## Der Drop erscheint wie ein Totem
 
-In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Tarantula, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems; eine Dye sprüht in ihrer eigenen Farbe. Erst danach erscheinen Name und Preis.
+In jeder Szene (Cutscene, Movie Mode, Dragon Crash, Phönix, Dungeon-Slots, Voidgloom, Revenant, Tarantula, Inferno, Scatha und Tiki Tiki) erscheint der Drop wie ein Totem der Unsterblichkeit. Er taucht klein auf, fliegt drehend auf die Kamera zu und wird riesig. Dann schwingt er zur Seite und landet nach einer Sekunde frontal an seinem Platz. Dabei sprühen grüne und gelbe Funken aus ihm heraus, die Farben des Totems; eine Dye sprüht in ihrer eigenen Farbe. Erst danach erscheinen Name und Preis.
 
 Wenn eine Dye landet, platzt hinter ihr ein Klecks ihrer Farbe, und sie bleibt als Kopf mit kreisenden Farbtropfen stehen (oder als Flasche, siehe [Dyes](#dyes)). Köpfe und Blöcke drehen sich als echte 3D-Würfel: Pets und Dyes als Kopf mit Hut-Schicht, Blöcke wie der Enchanted Diamond Block mit ihrer Textur auf jeder Seite. Sie landen leicht schräg und von oben gesehen, wie ein Block im Inventar. Jedes andere Item ist ein fester Körper aus seinen Pixeln, mit Vorder-, Rückseite und jeder Kante dazwischen, ohne Lücken. Den Skin eines Kopfes lädt die Mod schon zu Beginn der Szene von Mojangs Textur-Server; ist er noch nicht da, dreht sich so lange ein Würfel in seiner Farbe.
 
@@ -851,6 +851,31 @@ Die Höhle besteht aus rund 4.200 Kästen, der Kokon und was von ihm davonfliegt
 
 Im Menü (Szenen → Tarantula) stellst du ein, ab welcher Stufe der Film läuft, wählst die Drops einzeln und siehst ihn dir mit drei verschiedenen Drops an. Steht der Bereich Tarantula auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation tarantula` (oder mit `swatter`, `mosquito`, `eye`).
 
+## Inferno Demonlord
+
+Bei Drops des Inferno Demonlord (ab CRAZY RARE) spielt der Film **Teufelswürfel**. Er dauert gut 7 Sekunden.
+
+1. **Altar:** Ein Altar aus Obsidian über einem See aus Lava, dahinter die Burg mit ihren Hörnern. Kurz ist es still.
+2. **Wurf:** Zwei brennende Würfel fallen vom Himmel, schlagen ein und rollen in Zeitlupe weiter.
+3. **Kante:** Einer liegt. Der andere steht auf der Kante, neigt sich zu der einen Zahl, dann zu der anderen, und fällt.
+4. **Drop:** Die Summe schlägt ein, die Würfel bekommen Risse und bersten, und aus der Glut steigt dein Drop, darunter Name und Preis.
+
+**Je höher die Zahl, desto seltener der Drop.** Der Drop bestimmt den Wurf, die Würfel lügen also nie:
+
+| Stufe | Summe |
+| --- | --- |
+| RARE | 4 bis 6 |
+| VERY RARE | 7 oder 8 |
+| CRAZY RARE | 9 |
+| PRAY RNGESUS | 10 oder 11 |
+| RNGESUS INCARNATE | 12, der **Teufelswurf** |
+
+Mit der Zahl wachsen die Flammen. Ab 10 brennt ein Ring um den Altar, und beim Teufelswurf für die Flame Dye brennt die ganze Arena. Die Flame Dye spielt deshalb diesen Film statt der [Dye-Animation](#dyes), es sei denn, du schaltest sie auf der Inferno-Seite aus.
+
+Der Hintergrund ist wie beim [Tiki-Turm](#tiki-tiki) in Blender gebaut und für jede der vier Kameras eigens gemalt. Würfel, Flammen, Funken und Splitter davor sind aus Pixeln wie alles in Minecraft. Bild und Ton sind auf den Schlag genau zueinander geschnitten, deshalb ändert die Einstellung „Dauer“ diesen Film nicht. Was du hörst, sind echte Aufnahmen von Stein, Feuer und Kanonen; die Musik ist für diesen Film geschrieben. Wie er entstanden ist, steht in [`film/inferno`](film/inferno/README.md).
+
+Im Menü (Szenen → Inferno) stellst du ein, ab welcher Stufe der Film läuft, wählst die Drops einzeln und siehst ihn dir mit vier verschiedenen Drops an. Steht der Bereich Inferno auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation inferno` (oder mit `archfiend`, `dice`, `inverter`, `dye`).
+
 ## Scatha
 
 Findest du ein **Scatha-Pet** (`PET DROP! Scatha`), snipest du den Scatha in einer Kristallhöhle der Crystal Hollows, gefilmt wie der [Voidgloom-Film](#film-look) mit Tiefenunschärfe, Bewegungsunschärfe und Glühen. Die Höhle mit ihren leuchtenden Gemstones, Pfützen und Laternen ist für jede der vier Kameras eigens in Blender gebaut und gemalt. Der Scatha sieht aus wie im Spiel: eine Kette aus Köpfen mit der Haut des Scatha-Pets. Hier hat er fünf Teile, und auf seinem Rücken wachsen Kristalle in den Farben des Loots, der in jedem Teil steckt.
@@ -918,7 +943,7 @@ Ohne Paket läuft beim Fang nichts. Immer die Musik der Mod: Menü (Szenen → T
 
 ## Drops pro Szene
 
-Dragon Crash, Dungeon-Slots, Voidgloom, Revenant, Tarantula und Tiki Tiki listen im Menü (Cutscenes, im Abschnitt der Szene) jeden Drop, den sie kennen, mit Item-Bild und eigenem Schalter. An heißt: Dieser Drop spielt die Szene. Aus heißt: nur das Banner (oder die Cutscene, wenn er dafür groß genug ist).
+Dragon Crash, Dungeon-Slots, Voidgloom, Revenant, Tarantula, Inferno und Tiki Tiki listen im Menü (Cutscenes, im Abschnitt der Szene) jeden Drop, den sie kennen, mit Item-Bild und eigenem Schalter. An heißt: Dieser Drop spielt die Szene. Aus heißt: nur das Banner (oder die Cutscene, wenn er dafür groß genug ist).
 
 - Solange du einen Schalter nicht umlegst, folgt er der Regel der Szene: ab welcher Stufe, beim Crash ab welchem Wert.
 - Ein umgelegter Schalter gilt, egal was die Regel sagt.
@@ -926,9 +951,9 @@ Dragon Crash, Dungeon-Slots, Voidgloom, Revenant, Tarantula und Tiki Tiki listen
 
 ## Vollbild und Chat ausblenden
 
-Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Banner, Cutscene, Movie Mode, Dragon Crash, Nucleus Plinko, Phoenix Pet, Dungeon-Slots, Voidgloom Seraph, Revenant Horror, Tarantula Broodfather, Scatha und Wiki Tiki.
+Im Menü (Allgemein → Animationen) hat jede Animation zwei eigene Schalter: Banner, Cutscene, Movie Mode, Dragon Crash, Nucleus Plinko, Phoenix Pet, Dungeon-Slots, Voidgloom Seraph, Revenant Horror, Tarantula Broodfather, Inferno Demonlord, Scatha und Wiki Tiki.
 
-- **Vollbild**: Die Animation läuft groß auf einer eigenen Bühne im Abendlicht der Szene mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash, Plinko und Slots werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Ohne Vollbild laufen Voidgloom, Revenant, Tarantula, Scatha und Tiki Tiki in einem Fenster über der Welt. Standard: an bei Phönix, Voidgloom, Revenant, Tarantula, Scatha und Tiki Tiki.
+- **Vollbild**: Die Animation läuft groß auf einer eigenen Bühne im Abendlicht der Szene mit weichen Lichtern und aufsteigendem Staub, statt klein über der Welt. Banner, Crash, Plinko und Slots werden dabei so groß wie möglich gezeichnet, Cutscene und Film drehen die Kamera nicht. Ohne Vollbild laufen Voidgloom, Revenant, Tarantula, Inferno, Scatha und Tiki Tiki in einem Fenster über der Welt. Standard: an bei Phönix, Voidgloom, Revenant, Tarantula, Inferno, Scatha und Tiki Tiki.
 - **Chat aus**: Der Chat ist versteckt, solange die Animation läuft oder in der Warteschlange steht, damit die Chat-Zeile den Drop nicht verrät. Bei Plinko gilt das schon, während die Mod die Beute-Zeilen des Nucleus-Runs sammelt. Öffnest du den Chat mit `T`, siehst du ihn trotzdem. Standard: bei allem außer dem Banner an.
 - Zwei Knopfzeilen schalten Vollbild oder Chat aus für alle Animationen auf einmal an oder aus.
 - **Taste `F9`** (Steuerung → RNG Drop FX → „Filme: Vollbild oder kleines Fenster“): stellt alle Filme und Szenen zwischen Vollbild und kleinem Fenster um, ohne Menü. Läuft gerade einer, wechselt er sofort. Läuft keiner und ist mindestens einer auf Vollbild, werden alle klein. Das Banner behält seine Größe. Über der Hotbar steht kurz, was jetzt gilt; die Wahl bleibt gespeichert.
@@ -998,7 +1023,7 @@ Dafür brauchst du ein JDK 25. Die fertige Mod liegt dann in `build/libs/rng-dro
 
 ### Bilder aus Blender
 
-Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, der Ender-Drache aus Blöcken mit eigenen Pixel-Texturen, Münzen, Hebel, Kugeln und Slot-Automat, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms, der Friedhof und die Klinge des Revenant-Films, die Kristallhöhle und die Kugel des Scatha-Films. Die Skripte dazu stehen in `blender/`. Die beiden Bilderbögen des Phönix für den kurzen Flug kommen aus `film/phoenix/sheets.py`, dem Entwurfsprogramm des langen Films. Materialien, Ton und die vorab gedrehte Fassung des Tarantula-Films macht [`film/tarantula`](film/tarantula/README.md). Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
+Die Effekte der Animationen sind in Blender (Cycles) gerendert und liegen fertig in der Mod: Lichtkegel, Strahlen, Funken, Farbkrone, Spritzer und Schlieren der Dyes, Feuerball, Flammen und Rauch, der Ender-Drache aus Blöcken mit eigenen Pixel-Texturen, Münzen, Hebel, Kugeln und Slot-Automat, dazu Mond, Wolken, Klingenbögen, Explosion und Aura des Voidgloom-Anime und Mond, Nebel, Wolkenmeer, Rauch und violettes Feuer des Voidgloom-Kinofilms, der Friedhof und die Klinge des Revenant-Films, die Kristallhöhle und die Kugel des Scatha-Films, der Altar über der Lava im Inferno-Film. Die Skripte dazu stehen in `blender/`. Die beiden Bilderbögen des Phönix für den kurzen Flug kommen aus `film/phoenix/sheets.py`, dem Entwurfsprogramm des langen Films. Materialien, Ton und die vorab gedrehte Fassung des Tarantula-Films macht [`film/tarantula`](film/tarantula/README.md), Flammen und Ton des Inferno-Films [`film/inferno`](film/inferno/README.md). Zum Bauen der Mod brauchst du Blender nicht, nur wenn du die Bilder ändern willst:
 
 ```bash
 pip install bpy numpy scipy pillow     # Blender als Python-Paket
@@ -1035,6 +1060,7 @@ Die Bögen landen in `src/main/resources/assets/rngdropfx/textures/baked/`. Jede
 | `/rngmation voidgloom [core\|dye\|upgrade\|skin\|small]` | Voidgloom-Film; `core` (Standard), `dye`, `upgrade` und `skin` mit dem Licht vor dem Drop, `small` als normaler Drop (auch `/rngfx voidgloom`) |
 | `/rngmation revenant [good\|poor]` | Revenant-Guillotine: `good` Kopf ab, `poor` grüne Soße (auch `/rngfx revenant`) |
 | `/rngmation tarantula [swatter\|mosquito\|eye]` | Tarantula-Film „Kokon“ mit diesem Drop, vom matten bis zum hellsten Licht; ohne Angabe `mosquito` (auch `/rngfx tarantula`) |
+| `/rngmation inferno [archfiend\|dice\|inverter\|dye]` | Inferno-Film „Teufelswürfel“ mit diesem Drop, von der kleinen Zahl bis zum Teufelswurf; ohne Angabe `inverter` (auch `/rngfx inferno`) |
 | `/rngmation scatha` | Scatha-Sniper-Schuss mit Headshot (auch `/rngfx scatha`) |
 | `/rngmation tiki [scriptures\|bubble\|mask\|dye]` | Tiki-Turm bis zu diesem Drop; ohne Angabe die Dye (auch `/rngfx tiki`) |
 | `/rngmation crash [loot] [augen]` | Dragon Crash, z. B. `pearlescent_dye` (120x bis 1000x), `pet_legendary` (100x), `power_vii` (75x), `dragon_claw` oder `random`; `augen` = 1 bis 8 Summoning Eyes fürs Intro (auch `/rngfx crash`) |
@@ -1110,11 +1136,13 @@ Am einfachsten im Menü `/rngmation`. Alles steht auch in der Datei `.minecraft/
 | `revenantGoodTier` | `PRAY_RNGESUS` | ab dieser Stufe fällt der Kopf ab, darunter läuft grüne Soße |
 | `tarantula` | `true` | Film „Kokon“ für die Drops der Tarantula Broodfather |
 | `tarantulaMinTier` | `CRAZY_RARE` | Kokon ab dieser Stufe |
+| `inferno` | `true` | Film „Teufelswürfel“ für die Drops des Inferno Demonlord |
+| `infernoMinTier` | `CRAZY_RARE` | Teufelswürfel ab dieser Stufe |
 | `scatha` | `true` | Sniper-Schuss mit Headshot beim Scatha-Pet |
 | `tiki` | `true` | Tiki-Tiki-Turm für die Drops des Wiki Tiki |
 | `tikiSong` | `true` | Der Song eines eigenen Ressourcenpakets (`sounds/tiki_tiki.ogg`) ersetzt die Musik des Tiki-Turms und läuft 5 Sekunden beim Fang eines Wiki Tiki |
 | `sceneDrops` | leer | Schalter pro Szene und Drop, z. B. `"REVENANT:warden heart": false`; fehlt ein Eintrag, gilt die Regel der Szene |
-| `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `TARANTULA`, `SCATHA`, `TIKI` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `TARANTULA`, `SCATHA`, `TIKI`): als Vollbild abspielen |
+| `fullscreen` | `PHOENIX`, `VOIDGLOOM`, `REVENANT`, `TARANTULA`, `INFERNO`, `SCATHA`, `TIKI` an | pro Animation (`BANNER`, `CUTSCENE`, `MOVIE`, `CRASH`, `PLINKO`, `PHOENIX`, `SLOTS`, `VOIDGLOOM`, `REVENANT`, `TARANTULA`, `INFERNO`, `SCATHA`, `TIKI`): als Vollbild abspielen |
 | `hideChat` | alle außer `BANNER` an | pro Animation: Chat ausblenden, solange sie läuft |
 | `plinko` | `true` | Plinko nach einem Crystal-Nucleus-Run |
 | `plinkoMultiplier` | `true` | Multiplikatoren an den Plinko-Fächern und ihre Summe |

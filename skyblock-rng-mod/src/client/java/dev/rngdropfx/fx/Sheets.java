@@ -34,6 +34,7 @@ final class Sheets {
 				RevenantAnimation.prepare();
 			}
 			case TARANTULA -> TarantulaAnimation.prepare();
+			case INFERNO -> InfernoFire.prepare();
 			case TIKI -> Atlas.prepare("fire", "smoke", "tiki");
 			default -> {
 			}

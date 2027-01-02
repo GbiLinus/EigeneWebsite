@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class AnimationPreview {
 	/** What the preview plays. */
 	public enum Kind {
-		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT, TARANTULA, SCATHA, TIKI
+		CUTSCENE, MOVIE, CRASH, PHOENIX, SLOTS, VOIDGLOOM, REVENANT, TARANTULA, INFERNO, SCATHA, TIKI
 	}
 
 	private final Confetti confetti = new Confetti();
@@ -76,6 +76,11 @@ public final class AnimationPreview {
 	/** Plays the Tarantula film for this drop; the rarer it is, the brighter the light in the cocoon. */
 	public void playTarantula(DropEvent event, int dropNumber) {
 		start(Kind.TARANTULA, new TarantulaAnimation(event, dropNumber, true));
+	}
+
+	/** Plays the Inferno film for this drop; the rarer it is, the higher the dice fall. */
+	public void playInferno(DropEvent event, int dropNumber) {
+		start(Kind.INFERNO, new InfernoAnimation(event, dropNumber, true));
 	}
 
 	/** Plays the Scatha gemstone wall for this drop; the pet's colour decides its rarity. */

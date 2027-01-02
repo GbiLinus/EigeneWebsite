@@ -27,6 +27,8 @@ public enum AnimationKind {
 	REVENANT(true, true),
 	/** The cocoon in the cave of the Tarantula Broodfather. */
 	TARANTULA(true, true),
+	/** The devil's dice on the altar of the Inferno Demonlord. */
+	INFERNO(true, true),
 	/** The gemstone wall the Scatha breaks through, for the Scatha pet. */
 	SCATHA(true, true),
 	/** The Tiki tower for Wiki Tiki drops, a film in a lagoon. */
