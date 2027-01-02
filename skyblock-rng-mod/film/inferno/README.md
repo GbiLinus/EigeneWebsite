@@ -1,12 +1,12 @@
 # Der Inferno-Film „Teufelswürfel“
 
-Zwei brennende Würfel schlagen auf einem Altar aus Obsidian ein, der über einem See aus Lava steht. Einer liegt, der andere steht auf der Kante und fällt. Je höher die Zahl, desto seltener der Drop, der danach aus der Glut steigt. Der Film dauert 7,6 Sekunden.
+Zwei brennende Würfel schlagen auf einem Altar aus Blöcken ein, der über einem See aus Lava steht. Einer liegt, der andere steht auf der Kante und fällt. Je höher die Zahl, desto seltener der Drop, der danach aus der Glut steigt. Der Film dauert 7,6 Sekunden.
 
-Der Hintergrund ist gemalt: Burg, Lava und Altar sind in Blender gebaut und für jede der vier Kameras einmal gerendert, dazu je ein Bild, das nur das Feuer der Arena zeigt. Die Würfel, ihre Flammen und alles, was davonfliegt, zeichnet die Mod selbst, aus Pixeln wie im Spiel.
+Der Hintergrund ist aus Blöcken: Burg, Säulen und Altar stehen in Blender auf einem Raster, ein Block ist so groß wie ein Würfel und trägt 16 × 16 Pixel, die `inferno.py` selbst malt. Auch Lava und Wolken bestehen aus Quadraten. Nur Licht, Schatten und Spiegelungen sind die eines Films. Jede der vier Kameras ist einmal gerendert, dazu je ein Bild, das nur das Feuer der Arena zeigt. Die Würfel, ihre Flammen und alles, was davonfliegt, zeichnet die Mod selbst, aus Pixeln wie im Spiel.
 
 | Klasse der Mod | Aufgabe |
 | --- | --- |
-| `InfernoStory` | Die Zeiten des Films und die Bewegung der Würfel, von ihrer letzten Lage aus rückwärts gerechnet |
+| `InfernoStory` | Die Zeiten des Films und die Bewegung der Würfel, von ihrer letzten Lage aus rückwärts gerechnet; `Gaze` ist der ruhige Blick der Kamera auf sie |
 | `InfernoThrow` | Welche Zahlen die Würfel für einen Drop zeigen |
 | `InfernoDie` | Ein Würfel aus Pixeln, mit Licht, Glut und Rissen |
 | `InfernoFire` | Flammen, Funken, Splitter und Risse im Boden |

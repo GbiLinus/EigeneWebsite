@@ -440,7 +440,6 @@ final class InfernoAnimation implements HudAnimation {
 				float gone = clock.sinceReveal(t);
 				// The arena steps back by getting darker. Out of focus its pixels would only look washed out.
 				float back = FilmRig.smooth((gone - 0.15F) / 0.5F);
-				look.blur = 0.16F * back;
 				look.shaftX = frame.screenX(W / 2.0F);
 				look.shaftY = frame.screenY(prize.y());
 				look.shaftClear = 0.0F;

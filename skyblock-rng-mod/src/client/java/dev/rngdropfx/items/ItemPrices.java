@@ -694,10 +694,11 @@ public final class ItemPrices {
 	private static String shorten(double value, int decimals) {
 		String text = String.format(Locale.ROOT, "%." + decimals + "f", value);
 		if (text.indexOf('.') >= 0) {
-			text = text.replaceAll("0+$", "");
-			if (text.endsWith(".")) {
-				text = text.substring(0, text.length() - 1);
+			int end = text.length();
+			while (text.charAt(end - 1) == '0') {
+				end--;
 			}
+			text = text.substring(0, text.charAt(end - 1) == '.' ? end - 1 : end);
 		}
 		return text;
 	}

@@ -756,6 +756,8 @@ Vieles kostet nur beim ersten Mal Zeit: Java liest eine Klasse, wenn sie gebrauc
 - **Item-Bilder** werden nur neu nachgeschlagen, wenn sich die Item-Liste oder die Ressourcenpakete ändern, statt alle drei Sekunden alle auf einmal.
 - **Items von Hypixel** (Bohrer mit jedem Block neu, volle Rucksäcke) liest die Mod, ohne ihre Daten zu kopieren.
 - **Clips:** Das Bild wird schon auf der Grafikkarte verkleinert. Bei 2560 × 1440 kopiert der Haupt-Thread so 4 statt 15 MB pro Bild, 30-mal pro Sekunde.
+- **Welt hinter Vollbild-Filmen:** Füllt ein Film den ganzen Bildschirm, zeichnet das Spiel die Welt dahinter seit 7.4 nicht mehr. Man sieht sie dort nicht, sie kostet aber den größten Teil eines Bildes, vor allem in vollen Lobbys. Chunks und Blöcke lädt das Spiel weiter, und sobald der Film ausblendet, ist die Welt wieder da. Der Schalter steht unter Werkzeuge → Leistung → Filme.
+- **Ungleichmäßige Bilder:** „Automatisch“ bei der Filmqualität greift seit 7.4 auch ein, wenn nur jedes fünfte Bild zu spät kommt, denn auch das sieht man als Ruckeln. Die Stufe, die auf deinem Computer gepasst hat, gilt beim nächsten Start von Anfang an.
 - **Profit-Tracker und Köpfe:** Der Tracker auf dem Bildschirm löste in jedem Bild interne Fehlermeldungen aus, die Java teuer zusammenbaut; eine Animation las die Daten ihres Kopfes in jedem Bild neu. Beides steht jetzt in einer Tabelle.
 
 Das längste Stück Arbeit der Mod am Haupt-Thread, gemessen ohne Grafikkarte, jeweils beim ersten Mal nach dem Spielstart (einzelne Messungen, ein paar Millisekunden Streuung):
@@ -772,6 +774,8 @@ Das längste Stück Arbeit der Mod am Haupt-Thread, gemessen ohne Grafikkarte, j
 | Cutscene | 15 ms | 12 ms |
 | Banner bei einem Drop | 13 ms | 5 ms |
 | Dragon Crash | 16 ms | 16 ms |
+
+Die Startseite des Menüs kam erst nach 6.7 dazu, das erste Öffnen dauerte mit ihr wieder 33 ms. Seit 7.4 zeichnet die Mod sie einmal hinter dem Ladebildschirm der ersten Welt, danach sind es 20 ms.
 
 Was beim Phönix und beim Crash bleibt, ist der Speicher für ihre großen Bilder, den ohne Grafikkarte der Prozessor anlegt.
 
@@ -855,7 +859,7 @@ Im Menü (Szenen → Tarantula) stellst du ein, ab welcher Stufe der Film läuft
 
 Bei Drops des Inferno Demonlord (ab CRAZY RARE) spielt der Film **Teufelswürfel**. Er dauert gut 7 Sekunden.
 
-1. **Altar:** Ein Altar aus Obsidian über einem See aus Lava, dahinter die Burg mit ihren Hörnern. Kurz ist es still.
+1. **Altar:** Ein Altar aus Blöcken über einem See aus Lava, dahinter die Burg mit ihren Hörnern. Kurz ist es still.
 2. **Wurf:** Zwei brennende Würfel fallen vom Himmel, schlagen ein und rollen in Zeitlupe weiter.
 3. **Kante:** Einer liegt. Der andere steht auf der Kante, neigt sich zu der einen Zahl, dann zu der anderen, und fällt.
 4. **Drop:** Die Summe schlägt ein, die Würfel bekommen Risse und bersten, und aus der Glut steigt dein Drop, darunter Name und Preis.
@@ -872,7 +876,7 @@ Bei Drops des Inferno Demonlord (ab CRAZY RARE) spielt der Film **Teufelswürfel
 
 Mit der Zahl wachsen die Flammen. Ab 10 brennt ein Ring um den Altar, und beim Teufelswurf für die Flame Dye brennt die ganze Arena. Die Flame Dye spielt deshalb diesen Film statt der [Dye-Animation](#dyes), es sei denn, du schaltest sie auf der Inferno-Seite aus.
 
-Der Hintergrund ist wie beim [Tiki-Turm](#tiki-tiki) in Blender gebaut und für jede der vier Kameras eigens gemalt. Würfel, Flammen, Funken und Splitter davor sind aus Pixeln wie alles in Minecraft. Bild und Ton sind auf den Schlag genau zueinander geschnitten, deshalb ändert die Einstellung „Dauer“ diesen Film nicht. Was du hörst, sind echte Aufnahmen von Stein, Feuer und Kanonen; die Musik ist für diesen Film geschrieben. Wie er entstanden ist, steht in [`film/inferno`](film/inferno/README.md).
+Die Arena ist ganz aus Blöcken gebaut, jeder so groß wie ein Würfel und mit 16 × 16 Pixeln bemalt: der runde Altar, die Säulen mit ihrem Magma, die Burg, der Lavasee und die Lavafälle. In Blender hat sie Licht, Schatten und Spiegelungen bekommen, wie mit einem guten Shader-Paket, für jede der vier Kameras eigens. Würfel, Flammen, Funken und Splitter davor sind aus denselben Pixeln. Bild und Ton sind auf den Schlag genau zueinander geschnitten, deshalb ändert die Einstellung „Dauer“ diesen Film nicht. Was du hörst, sind echte Aufnahmen von Stein, Feuer und Kanonen; die Musik ist für diesen Film geschrieben. Wie er entstanden ist, steht in [`film/inferno`](film/inferno/README.md).
 
 Im Menü (Szenen → Inferno) stellst du ein, ab welcher Stufe der Film läuft, wählst die Drops einzeln und siehst ihn dir mit drei verschiedenen Drops an. Steht der Bereich Inferno auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation inferno` (oder mit `archfiend`, `dice`, `inverter`, `dye`).
 

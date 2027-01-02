@@ -118,11 +118,12 @@ public final class WarmUp {
 		}
 	}
 
-	/** What needs a world: an Enderman for the film, and the item stack of a head. */
+	/** What needs a world: an Enderman for the film, the item stack of a head, and the first page of the menu. */
 	private static void firstWorld(Minecraft minecraft) {
 		try {
 			FilmWarmUp.firstWorld(minecraft);
 			dev.rngdropfx.items.ItemImages.hasPackModel("Grove Shard");
+			RngMenuScreen.rehearse(minecraft);
 		} catch (RuntimeException | LinkageError e) {
 			RngDropFxClient.LOGGER.debug("Warm-up: the first world was skipped", e);
 		}

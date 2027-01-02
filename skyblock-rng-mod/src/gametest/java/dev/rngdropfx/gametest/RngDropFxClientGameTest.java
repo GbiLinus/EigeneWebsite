@@ -19,6 +19,7 @@ import dev.rngdropfx.fx.GreenVeil;
 import dev.rngdropfx.fx.TikiSong;
 import dev.rngdropfx.fx.MovieCamera;
 import dev.rngdropfx.fx.MovieHud;
+import dev.rngdropfx.fx.WorldBehind;
 import dev.rngdropfx.gui.ClipPlayerScreen;
 import dev.rngdropfx.gui.RngMenuScreen;
 import dev.rngdropfx.items.ItemPrices;
@@ -809,7 +810,14 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 				checkNotBlack(picture, (Integer) shots[i][3]);
 				checkNotGreen(picture);
 			}
+			// Behind a film that covers everything the world is left out; it is there again as soon as the film melts away.
+			int left = context.computeOnClient(client -> WorldBehind.leftOut());
+			check(left > 20, "the world was drawn behind the whole Inferno film");
 			waitForNothing(context, "the Inferno film did not end");
+			int after = context.computeOnClient(client -> WorldBehind.leftOut());
+			context.waitTicks(5);
+			check(after == context.computeOnClient(client -> WorldBehind.leftOut()), "the world is still left out after the Inferno film");
+			checkNotBlack(context.takeScreenshot("rngdropfx-" + (look ? 106 : 107) + "z-inferno-over"), 60);
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Inferno film");
 		}
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the Inferno film and switched itself off");
@@ -824,7 +832,9 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		waitForShot(context, INFERNO, "EDGE");
 		context.waitTicks(8);
+		int window = context.computeOnClient(client -> WorldBehind.leftOut());
 		context.takeScreenshot("rngdropfx-108a-inferno-window");
+		check(window == context.computeOnClient(client -> WorldBehind.leftOut()), "the world around the window of the Inferno film was left out");
 		context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
 		context.waitTicks(14);
 		check(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind()).isEmpty(), "the skip key did not end the Inferno film");

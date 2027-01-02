@@ -50,6 +50,7 @@ import dev.rngdropfx.ui.UiFont;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
@@ -1120,6 +1121,20 @@ public final class RngMenuScreen extends Screen {
 		}
 		first = null;
 		return true;
+	}
+
+	/**
+	 * Draws the start page once where nobody sees it: the letters, the item pictures and the calls behind them are ready
+	 * when the menu is opened for the first time. It needs a world, because the game does not know its items before.
+	 */
+	public static void rehearse(Minecraft minecraft) {
+		RngMenuScreen menu = new RngMenuScreen(null);
+		menu.width = minecraft.getWindow().getGuiScaledWidth();
+		menu.height = minecraft.getWindow().getGuiScaledHeight();
+		menu.openNanos = System.nanoTime();
+		menu.pageNanos = menu.openNanos;
+		menu.listPages();
+		menu.drawMenu(new GuiGraphicsExtractor(minecraft, new net.minecraft.client.renderer.state.gui.GuiRenderState(), -1, -1), -1, -1, 0.0F);
 	}
 
 	/** The start page: numbers, the newest drops, the ways to the pages used most, what is new, and what is worth turning on. */
