@@ -628,7 +628,10 @@ def finish(name):
     front, back = (air(shot, rays, v) for v in (1 / near, np.full_like(away, 120.0)))
     behind = defocus(sky(rays), shot.softness() * 0.5 * w / (STAGE[0] * REACH))
     out = picture[..., :3] * (1 - front[0]) + front[1] * covered + (behind * (1 - back[0]) + back[1]) * (1 - covered)
-    keep("inferno", name, srgb(develop(calm(lift(out, 0.014, (1.15, 0.80, 1.45)) * 1.45))))
+    seen = srgb(develop(calm(lift(out, 0.014, (1.15, 0.80, 1.45)) * 1.45)))
+    # The film makes dark things darker still; no spot may end up as a hole.
+    level = np.maximum(soften(seen.max(axis=2), w / 1000), 0.02)
+    keep("inferno", name, seen * np.minimum(np.sqrt(1 + (0.125 / level) ** 2), 3.0)[..., None])
 
 
 def prepare():
