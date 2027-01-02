@@ -229,7 +229,7 @@ Im Menü unter **Bereiche → Cutscenes pro Bereich** stellst du für jeden Bere
 
 ### Vorschau im Menü
 
-Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix, Dragon Crash (100x, 75x oder Zufall), Dungeon-Slots, Voidgloom, Revenant (Kopf ab oder grüne Soße), Tarantula (drei Drops mit verschieden hellem Kokon), Inferno (vier Drops mit verschiedenen Würfen), Scatha und Tiki-Turm direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
+Oben im Reiter Cutscenes steht eine kleine Bühne in der Form deines Spielfensters. Dort spielen Cutscene, Film, Phönix, Dragon Crash (100x, 75x oder Zufall), Dungeon-Slots, Voidgloom, Revenant (Kopf ab oder grüne Soße), Tarantula (drei Drops mit verschieden hellem Kokon), Inferno (auf seiner Seite drei Drops mit verschiedenen Würfen), Scatha und Tiki-Turm direkt im Menü, mit Ton und Fortschrittsbalken. Im Spiel passiert dabei nichts: keine Kamerafahrt, kein ausgeblendetes HUD, keine Partikel. „Stopp“ beendet die Vorschau, beim Schließen des Menüs endet sie von selbst. Die Test-Knöpfe weiter unten spielen die Szenen dagegen echt im Spiel.
 
 ## Dragon Crash
 
@@ -874,7 +874,7 @@ Mit der Zahl wachsen die Flammen. Ab 10 brennt ein Ring um den Altar, und beim T
 
 Der Hintergrund ist wie beim [Tiki-Turm](#tiki-tiki) in Blender gebaut und für jede der vier Kameras eigens gemalt. Würfel, Flammen, Funken und Splitter davor sind aus Pixeln wie alles in Minecraft. Bild und Ton sind auf den Schlag genau zueinander geschnitten, deshalb ändert die Einstellung „Dauer“ diesen Film nicht. Was du hörst, sind echte Aufnahmen von Stein, Feuer und Kanonen; die Musik ist für diesen Film geschrieben. Wie er entstanden ist, steht in [`film/inferno`](film/inferno/README.md).
 
-Im Menü (Szenen → Inferno) stellst du ein, ab welcher Stufe der Film läuft, wählst die Drops einzeln und siehst ihn dir mit vier verschiedenen Drops an. Steht der Bereich Inferno auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation inferno` (oder mit `archfiend`, `dice`, `inverter`, `dye`).
+Im Menü (Szenen → Inferno) stellst du ein, ab welcher Stufe der Film läuft, wählst die Drops einzeln und siehst ihn dir mit drei verschiedenen Drops an. Steht der Bereich Inferno auf Anti Downtime, kommt nur das Banner. Testen: `/rngmation inferno` (oder mit `archfiend`, `dice`, `inverter`, `dye`).
 
 ## Scatha
 
