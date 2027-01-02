@@ -764,11 +764,11 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	/** The parts of the Inferno film. */
-	private static final String[] INFERNO = {"STRIKE", "ROLL", "EDGE", "SUM", "REVEAL", "OUTRO"};
+	/** The parts of the Inferno film with all three dice; the other throws leave some of them out. */
+	private static final String[] INFERNO = {"STRIKE", "ROLL", "EDGE", "ASK", "AGAIN", "TIP", "THIRD", "SUM", "REVEAL", "OUTRO"};
 
 	/**
-	 * Part 7 as well: the Inferno film from the chat line to the drop, the rarest one without the shaders, the window, the
+	 * Part 7 as well: the Inferno film from the chat line to the drop, with one die, two and three, the last without the shaders, the window, the
 	 * menu and the switches.
 	 */
 	private static void inferno(ClientGameTestContext context, TestSingleplayerContext world) {
@@ -782,32 +782,46 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			config.setFullscreen(AnimationKind.INFERNO, true);
 			config.filmLook = true;
 			config.filmQuality = "HIGH";
+			config.infernoFrom = "CRAZY_RARE";
 		});
 		world.getServer().runCommand(slayerLine("RARE DROP!", "blue", "Kelvin Inverter", "blue"));
 		world.getConnection().waitForClientboundPackets();
 		context.waitTicks(3);
-		check(!"InfernoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a common drop played the Inferno film");
-		context.runOnClient(client -> AnimationManager.INSTANCE.clear());
+		check(!"InfernoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), "a drop below the chosen rarity played the Inferno film");
+		context.runOnClient(client -> {
+			AnimationManager.INSTANCE.clear();
+			RngConfig.get().infernoFrom = new RngConfig().infernoFrom;
+		});
 		context.waitTicks(10);
 
-		Object[][] shots = {{"STRIKE", 13, "falls", 20}, {"ROLL", 4, "strikes", 25}, {"ROLL", 16, "rolls", 25}, {"EDGE", 12, "edge", 30}, {"SUM", 8, "sum", 30}, {"REVEAL", 5, "burst", 30},
-				{"REVEAL", 38, "reveal", 25}, {"OUTRO", 4, "outro", 5}};
-		// The Flame Dye belongs to this film, although it is a dye; with the shaders, and then without them.
-		for (boolean look : new boolean[] {true, false}) {
+		// One die, a six alone, two dice, and the three of a dye, which belongs to this film although it is a dye. The last one without the shaders.
+		Object[][] low = {{"STRIKE", 13, "falls", 20}, {"ROLL", 4, "strikes", 25}, {"EDGE", 12, "edge", 30}, {"SUM", 5, "number", 30}, {"REVEAL", 5, "burst", 30}, {"REVEAL", 32, "reveal", 25}, {"OUTRO", 4, "outro", 5}};
+		Object[][] six = {{"ASK", 14, "ask", 30}, {"SUM", 4, "number", 30}, {"REVEAL", 32, "reveal", 25}};
+		Object[][] two = {{"ROLL", 16, "rolls", 25}, {"ASK", 12, "ask", 30}, {"AGAIN", 4, "second", 20}, {"AGAIN", 16, "strikes", 25}, {"TIP", 12, "tip", 30}, {"SUM", 6, "sum", 30}, {"REVEAL", 38, "reveal", 25}};
+		Object[][] devil = {{"EDGE", 12, "edge", 30}, {"ASK", 11, "seventh", 30}, {"TIP", 12, "tip", 30}, {"THIRD", 12, "third", 30}, {"SUM", 10, "devil", 30}, {"REVEAL", 5, "burst", 30}, {"REVEAL", 38, "reveal", 25}, {"OUTRO", 4, "outro", 5}};
+		Object[][][] shots = {low, six, two, devil};
+		String[] names = {"Kelvin Inverter", "Smoldering VI", "Subzero Inverter", "Flame Dye"};
+		String[] lines = {slayerLine("RARE DROP!", "blue", names[0], "blue"), slayerLine("CRAZY RARE DROP!", "light_purple", names[1], "blue"), slayerLine("CRAZY RARE DROP!", "light_purple", names[2], "gold"),
+				slayerLine("RNGESUS INCARNATE DROP!", "red", names[3], "gold")};
+		for (int film = 0; film < lines.length; film++) {
+			boolean look = film < 3;
+			String number = "106" + (char) ('a' + film);
 			context.runOnClient(client -> RngConfig.get().filmLook = look);
-			world.getServer().runCommand(look ? slayerLine("CRAZY RARE DROP!", "light_purple", "Subzero Inverter", "gold") : slayerLine("RNGESUS INCARNATE DROP!", "red", "Flame Dye", "gold"));
+			world.getServer().runCommand(lines[film]);
 			world.getConnection().waitForClientboundPackets();
 			context.waitTicks(3);
-			check("InfernoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), (look ? "Subzero Inverter" : "Flame Dye") + " did not play the Inferno film");
+			check("InfernoAnimation".equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentKind())), names[film] + " did not play the Inferno film");
 			check(context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat was not hidden for the Inferno film");
-			for (int i = 0; i < shots.length; i++) {
-				waitForShot(context, INFERNO, (String) shots[i][0]);
-				context.waitTicks((Integer) shots[i][1]);
+			for (int i = 0; i < shots[film].length; i++) {
+				Object[] shot = shots[film][i];
+				waitForShot(context, INFERNO, (String) shot[0]);
+				check(shot[0].equals(context.computeOnClient(client -> AnimationManager.INSTANCE.currentPhase())), "the film of " + names[film] + " has no " + shot[0]);
+				context.waitTicks((Integer) shot[1]);
 				clockStopped = true;
 				context.waitTick();
-				Path picture = context.takeScreenshot("rngdropfx-" + (look ? 106 : 107) + (char) ('a' + i) + "-inferno-" + shots[i][2]);
+				Path picture = context.takeScreenshot("rngdropfx-" + number + i + "-inferno-" + shot[2]);
 				clockStopped = false;
-				checkNotBlack(picture, (Integer) shots[i][3]);
+				checkNotBlack(picture, (Integer) shot[3]);
 				checkNotGreen(picture);
 			}
 			// Behind a film that covers everything the world is left out; it is there again as soon as the film melts away.
@@ -817,7 +831,7 @@ public class RngDropFxClientGameTest implements FabricClientGameTest {
 			int after = context.computeOnClient(client -> WorldBehind.leftOut());
 			context.waitTicks(5);
 			check(after == context.computeOnClient(client -> WorldBehind.leftOut()), "the world is still left out after the Inferno film");
-			checkNotBlack(context.takeScreenshot("rngdropfx-" + (look ? 106 : 107) + "z-inferno-over"), 60);
+			checkNotBlack(context.takeScreenshot("rngdropfx-" + number + "9-inferno-over"), 60);
 			check(!context.computeOnClient(client -> AnimationManager.INSTANCE.hidesChat()), "the chat stayed hidden after the Inferno film");
 		}
 		check(context.computeOnClient(client -> FilmStage.isWorking()), "the stage failed in the Inferno film and switched itself off");

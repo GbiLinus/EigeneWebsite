@@ -23,7 +23,9 @@ SHOTS = {
     "wide": Shot((0.0, 2.2, 0.0), 14, 7.5, 9.4, (160.0, 108.0), 27.0, sharp=(0, 0, 2.0), stop=1.4),
     # Down on the floor the dice roll over.
     "table": Shot((0.0, 0.8, 0.6), -20, 31, 19.5, (160.0, 98.0), 20.0, sharp=(0, 0.6, 1.0), stop=0.9),
-    # Close by, where one of them stands on its edge.
+    # Close by, where the first one stands on its edge.
+    "first": Shot((-2.6, 1.45, 0.4), -26, 25.0, 46.0, (160.0, 96.0), 12.5, sharp=(-2.6, 1.4, 0.9), stop=0.55),
+    # Close by, where the second one does.
     "edge": Shot((1.5, 1.45, 2.3), 24, 25.0, 46.0, (160.0, 96.0), 12.5, sharp=(1.5, 1.4, 2.8), stop=0.55),
     # From above, so the numbers can be read.
     "top": Shot((0.0, 0.9, 1.0), -9, 50, 26.5, (160.0, 92.0), 18.0, sharp=(0, 1.5, 1.5), stop=0.8),

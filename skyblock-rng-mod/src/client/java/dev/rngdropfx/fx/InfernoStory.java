@@ -4,11 +4,11 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * The story of the Inferno film: what happens when, and how its two dice move.
+ * The story of the Inferno film: what happens when, and how its dice move.
  *
- * <p>An altar of obsidian over a lake of lava, and silence. Two burning dice fall out of the sky, strike and roll on in
- * slow motion. One lies. The other stands on its edge, leans to one number, then to the other, and falls. Their numbers
- * burst them open, and out of the embers comes the drop.
+ * <p>An altar of obsidian over a lake of lava, and silence. A burning die falls out of the sky, strikes, rolls on in slow
+ * motion and stands on its edge, leans to one number, then to the other, and falls. After a six everything holds its
+ * breath: does another one come? At last the numbers burst the dice open, and out of the embers comes the drop.
  *
  * <p>A die is moved like an animator would: its last pose is known, and from there every bounce before is worked out
  * backwards. Between two bounces it flies as a thrown body does.
@@ -16,31 +16,117 @@ import org.joml.Vector3d;
  * <p>Everything is a function of the seconds of the film, plain arithmetic without Minecraft classes.
  */
 final class InfernoStory {
-	/** The moments of the film, in seconds. The first die strikes, the second one; the first one lies. */
-	static final double STRIKE = 0.85;
-	static final double STRIKE_SECOND = 1.02;
-	static final double LIES = 2.12;
-	/** The second die stands on its edge, until it falls. */
-	static final double EDGE = 2.24;
-	static final double SLAP = 3.52;
-	/** The dice crack and burst. */
-	static final double CRACK = 4.02;
-	static final double BURST = 4.50;
-	static final double LEAVE = 7.10;
-	static final double END = 7.60;
-	/** The cuts: down to the floor as the first die strikes, close to the edge, up over both, back to the whole arena. */
-	static final double TABLE = STRIKE + 0.02;
-	static final double CLOSE = EDGE;
-	static final double ABOVE = SLAP + 0.05;
-	static final double ARENA = BURST + 0.10;
-
 	/** Half the edge of a die, in blocks. */
 	static final double HALF = 1.0;
 	private static final double GRAVITY = 48.0;
 	/** How slow slow motion is. */
 	private static final double SLOW = 0.36;
+	/** The first die: when it strikes, stands on its edge and falls. The same in every film, so nobody knows before what comes. */
+	static final double STRIKE = 0.85;
+	static final double EDGE = 2.00;
+	static final double FALL = 3.20;
+	/** Does another one come? */
+	static final double ASK = 3.62;
+
+	/** The cameras: the whole arena, the floor the dice roll over, close to the first die and to the second, and from above. */
+	static final int WIDE = 0;
+	static final int TABLE = 1;
+	static final int FIRST = 2;
+	static final int SECOND = 3;
+	static final int TOP = 4;
 
 	private InfernoStory() {
+	}
+
+	/** The four films. Each has its own sound, which is cut to these moments; they stand in {@code film/inferno/music/cues.py} as well. */
+	enum Course {
+		/** One to five: that was it. */
+		LOW("inferno_low", new double[] {STRIKE}, new double[] {EDGE}, new double[] {FALL}, 3.32, 3.66, 4.10, 6.30, 6.80),
+		/** A six, and nobody comes. */
+		SIX("inferno_six", new double[] {STRIKE}, new double[] {EDGE}, new double[] {FALL}, 4.72, 5.00, 5.45, 7.95, 8.45),
+		/** A six, and the second die. */
+		TWO("inferno_two", new double[] {STRIKE, 4.55}, new double[] {EDGE, 5.65}, new double[] {FALL, 6.85}, 6.98, 7.36, 7.84, 10.44, 10.94),
+		/** Three times the number that is on no die. */
+		DEVIL("inferno_devil", new double[] {STRIKE, 4.95, 7.85}, new double[] {EDGE, 6.05, 8.25}, new double[] {FALL, 7.25, 8.35}, 8.50, 9.10, 9.66, 12.60, 13.10);
+
+		/** The name of its sound. */
+		final String sound;
+		/** For each die: when it strikes, when it stands on its edge, and when it falls and lies. */
+		final double[] strikes;
+		final double[] stands;
+		final double[] falls;
+		/** The number slams into the picture; the dice crack, and burst; the film fades out. */
+		final double number;
+		final double crack;
+		final double burst;
+		final double leave;
+		final double end;
+
+		Course(String sound, double[] strikes, double[] stands, double[] falls, double number, double crack, double burst, double leave, double end) {
+			this.sound = sound;
+			this.strikes = strikes;
+			this.stands = stands;
+			this.falls = falls;
+			this.number = number;
+			this.crack = crack;
+			this.burst = burst;
+			this.leave = leave;
+			this.end = end;
+		}
+
+		static Course of(InfernoThrow numbers) {
+			return numbers.devil() ? DEVIL : numbers.dice() == 2 ? TWO : numbers.shown(0) == InfernoThrow.SIX ? SIX : LOW;
+		}
+
+		int dice() {
+			return strikes.length;
+		}
+
+		/** When the last die lies. */
+		double lies() {
+			return falls[falls.length - 1];
+		}
+
+		/** When the camera goes back to the whole arena, where the second die falls out of the sky. */
+		double call() {
+			return dice() > 1 ? strikes[1] - 0.52 : Double.MAX_VALUE;
+		}
+
+		/** After the burst: the whole arena again. */
+		double arena() {
+			return burst + 0.10;
+		}
+
+		/** When a die can be seen first. */
+		double seen(int die) {
+			return die == 0 ? 0.0 : strikes[die] - 0.50;
+		}
+
+		/** Which camera films this moment. */
+		int camera(double t) {
+			if (t >= arena()) {
+				return WIDE;
+			}
+			if (dice() > 1 && t >= call()) {
+				return t < strikes[1] + 0.02 ? WIDE : t < stands[1] ? TABLE : t < falls[1] + 0.05 ? SECOND : TOP;
+			}
+			return t < STRIKE + 0.02 ? WIDE : t < EDGE ? TABLE : t < FALL + 0.05 ? FIRST : TOP;
+		}
+
+		/** When the camera that films this moment started. */
+		double cut(double t) {
+			int camera = camera(t);
+			if (t >= arena()) {
+				return arena();
+			}
+			int die = dice() > 1 && t >= call() ? 1 : 0;
+			return switch (camera) {
+				case WIDE -> die == 0 ? 0.0 : call();
+				case TABLE -> strikes[die] + 0.02;
+				case TOP -> falls[die] + 0.05;
+				default -> stands[die];
+			};
+		}
 	}
 
 	// ----- Time -----
@@ -55,17 +141,11 @@ final class InfernoStory {
 		return u <= 0.0 ? 0.0 : u >= 1.0 ? u - 0.5 : u * u * u - u * u * u * u / 2.0;
 	}
 
-	/** The time in the world of the dice: it starts with the first strike, and after that it nearly stands still for a while. */
-	static double world(double t) {
-		double since = t - STRIKE;
+	/** The time in the world of a die, {@code since} seconds after it struck: from then on it nearly stands still for a while. */
+	static double slow(double since) {
 		double brake = 0.09;
 		double go = 0.28;
 		return since - (1.0 - SLOW) * brake * smoothed(since / brake) + (1.06 - SLOW) * go * smoothed((since - 0.46) / go);
-	}
-
-	/** How fast that time runs against the film's. */
-	static double pace(double t) {
-		return (world(t + 1.0E-3) - world(t - 1.0E-3)) / 2.0E-3;
 	}
 
 	// ----- A die -----
@@ -142,10 +222,12 @@ final class InfernoStory {
 	private record Hop(double lasts, double dx, double dz, double angle, Vector3d axis) {
 	}
 
-	/** One of the two dice, from the sky to where it lies. */
+	/** One of the dice, from the sky to where it lies. */
 	static final class Die {
-		/** When it strikes first, in the world's time. */
+		/** When it strikes first, in the film's time; its own time starts there. */
 		private final double strikes;
+		/** Whether its time slows down after that. */
+		private final boolean slow;
 		private final Hop[] hops;
 		/** The poses at the touches: before each hop, and the last one, on its edge. */
 		private final Pose[] touches;
@@ -154,8 +236,9 @@ final class InfernoStory {
 		/** When it is on its edge, in the film's time. */
 		private final double stands;
 
-		private Die(double strikes, double stands, Hop[] hops, java.util.function.DoubleFunction<Pose> ending) {
+		private Die(double strikes, double stands, boolean slow, Hop[] hops, java.util.function.DoubleFunction<Pose> ending) {
 			this.strikes = strikes;
+			this.slow = slow;
 			this.hops = hops;
 			this.ending = ending;
 			this.stands = stands;
@@ -166,7 +249,7 @@ final class InfernoStory {
 				wanted += hop.lasts;
 			}
 			// Stretched so that it is on its edge exactly when it has to.
-			double stretch = (world(stands) - strikes) / wanted;
+			double stretch = world(stands) / wanted;
 			times[hops.length] = world(stands);
 			touches[hops.length] = ending.apply(stands);
 			for (int i = hops.length - 1; i >= 0; i--) {
@@ -178,14 +261,19 @@ final class InfernoStory {
 			}
 		}
 
+		/** Its own time at a moment of the film: 0 when it strikes. */
+		double world(double t) {
+			return slow ? slow(t - strikes) : t - strikes;
+		}
+
 		/** The pose at a moment of the film. */
 		Pose at(double t) {
 			if (t >= stands) {
 				return ending.apply(t);
 			}
 			double w = world(t);
-			if (w <= strikes) {
-				return falling(w - strikes);
+			if (w <= 0.0) {
+				return falling(w);
 			}
 			int i = 0;
 			while (i < hops.length - 1 && w >= times[i + 1]) {
@@ -215,8 +303,8 @@ final class InfernoStory {
 		double[] touches() {
 			double[] out = new double[times.length];
 			for (int i = 0; i < out.length; i++) {
-				double low = STRIKE - 1.0;
-				double high = END;
+				double low = strikes - 1.0;
+				double high = stands + 1.0;
 				for (int step = 0; step < 40; step++) {
 					double middle = (low + high) / 2.0;
 					if (world(middle) < times[i]) {
@@ -248,63 +336,90 @@ final class InfernoStory {
 		return since <= 0.0 || since >= 0.13 ? 0.0 : Math.toRadians(4.5) * Math.sin(Math.PI * since / 0.13);
 	}
 
-	/** The die that lies first. */
-	static Die first(InfernoThrow numbers) {
-		double onEdge = LIES - 0.20;
-		return new Die(0.0, onEdge, new Hop[] {hop(0.42, 2.5, 1.7, 0.86, 0.35, 0.25), hop(0.27, 1.5, 1.05, 0.52, -0.25, -0.15)}, t -> {
-			double u = Math.max(0.0, Math.min(1.0, (t - onEdge) / (LIES - onEdge)));
-			double lean = Math.toRadians(7.0 + 38.0 * u * u) - rock(t - LIES);
-			return leaning(-2.75, 0.25, numbers.first, numbers.beside, -17.0, lean);
-		});
+	/** The dice of a throw. */
+	static Die[] dice(InfernoThrow numbers) {
+		Course course = Course.of(numbers);
+		Die[] dice = new Die[course.dice()];
+		for (int i = 0; i < dice.length; i++) {
+			dice[i] = die(numbers, course, i);
+		}
+		return dice;
 	}
 
-	/** The leaning of the second die: when, how far towards the side it will fall to (degrees), how fast. */
-	private static final double[][] SWAY = {{EDGE, 15, -95}, {2.50, -6, -70}, {2.84, -23, 0}, {3.06, -17, 52}, {3.26, -2, 90}, {3.40, 15, 170}, {SLAP, 45, 330}};
+	private static Die die(InfernoThrow numbers, Course course, int die) {
+		double stands = course.stands[die];
+		double falls = course.falls[die];
+		int shown = numbers.side(die);
+		int nearly = numbers.nearly(die);
+		boolean left = numbers.left(die);
+		double to = left ? -1.0 : 1.0;
+		return switch (die) {
+			// The first one rolls in from the left.
+			case 0 -> new Die(course.strikes[0], stands, true, new Hop[] {hop(0.44, 2.1, 1.4, 0.90, 0.32, 0.25), hop(0.32, 1.15, 0.8, 0.64, -0.28, -0.2), hop(0.22, 0.45, 0.3, 0.30, 0.2, 0.1)}, t -> {
+				double turned = -26.0 - 15.0 * (1.0 - smooth((t - stands) / (falls - stands)));
+				return leaning(-2.75, 0.25, left ? nearly : shown, left ? shown : nearly, turned, Math.toRadians(to * sway(FIRST_SWAY, t - stands, falls - stands)));
+			});
+			// The second one from behind, to the right of it.
+			case 1 -> new Die(course.strikes[1], stands, true, new Hop[] {hop(0.44, -1.7, 2.6, 0.92, -0.3, -0.25), hop(0.32, -1.0, 1.6, 0.66, 0.3, 0.2), hop(0.22, -0.45, 0.8, 0.30, -0.2, 0.1)}, t -> {
+				double turned = 24.0 + 16.0 * (1.0 - smooth((t - stands) / (falls - stands)));
+				return leaning(1.55, 2.25, left ? nearly : shown, left ? shown : nearly, turned, Math.toRadians(to * sway(SECOND_SWAY, t - stands, falls - stands)));
+			});
+			// The third one does not wait: it comes down behind them on the right, rolls over once towards the camera and lies.
+			default -> new Die(course.strikes[2], stands, false, new Hop[] {hop(0.26, -0.65, 1.50, 0.55, 0.25, 0.2), hop(0.16, -0.30, 0.70, 0.27, -0.2, -0.1)}, t -> {
+				double u = Math.max(0.0, Math.min(1.0, (t - stands) / (falls - stands)));
+				return leaning(4.00, -1.25, shown, nearly, -115.0, Math.toRadians(10.0 + 35.0 * u * u) - rock(t - falls));
+			});
+		};
+	}
 
-	/** How far the second die leans towards the side it will fall to, in degrees. */
-	static double sway(double t) {
-		if (t >= SLAP) {
-			return 45.0 - Math.toDegrees(rock(t - SLAP));
+	/** How a die leans on its edge: when, how far towards the side it will fall to (degrees), how fast. For a second and a bit. */
+	private static final double[][] FIRST_SWAY = {{0.0, -15, 95}, {0.20, 3, 70}, {0.46, 18, 0}, {0.70, 5, -78}, {0.92, -15, -40}, {1.03, -16, 30}, {1.20, 45, 560}};
+	private static final double[][] SECOND_SWAY = {{0.0, 15, -95}, {0.26, -6, -70}, {0.60, -23, 0}, {0.82, -17, 52}, {1.02, -2, 90}, {1.16, 15, 170}, {1.28, 45, 330}};
+
+	/**
+	 * How far a die leans towards the side it will fall to, in degrees.
+	 *
+	 * @param since seconds since it stands on its edge
+	 * @param lasts so long until it has fallen
+	 */
+	private static double sway(double[][] how, double since, double lasts) {
+		if (since >= lasts) {
+			return 45.0 - Math.toDegrees(rock(since - lasts));
 		}
+		double full = how[how.length - 1][0];
+		double t = since * full / lasts;
 		int i = 0;
-		while (i < SWAY.length - 2 && t >= SWAY[i + 1][0]) {
+		while (i < how.length - 2 && t >= how[i + 1][0]) {
 			i++;
 		}
-		double[] a = SWAY[i];
-		double[] b = SWAY[i + 1];
+		double[] a = how[i];
+		double[] b = how[i + 1];
 		double h = b[0] - a[0];
 		double u = Math.max(0.0, Math.min(1.0, (t - a[0]) / h));
 		double uu = u * u;
 		double uuu = uu * u;
-		double tremble = 0.9 * Math.sin(t * 21.0) * smooth((t - 2.5) / 0.2) * (1.0 - smooth((t - 3.1) / 0.2));
+		double tremble = 0.9 * Math.sin(since * 21.0) * smooth((t - 0.26) / 0.2) * (1.0 - smooth((t - full + 0.42) / 0.2));
 		return (2 * uuu - 3 * uu + 1) * a[1] + (uuu - 2 * uu + u) * h * a[2] + (3 * uu - 2 * uuu) * b[1] + (uuu - uu) * h * b[2] + tremble;
-	}
-
-	/** The die that stands on its edge. */
-	static Die second(InfernoThrow numbers) {
-		return new Die(world(STRIKE_SECOND), EDGE, new Hop[] {hop(0.44, -1.7, 2.6, 0.92, -0.3, -0.25), hop(0.32, -1.0, 1.6, 0.66, 0.3, 0.2), hop(0.22, -0.45, 0.8, 0.30, -0.2, 0.1)}, t -> {
-			double to = numbers.left ? -1.0 : 1.0;
-			double turned = 24.0 + 16.0 * (1.0 - smooth((t - EDGE) / (SLAP - EDGE)));
-			return leaning(1.55, 2.25, numbers.left ? numbers.nearly : numbers.second, numbers.left ? numbers.second : numbers.nearly, turned, Math.toRadians(to * sway(t)));
-		});
 	}
 
 	// ----- The camera -----
 
 	/**
-	 * Where the camera looks: between the two dice, but calmly. A die changes its speed with every bounce; a camera that
-	 * does the same drags the whole set along in jerks.
+	 * Where the camera looks: at a die, but calmly. A die changes its speed with every bounce; a camera that does the same
+	 * drags the whole set along in jerks.
 	 */
 	static final class Gaze {
 		/** So many places a second are kept, and a place is the mean of this long before and after it, in seconds. */
 		private static final int RATE = 120;
 		private static final double CALM = 0.26;
 
-		/** x and z of the one die, x and z of the other, for every place from the first strike on. */
-		private final float[][] calm = new float[4][];
+		private final Course course;
+		/** x and z of each die, for every place from its first strike on. */
+		private final float[][] calm;
 
-		Gaze(Die... dice) {
-			int count = (int) Math.ceil((BURST - STRIKE) * RATE) + 1;
+		Gaze(Course course, Die... dice) {
+			this.course = course;
+			this.calm = new float[dice.length * 2][];
 			int reach = (int) Math.round(CALM * RATE);
 			double[] weights = new double[reach * 2 + 1];
 			double all = 0.0;
@@ -312,11 +427,12 @@ final class InfernoStory {
 				weights[i] = 1.0 + Math.cos(Math.PI * (i - reach) / (reach + 1.0));
 				all += weights[i];
 			}
-			for (int die = 0; die < 2; die++) {
+			for (int die = 0; die < dice.length; die++) {
+				int count = (int) Math.ceil((course.burst - course.strikes[die]) * RATE) + 1;
 				double[] x = new double[count];
 				double[] z = new double[count];
 				for (int i = 0; i < count; i++) {
-					Vector3d at = dice[die].at(STRIKE + (double) i / RATE).at();
+					Vector3d at = dice[die].at(course.strikes[die] + (double) i / RATE).at();
 					x[i] = at.x;
 					z[i] = at.z;
 				}
@@ -339,19 +455,17 @@ final class InfernoStory {
 		}
 
 		/**
-		 * The place on the floor it looks at.
+		 * The place on the floor below a die.
 		 *
-		 * @param second 0 for the first die, 1 for the second, in between for a place between them
-		 * @param out    gets x and z
+		 * @param out gets x and z
 		 */
-		void at(double t, double second, double[] out) {
-			double place = Math.max(0.0, Math.min(calm[0].length - 1.001, (t - STRIKE) * RATE));
+		void at(double t, int die, double[] out) {
+			double place = Math.max(0.0, Math.min(calm[die * 2].length - 1.001, (t - course.strikes[die]) * RATE));
 			int i = (int) place;
 			double u = place - i;
 			for (int k = 0; k < 2; k++) {
-				double a = calm[k][i] + (calm[k][i + 1] - calm[k][i]) * u;
-				double b = calm[k + 2][i] + (calm[k + 2][i + 1] - calm[k + 2][i]) * u;
-				out[k] = a + (b - a) * second;
+				float[] line = calm[die * 2 + k];
+				out[k] = line[i] + (line[i + 1] - line[i]) * u;
 			}
 		}
 	}

@@ -93,14 +93,16 @@ final class InfernoFire {
 		private final InfernoStory.Die die;
 		private final int salt;
 		/** For each spark: where it was on the die, seen from the die's middle, and where that middle was; its name as a number. */
-		private final float[][] left = new float[(int) Math.ceil(InfernoStory.END * RATE) + 1][];
+		private final float[][] left;
 		private final List<Square> squares = new ArrayList<>();
 		private final float[] p = new float[3];
 		private final float[] eye = new float[3];
 
-		Trail(InfernoStory.Die die, int salt) {
+		/** @param lasts how long the film is, in seconds */
+		Trail(InfernoStory.Die die, int salt, double lasts) {
 			this.die = die;
 			this.salt = salt;
+			this.left = new float[(int) Math.ceil(lasts * RATE) + 1][];
 		}
 
 		private float[] left(int k, int seed) {
@@ -129,12 +131,12 @@ final class InfernoFire {
 			if (much <= 0.01F) {
 				return squares;
 			}
-			double world = InfernoStory.world(t);
+			double world = die.world(t);
 			camera.eye(eye);
 			Vector3d middle = now.at();
 			float deep = camera.depth((float) middle.x, (float) middle.y, (float) middle.z);
 			for (int k = (int) Math.floor(t * RATE); k > (t - 2.0) * RATE; k--) {
-				double age = world - InfernoStory.world((double) k / RATE);
+				double age = world - die.world((double) k / RATE);
 				if (age > LIFE) {
 					break;
 				}
@@ -185,7 +187,7 @@ final class InfernoFire {
 		Vector3d at = die.at(t).at();
 		double step = 0.01;
 		Vector3d way = new Vector3d(die.at(t + step).at()).sub(die.at(Math.max(0.0, t - step)).at());
-		way.div(Math.max(1.0E-4, InfernoStory.world(t + step) - InfernoStory.world(Math.max(0.0, t - step))));
+		way.div(Math.max(1.0E-4, die.world(t + step) - die.world(Math.max(0.0, t - step))));
 		double fast = Math.min(1.0, way.length() / 22.0);
 		way.mul(-0.16).add(0.0, 1.0, 0.0).normalize();
 		float[] a = new float[3];

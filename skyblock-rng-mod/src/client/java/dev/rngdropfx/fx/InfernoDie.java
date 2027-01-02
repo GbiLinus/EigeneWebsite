@@ -32,7 +32,8 @@ final class InfernoDie {
 	/** What a die is made of: the tones of its body from dark to light. */
 	enum Body {
 		CRIMSON(0x4E0812, 0x720D1A, 0x8F1322, 0xAA1C2A, 0xC42E34),
-		OBSIDIAN(0x0E0818, 0x180F28, 0x231739, 0x33234F, 0x4C3870);
+		OBSIDIAN(0x0E0818, 0x180F28, 0x231739, 0x33234F, 0x4C3870),
+		BONE(0x38221F, 0x4E322B, 0x64443A, 0x7A564A, 0x946E60);
 
 		private final int[] tones;
 
@@ -48,9 +49,9 @@ final class InfernoDie {
 	private static final int LAVA_WHITE = 0xFFF2B8;
 
 	/** Colour of every pixel of each side; what the lava in the holes throws on it; when a crack reaches it. */
-	private final int[][] skin = new int[7][SIZE * SIZE];
-	private final float[][] spill = new float[7][SIZE * SIZE];
-	private final float[][] crack = new float[7][SIZE * SIZE];
+	private final int[][] skin = new int[8][SIZE * SIZE];
+	private final float[][] spill = new float[8][SIZE * SIZE];
+	private final float[][] crack = new float[8][SIZE * SIZE];
 	private final int salt;
 
 	/** How a die is seen at a moment. */
@@ -58,6 +59,8 @@ final class InfernoDie {
 		/** How bright its numbers glow, 1 as usual; those of its upper side on top of that. */
 		float heat = 1.0F;
 		float top;
+		/** The devil's die: where its six was, there is a seven. */
+		boolean seven;
 		/** How far it has cracked, 0 to 1. */
 		float cracked;
 		float alpha = 1.0F;
@@ -83,7 +86,7 @@ final class InfernoDie {
 
 	InfernoDie(Body body, int salt) {
 		this.salt = salt;
-		for (int number = 1; number <= 6; number++) {
+		for (int number = 1; number <= InfernoThrow.DEVIL; number++) {
 			paint(body, number);
 		}
 	}
@@ -98,7 +101,8 @@ final class InfernoDie {
 			case 3 -> column == row;
 			case 4 -> column != 1 && row != 1;
 			case 5 -> column != 1 && row != 1 || column == 1 && row == 1;
-			default -> column != 1;
+			case 6 -> column != 1;
+			default -> column != 1 || row == 1;
 		};
 	}
 
@@ -178,7 +182,7 @@ final class InfernoDie {
 				continue;
 			}
 			float heat = look.heat + look.top * FxMath.clamp01((n.y - 0.8F) * 5.0F);
-			face(graphics, number, heat, look);
+			face(graphics, look.seven && number == InfernoThrow.SIX ? InfernoThrow.DEVIL : number, heat, look);
 		}
 	}
 
@@ -465,8 +469,9 @@ final class InfernoDie {
 	 *
 	 * @param since seconds since the burst
 	 * @param force how hard it burst, 1 as usual
+	 * @param seven whether it is the devil's die, see {@link Look#seven}
 	 */
-	void burst(GuiGraphicsExtractor graphics, Camera3D camera, InfernoStory.Pose pose, float since, float force, float alpha) {
+	void burst(GuiGraphicsExtractor graphics, Camera3D camera, InfernoStory.Pose pose, float since, float force, boolean seven, float alpha) {
 		if (alpha <= 0.01F) {
 			return;
 		}
@@ -493,7 +498,7 @@ final class InfernoDie {
 		camera.project(0.0F, 0.0F, 0.0F, p);
 		boolean fine = camera.zoom * p[2] * PIXEL > 1.2F;
 		for (Piece piece : pieces) {
-			piece(graphics, piece, since, fine, alpha);
+			piece(graphics, piece, since, fine, seven, alpha);
 		}
 	}
 
@@ -539,7 +544,7 @@ final class InfernoDie {
 		piece.depth = camera.depth(piece.at.x, piece.at.y, piece.at.z);
 	}
 
-	private void piece(GuiGraphicsExtractor graphics, Piece piece, float since, boolean fine, float alpha) {
+	private void piece(GuiGraphicsExtractor graphics, Piece piece, float since, boolean fine, boolean seven, float alpha) {
 		int[] place = {piece.i, piece.j, piece.k};
 		float cool = FxMath.clamp01(since / 1.5F);
 		for (int number = 1; number <= 6; number++) {
@@ -568,12 +573,13 @@ final class InfernoDie {
 			middle.fma(-mx * PIXEL, a).fma(-my * PIXEL, b);
 			int step = fine ? 1 : 2;
 			light(piece.at.x, piece.at.y, piece.at.z, n.x, n.y, n.z, 0.0F);
+			int face = seven && number == InfernoThrow.SIX ? InfernoThrow.DEVIL : number;
 			for (int y = y0; y < y1; y += step) {
 				for (int x = x0; x < x1; x += step) {
 					int i = y * SIZE + x;
 					int argb;
 					if (outer) {
-						argb = spill[number][i] >= 1.0F ? FxMath.argb(alpha, FxMath.mix(LAVA_HOT, LAVA_DEEP, cool)) : lit(skin[number][i], 0.3F * (1.0F - cool), alpha);
+						argb = spill[face][i] >= 1.0F ? FxMath.argb(alpha, FxMath.mix(LAVA_HOT, LAVA_DEEP, cool)) : lit(skin[face][i], 0.3F * (1.0F - cool), alpha);
 					} else {
 						float hot = (1.0F - cool) * (0.55F + 0.75F * Shapes.hash(i + number * 300 + place[axis] * 31));
 						argb = FxMath.argb(alpha, hot > 0.8F ? FxMath.mix(LAVA_HOT, LAVA_WHITE, (hot - 0.8F) * 2.0F) : hot > 0.4F ? FxMath.mix(LAVA_DEEP, LAVA_HOT, (hot - 0.4F) * 2.5F)

@@ -3951,6 +3951,23 @@
 			],
 			"distance": 20.0
 		},
+		"inferno_first": {
+			"width": 2048,
+			"height": 1152,
+			"target": [
+				-2.6,
+				1.45,
+				0.4
+			],
+			"yaw": -26,
+			"pitch": 25.0,
+			"zoom": 46.0,
+			"center": [
+				160.0,
+				96.0
+			],
+			"distance": 12.5
+		},
 		"inferno_edge": {
 			"width": 2048,
 			"height": 1152,
@@ -4018,6 +4035,23 @@
 				98.0
 			],
 			"distance": 20.0
+		},
+		"inferno_first_fire": {
+			"width": 1024,
+			"height": 576,
+			"target": [
+				-2.6,
+				1.45,
+				0.4
+			],
+			"yaw": -26,
+			"pitch": 25.0,
+			"zoom": 46.0,
+			"center": [
+				160.0,
+				96.0
+			],
+			"distance": 12.5
 		},
 		"inferno_edge_fire": {
 			"width": 1024,

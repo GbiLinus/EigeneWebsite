@@ -177,9 +177,9 @@ public final class RngCommands {
 		return command;
 	}
 
-	private static final String[] INFERNO_DROPS = {"archfiend", "dice", "inverter", "dye"};
+	private static final String[] INFERNO_DROPS = {"kelvin", "archfiend", "smoldering", "dice", "inverter", "sharpness", "dye"};
 
-	/** The Inferno film: {@code inverter} (the default), the rarest {@code dye}, or the smaller {@code dice} and {@code archfiend}. */
+	/** The Inferno film: {@code inverter} (the default) or another drop, and with it another throw, see {@link #infernoSample}. */
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> infernoCommand() {
 		com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> command = literal("inferno")
 				.executes(context -> inferno(context.getSource(), "inverter"));
@@ -789,10 +789,20 @@ public final class RngCommands {
 		};
 	}
 
-	/** An Inferno Demonlord drop: {@code archfiend}, {@code dice}, {@code inverter} or {@code dye}, each rarer than the one before. */
+	/**
+	 * An Inferno Demonlord drop, each rarer than the one before: {@code kelvin} (a 3) and {@code archfiend} (a 5) need one die,
+	 * as does {@code smoldering} (a 6); {@code dice}, {@code inverter} and {@code sharpness} (6 + 6) call a second one, and
+	 * {@code dye} a third.
+	 */
 	public static DropEvent infernoSample(String drop) {
 		String bonus = "+" + (100 + RANDOM.nextInt(300)) + "% ✯ Magic Find";
 		return switch (drop) {
+			case "kelvin" -> new DropEvent(DropTier.RARE, DropCategory.SLAYER_INFERNO, "RARE DROP!", "Kelvin Inverter", 0x5555FF, bonus,
+					"RARE DROP! (Kelvin Inverter)");
+			case "smoldering" -> new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_INFERNO, "CRAZY RARE DROP!", "Smoldering VI", 0xAA00AA, bonus,
+					"CRAZY RARE DROP! (Smoldering VI)");
+			case "sharpness" -> new DropEvent(DropTier.PRAY_RNGESUS, DropCategory.SLAYER_INFERNO, "PRAY TO RNGESUS DROP!", "Sharpness VII", 0xFFAA00, bonus,
+					"PRAY TO RNGESUS DROP! (Sharpness VII)");
 			case "archfiend" -> new DropEvent(DropTier.VERY_RARE, DropCategory.SLAYER_INFERNO, "VERY RARE DROP!", "Archfiend Dice", 0x5555FF, bonus,
 					"VERY RARE DROP! (Archfiend Dice)");
 			case "dice" -> new DropEvent(DropTier.CRAZY_RARE, DropCategory.SLAYER_INFERNO, "CRAZY RARE DROP!", "High Class Archfiend Dice", 0xFFAA00, bonus,

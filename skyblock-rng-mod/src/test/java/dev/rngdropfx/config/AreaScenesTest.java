@@ -28,13 +28,13 @@ class AreaScenesTest {
 		config.revenantMinTier = "";
 		config.revenantGoodTier = null;
 		config.tarantulaMinTier = "nonsense";
-		config.infernoMinTier = null;
+		config.infernoFrom = null;
 		assertEquals(DropTier.PRAY_RNGESUS, config.slotsMinTierValue());
 		assertEquals(DropTier.CRAZY_RARE, config.voidgloomMinTierValue());
 		assertEquals(DropTier.VERY_RARE, config.revenantMinTierValue());
 		assertEquals(DropTier.PRAY_RNGESUS, config.revenantGoodTierValue());
 		assertEquals(DropTier.CRAZY_RARE, config.tarantulaMinTierValue());
-		assertEquals(DropTier.CRAZY_RARE, config.infernoMinTierValue());
+		assertEquals(DropTier.RARE, config.infernoMinTierValue());
 	}
 
 	@Test

@@ -96,7 +96,7 @@ class FilmPictureTest {
 	 * 61 the walls of the Scatha still looked like holes once the film was graded. */
 	@ParameterizedTest
 	@ValueSource(strings = {"scatha_head", "scatha_flight", "scatha_lair", "scatha_scope", "tiki_wide", "tiki_row1", "tiki_row2", "tiki_row3", "tiki_row4",
-			"inferno_wide", "inferno_table", "inferno_edge", "inferno_top"})
+			"inferno_wide", "inferno_table", "inferno_first", "inferno_edge", "inferno_top"})
 	void theSetsHaveNoHoles(String plate) throws IOException {
 		BufferedImage picture = plate(plate);
 		int step = picture.getWidth() / 96;
@@ -114,7 +114,7 @@ class FilmPictureTest {
 	/** Green may be the colour of a thing in the picture, but not of the whole picture. */
 	@ParameterizedTest
 	@ValueSource(strings = {"scatha_head", "scatha_flight", "scatha_lair", "scatha_scope", "tiki_wide", "tiki_row1", "tiki_row2", "tiki_row3", "tiki_row4",
-			"inferno_wide", "inferno_table", "inferno_edge", "inferno_top"})
+			"inferno_wide", "inferno_table", "inferno_first", "inferno_edge", "inferno_top"})
 	void noGreenVeil(String plate) throws IOException {
 		BufferedImage picture = plate(plate);
 		long red = 0;

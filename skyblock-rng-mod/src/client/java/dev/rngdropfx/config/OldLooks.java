@@ -9,11 +9,11 @@ import dev.rngdropfx.chat.TextFx;
 import dev.rngdropfx.chat.TextLook;
 import dev.rngdropfx.ui.Theme;
 
-/** The looks of texts in the settings: puts them right, and takes over what older versions kept. */
+/** The looks of texts in the settings: puts them right. And what older versions kept under other names: takes it over. */
 final class OldLooks {
 	/** The names of the old settings; they are gone from a file as soon as it was read once. */
 	static final Set<String> KEYS = Set.of("nameStyle", "nameStylePreset", "nameStyleRank", "nameStyleBold", "nameStyleFrom", "nameStyleTo", "maxEnchants",
-			"maxEnchantsColor", "maxEnchantsSpeed", "maxEnchantsBold");
+			"maxEnchantsColor", "maxEnchantsSpeed", "maxEnchantsBold", "infernoMinTier");
 
 	private OldLooks() {
 	}
@@ -51,6 +51,11 @@ final class OldLooks {
 		config.maxEnchantsColor = null;
 		config.maxEnchantsSpeed = null;
 		config.maxEnchantsBold = null;
+		// CRAZY RARE was what everybody had: now the film has numbers for the small drops too. Any other choice stays.
+		if (config.infernoMinTier != null && !"CRAZY_RARE".equals(config.infernoMinTier)) {
+			config.infernoFrom = config.infernoMinTier;
+		}
+		config.infernoMinTier = null;
 	}
 
 	private static String symbol(String symbol) {

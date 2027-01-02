@@ -100,13 +100,14 @@ class SceneDropsTest {
 	}
 
 	@Test
-	void theDiceRollForTheBiggerDrops() {
+	void theDiceRollForEveryDropUntilYouWantFewer() {
 		RngConfig config = new RngConfig();
-		assertTrue(config.sceneDropOn(AnimationKind.INFERNO, named(AnimationKind.INFERNO, "Flame Dye")));
-		assertTrue(config.sceneDropOn(AnimationKind.INFERNO, named(AnimationKind.INFERNO, "High Class Archfiend Dice")));
-		assertFalse(config.sceneDropOn(AnimationKind.INFERNO, named(AnimationKind.INFERNO, "Archfiend Dice")));
-		config.infernoMinTier = "VERY_RARE";
+		for (SceneDrops.Drop drop : SceneDrops.of(AnimationKind.INFERNO)) {
+			assertTrue(config.sceneDropOn(AnimationKind.INFERNO, drop), drop.name());
+		}
+		config.infernoFrom = "VERY_RARE";
 		assertTrue(config.sceneDropOn(AnimationKind.INFERNO, named(AnimationKind.INFERNO, "Archfiend Dice")));
+		assertFalse(config.sceneDropOn(AnimationKind.INFERNO, named(AnimationKind.INFERNO, "Kelvin Inverter")));
 	}
 
 	@Test

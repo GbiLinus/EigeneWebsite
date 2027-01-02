@@ -123,7 +123,7 @@ public class AnimationBench implements FabricClientGameTest {
 		});
 		map.put("revenant_poor", () -> manager.triggerRevenant(RngCommands.revenantSample(false), 1, false));
 		map.put("tarantula", () -> manager.triggerTarantula(RngCommands.tarantulaSample("mosquito"), 1));
-		for (String drop : new String[] {"archfiend", "dice", "inverter", "dye"}) {
+		for (String drop : new String[] {"kelvin", "archfiend", "smoldering", "dice", "inverter", "sharpness", "dye"}) {
 			map.put("inferno_" + drop, () -> manager.triggerInferno(RngCommands.infernoSample(drop), 1));
 		}
 		map.put("inferno", map.get("inferno_inverter"));

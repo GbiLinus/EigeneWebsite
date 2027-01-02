@@ -227,10 +227,12 @@ public final class RngConfig {
 	/** The film plays from this tier on. */
 	public String tarantulaMinTier = "CRAZY_RARE";
 
-	/** Inferno Demonlord drops: two burning dice, and the higher they fall, the rarer your drop. */
+	/** Inferno Demonlord drops: burning dice, and the higher they fall, the rarer your drop. */
 	public boolean inferno = true;
 	/** The film plays from this tier on. */
-	public String infernoMinTier = "CRAZY_RARE";
+	public String infernoFrom = "RARE";
+	/** The same up to version 7.4, when the film was only for big drops; only read, see {@link OldLooks}. */
+	String infernoMinTier;
 
 	/** The Scatha pet drop: you mine a gemstone wall until the Scatha breaks through it. */
 	public boolean scatha = true;
@@ -660,7 +662,7 @@ public final class RngConfig {
 	}
 
 	public DropTier infernoMinTierValue() {
-		return DropTier.parse(infernoMinTier, DropTier.CRAZY_RARE);
+		return DropTier.parse(infernoFrom, DropTier.RARE);
 	}
 
 	/** The raw per-area setting: {@link #AREA_DEFAULT}, {@link #AREA_ANTI_DOWNTIME} or a tier name. */
@@ -1120,8 +1122,8 @@ public final class RngConfig {
 		if (tarantulaMinTier == null) {
 			tarantulaMinTier = "CRAZY_RARE";
 		}
-		if (infernoMinTier == null) {
-			infernoMinTier = "CRAZY_RARE";
+		if (infernoFrom == null) {
+			infernoFrom = "RARE";
 		}
 		forgePlan = forgePlan == null ? "" : forgePlan;
 		if (forgePlanHave == null) {

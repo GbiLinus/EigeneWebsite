@@ -40,6 +40,14 @@ class OldLooksTest {
 	}
 
 	@Test
+	void theInfernoFilmStartsWithTheSmallDropsUnlessYouChoseOtherwise() {
+		assertEquals(dev.rngdropfx.detect.DropTier.RARE, read("{}").infernoMinTierValue());
+		assertEquals(dev.rngdropfx.detect.DropTier.RARE, read("{\"infernoMinTier\":\"CRAZY_RARE\"}").infernoMinTierValue());
+		assertEquals(dev.rngdropfx.detect.DropTier.PRAY_RNGESUS, read("{\"infernoMinTier\":\"PRAY_RNGESUS\"}").infernoMinTierValue());
+		assertEquals(dev.rngdropfx.detect.DropTier.CRAZY_RARE, read("{\"infernoFrom\":\"CRAZY_RARE\"}").infernoMinTierValue());
+	}
+
+	@Test
 	void theOldSettingsAreGoneOnceRead() {
 		RngConfig config = read("{\"nameStyle\":true,\"nameStylePreset\":\"FIRE\",\"maxEnchants\":\"OFF\"}");
 		JsonObject written = new Gson().toJsonTree(config).getAsJsonObject();

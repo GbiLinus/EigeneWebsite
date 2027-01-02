@@ -936,20 +936,22 @@ public final class RngMenuScreen extends Screen {
 				new Section(section("watch"), List.of(
 						new Rows.PreviewStage(section("watch"), preview),
 						new Rows.Buttons(tr("rngdropfx.menu.inferno.watch"), tr("rngdropfx.menu.inferno.watch.tip"), List.of(
-								new Button(tr(DropTier.CRAZY_RARE.translationKey()), false, () -> previewInferno("dice")),
-								new Button(tr(DropTier.PRAY_RNGESUS.translationKey()), true, () -> previewInferno("inverter")),
-								new Button(tr("rngdropfx.menu.max_short"), false, () -> previewInferno("dye")),
+								new Button(tr("rngdropfx.menu.inferno.low"), false, () -> previewInferno("kelvin")),
+								new Button(tr("rngdropfx.menu.inferno.six"), false, () -> previewInferno("smoldering")),
+								new Button(tr("rngdropfx.menu.inferno.two"), true, () -> previewInferno("sharpness")),
+								new Button(tr("rngdropfx.menu.inferno.devil"), false, () -> previewInferno("dye")),
 								new Button(tr("rngdropfx.menu.preview.stop"), false, preview::stop))))),
 				new Section(section("inferno"), List.of(
 						toggle("inferno", () -> c.inferno, v -> c.inferno = v),
-						tierChoice("inferno_tier", c::infernoMinTierValue, v -> c.infernoMinTier = v.name()),
+						tierChoice("inferno_tier", c::infernoMinTierValue, v -> c.infernoFrom = v.name()),
 						new Rows.Note(tr("rngdropfx.menu.inferno.note")),
 						new Rows.Note(tr("rngdropfx.menu.scene_drops.note")),
 						sceneDropGrid(c, AnimationKind.INFERNO, DropCategory.SLAYER_INFERNO.icon()),
 						new Rows.Buttons(tr("rngdropfx.menu.test_inferno"), tr("rngdropfx.menu.test_inferno.tip"), List.of(
-								infernoButton("dice", DropTier.CRAZY_RARE.translationKey(), false),
-								infernoButton("inverter", DropTier.PRAY_RNGESUS.translationKey(), true),
-								infernoButton("dye", "rngdropfx.menu.max_short", false)))))));
+								infernoButton("kelvin", "rngdropfx.menu.inferno.low", false),
+								infernoButton("smoldering", "rngdropfx.menu.inferno.six", false),
+								infernoButton("sharpness", "rngdropfx.menu.inferno.two", true),
+								infernoButton("dye", "rngdropfx.menu.inferno.devil", false)))))));
 		makers.put(Tab.SCATHA, () -> List.of(
 				scenePreview(() -> preview.playScatha(RngCommands.scathaSample(), DropStats.next(RngCommands.scathaSample()))),
 				new Section(section("scatha"), List.of(

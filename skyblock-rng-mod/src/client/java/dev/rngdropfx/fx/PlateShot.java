@@ -110,11 +110,13 @@ abstract class PlateShot implements CinemaStage.Scene {
 
 	/** Like {@link #move(float, float, float, float)}, if only so much around the middle of the picture is seen. */
 	final void move(float zoom, float x, float y, float turn, float seenX, float seenY) {
-		grown = zoom;
+		// Turned, the corners of the picture reach farther out: to the sides by its height, up and down by its width.
+		float halfX = seenX + Math.abs(turn) * seenY;
+		float halfY = seenY + Math.abs(turn) * seenX;
+		grown = Math.max(zoom, Math.max(halfX / (W * Plate.REACH / 2.0F), halfY / (H * Plate.REACH / 2.0F)));
 		turned = turn;
-		float lost = Math.abs(turn) * 100.0F;
-		float roomX = Math.max(0.0F, W * Plate.REACH / 2.0F * zoom - seenX - lost);
-		float roomY = Math.max(0.0F, H * Plate.REACH / 2.0F * zoom - seenY - lost);
+		float roomX = Math.max(0.0F, W * Plate.REACH / 2.0F * grown - halfX);
+		float roomY = Math.max(0.0F, H * Plate.REACH / 2.0F * grown - halfY);
 		moveX = Math.max(-roomX, Math.min(roomX, x));
 		moveY = Math.max(-roomY, Math.min(roomY, y));
 	}
