@@ -1511,6 +1511,8 @@ public final class RngMenuScreen extends Screen {
 		}
 		String[] terms = query.split("\\s+");
 		List<Section> results = new ArrayList<>();
+		// The start page only points to other pages: what it has comes after the settings themselves.
+		List<Section> start = new ArrayList<>();
 		for (Tab candidate : Tab.values()) {
 			String tabName = tr(candidate.key());
 			for (Section section : page(candidate)) {
@@ -1530,10 +1532,11 @@ public final class RngMenuScreen extends Screen {
 					}
 				}
 				if (!rows.isEmpty()) {
-					results.add(new Section(tabName + "  ·  " + section.label(), rows));
+					(candidate == Tab.HOME ? start : results).add(new Section(tabName + "  ·  " + section.label(), rows));
 				}
 			}
 		}
+		results.addAll(start);
 		shown = results;
 		shownQuery = query;
 		return results;
